@@ -11,7 +11,7 @@
 //! - A [`pair`] fills its row exactly: two buttons of one width either side of the centre line,
 //!   the main action on the right.
 
-use eframe::egui::{self, Align, Layout, Modal, Response, RichText, Sense, Ui, vec2};
+use eframe::egui::{self, Align, Layout, Modal, Response, Sense, Ui, vec2};
 
 use crate::icons::Icon;
 use crate::theme::{self, GAP};
@@ -80,7 +80,9 @@ fn title_row(ui: &mut Ui, title: &str, width: f32) -> bool {
             .max_rect(rect)
             .layout(Layout::centered_and_justified(egui::Direction::TopDown)),
     );
-    centre.label(RichText::new(crate::i18n::display(title).as_ref()).font(theme::bold(18.0)));
+    centre.label(crate::i18n::rich_widget(ui, title, |rt| {
+        rt.font(theme::bold(18.0))
+    }));
     let corner_origin = if crate::i18n::is_rtl() {
         rect.right_top() - vec2(TITLE_H, 0.0)
     } else {

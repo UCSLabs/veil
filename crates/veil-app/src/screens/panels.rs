@@ -117,7 +117,7 @@ fn router(ui: &mut egui::Ui, port: &RouterPort) {
     ui.add_space(4.0);
     let label = crate::i18n::ui_label(ui, text, |rt| rt.small().color(colour));
     if !tip.is_empty() {
-        label.on_hover_text(crate::i18n::display(&tip).as_ref());
+        label.on_hover_text(crate::i18n::display_body(ui, &tip));
     }
 }
 
@@ -130,12 +130,12 @@ fn server(ui: &mut egui::Ui, down: bool) {
     crate::i18n::ui_label(ui, crate::i18n::tr("Server not answering"), |rt| {
         rt.small().color(theme::WARN)
     })
-    .on_hover_text(
-        crate::i18n::display(crate::i18n::tr(
+    .on_hover_text(crate::i18n::display_body(
+        ui,
+        crate::i18n::tr(
             "The rendezvous server is not answering. Guests on your network can still join, but guests on the internet may not reach you. Veil keeps trying.",
-        ))
-        .as_ref(),
-    );
+        ),
+    ));
 }
 
 /// For a host with a public node: whether it could dial the call's public address, with the
@@ -157,7 +157,7 @@ fn reach(ui: &mut egui::Ui, reach: &Reachable) {
     };
     let label = crate::i18n::ui_label(ui, text, |rt| rt.small().color(colour));
     if !tip.is_empty() {
-        label.on_hover_text(crate::i18n::display(crate::i18n::tr(tip)).as_ref());
+        label.on_hover_text(crate::i18n::display_body(ui, crate::i18n::tr(tip)));
     }
 }
 
@@ -181,12 +181,12 @@ fn apart(ui: &mut egui::Ui, apart: bool, port: &RouterPort) {
         crate::i18n::tr("Guests may not see each other"),
         |rt| rt.small().color(theme::WARN),
     )
-    .on_hover_text(
-        crate::i18n::display(crate::i18n::tr(
+    .on_hover_text(crate::i18n::display_body(
+        ui,
+        crate::i18n::tr(
             "Someone reached you but not your rendezvous, the server guests use to reach each other, so the others cannot see or hear them. veil.log names who. To fix this, add a public veil-node under Settings > Connection > Rendezvous and relay.",
-        ))
-        .as_ref(),
-    );
+        ),
+    ));
 }
 
 fn people(view: &mut CallView, playback: &Playback, ui: &mut egui::Ui, now: Instant) {
@@ -198,9 +198,10 @@ fn people(view: &mut CallView, playback: &Playback, ui: &mut egui::Ui, now: Inst
         Tone::Quiet,
         ui.available_width(),
     )
-    .on_hover_text(
-        crate::i18n::display(crate::i18n::tr("A new link is made after each use.")).as_ref(),
-    );
+    .on_hover_text(crate::i18n::display_body(
+        ui,
+        crate::i18n::tr("A new link is made after each use."),
+    ));
     if copy.clicked() {
         view.copy_invite(ui.ctx());
     }
@@ -216,16 +217,16 @@ fn people(view: &mut CallView, playback: &Playback, ui: &mut egui::Ui, now: Inst
         crate::lobby_gate::row(view, ui);
         ui.add_enabled_ui(view.call.lobby_on, |ui| {
             call_menus::switch_row(ui, &mut view.lobby_alerts, crate::i18n::tr("Alerts"))
-                .on_hover_text(
-                    crate::i18n::display(crate::i18n::tr(
+                .on_hover_text(crate::i18n::display_body(
+                    ui,
+                    crate::i18n::tr(
                         "When someone starts waiting, your system shows a notification with their name and plays its sound, and Veil's taskbar button flashes.",
-                    ))
-                    .as_ref(),
-                )
-                .on_disabled_hover_text(
-                    crate::i18n::display(crate::i18n::tr("Alerts are for the lobby, which is off."))
-                        .as_ref(),
-                );
+                    ),
+                ))
+                .on_disabled_hover_text(crate::i18n::display_body(
+                    ui,
+                    crate::i18n::tr("Alerts are for the lobby, which is off."),
+                ));
         });
     }
     crate::handover_ui::row(view, ui);
@@ -249,7 +250,7 @@ fn people(view: &mut CallView, playback: &Playback, ui: &mut egui::Ui, now: Inst
                             "Safety number: {safety}\nCompare it with them before letting them in.",
                             &[("safety", &waiting.safety)],
                         );
-                        name.on_hover_text(crate::i18n::display(&tip).as_ref());
+                        name.on_hover_text(crate::i18n::display_body(ui, &tip));
                     }
                     let waited = clock(now.saturating_duration_since(waiting.since));
                     ui.with_layout(crate::i18n::row_layout(Align::Center), |ui| {
@@ -258,22 +259,22 @@ fn people(view: &mut CallView, playback: &Playback, ui: &mut egui::Ui, now: Inst
                         if view.call.handover.removed_earlier.contains(&waiting.id) {
                             crate::handover_ui::removed_tag(ui);
                         } else if waiting.verified {
-                            verified_tag(ui).on_hover_text(
-                                crate::i18n::display(crate::i18n::tr(
+                            verified_tag(ui).on_hover_text(crate::i18n::display_body(
+                                ui,
+                                crate::i18n::tr(
                                     "You verified this device in an earlier call. You still decide whether to let them in.",
-                                ))
-                                .as_ref(),
-                            );
+                                ),
+                            ));
                         } else if !waiting.safety.is_empty() {
                             crate::i18n::ui_label(ui, crate::i18n::tr("New device"), |rt| {
                                 rt.small().color(theme::WARN)
                             })
-                            .on_hover_text(
-                                crate::i18n::display(crate::i18n::tr(
+                            .on_hover_text(crate::i18n::display_body(
+                                ui,
+                                crate::i18n::tr(
                                     "You have not verified this device. Compare the safety number before letting them in.",
-                                ))
-                                .as_ref(),
-                            );
+                                ),
+                            ));
                         }
                     });
                 });
@@ -309,12 +310,10 @@ fn people(view: &mut CallView, playback: &Playback, ui: &mut egui::Ui, now: Inst
                         ui.with_layout(crate::i18n::row_layout(Align::Center), |ui| {
                             crate::i18n::ui_plain_label(ui, &line);
                             if person.verified {
-                                verified_tag(ui).on_hover_text(
-                                    crate::i18n::display(crate::i18n::tr(
-                                        "You verified this device.",
-                                    ))
-                                    .as_ref(),
-                                );
+                                verified_tag(ui).on_hover_text(crate::i18n::display_body(
+                                    ui,
+                                    crate::i18n::tr("You verified this device."),
+                                ));
                             }
                         });
                         if person.is_host {
@@ -404,7 +403,6 @@ fn verified_tag(ui: &mut egui::Ui) -> egui::Response {
 fn section(ui: &mut egui::Ui, icon: Icon, text: &str) {
     let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 24.0), Sense::hover());
     let painter = ui.painter();
-    let shown = crate::i18n::display(text);
     if crate::i18n::is_rtl() {
         icon.paint(
             painter,
@@ -412,10 +410,11 @@ fn section(ui: &mut egui::Ui, icon: Icon, text: &str) {
             14.0,
             MUTED,
         );
-        painter.text(
+        crate::i18n::paint_visual_text(
+            painter,
             egui::pos2(rect.right() - 21.0, rect.center().y),
             egui::Align2::RIGHT_CENTER,
-            shown.as_ref(),
+            text,
             theme::bold(12.0),
             MUTED,
         );
@@ -426,10 +425,11 @@ fn section(ui: &mut egui::Ui, icon: Icon, text: &str) {
             14.0,
             MUTED,
         );
-        painter.text(
+        crate::i18n::paint_visual_text(
+            painter,
             egui::pos2(rect.left() + 21.0, rect.center().y),
             egui::Align2::LEFT_CENTER,
-            shown.as_ref(),
+            text,
             theme::bold(12.0),
             MUTED,
         );

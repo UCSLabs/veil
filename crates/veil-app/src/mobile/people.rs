@@ -28,7 +28,7 @@ pub(super) fn show(view: &mut CallView, playback: &Playback, ui: &mut egui::Ui, 
         group(ui, |ui| {
             let life = invite::lifetime_text(&view.call, invite::now_unix());
             if w::menu_item(ui, Some(Icon::People), crate::i18n::tr("Add people"), false)
-                .on_hover_text(crate::i18n::display(&life).as_ref())
+                .on_hover_text(crate::i18n::display_body(ui, &life))
                 .clicked()
             {
                 view.mobile_invite = true;
@@ -56,13 +56,13 @@ pub(super) fn show(view: &mut CallView, playback: &Playback, ui: &mut egui::Ui, 
                 crate::i18n::tr("Lobby"),
                 crate::i18n::tr("Guests wait until you admit them."),
             )
-            .on_hover_text(
-                crate::i18n::display(crate::i18n::tr(
+            .on_hover_text(crate::i18n::display_body(
+                ui,
+                crate::i18n::tr(
                     "Off: anyone with a valid invite link joins straight away. Each link still \
                      works once, and you can still remove people.",
-                ))
-                .as_ref(),
-            )
+                ),
+            ))
             .changed()
             {
                 crate::lobby_gate::moved(view, lobby);
@@ -71,9 +71,10 @@ pub(super) fn show(view: &mut CallView, playback: &Playback, ui: &mut egui::Ui, 
         lobby_warning(view, ui.ctx());
         panels::host_status(view, ui);
     } else if w::link(ui, Some(Icon::Copy), crate::i18n::tr("Copy invite link"))
-        .on_hover_text(
-            crate::i18n::display(crate::i18n::tr("A new link is made after each use.")).as_ref(),
-        )
+        .on_hover_text(crate::i18n::display_body(
+            ui,
+            crate::i18n::tr("A new link is made after each use."),
+        ))
         .clicked()
     {
         view.copy_invite(ui.ctx());
@@ -112,14 +113,16 @@ pub(super) fn show(view: &mut CallView, playback: &Playback, ui: &mut egui::Ui, 
                     )
                 };
                 row(ui, &waiting.name, &sub, |ui| {
-                    if w::action(ui, None, crate::i18n::tr("Admit"), Tone::Primary, 80.0).clicked() {
+                    if w::action(ui, None, crate::i18n::tr("Admit"), Tone::Primary, 80.0).clicked()
+                    {
                         admit = Some(waiting.id);
                     }
-                    if w::action(ui, None, crate::i18n::tr("Decline"), Tone::Quiet, 88.0).clicked() {
+                    if w::action(ui, None, crate::i18n::tr("Decline"), Tone::Quiet, 88.0).clicked()
+                    {
                         decline = Some(waiting.id);
                     }
                 })
-                .on_hover_text(crate::i18n::display(&tip).as_ref());
+                .on_hover_text(crate::i18n::display_body(ui, &tip));
             }
         });
     }
@@ -182,28 +185,28 @@ fn lobby_warning(view: &mut CallView, ctx: &egui::Context) {
                 false,
                 theme::TEXT,
             )
-            .on_hover_text(
-                crate::i18n::display(crate::i18n::tr(crate::lobby_gate::WARNING_DETAIL)).as_ref(),
-            );
+            .on_hover_text(crate::i18n::display_body(
+                ui,
+                crate::i18n::tr(crate::lobby_gate::WARNING_DETAIL),
+            ));
             ui.add_space(16.0);
             let half = ((ui.available_width() - 8.0) / 2.0).max(1.0);
             ui.with_layout(crate::i18n::row_layout(Align::Center), |ui| {
                 ui.spacing_mut().item_spacing.x = 8.0;
                 if w::action(ui, None, crate::i18n::tr("Cancel"), Tone::Quiet, half)
-                    .on_hover_text(
-                        crate::i18n::display(crate::i18n::tr("Keeps the lobby on.")).as_ref(),
-                    )
+                    .on_hover_text(crate::i18n::display_body(
+                        ui,
+                        crate::i18n::tr("Keeps the lobby on."),
+                    ))
                     .clicked()
                 {
                     answer = Some(false);
                 }
                 if w::action(ui, None, crate::i18n::tr("Turn off"), Tone::Primary, half)
-                    .on_hover_text(
-                        crate::i18n::display(crate::i18n::tr(
-                            "Lets guests with a valid link join straight away.",
-                        ))
-                        .as_ref(),
-                    )
+                    .on_hover_text(crate::i18n::display_body(
+                        ui,
+                        crate::i18n::tr("Lets guests with a valid link join straight away."),
+                    ))
                     .clicked()
                 {
                     answer = Some(true);
@@ -272,7 +275,12 @@ fn row(
     } else {
         rect.left() + AVATAR * 0.5
     };
-    avatar(ui.painter(), egui::pos2(avatar_x, rect.center().y), AVATAR * 0.5, name);
+    avatar(
+        ui.painter(),
+        egui::pos2(avatar_x, rect.center().y),
+        AVATAR * 0.5,
+        name,
+    );
     let text = if rtl {
         egui::Rect::from_min_max(
             rect.min,

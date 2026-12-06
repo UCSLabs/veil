@@ -16,9 +16,7 @@
 use crate::screens::speaker::{self, Seat};
 use std::time::{Duration, Instant};
 
-use eframe::egui::{
-    self, Align, Align2, Color32, CornerRadius, FontId, Rect, pos2, vec2,
-};
+use eframe::egui::{self, Align, Align2, Color32, CornerRadius, FontId, Rect, pos2, vec2};
 
 use crate::app::VeilApp;
 use crate::engine::Engine;
@@ -237,10 +235,8 @@ impl CallView {
             if app.media.mic_on() {
                 super::controls::toggle_mic(app);
             }
-            let msg = crate::i18n::trf(
-                "{by} muted you. Unmute when you are ready.",
-                &[("by", &by)],
-            );
+            let msg =
+                crate::i18n::trf("{by} muted you. Unmute when you are ready.", &[("by", &by)]);
             self.notify(&msg);
         }
         self.sync_you(app);
@@ -371,9 +367,7 @@ impl CallView {
             _ if self.call.demo => ("Demo: other people are simulated.", theme::WARN),
             CallStatus::Connecting if self.call.is_host => ("Starting the call…", MUTED),
             // Direct, then hole punching, then the relay: up to about 30 s over the internet.
-            CallStatus::Connecting => {
-                ("Reaching the host. This can take up to 30 seconds.", MUTED)
-            }
+            CallStatus::Connecting => ("Reaching the host. This can take up to 30 seconds.", MUTED),
             CallStatus::Lobby => ("Waiting for the host to let you in.", MUTED),
             CallStatus::Reconnecting => ("Reconnecting to the host…", MUTED),
             CallStatus::Live if alone && self.call.is_host => return None,
@@ -392,15 +386,20 @@ fn banner(ui: &egui::Ui, area: Rect, text: &str, colour: Color32) -> f32 {
     let painter = ui.painter();
     painter.rect_filled(rect, CornerRadius::same(6), colour.gamma_multiply(0.18));
     let (icon_x, text_x, align) = if rtl {
-        (rect.right() - 18.0, rect.right() - 34.0, Align2::RIGHT_CENTER)
+        (
+            rect.right() - 18.0,
+            rect.right() - 34.0,
+            Align2::RIGHT_CENTER,
+        )
     } else {
         (rect.left() + 18.0, rect.left() + 34.0, Align2::LEFT_CENTER)
     };
     Icon::Info.paint(painter, pos2(icon_x, rect.center().y), 14.0, colour);
-    painter.text(
+    crate::i18n::paint_visual_text(
+        painter,
         pos2(text_x, rect.center().y),
         align,
-        crate::i18n::display(text).as_ref(),
+        text,
         FontId::proportional(13.0),
         colour,
     );
@@ -409,11 +408,8 @@ fn banner(ui: &egui::Ui, area: Rect, text: &str, colour: Color32) -> f32 {
 
 fn toast(ui: &egui::Ui, area: Rect, text: &str) {
     let painter = ui.painter();
-    let galley = painter.layout_no_wrap(
-        crate::i18n::display(text).into_owned(),
-        FontId::proportional(13.5),
-        Color32::WHITE,
-    );
+    let galley =
+        crate::i18n::visual_galley(painter, text, FontId::proportional(13.5), Color32::WHITE);
     let size = galley.size() + vec2(28.0, 18.0);
     let rect = Rect::from_center_size(pos2(area.center().x, area.bottom() - 40.0), size);
     painter.rect_filled(rect, CornerRadius::same(8), Color32::from_black_alpha(220));

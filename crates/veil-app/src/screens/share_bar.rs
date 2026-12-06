@@ -113,7 +113,7 @@ fn handle(ui: &mut Ui) -> Response {
     }
     response
         .on_hover_cursor(CursorIcon::Grab)
-        .on_hover_text(crate::i18n::display(crate::i18n::tr("Move")).as_ref())
+        .on_hover_text(crate::i18n::display_body(ui, crate::i18n::tr("Move")))
 }
 
 /// A red dot and "Sharing", draggable like the handle.
@@ -130,7 +130,8 @@ fn status(ui: &mut Ui) -> Response {
         rect.center().y,
     );
     painter.circle_filled(dot, 5.0, theme::DANGER);
-    painter.text(
+    crate::i18n::paint_visual_text(
+        painter,
         pos2(
             if rtl {
                 rect.right() - 18.0
@@ -144,17 +145,19 @@ fn status(ui: &mut Ui) -> Response {
         } else {
             egui::Align2::LEFT_CENTER
         },
-        crate::i18n::display(crate::i18n::tr("Sharing")).as_ref(),
+        crate::i18n::tr("Sharing"),
         theme::bold(14.0),
         TEXT,
     );
-    response.on_hover_cursor(CursorIcon::Grab).on_hover_text(
-        crate::i18n::display(crate::i18n::tr(
-            "Only you see this bar. It is kept out of what you share, and hiding it does not \
-             stop the share.",
+    response
+        .on_hover_cursor(CursorIcon::Grab)
+        .on_hover_text(crate::i18n::display_body(
+            ui,
+            crate::i18n::tr(
+                "Only you see this bar. It is kept out of what you share, and hiding it does not \
+                 stop the share.",
+            ),
         ))
-        .as_ref(),
-    )
 }
 
 /// The thin upright line between groups.
@@ -167,7 +170,7 @@ fn divider(ui: &mut Ui) {
 
 fn button(ui: &mut Ui, label: &str, tone: Tone, hint: &str) -> Response {
     pill_sized(ui, None, crate::i18n::tr(label), tone, BUTTON_W, BUTTON_H)
-        .on_hover_text(crate::i18n::display(crate::i18n::tr(hint)).as_ref())
+        .on_hover_text(crate::i18n::display_body(ui, crate::i18n::tr(hint)))
 }
 
 fn contents(ui: &mut Ui, control: &ShareBar) {
@@ -200,7 +203,10 @@ fn contents(ui: &mut Ui, control: &ShareBar) {
                      everyone; your screen stays shared."
                 });
                 let switch = sound_switch(ui, !muted, vec2(BUTTON_W, BUTTON_H));
-                if switch.on_hover_text(crate::i18n::display(hint).as_ref()).clicked() {
+                if switch
+                    .on_hover_text(crate::i18n::display_body(ui, hint))
+                    .clicked()
+                {
                     sound.set_muted(!muted);
                 }
                 let mut level = sound.level();
@@ -215,13 +221,16 @@ fn contents(ui: &mut Ui, control: &ShareBar) {
                     SLIDER_W,
                     crate::i18n::tr("Share sound volume"),
                 )
-                .on_hover_text(crate::i18n::display(&vol_hint).as_ref());
+                .on_hover_text(crate::i18n::display_body(ui, &vol_hint));
                 if slider.changed() {
                     sound.set_level(level);
                 }
                 let meter = if muted { 0.0 } else { sound.meter() };
                 named_level_meter(ui, meter, METER_W, crate::i18n::tr("Shared sound level"))
-                    .on_hover_text(crate::i18n::display(crate::i18n::tr("Sound going out")).as_ref());
+                    .on_hover_text(crate::i18n::display_body(
+                        ui,
+                        crate::i18n::tr("Sound going out"),
+                    ));
                 // The meter moves only while it is drawn again.
                 ctx.request_repaint_after(Duration::from_millis(200));
             }

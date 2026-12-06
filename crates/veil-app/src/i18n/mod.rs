@@ -1,8 +1,9 @@
 //! Internationalisation, Hebrew (`he`) catalog lookup, and right-to-left (RTL) layout helpers.
 //!
 //! Logical reading order is preserved everywhere (`tr`, `trf`, `plural`, AccessKit labels, text
-//! edits, and clipboard text). Only rendered UI display text passes through [`display`] or
-//! [`wrapped_visual_lines`].
+//! edits, and clipboard text). Rendered UI text uses [`visual_layout_job`], [`visual_galley`],
+//! [`truncated_galley`], [`paint_visual_text`], [`rich_widget`], [`display_body`], and
+//! [`display_button`] so `epaint` / `harfrust` shapes each Hebrew run once.
 
 pub mod bidi;
 
@@ -430,7 +431,131 @@ pub fn plural(key: &str, count: usize) -> String {
     format_args(template, &[("n", &n)])
 }
 
-/// Converts logical `text` into visual order for rendering when the active UI is RTL.
+/// Builds a `LayoutJob` for `lines` (already wrapped logically) using `bidi::visual_sections`
+/// when RTL is active so `epaint` / `harfrust` shapes each Hebrew word once without reversing twice.
+pub fn visual_layout_job(lines: &[&str], format: egui::TextFormat) -> egui::text::LayoutJob {
+    let mut job = egui::text::LayoutJob::default();
+    let rtl = is_rtl();
+    for (idx, line) in lines.iter().enumerate() {
+        if idx > 0 {
+            job.append("\n", 0.0, format.clone());
+        }
+        if rtl && bidi::contains_rtl(line) {
+            for section in bidi::visual_sections(line) {
+                job.append(&section, 0.0, format.clone());
+            }
+        } else {
+            job.append(line, 0.0, format.clone());
+        }
+    }
+    job
+}
+
+/// Lays out single-line `logical` text without wrapping using [`visual_layout_job`] when RTL is
+/// active, or plain `layout_no_wrap` in LTR.
+pub fn visual_galley(
+    painter: &egui::Painter,
+    logical: &str,
+    font: FontId,
+    colour: Color32,
+) -> std::sync::Arc<egui::Galley> {
+    if is_rtl() && bidi::contains_rtl(logical) {
+        let lines: Vec<&str> = logical.split('\n').collect();
+        let mut job = visual_layout_job(&lines, egui::TextFormat::simple(font, colour));
+        job.halign = text_align();
+        painter.layout_job(job)
+    } else {
+        painter.layout_no_wrap(logical.to_owned(), font, colour)
+    }
+}
+
+/// Lays out single-line `logical` text truncated with an ellipsis at `max_width`.
+pub fn truncated_galley(
+    painter: &egui::Painter,
+    logical: &str,
+    font: FontId,
+    colour: Color32,
+    max_width: f32,
+) -> std::sync::Arc<egui::Galley> {
+    let mut job = visual_layout_job(&[logical], egui::TextFormat::simple(font, colour));
+    job.wrap = egui::text::TextWrapping::truncate_at_width(max_width);
+    painter.layout_job(job)
+}
+
+/// Paints `logical` text anchored at `pos` with `align`, keeping Hebrew runs shaped once.
+pub fn paint_visual_text(
+    painter: &egui::Painter,
+    pos: egui::Pos2,
+    align: egui::Align2,
+    logical: &str,
+    font: FontId,
+    colour: Color32,
+) {
+    let galley = visual_galley(painter, logical, font, colour);
+    let rect = align.anchor_size(pos, galley.size());
+    painter.galley(rect.min, galley, colour);
+}
+
+/// Converts logical `logical` text into a `WidgetText` that preserves `style` while avoiding
+/// double-reversing Hebrew in `epaint` / `harfrust`.
+pub fn rich_widget(
+    ui: &Ui,
+    logical: &str,
+    style: impl FnOnce(egui::RichText) -> egui::RichText,
+) -> egui::WidgetText {
+    let base = style(egui::RichText::new(" "));
+    let mut template = egui::text::LayoutJob::default();
+    base.append_to(
+        &mut template,
+        ui.style(),
+        egui::FontSelection::Default,
+        ui.text_valign(),
+    );
+    let format = template
+        .sections
+        .first()
+        .map(|s| s.format.clone())
+        .unwrap_or_default();
+    let lines: Vec<&str> = logical.split('\n').collect();
+    let mut job = visual_layout_job(&lines, format);
+    if lines.len() > 1 {
+        job.halign = text_align();
+    }
+    egui::WidgetText::LayoutJob(std::sync::Arc::new(job))
+}
+
+/// Converts logical `logical` text into a `WidgetText` using `text_style` (`Body`, `Button`, …).
+pub fn display_widget(ui: &Ui, text_style: egui::TextStyle, logical: &str) -> egui::WidgetText {
+    rich_widget(ui, logical, |rt| rt.text_style(text_style))
+}
+
+/// Converts logical `logical` text into a `WidgetText` styled with `TextStyle::Body`.
+pub fn display_body(ui: &Ui, logical: &str) -> egui::WidgetText {
+    display_widget(ui, egui::TextStyle::Body, logical)
+}
+
+/// Like [`display_body`], reading typography from `ctx.global_style()` when only a `Response` is in scope.
+pub fn display_body_ctx(ctx: &egui::Context, logical: &str) -> egui::WidgetText {
+    let style = ctx.global_style();
+    let format = egui::TextFormat::simple(
+        egui::TextStyle::Body.resolve(&style),
+        style.visuals.text_color(),
+    );
+    let lines: Vec<&str> = logical.split('\n').collect();
+    let mut job = visual_layout_job(&lines, format);
+    if lines.len() > 1 {
+        job.halign = text_align();
+    }
+    egui::WidgetText::LayoutJob(std::sync::Arc::new(job))
+}
+
+/// Converts logical `logical` text into a `WidgetText` styled with `TextStyle::Button`.
+pub fn display_button(ui: &Ui, logical: &str) -> egui::WidgetText {
+    display_widget(ui, egui::TextStyle::Button, logical)
+}
+
+/// Converts logical `text` into visual order for BiDi tests.
+#[cfg(test)]
 pub fn display(text: &str) -> Cow<'_, str> {
     if is_rtl() {
         bidi::visual_order(text)
@@ -439,12 +564,11 @@ pub fn display(text: &str) -> Cow<'_, str> {
     }
 }
 
-/// Wraps logical `text` to `max_width` *before* visually reordering each line for RTL display.
-pub fn wrapped_visual_lines(ui: &Ui, text: &str, font: &FontId, max_width: f32) -> Vec<String> {
+/// Wraps logical `text` to `max_width` *before* visual reordering, returning logical lines.
+pub fn wrapped_logical_lines(ui: &Ui, text: &str, font: &FontId, max_width: f32) -> Vec<String> {
     let painter = ui.painter();
     let measure = |s: &str| {
-        painter
-            .layout_no_wrap(s.to_owned(), font.clone(), Color32::WHITE)
+        visual_galley(painter, s, font.clone(), Color32::WHITE)
             .size()
             .x
     };
@@ -455,7 +579,7 @@ pub fn wrapped_visual_lines(ui: &Ui, text: &str, font: &FontId, max_width: f32) 
             continue;
         }
         if max_width <= 0.0 || measure(para) <= max_width {
-            lines.push(display(para).into_owned());
+            lines.push(para.to_owned());
             continue;
         }
         let mut current = String::new();
@@ -466,7 +590,7 @@ pub fn wrapped_visual_lines(ui: &Ui, text: &str, font: &FontId, max_width: f32) 
                 format!("{}{}", current, word.trim_end_matches(char::is_whitespace))
             };
             if !current.is_empty() && measure(&candidate) > max_width {
-                lines.push(display(current.trim_end()).into_owned());
+                lines.push(current.trim_end().to_owned());
                 current.clear();
                 current.push_str(word);
             } else {
@@ -474,7 +598,7 @@ pub fn wrapped_visual_lines(ui: &Ui, text: &str, font: &FontId, max_width: f32) 
             }
         }
         if !current.is_empty() {
-            lines.push(display(current.trim_end()).into_owned());
+            lines.push(current.trim_end().to_owned());
         }
     }
     if lines.is_empty() {
@@ -483,9 +607,17 @@ pub fn wrapped_visual_lines(ui: &Ui, text: &str, font: &FontId, max_width: f32) 
     lines
 }
 
+#[cfg(test)]
+pub(crate) fn lock_lang_for_test() -> std::sync::MutexGuard<'static, ()> {
+    static LOCK: OnceLock<std::sync::Mutex<()>> = OnceLock::new();
+    LOCK.get_or_init(|| std::sync::Mutex::new(()))
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+}
+
 /// Draws a single-line or wrapping label keeping AccessKit's accessible name in logical order.
 pub fn rich_label(ui: &mut Ui, text: &str, font: FontId, colour: Color32) -> Response {
-    let lines = wrapped_visual_lines(ui, text, &font, ui.available_width());
+    let lines = wrapped_logical_lines(ui, text, &font, ui.available_width());
     let line_height = ui.fonts_mut(|f| f.row_height(&font)).max(14.0);
     let total_height = (lines.len() as f32) * line_height;
     let width = if is_rtl() {
@@ -494,8 +626,7 @@ pub fn rich_label(ui: &mut Ui, text: &str, font: FontId, colour: Color32) -> Res
         lines
             .iter()
             .map(|l| {
-                ui.painter()
-                    .layout_no_wrap(l.clone(), font.clone(), colour)
+                visual_galley(ui.painter(), l, font.clone(), colour)
                     .size()
                     .x
             })
@@ -514,7 +645,8 @@ pub fn rich_label(ui: &mut Ui, text: &str, font: FontId, colour: Color32) -> Res
         let x = if rtl { rect.right() } else { rect.left() };
         let painter = ui.painter();
         for (idx, line) in lines.iter().enumerate() {
-            painter.text(
+            paint_visual_text(
+                painter,
                 pos2(x, rect.top() + idx as f32 * line_height),
                 align,
                 line,
@@ -533,18 +665,37 @@ pub fn label(ui: &mut Ui, text: &str) -> Response {
     rich_label(ui, text, font, colour)
 }
 
-/// Renders a standard egui label with visually reordered RTL display text while keeping `logical`
-/// as its AccessKit label.
+/// Renders a standard egui label with wrapped-then-visual RTL sections while keeping `logical`
+/// as its AccessKit label and disabling clipboard selection when visually reordered.
 pub fn ui_label(
     ui: &mut Ui,
     logical: &str,
     style: impl FnOnce(egui::RichText) -> egui::RichText,
 ) -> Response {
-    let shown = display(logical);
-    let resp = ui.label(style(egui::RichText::new(shown.as_ref())));
-    if is_rtl() {
-        resp.widget_info(|| WidgetInfo::labeled(Role::Label, ui.is_enabled(), logical));
+    let rtl = is_rtl();
+    if !rtl {
+        return ui.label(style(egui::RichText::new(logical)));
     }
+    let mut template = egui::text::LayoutJob::default();
+    style(egui::RichText::new(" ")).append_to(
+        &mut template,
+        ui.style(),
+        egui::FontSelection::Default,
+        ui.text_valign(),
+    );
+    let format = template
+        .sections
+        .first()
+        .map(|s| s.format.clone())
+        .unwrap_or_default();
+    let lines = wrapped_logical_lines(ui, logical, &format.font_id, ui.available_width());
+    let line_refs: Vec<&str> = lines.iter().map(String::as_str).collect();
+    let mut job = visual_layout_job(&line_refs, format);
+    if line_refs.len() > 1 {
+        job.halign = text_align();
+    }
+    let resp = ui.add(egui::Label::new(job).selectable(false));
+    resp.widget_info(|| WidgetInfo::labeled(Role::Label, ui.is_enabled(), logical));
     resp
 }
 
@@ -563,7 +714,8 @@ pub fn ui_radio_value<V: PartialEq>(
     logical: &str,
 ) -> Response {
     let was_checked = *current == value;
-    let resp = ui.radio_value(current, value, display(logical).as_ref());
+    let shown = display_widget(ui, egui::TextStyle::Button, logical);
+    let resp = ui.radio_value(current, value, shown);
     if is_rtl() {
         let checked = was_checked || resp.changed();
         resp.widget_info(|| {
@@ -600,7 +752,8 @@ pub fn ui_selectable_value<V: PartialEq>(
     logical: &str,
 ) -> Response {
     let was_selected = *current == value;
-    let resp = ui.selectable_value(current, value, display(logical).as_ref());
+    let shown = display_widget(ui, egui::TextStyle::Button, logical);
+    let resp = ui.selectable_value(current, value, shown);
     if is_rtl() {
         let selected = was_selected || resp.changed();
         resp.widget_info(|| WidgetInfo::selected(Role::Button, ui.is_enabled(), selected, logical));

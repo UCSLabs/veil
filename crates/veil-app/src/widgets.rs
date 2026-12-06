@@ -76,8 +76,7 @@ pub fn control(ui: &mut Ui, icon: Icon, label: &str, hint: &str, state: ControlS
     }
     let (rect, response) = ui.allocate_exact_size(vec2(68.0, 58.0), Sense::click());
     ui.spacing_mut().item_spacing.x = gap;
-    let shown_hint = crate::i18n::display(hint);
-    let response = response.on_hover_text(shown_hint.as_ref());
+    let response = response.on_hover_text(crate::i18n::display_body(ui, hint));
     response.widget_info(|| WidgetInfo::selected(Role::Button, true, state.selected, label));
     if ui.is_rect_visible(rect) {
         let painter = ui.painter();
@@ -98,11 +97,11 @@ pub fn control(ui: &mut Ui, icon: Icon, label: &str, hint: &str, state: ControlS
         } else {
             icon.paint(painter, center, 20.0, colour);
         }
-        let shown_label = crate::i18n::display(label);
-        painter.text(
+        crate::i18n::paint_visual_text(
+            painter,
             pos2(rect.center().x, rect.bottom() - 13.0),
             Align2::CENTER_CENTER,
-            shown_label.as_ref(),
+            label,
             FontId::proportional(11.5),
             if state.off { colour } else { MUTED },
         );
@@ -163,27 +162,23 @@ pub fn pill_sized(
     height: f32,
 ) -> Response {
     let rtl = crate::i18n::is_rtl();
-    let shown = crate::i18n::display(label);
     if cfg!(target_os = "android") {
         let width = if width > 0.0 {
             width
         } else {
-            ui.painter()
-                .layout_no_wrap(
-                    shown.as_ref().to_owned(),
-                    crate::mobile::widgets::font(ui, 14.0, true),
-                    TEXT,
-                )
-                .size()
-                .x
-                + if icon.is_some() { 60.0 } else { 32.0 }
+            crate::i18n::visual_galley(
+                ui.painter(),
+                label,
+                crate::mobile::widgets::font(ui, 14.0, true),
+                TEXT,
+            )
+            .size()
+            .x + if icon.is_some() { 60.0 } else { 32.0 }
         };
         return crate::mobile::widgets::action(ui, icon, label, tone, width);
     }
     let font = theme::bold(14.0);
-    let text_w = ui
-        .painter()
-        .layout_no_wrap(shown.as_ref().to_owned(), font.clone(), TEXT)
+    let text_w = crate::i18n::visual_galley(ui.painter(), label, font.clone(), TEXT)
         .size()
         .x;
     let icon_w = if icon.is_some() { 26.0 } else { 0.0 };
@@ -223,10 +218,11 @@ pub fn pill_sized(
             if let Some(icon) = icon {
                 icon.paint(painter, pos2(right - 9.0, rect.center().y), 16.0, fg);
             }
-            painter.text(
+            crate::i18n::paint_visual_text(
+                painter,
                 pos2(right - icon_w, rect.center().y),
                 Align2::RIGHT_CENTER,
-                shown.as_ref(),
+                label,
                 font,
                 fg,
             );
@@ -235,10 +231,11 @@ pub fn pill_sized(
             if let Some(icon) = icon {
                 icon.paint(painter, pos2(left + 9.0, rect.center().y), 16.0, fg);
             }
-            painter.text(
+            crate::i18n::paint_visual_text(
+                painter,
                 pos2(left + icon_w, rect.center().y),
                 Align2::LEFT_CENTER,
-                shown.as_ref(),
+                label,
                 font,
                 fg,
             );
@@ -257,11 +254,11 @@ pub fn toggle_row(ui: &mut Ui, value: &mut bool, label: &str, detail: &str) -> R
     let text_width = (width - if compact { 96.0 } else { 144.0 }).max(1.0);
     let title_font = theme::bold(14.0);
     let detail_font = FontId::proportional(13.0);
-    let title_lines = crate::i18n::wrapped_visual_lines(ui, label, &title_font, text_width);
+    let title_lines = crate::i18n::wrapped_logical_lines(ui, label, &title_font, text_width);
     let detail_lines = if compact {
         Vec::new()
     } else {
-        crate::i18n::wrapped_visual_lines(ui, detail, &detail_font, text_width)
+        crate::i18n::wrapped_logical_lines(ui, detail, &detail_font, text_width)
     };
     let title_h = ui.fonts_mut(|f| f.row_height(&title_font)).max(16.0);
     let detail_h = ui.fonts_mut(|f| f.row_height(&detail_font)).max(15.0);
@@ -286,7 +283,8 @@ pub fn toggle_row(ui: &mut Ui, value: &mut bool, label: &str, detail: &str) -> R
             rect.top() + 8.0
         };
         for (i, line) in title_lines.iter().enumerate() {
-            painter.text(
+            crate::i18n::paint_visual_text(
+                painter,
                 pos2(rect.center().x, top + i as f32 * title_h),
                 Align2::CENTER_TOP,
                 line,
@@ -297,7 +295,8 @@ pub fn toggle_row(ui: &mut Ui, value: &mut bool, label: &str, detail: &str) -> R
         if !compact {
             let detail_y = top + title_total + 6.0;
             for (i, line) in detail_lines.iter().enumerate() {
-                painter.text(
+                crate::i18n::paint_visual_text(
+                    painter,
                     pos2(rect.center().x, detail_y + i as f32 * detail_h),
                     Align2::CENTER_TOP,
                     line,
@@ -352,8 +351,7 @@ pub fn icon_button(ui: &mut Ui, icon: Icon, label: &str) -> Response {
         return crate::mobile::widgets::icon(ui, icon, label, false);
     }
     let (rect, response) = ui.allocate_exact_size(vec2(32.0, 32.0), Sense::click());
-    let shown = crate::i18n::display(label);
-    let response = response.on_hover_text(shown.as_ref());
+    let response = response.on_hover_text(crate::i18n::display_body(ui, label));
     response.widget_info(|| WidgetInfo::labeled(Role::Button, true, label));
     if ui.is_rect_visible(rect) {
         let painter = ui.painter();
@@ -462,9 +460,8 @@ pub fn name_tag(painter: &egui::Painter, rect: Rect, tile: &Tile<'_>) {
     } else {
         tile.name.to_string()
     };
-    let shown = crate::i18n::display(&label);
     let font = FontId::proportional(if small { 11.0 } else { 13.0 });
-    let galley = painter.layout_no_wrap(shown.into_owned(), font, TEXT);
+    let galley = crate::i18n::visual_galley(painter, &label, font, TEXT);
     let mut tag_w = galley.size().x + 16.0;
     if tile.muted {
         tag_w += 20.0;

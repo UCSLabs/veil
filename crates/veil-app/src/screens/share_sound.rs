@@ -9,9 +9,7 @@
 //! - Nothing is drawn on a share without sound, or on a picture too small to hold the strip.
 //! - Changes apply to the next 20 ms frame of sound.
 
-use eframe::egui::{
-    self, Align, Color32, CornerRadius, Rect, UiBuilder, pos2, vec2,
-};
+use eframe::egui::{self, Align, Color32, CornerRadius, Rect, UiBuilder, pos2, vec2};
 
 use crate::app::VeilApp;
 use crate::icons::Icon;
@@ -85,12 +83,13 @@ fn yours(ui: &mut egui::Ui, sound: &SoundState) {
     } else {
         ("Sending sound", ACCENT)
     };
-    crate::i18n::ui_label(ui, crate::i18n::tr(label), |rt| rt.small().color(colour))
-    .on_hover_text(
-        crate::i18n::display(crate::i18n::tr(
-            "Your computer's sound goes out with your share. Call sound is left out.",
-        ))
-        .as_ref(),
+    crate::i18n::ui_label(ui, crate::i18n::tr(label), |rt| rt.small().color(colour)).on_hover_text(
+        crate::i18n::display_body(
+            ui,
+            crate::i18n::tr(
+                "Your computer's sound goes out with your share. Call sound is left out.",
+            ),
+        ),
     );
     let button = crate::i18n::tr(if muted { "Unmute" } else { "Mute" });
     let hint = crate::i18n::tr(if muted {
@@ -99,7 +98,7 @@ fn yours(ui: &mut egui::Ui, sound: &SoundState) {
         "Stop sending your computer's sound. Your screen stays shared."
     });
     if pill(ui, Some(Icon::Volume), button, Tone::Quiet, 92.0)
-        .on_hover_text(crate::i18n::display(hint).as_ref())
+        .on_hover_text(crate::i18n::display_body(ui, hint))
         .clicked()
     {
         sound.set_muted(!muted);
@@ -124,15 +123,16 @@ fn theirs(ui: &mut egui::Ui, app: &VeilApp, id: u32) {
     crate::i18n::ui_label(ui, crate::i18n::tr("Shared sound"), |rt| {
         rt.small().color(TEXT)
     })
-    .on_hover_text(
-        crate::i18n::display(crate::i18n::tr(
-            "Sound from this share. Your settings change only what you hear.",
-        ))
-        .as_ref(),
-    );
+    .on_hover_text(crate::i18n::display_body(
+        ui,
+        crate::i18n::tr("Sound from this share. Your settings change only what you hear."),
+    ));
     let button = crate::i18n::tr(if level.muted { "Unmute" } else { "Mute" });
     if pill(ui, Some(Icon::Volume), button, Tone::Quiet, 92.0)
-        .on_hover_text(crate::i18n::display(crate::i18n::tr("Only for you")).as_ref())
+        .on_hover_text(crate::i18n::display_body(
+            ui,
+            crate::i18n::tr("Only for you"),
+        ))
         .clicked()
     {
         playback.set_share_level(
@@ -145,7 +145,13 @@ fn theirs(ui: &mut egui::Ui, app: &VeilApp, id: u32) {
     }
     let mut volume = level.volume;
     let hint = crate::i18n::tr("How loud this share plays for you");
-    if call_menus::volume(ui, crate::i18n::tr("Share volume"), &mut volume, SPEAKER_MAX, hint) {
+    if call_menus::volume(
+        ui,
+        crate::i18n::tr("Share volume"),
+        &mut volume,
+        SPEAKER_MAX,
+        hint,
+    ) {
         playback.set_share_level(id, ShareLevel { volume, ..level });
     }
 }

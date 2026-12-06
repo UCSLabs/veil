@@ -58,7 +58,12 @@ fn controls(app: &mut VeilApp, ui: &mut egui::Ui) {
         .show_separator_line(false)
         .show(ui, |ui| {
             field(ui, &mut app.name, crate::i18n::tr("Your name"));
-            if action(ui, Some(Icon::Video), crate::i18n::tr("Start a call"), Tone::Primary) {
+            if action(
+                ui,
+                Some(Icon::Video),
+                crate::i18n::tr("Start a call"),
+                Tone::Primary,
+            ) {
                 crate::screens::home::start(app, true);
             }
             ui.add_space(16.0);
@@ -100,16 +105,26 @@ fn connection_menu(app: &mut VeilApp, ui: &mut egui::Ui, corner: Rect) {
         crate::i18n::tr(hint),
     );
     w::menu(&menu, |ui| {
-        if w::menu_item(ui, Some(Icon::Signal), crate::i18n::tr("Connection settings"), false)
-            .clicked()
+        if w::menu_item(
+            ui,
+            Some(Icon::Signal),
+            crate::i18n::tr("Connection settings"),
+            false,
+        )
+        .clicked()
         {
             app.screen = Screen::Connection(Box::new(crate::screens::connection::Form::new(
                 &app.connection,
             )));
             ui.close();
         }
-        if w::menu_item(ui, Some(Icon::Info), crate::i18n::tr("Connection report"), false)
-            .clicked()
+        if w::menu_item(
+            ui,
+            Some(Icon::Info),
+            crate::i18n::tr("Connection report"),
+            false,
+        )
+        .clicked()
         {
             app.diagnostics.open();
             ui.close();
@@ -136,7 +151,7 @@ fn boxed<R>(ui: &mut egui::Ui, right: i8, draw: impl FnOnce(&mut egui::Ui) -> R)
         .inner
 }
 
-fn text<'a>(value: &'a mut String, hint: &str) -> egui::TextEdit<'a> {
+fn text<'a>(ui: &egui::Ui, value: &'a mut String, hint: &str) -> egui::TextEdit<'a> {
     egui::TextEdit::singleline(value)
         .frame(egui::Frame::NONE)
         .align(if crate::i18n::is_rtl() {
@@ -144,13 +159,13 @@ fn text<'a>(value: &'a mut String, hint: &str) -> egui::TextEdit<'a> {
         } else {
             Align2::LEFT_CENTER
         })
-        .hint_text(crate::i18n::display(hint).as_ref())
+        .hint_text(crate::i18n::display_body(ui, hint))
         .char_limit(veil_security::invite::MAX_LINK_LEN)
 }
 
 fn field(ui: &mut egui::Ui, value: &mut String, hint: &str) {
     boxed(ui, 20, |ui| {
-        ui.add_sized([ui.available_width(), w::TARGET], text(value, hint));
+        ui.add_sized([ui.available_width(), w::TARGET], text(ui, value, hint));
     });
 }
 
@@ -162,7 +177,7 @@ fn invite_row(app: &mut VeilApp, ui: &mut egui::Ui) -> bool {
         let width = (ui.available_width() - 2.0 * (w::TARGET + gap)).max(1.0);
         let edit = ui.add_sized(
             [width, w::TARGET],
-            text(&mut app.invite, crate::i18n::tr("Paste an invite link")),
+            text(ui, &mut app.invite, crate::i18n::tr("Paste an invite link")),
         );
         let enter = edit.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
         let pasted = w::icon(ui, Icon::Copy, crate::i18n::tr("Paste invite"), false).clicked();

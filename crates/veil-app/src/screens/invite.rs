@@ -56,7 +56,8 @@ pub fn lifetime(
         let text = lifetime_text(&view.call, now_unix());
         crate::i18n::ui_label(ui, &text, |rt| rt.small().color(MUTED));
         nearby_code(view, ui);
-        let qr = Choice::new(None, crate::i18n::tr("QR code"), Tone::Quiet).hint(crate::i18n::tr(QR_HINT));
+        let qr = Choice::new(None, crate::i18n::tr("QR code"), Tone::Quiet)
+            .hint(crate::i18n::tr(QR_HINT));
         let full = Choice::new(Some(Icon::Link), crate::i18n::tr("Full link"), Tone::Quiet)
             .hint(crate::i18n::tr(FULL_HINT));
         let (show_qr, copy_full) =
@@ -76,16 +77,21 @@ pub fn lifetime(
             view.copy_full_invite(ui.ctx());
         }
         let mut until_end = view.call.invite_until_end;
-        let keep = switch(ui, &mut until_end, crate::i18n::tr("Keep until the call ends")).on_hover_text(
-            crate::i18n::display(crate::i18n::tr(if view.call.lobby_on {
+        let keep = switch(
+            ui,
+            &mut until_end,
+            crate::i18n::tr("Keep until the call ends"),
+        )
+        .on_hover_text(crate::i18n::display_body(
+            ui,
+            crate::i18n::tr(if view.call.lobby_on {
                 "Links work until the call ends instead of expiring. Each link still lets one \
-                 person in, and you still admit them. Changing this makes a new link."
+                     person in, and you still admit them. Changing this makes a new link."
             } else {
                 "Links work until the call ends instead of expiring. Each link still lets one \
-                 person in. Changing this makes a new link."
-            }))
-            .as_ref(),
-        );
+                     person in. Changing this makes a new link."
+            }),
+        ));
         if keep.changed() {
             view.call.invite_until_end = until_end;
             view.call.outbox.push(Action::InviteUntilEnd(until_end));
@@ -100,13 +106,13 @@ fn nearby_code(view: &CallView, ui: &mut egui::Ui) {
     }
     let nearby = crate::i18n::trf("Nearby code {code}", &[("code", &view.call.nearby_code)]);
     crate::i18n::ui_label(ui, &nearby, |rt| rt.font(theme::bold(14.0)))
-    .on_hover_text(
-        crate::i18n::display(crate::i18n::tr(
+    .on_hover_text(crate::i18n::display_body(
+        ui,
+        crate::i18n::tr(
             "Guests who find this call nearby type this code to get the invite. Tell it only to \
              people you want to invite.",
-        ))
-        .as_ref(),
-    );
+        ),
+    ));
 }
 
 const QR_HINT: &str = "Show the whole invitation as a QR code. No server is needed to read it.";
@@ -162,17 +168,19 @@ pub fn card(view: &mut CallView, ui: &mut egui::Ui, area: Rect) {
     let shown = ui.scope_builder(egui::UiBuilder::new().max_rect(rect), |ui| {
         ui.vertical_centered(|ui| {
             ui.spacing_mut().item_spacing.y = theme::GAP;
-            crate::i18n::ui_label(
-                ui,
-                crate::i18n::tr("Waiting for others to join"),
-                |rt| rt.font(theme::bold(15.0)),
-            );
+            crate::i18n::ui_label(ui, crate::i18n::tr("Waiting for others to join"), |rt| {
+                rt.font(theme::bold(15.0))
+            });
             let text = lifetime_text(&view.call, now_unix());
             crate::i18n::ui_label(ui, &text, |rt| rt.small().color(MUTED));
             nearby_code(view, ui);
             ui.add_space(theme::GAP / 2.0);
-            let copy_btn =
-                Choice::new(Some(Icon::Copy), crate::i18n::tr("Copy link"), Tone::Primary).hint(&hint);
+            let copy_btn = Choice::new(
+                Some(Icon::Copy),
+                crate::i18n::tr("Copy link"),
+                Tone::Primary,
+            )
+            .hint(&hint);
             if view.call.demo {
                 copy = one(ui, copy_btn, half(width)).clicked();
             } else {

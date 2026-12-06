@@ -45,7 +45,6 @@ pub fn frame() -> egui::Frame {
 pub fn section(ui: &mut Ui, icon: Icon, title: &str) {
     let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 26.0), Sense::hover());
     let painter = ui.painter();
-    let shown = crate::i18n::display(title);
     if crate::i18n::is_rtl() {
         icon.paint(
             painter,
@@ -53,10 +52,11 @@ pub fn section(ui: &mut Ui, icon: Icon, title: &str) {
             14.0,
             MUTED,
         );
-        painter.text(
+        crate::i18n::paint_visual_text(
+            painter,
             pos2(rect.right() - 26.0, rect.center().y),
             Align2::RIGHT_CENTER,
-            shown.as_ref(),
+            title,
             theme::bold(12.0),
             MUTED,
         );
@@ -67,10 +67,11 @@ pub fn section(ui: &mut Ui, icon: Icon, title: &str) {
             14.0,
             MUTED,
         );
-        painter.text(
+        crate::i18n::paint_visual_text(
+            painter,
             pos2(rect.left() + 26.0, rect.center().y),
             Align2::LEFT_CENTER,
-            shown.as_ref(),
+            title,
             theme::bold(12.0),
             MUTED,
         );
@@ -113,7 +114,6 @@ fn switch_row_with(ui: &mut Ui, icon: Option<Icon>, value: &mut bool, label: &st
     let rtl = crate::i18n::is_rtl();
     let hovered = response.hovered() && enabled;
     let colour = if enabled { TEXT } else { MUTED };
-    let shown = crate::i18n::display(label);
     let text_x = if rtl {
         let mut x = rect.right();
         if let Some(icon) = icon {
@@ -143,14 +143,15 @@ fn switch_row_with(ui: &mut Ui, icon: Option<Icon>, value: &mut bool, label: &st
     } else {
         rect
     };
-    painter.text(
+    crate::i18n::paint_visual_text(
+        painter,
         pos2(text_x, rect.center().y),
         if rtl {
             Align2::RIGHT_CENTER
         } else {
             Align2::LEFT_CENTER
         },
-        shown.as_ref(),
+        label,
         FontId::proportional(13.5),
         colour,
     );
@@ -225,27 +226,25 @@ pub fn choice(ui: &mut Ui, label: &str, chosen: bool) -> Response {
         painter.rect_filled(rect, CornerRadius::same(6), RAISED_HOVER);
     }
     let rtl = crate::i18n::is_rtl();
-    let shown = crate::i18n::display(label);
     if rtl {
         if chosen {
             tick(painter, pos2(rect.right() - 13.0, rect.center().y), ACCENT);
         }
         let text_right = rect.right() - 28.0;
         let max_w = (text_right - (rect.left() + 8.0)).max(1.0);
-        let mut job = egui::text::LayoutJob::single_section(
-            shown.into_owned(),
-            egui::TextFormat::simple(FontId::proportional(13.5), TEXT),
-        );
-        job.wrap = egui::text::TextWrapping::truncate_at_width(max_w);
-        let galley = ui.fonts_mut(|f| f.layout_job(job));
+        let galley =
+            crate::i18n::truncated_galley(painter, label, FontId::proportional(13.5), TEXT, max_w);
         let elided = galley.elided;
         painter.galley(
-            pos2(text_right - galley.size().x, rect.center().y - galley.size().y / 2.0),
+            pos2(
+                text_right - galley.size().x,
+                rect.center().y - galley.size().y / 2.0,
+            ),
             galley,
             TEXT,
         );
         if elided {
-            return response.on_hover_text(crate::i18n::display(label).as_ref());
+            return response.on_hover_text(crate::i18n::display_body(ui, label));
         }
         return response;
     }
@@ -253,12 +252,13 @@ pub fn choice(ui: &mut Ui, label: &str, chosen: bool) -> Response {
         tick(painter, pos2(rect.left() + 13.0, rect.center().y), ACCENT);
     }
     let text_left = rect.left() + 28.0;
-    let mut job = egui::text::LayoutJob::single_section(
-        shown.into_owned(),
-        egui::TextFormat::simple(FontId::proportional(13.5), TEXT),
+    let galley = crate::i18n::truncated_galley(
+        painter,
+        label,
+        FontId::proportional(13.5),
+        TEXT,
+        rect.right() - 8.0 - text_left,
     );
-    job.wrap = egui::text::TextWrapping::truncate_at_width(rect.right() - 8.0 - text_left);
-    let galley = ui.fonts_mut(|f| f.layout_job(job));
     let elided = galley.elided;
     painter.galley(
         pos2(text_left, rect.center().y - galley.size().y / 2.0),
@@ -266,7 +266,7 @@ pub fn choice(ui: &mut Ui, label: &str, chosen: bool) -> Response {
         TEXT,
     );
     if elided {
-        response.on_hover_text(crate::i18n::display(label).as_ref())
+        response.on_hover_text(crate::i18n::display_body(ui, label))
     } else {
         response
     }
@@ -311,7 +311,7 @@ pub fn volume(ui: &mut Ui, label: &str, gain: &mut f32, max: f32, hint: &str) ->
         Icon::Volume.paint(ui.painter(), icon.center(), 14.0, MUTED);
         let width = ui.available_width() - 44.0;
         changed = slider(ui, gain, max, width, label)
-            .on_hover_text(hint)
+            .on_hover_text(crate::i18n::display_body(ui, hint))
             .changed();
         let (text, _) = ui.allocate_exact_size(vec2(36.0, 24.0), Sense::hover());
         ui.painter().text(
@@ -407,12 +407,12 @@ pub(crate) fn slider(ui: &mut Ui, gain: &mut f32, max: f32, width: f32, label: &
 pub fn blur_switch(ui: &mut Ui, media: &LocalMedia) {
     let current = media.blur();
     let (rect, frame) = ui.allocate_exact_size(vec2(ui.available_width(), 34.0), Sense::hover());
-    frame.on_hover_text(
-        crate::i18n::display(crate::i18n::tr(
+    frame.on_hover_text(crate::i18n::display_body(
+        ui,
+        crate::i18n::tr(
             "Blur is not a privacy guarantee: edges and hair can show what is behind you.",
-        ))
-        .as_ref(),
-    );
+        ),
+    ));
     ui.painter()
         .rect_filled(rect, CornerRadius::same(8), RAISED);
     let w = (rect.width() - 6.0) / Blur::ALL.len() as f32;
@@ -440,10 +440,11 @@ pub fn blur_switch(ui: &mut Ui, media: &LocalMedia) {
         if response.has_focus() {
             painter.rect_stroke(part, 6, Stroke::new(2.0, TEXT), StrokeKind::Inside);
         }
-        painter.text(
+        crate::i18n::paint_visual_text(
+            painter,
             part.center(),
             Align2::CENTER_CENTER,
-            crate::i18n::display(label).as_ref(),
+            label,
             FontId::proportional(13.0),
             if chosen { Color32::WHITE } else { TEXT },
         );
@@ -454,15 +455,13 @@ pub fn blur_switch(ui: &mut Ui, media: &LocalMedia) {
     if let Some(notice) = media.blur_notice() {
         ui.add_space(4.0);
         let shown_notice = crate::i18n::tr(&notice);
-        crate::i18n::ui_label(ui, shown_notice, |rt| {
-            rt.small().color(theme::DANGER_HOVER)
-        })
-        .on_hover_text(
-            crate::i18n::display(crate::i18n::tr(
-                "Turn the camera on again when fewer apps are running, or turn blur off.",
-            ))
-            .as_ref(),
-        );
+        crate::i18n::ui_label(ui, shown_notice, |rt| rt.small().color(theme::DANGER_HOVER))
+            .on_hover_text(crate::i18n::display_body(
+                ui,
+                crate::i18n::tr(
+                    "Turn the camera on again when fewer apps are running, or turn blur off.",
+                ),
+            ));
     }
 }
 
@@ -489,13 +488,15 @@ pub fn toggle_button(ui: &mut Ui, icon: Icon, label: &str, on: bool) -> Response
         painter.rect_stroke(rect, 8, Stroke::new(2.0, TEXT), StrokeKind::Inside);
     }
     let colour = if on { Color32::WHITE } else { TEXT };
-    let shown = crate::i18n::display(label);
-    let galley = painter.layout_no_wrap(shown.into_owned(), FontId::proportional(13.0), colour);
+    let galley = crate::i18n::visual_galley(painter, label, FontId::proportional(13.0), colour);
     let y = rect.center().y;
     if crate::i18n::is_rtl() {
         let right = rect.center().x + (ICON + GAP + galley.size().x) / 2.0;
         icon.paint(painter, pos2(right - ICON / 2.0, y), ICON, colour);
-        let text_at = pos2(right - ICON - GAP - galley.size().x, y - galley.size().y / 2.0);
+        let text_at = pos2(
+            right - ICON - GAP - galley.size().x,
+            y - galley.size().y / 2.0,
+        );
         painter.galley(text_at, galley, colour);
     } else {
         let left = rect.center().x - (ICON + GAP + galley.size().x) / 2.0;

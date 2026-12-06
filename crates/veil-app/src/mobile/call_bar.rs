@@ -119,7 +119,12 @@ pub fn show(view: &mut CallView, app: &mut VeilApp, ui: &mut egui::Ui) -> bool {
 }
 
 /// Moves the share sheet on by one frame. `None` once it is closed.
-fn step(sheet: Sheet, view: &mut CallView, app: &mut VeilApp, ctx: &egui::Context) -> Option<Sheet> {
+fn step(
+    sheet: Sheet,
+    view: &mut CallView,
+    app: &mut VeilApp,
+    ctx: &egui::Context,
+) -> Option<Sheet> {
     match sheet {
         Sheet::Waiting { with_sound } => match app.share.take_chosen() {
             Some(Ok(Some(source))) => {
@@ -145,11 +150,8 @@ fn step(sheet: Sheet, view: &mut CallView, app: &mut VeilApp, ctx: &egui::Contex
                 with_sound = false;
             }
             let mut next = Some(Sheet::Asking { with_sound });
-            let open = super::sheet::show(
-                ctx,
-                "share-sheet",
-                crate::i18n::tr("Share screen"),
-                |ui| {
+            let open =
+                super::sheet::show(ctx, "share-sheet", crate::i18n::tr("Share screen"), |ui| {
                     // Android's own prompt asks what to share; its limits stay in the tooltip.
                     ui.add_enabled_ui(why.is_none(), |ui| {
                         let detail = crate::i18n::tr(
@@ -163,17 +165,19 @@ fn step(sheet: Sheet, view: &mut CallView, app: &mut VeilApp, ctx: &egui::Contex
                         );
                     })
                     .response
-                    .on_hover_text(
-                        crate::i18n::display(crate::i18n::tr(NOT_CAPTURED)).as_ref(),
-                    );
+                    .on_hover_text(crate::i18n::display_body(ui, crate::i18n::tr(NOT_CAPTURED)));
                     ui.add_space(16.0);
                     next = Some(Sheet::Asking { with_sound });
-                    if action(ui, Some(Icon::Share), crate::i18n::tr("Continue"), Tone::Primary) {
+                    if action(
+                        ui,
+                        Some(Icon::Share),
+                        crate::i18n::tr("Continue"),
+                        Tone::Primary,
+                    ) {
                         app.share.choose_on_desktop();
                         next = Some(Sheet::Waiting { with_sound });
                     }
-                },
-            );
+                });
             if open { next } else { None }
         }
     }
@@ -224,7 +228,14 @@ mod tests {
     fn phone_sound_is_offered_only_when_it_can_work() {
         assert_eq!(sound_unavailable(Some(&SoundSupport::Ready)), None);
         let why = SoundSupport::Unavailable("Needs microphone permission");
-        assert_eq!(sound_unavailable(Some(&why)), Some("Needs microphone permission"));
-        assert_eq!(sound_unavailable(None), Some("Checking…"), "not offered until known");
+        assert_eq!(
+            sound_unavailable(Some(&why)),
+            Some("Needs microphone permission")
+        );
+        assert_eq!(
+            sound_unavailable(None),
+            Some("Checking…"),
+            "not offered until known"
+        );
     }
 }

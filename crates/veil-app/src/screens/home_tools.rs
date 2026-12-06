@@ -8,8 +8,8 @@
 //!   switch, not as painted shapes.
 
 use eframe::egui::{
-    Align, Align2, Color32, CornerRadius, FontId, Rect, Response, Role, Sense, Stroke,
-    StrokeKind, Ui, WidgetInfo, pos2, vec2,
+    Align, Align2, Color32, CornerRadius, FontId, Rect, Response, Role, Sense, Stroke, StrokeKind,
+    Ui, WidgetInfo, pos2, vec2,
 };
 
 use super::home::{HomeHelp, HomeHelpState, track_help};
@@ -68,8 +68,8 @@ pub(super) fn show(app: &mut VeilApp, ui: &mut Ui, width: f32, help: &mut HomeHe
             )
         );
         if ui
-            .link(crate::i18n::display(report_lbl).as_ref())
-            .on_hover_text(crate::i18n::display(&report_tip).as_ref())
+            .link(crate::i18n::display_body(ui, report_lbl))
+            .on_hover_text(crate::i18n::display_body(ui, &report_tip))
             .clicked()
         {
             app.diagnostics.open();
@@ -93,7 +93,7 @@ fn language_picker(app: &mut VeilApp, ui: &mut Ui) {
     };
     let label_name = crate::i18n::tr("Language");
     let combo = eframe::egui::ComboBox::from_id_salt("home-language-picker")
-        .selected_text(crate::i18n::display(&selected_label).as_ref())
+        .selected_text(crate::i18n::display_button(ui, &selected_label))
         .width(156.0)
         .show_ui(ui, |ui| {
             let sys = crate::i18n::tr("System default");
@@ -118,7 +118,7 @@ fn language_picker(app: &mut VeilApp, ui: &mut Ui) {
 fn demo(app: &mut VeilApp, ui: &mut Ui, width: f32, help: &mut HomeHelpState) {
     let tip = crate::i18n::tr("Try the interface with simulated people. Nothing is sent.");
     let response = button(ui, Icon::Play, crate::i18n::tr("Demo call"), false, width)
-        .on_hover_text(crate::i18n::display(tip).as_ref());
+        .on_hover_text(crate::i18n::display_body(ui, tip));
     track_help(&response, HomeHelp::Demo, help);
     if response.clicked() {
         app.demo = true;
@@ -127,9 +127,16 @@ fn demo(app: &mut VeilApp, ui: &mut Ui, width: f32, help: &mut HomeHelpState) {
 }
 
 fn connection(app: &mut VeilApp, ui: &mut Ui, width: f32, help: &mut HomeHelpState) {
-    let tip = crate::i18n::tr("Local networks, nearby discovery, your own servers and a fixed port.");
-    let response = button(ui, Icon::Signal, crate::i18n::tr("Connection"), false, width)
-        .on_hover_text(crate::i18n::display(tip).as_ref());
+    let tip =
+        crate::i18n::tr("Local networks, nearby discovery, your own servers and a fixed port.");
+    let response = button(
+        ui,
+        Icon::Signal,
+        crate::i18n::tr("Connection"),
+        false,
+        width,
+    )
+    .on_hover_text(crate::i18n::display_body(ui, tip));
     track_help(&response, HomeHelp::Connection, help);
     if response.clicked() {
         app.nearby.stop();
@@ -143,7 +150,7 @@ fn logs(app: &mut VeilApp, ui: &mut Ui, width: f32, help: &mut HomeHelpState) {
         "Opens the folder with Veil's log files. If something goes wrong, send veil.log, or veil.previous.log if Veil froze or closed. They hold states, timings and errors: no names, chat or invite links.",
     );
     let response = button(ui, Icon::Folder, crate::i18n::tr("Logs"), false, width)
-        .on_hover_text(crate::i18n::display(tip).as_ref());
+        .on_hover_text(crate::i18n::display_body(ui, tip));
     track_help(&response, HomeHelp::Logs, help);
     if response.clicked() {
         app.home_error = app.log_opener.start(ui.ctx()).err();
@@ -180,10 +187,11 @@ fn updates(app: &mut VeilApp, ui: &mut Ui, width: f32, help: &mut HomeHelpState)
             )
         })
         .inner
-        .on_hover_text(crate::i18n::display(&hover).as_ref())
-        .on_disabled_hover_text(
-            crate::i18n::display(crate::i18n::tr("Off while Local only is on.")).as_ref(),
-        );
+        .on_hover_text(crate::i18n::display_body(ui, &hover))
+        .on_disabled_hover_text(crate::i18n::display_body(
+            ui,
+            crate::i18n::tr("Off while Local only is on."),
+        ));
     track_help(&response, HomeHelp::Updates, help);
     if response.clicked() && !local_only {
         app.updates.set_enabled(!on, ui.ctx());
@@ -205,8 +213,14 @@ fn copy_device_key(
     let copy_tip = crate::i18n::tr(
         "Puts this device's key on the clipboard. Send it to someone who runs a veil-node, so they can let you host calls through it. It is public: it identifies this device, and cannot be used to sign in as you.",
     );
-    let copy = button(ui, Icon::Copy, crate::i18n::tr("Copy device key"), false, width)
-        .on_hover_text(crate::i18n::display(copy_tip).as_ref());
+    let copy = button(
+        ui,
+        Icon::Copy,
+        crate::i18n::tr("Copy device key"),
+        false,
+        width,
+    )
+    .on_hover_text(crate::i18n::display_body(ui, copy_tip));
     track_help(&copy, HomeHelp::DeviceKey, help);
     if copy.clicked() {
         ui.ctx().copy_text(full);
@@ -228,7 +242,7 @@ fn new_device_key(app: &mut VeilApp, ui: &mut Ui, width: f32, help: &mut HomeHel
         &[("short", &short)],
     );
     let renew = button(ui, Icon::Key, label, armed, width)
-        .on_hover_text(crate::i18n::display(&hover).as_ref());
+        .on_hover_text(crate::i18n::display_body(ui, &hover));
     track_help(&renew, HomeHelp::NewKey, help);
     if renew.clicked() {
         if armed {
@@ -329,9 +343,7 @@ fn label_with_icon(
 ) {
     let painter = ui.painter();
     let font = FontId::proportional(13.5);
-    let shown = crate::i18n::display(label);
-    let text_width = painter
-        .layout_no_wrap(shown.as_ref().to_owned(), font.clone(), fg)
+    let text_width = crate::i18n::visual_galley(painter, label, font.clone(), fg)
         .size()
         .x;
     if crate::i18n::is_rtl() {
@@ -342,10 +354,11 @@ fn label_with_icon(
             15.0,
             icon_colour,
         );
-        painter.text(
+        crate::i18n::paint_visual_text(
+            painter,
             pos2(right - 24.0, rect.center().y),
             Align2::RIGHT_CENTER,
-            shown.as_ref(),
+            label,
             font,
             fg,
         );
@@ -357,10 +370,11 @@ fn label_with_icon(
             15.0,
             icon_colour,
         );
-        painter.text(
+        crate::i18n::paint_visual_text(
+            painter,
             pos2(left + 24.0, rect.center().y),
             Align2::LEFT_CENTER,
-            shown.as_ref(),
+            label,
             font,
             fg,
         );

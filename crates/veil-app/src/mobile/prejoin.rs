@@ -41,7 +41,11 @@ pub fn prejoin(app: &mut VeilApp, ui: &mut egui::Ui, host: bool) {
         app.media.set_mic(app.want_mic && mic);
     }
     egui::Panel::bottom("mobile-join-action")
-        .frame(egui::Frame::new().fill(theme::PAGE).inner_margin(margin(8, 16)))
+        .frame(
+            egui::Frame::new()
+                .fill(theme::PAGE)
+                .inner_margin(margin(8, 16)),
+        )
         .show_separator_line(false)
         .show(ui, |ui| {
             if let Some(why) = app.connection.config().conflict() {
@@ -58,11 +62,19 @@ pub fn prejoin(app: &mut VeilApp, ui: &mut egui::Ui, host: bool) {
     // The controls sit in their own panel above the action, so the preview takes only the
     // space left over.
     egui::Panel::bottom("mobile-prejoin-controls")
-        .frame(egui::Frame::new().fill(theme::PAGE).inner_margin(margin(16, 8)))
+        .frame(
+            egui::Frame::new()
+                .fill(theme::PAGE)
+                .inner_margin(margin(16, 8)),
+        )
         .show_separator_line(false)
         .show(ui, |ui| controls_row(app, ui));
     egui::CentralPanel::default()
-        .frame(egui::Frame::new().fill(theme::PAGE).inner_margin(margin(8, 0)))
+        .frame(
+            egui::Frame::new()
+                .fill(theme::PAGE)
+                .inner_margin(margin(8, 0)),
+        )
         .show(ui, |ui| {
             let tile = Tile {
                 name: &app.name,
@@ -73,10 +85,18 @@ pub fn prejoin(app: &mut VeilApp, ui: &mut egui::Ui, host: bool) {
                 is_you: true,
             };
             let rect = preview_card(ui, &tile);
-            let mut overlay = ui.new_child(UiBuilder::new().id_salt("mobile-camera-flip").max_rect(
-                Rect::from_min_size(rect.right_top() + vec2(-56.0, 8.0), vec2(48.0, 48.0)),
-            ));
-            if w::icon(&mut overlay, Icon::Refresh, crate::i18n::tr("Switch camera"), true).clicked() {
+            let mut overlay =
+                ui.new_child(UiBuilder::new().id_salt("mobile-camera-flip").max_rect(
+                    Rect::from_min_size(rect.right_top() + vec2(-56.0, 8.0), vec2(48.0, 48.0)),
+                ));
+            if w::icon(
+                &mut overlay,
+                Icon::Refresh,
+                crate::i18n::tr("Switch camera"),
+                true,
+            )
+            .clicked()
+            {
                 flip(app);
             }
         });
@@ -94,9 +114,10 @@ fn controls_row(app: &mut VeilApp, ui: &mut egui::Ui) {
             !mic,
             false,
         )
-        .on_hover_text(
-            crate::i18n::display(crate::i18n::tr("The ring shows your microphone level")).as_ref(),
-        );
+        .on_hover_text(crate::i18n::display_body(
+            &columns[0],
+            crate::i18n::tr("The ring shows your microphone level"),
+        ));
         if mic {
             w::level_ring(&columns[0], &mute, app.level);
         }
@@ -123,7 +144,10 @@ fn controls_row(app: &mut VeilApp, ui: &mut egui::Ui) {
             false,
             false,
         )
-        .on_hover_text(crate::i18n::display(crate::i18n::tr(controls::MIRROR_HINT)).as_ref())
+        .on_hover_text(crate::i18n::display_body(
+            &columns[2],
+            crate::i18n::tr(controls::MIRROR_HINT),
+        ))
         .clicked()
         {
             app.media.set_mirror(!mirrored);
@@ -135,7 +159,10 @@ fn controls_row(app: &mut VeilApp, ui: &mut egui::Ui) {
             false,
             false,
         )
-        .on_hover_text(crate::i18n::display(crate::i18n::tr("Data use")).as_ref());
+        .on_hover_text(crate::i18n::display_body(
+            &columns[3],
+            crate::i18n::tr("Data use"),
+        ));
         data_menu(app, &data);
     });
     // shortcut: the effects rows (main's FX-01) keep their form layout; restyle them as

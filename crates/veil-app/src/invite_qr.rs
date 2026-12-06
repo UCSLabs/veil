@@ -108,7 +108,7 @@ pub fn show(ctx: &egui::Context, text: &str) {
                 false,
                 false,
             )
-            .on_hover_text(crate::i18n::display(crate::i18n::tr(COPY_HINT)).as_ref())
+            .on_hover_text(crate::i18n::display_body(ui, crate::i18n::tr(COPY_HINT)))
             .clicked()
             {
                 ctx.copy_text(text.to_string());
@@ -135,7 +135,7 @@ pub fn show(ctx: &egui::Context, text: &str) {
                     ui.scope_id().with("invite-qr-code"),
                     egui::Sense::hover(),
                 )
-                .on_hover_text(crate::i18n::display(crate::i18n::tr(SCAN_HINT)).as_ref());
+                .on_hover_text(crate::i18n::display_body(ui, crate::i18n::tr(SCAN_HINT)));
             }
             Err(problem) => {
                 crate::i18n::ui_label(ui, crate::i18n::tr(problem), |rt| {
@@ -144,8 +144,14 @@ pub fn show(ctx: &egui::Context, text: &str) {
             }
         }
         ui.add_space(4.0);
-        let copy = pill(ui, Some(Icon::Copy), crate::i18n::tr("Copy invite"), Tone::Primary, width)
-            .on_hover_text(crate::i18n::display(crate::i18n::tr(COPY_HINT)).as_ref());
+        let copy = pill(
+            ui,
+            Some(Icon::Copy),
+            crate::i18n::tr("Copy invite"),
+            Tone::Primary,
+            width,
+        )
+        .on_hover_text(crate::i18n::display_body(ui, crate::i18n::tr(COPY_HINT)));
         if copy.clicked() {
             ctx.copy_text(text.to_string());
         }

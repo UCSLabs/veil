@@ -42,7 +42,7 @@ fn menu_row(ui: &mut egui::Ui, title: &str, value: &str, draw: impl FnOnce(&mut 
 fn item(ui: &mut egui::Ui, label: &str, chosen: bool) -> bool {
     let resp = ui.add_sized(
         [ui.available_width(), 48.0],
-        egui::Button::new(crate::i18n::display(label).as_ref()).selected(chosen),
+        egui::Button::new(crate::i18n::display_button(ui, label)).selected(chosen),
     );
     if crate::i18n::is_rtl() {
         resp.widget_info(|| {
@@ -60,33 +60,38 @@ fn item(ui: &mut egui::Ui, label: &str, chosen: bool) -> bool {
 pub fn section(app: &VeilApp, ui: &mut egui::Ui) {
     let lut = app.media.lut().map(|look| look.name);
     let filter = app.media.filter();
-    menu_row(ui, crate::i18n::tr("Filter"), &fx::look_label(&app.media), |ui| {
-        for f in Filter::ALL {
-            let on = lut.is_none() && f == filter;
-            if item(ui, crate::i18n::tr(fx::filter_label(f)), on) && !on {
-                app.media.set_filter(f);
+    menu_row(
+        ui,
+        crate::i18n::tr("Filter"),
+        &fx::look_label(&app.media),
+        |ui| {
+            for f in Filter::ALL {
+                let on = lut.is_none() && f == filter;
+                if item(ui, crate::i18n::tr(fx::filter_label(f)), on) && !on {
+                    app.media.set_filter(f);
+                }
             }
-        }
-        for name in app.luts.names() {
-            let on = lut.as_deref() == Some(name.as_str());
-            if item(ui, &name, on) && !on {
-                fx::choose_lut(app, &name);
+            for name in app.luts.names() {
+                let on = lut.as_deref() == Some(name.as_str());
+                if item(ui, &name, on) && !on {
+                    fx::choose_lut(app, &name);
+                }
             }
-        }
-        if item(ui, crate::i18n::tr("Import LUT…"), false) {
-            fx::start_import(&app.luts);
-        }
-        if let Some(name) = &lut
-            && item(
-                ui,
-                &crate::i18n::trf("Remove {name}", &[("name", name)]),
-                false,
-            )
-        {
-            app.media.set_lut(None);
-            app.luts.remove(name);
-        }
-    });
+            if item(ui, crate::i18n::tr("Import LUT…"), false) {
+                fx::start_import(&app.luts);
+            }
+            if let Some(name) = &lut
+                && item(
+                    ui,
+                    &crate::i18n::trf("Remove {name}", &[("name", name)]),
+                    false,
+                )
+            {
+                app.media.set_lut(None);
+                app.luts.remove(name);
+            }
+        },
+    );
     fx::notice(ui, &app.luts);
     if let Some(p) = fx::strength(
         ui,

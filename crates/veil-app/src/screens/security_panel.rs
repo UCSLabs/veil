@@ -140,9 +140,7 @@ fn connection_hint(path: LinkPath) -> &'static str {
     match path {
         LinkPath::Direct => crate::i18n::tr("Connected directly."),
         LinkPath::Punched => crate::i18n::tr("Connected directly, through both routers."),
-        LinkPath::Relayed => {
-            crate::i18n::tr("Connected through a relay. It cannot read the call.")
-        }
+        LinkPath::Relayed => crate::i18n::tr("Connected through a relay. It cannot read the call."),
         LinkPath::Forwarder => {
             crate::i18n::tr("Connected through a forwarder. It cannot read the call.")
         }
@@ -234,7 +232,7 @@ fn header(ui: &mut Ui, epoch: u64, demo: bool, verified: usize, total: usize) {
             crate::i18n::ui_label(ui, crate::i18n::tr("Encrypted"), |rt| {
                 rt.size(20.0).strong().color(TEXT)
             })
-            .on_hover_text(crate::i18n::display(&tip).as_ref());
+            .on_hover_text(crate::i18n::display_body(ui, &tip));
             ui.add_space(4.0);
             let mut line = summary(verified, total);
             if demo {
@@ -257,7 +255,7 @@ fn header(ui: &mut Ui, epoch: u64, demo: bool, verified: usize, total: usize) {
             crate::i18n::ui_label(ui, crate::i18n::tr("Encrypted"), |rt| {
                 rt.color(theme::SPEAKING)
             })
-            .on_hover_text(crate::i18n::display(&tip).as_ref());
+            .on_hover_text(crate::i18n::display_body(ui, &tip));
             ui.with_layout(crate::i18n::row_layout(egui::Align::Center), |ui| {
                 crate::i18n::ui_label(ui, &summary(verified, total), |rt| {
                     rt.small().color(MUTED)
@@ -266,21 +264,19 @@ fn header(ui: &mut Ui, epoch: u64, demo: bool, verified: usize, total: usize) {
                     crate::i18n::ui_label(ui, crate::i18n::tr("demo"), |rt| {
                         rt.small().color(theme::WARN)
                     })
-                    .on_hover_text(
-                        crate::i18n::display(crate::i18n::tr(
-                            "These codes are made up for the demo call.",
-                        ))
-                        .as_ref(),
-                    );
+                    .on_hover_text(crate::i18n::display_body(
+                        ui,
+                        crate::i18n::tr("These codes are made up for the demo call."),
+                    ));
                 }
                 let (rect, info) = ui.allocate_exact_size(vec2(16.0, 16.0), Sense::hover());
                 Icon::Info.paint(ui.painter(), rect.center(), 12.0, MUTED);
-                info.on_hover_text(
-                    crate::i18n::display(crate::i18n::tr(
+                info.on_hover_text(crate::i18n::display_body(
+                    ui,
+                    crate::i18n::tr(
                         "Verifying is optional. It proves nobody is secretly between you and this person.",
-                    ))
-                    .as_ref(),
-                );
+                    ),
+                ));
             });
         });
     });
@@ -290,15 +286,18 @@ fn header(ui: &mut Ui, epoch: u64, demo: bool, verified: usize, total: usize) {
 fn row(ui: &mut Ui, person: &Participant, open: bool) -> Response {
     let status = Status::of(person.verified, &person.safety);
     let can_open = status != Status::Connecting;
-    let sense = if can_open { Sense::click() } else { Sense::hover() };
+    let sense = if can_open {
+        Sense::click()
+    } else {
+        Sense::hover()
+    };
     let (rect, response) = ui.allocate_exact_size(vec2(ui.available_width(), ROW_H), sense);
     let status_lbl = status.label();
     let label = format!("{}: {status_lbl}", person.name);
     response.widget_info(|| WidgetInfo::labeled(Role::Button, can_open, &label));
     let hint = connection_hint(person.path);
-    let shown_hint = crate::i18n::display(hint);
     if !ui.is_rect_visible(rect) {
-        return response.on_hover_text(shown_hint.as_ref());
+        return response.on_hover_text(crate::i18n::display_body(ui, hint));
     }
 
     let painter = ui.painter();
@@ -318,21 +317,26 @@ fn row(ui: &mut Ui, person: &Participant, open: bool) -> Response {
     } else {
         MUTED
     };
-    let shown_status = crate::i18n::display(status_lbl);
+    let status_galley = crate::i18n::visual_galley(
+        painter,
+        status_lbl,
+        FontId::proportional(STATUS_SIZE),
+        colour,
+    );
     let elided = if rtl {
-        widgets::avatar(painter, pos2(rect.right() - 6.0 - AVATAR_R, y), AVATAR_R, &person.name);
+        widgets::avatar(
+            painter,
+            pos2(rect.right() - 6.0 - AVATAR_R, y),
+            AVATAR_R,
+            &person.name,
+        );
         let mut left = rect.left() + 8.0;
         if can_open {
             widgets::chevron(painter, pos2(left + 5.0, y), open, MUTED);
             left += 18.0;
         }
-        let text = painter.text(
-            pos2(left, y),
-            Align2::LEFT_CENTER,
-            shown_status.as_ref(),
-            FontId::proportional(STATUS_SIZE),
-            colour,
-        );
+        let text = Align2::LEFT_CENTER.anchor_size(pos2(left, y), status_galley.size());
+        painter.galley(text.min, status_galley, colour);
         let mut name_left = text.right() + 8.0;
         if status == Status::Verified {
             let center = pos2(text.right() + 9.0, y);
@@ -340,12 +344,13 @@ fn row(ui: &mut Ui, person: &Participant, open: bool) -> Response {
             name_left += 16.0;
         }
         let name_right = rect.right() - NAME_LEFT;
-        let mut job = egui::text::LayoutJob::single_section(
-            crate::i18n::display(&person.name).into_owned(),
-            egui::TextFormat::simple(FontId::proportional(NAME_SIZE), TEXT),
+        let galley = crate::i18n::truncated_galley(
+            painter,
+            &person.name,
+            FontId::proportional(NAME_SIZE),
+            TEXT,
+            (name_right - name_left).max(1.0),
         );
-        job.wrap = egui::text::TextWrapping::truncate_at_width((name_right - name_left).max(1.0));
-        let galley = ui.fonts_mut(|f| f.layout_job(job));
         let elided = galley.elided;
         painter.galley(
             pos2(name_right - galley.size().x, y - galley.size().y / 2.0),
@@ -354,19 +359,19 @@ fn row(ui: &mut Ui, person: &Participant, open: bool) -> Response {
         );
         elided
     } else {
-        widgets::avatar(painter, pos2(rect.left() + 6.0 + AVATAR_R, y), AVATAR_R, &person.name);
+        widgets::avatar(
+            painter,
+            pos2(rect.left() + 6.0 + AVATAR_R, y),
+            AVATAR_R,
+            &person.name,
+        );
         let mut right = rect.right() - 8.0;
         if can_open {
             widgets::chevron(painter, pos2(right - 5.0, y), open, MUTED);
             right -= 18.0;
         }
-        let text = painter.text(
-            pos2(right, y),
-            Align2::RIGHT_CENTER,
-            shown_status.as_ref(),
-            FontId::proportional(STATUS_SIZE),
-            colour,
-        );
+        let text = Align2::RIGHT_CENTER.anchor_size(pos2(right, y), status_galley.size());
+        painter.galley(text.min, status_galley, colour);
         let mut name_right = text.left() - 8.0;
         if status == Status::Verified {
             let center = pos2(text.left() - 9.0, y);
@@ -374,21 +379,22 @@ fn row(ui: &mut Ui, person: &Participant, open: bool) -> Response {
             name_right -= 16.0;
         }
         let name_left = rect.left() + NAME_LEFT;
-        let mut job = egui::text::LayoutJob::single_section(
-            person.name.clone(),
-            egui::TextFormat::simple(FontId::proportional(NAME_SIZE), TEXT),
+        let galley = crate::i18n::truncated_galley(
+            painter,
+            &person.name,
+            FontId::proportional(NAME_SIZE),
+            TEXT,
+            (name_right - name_left).max(1.0),
         );
-        job.wrap = egui::text::TextWrapping::truncate_at_width((name_right - name_left).max(1.0));
-        let galley = ui.fonts_mut(|f| f.layout_job(job));
         let elided = galley.elided;
         painter.galley(pos2(name_left, y - galley.size().y / 2.0), galley, TEXT);
         elided
     };
     if elided {
         let full = format!("{}\n{hint}", person.name);
-        response.on_hover_text(crate::i18n::display(&full).as_ref())
+        response.on_hover_text(crate::i18n::display_body(ui, &full))
     } else {
-        response.on_hover_text(shown_hint.as_ref())
+        response.on_hover_text(crate::i18n::display_body(ui, hint))
     }
 }
 
@@ -412,8 +418,10 @@ fn details(
             ui.spacing_mut().item_spacing.y = 6.0;
             if person.verified {
                 let forget = wide(ui, None, crate::i18n::tr("Forget"), Tone::Quiet).on_hover_text(
-                    crate::i18n::display(crate::i18n::tr("Stop treating this device as verified."))
-                        .as_ref(),
+                    crate::i18n::display_body(
+                        ui,
+                        crate::i18n::tr("Stop treating this device as verified."),
+                    ),
                 );
                 return forget.clicked().then_some(Step::Forgot);
             }
@@ -449,24 +457,30 @@ fn by_paste(
         crate::i18n::tr("Use an app you already trust, not this call's chat."),
         |rt| rt.small().color(MUTED),
     )
-    .on_hover_text(
-        crate::i18n::display(crate::i18n::tr(
-            "Someone between you could change a code sent through this call.",
-        ))
-        .as_ref(),
-    );
+    .on_hover_text(crate::i18n::display_body(
+        ui,
+        crate::i18n::tr("Someone between you could change a code sent through this call."),
+    ));
     ui.add_space(2.0);
     let width = ui.available_width();
-    if wide(ui, Some(Icon::Copy), crate::i18n::tr("Copy my code"), Tone::Quiet).clicked() {
+    if wide(
+        ui,
+        Some(Icon::Copy),
+        crate::i18n::tr("Copy my code"),
+        Tone::Quiet,
+    )
+    .clicked()
+    {
         let code = share_code(&person.safety, person.side);
-        ui.ctx().copy_text(share_message(first_name(me), name, &code));
+        ui.ctx()
+            .copy_text(share_message(first_name(me), name, &code));
         step = Some(Step::Copied);
     }
     let hint = crate::i18n::trf("Paste {name}'s message", &[("name", name)]);
     ui.add_sized(
         [width, if PHONE { 48.0 } else { 20.0 }],
         TextEdit::singleline(&mut state.pasted)
-            .hint_text(crate::i18n::display(&hint).as_ref())
+            .hint_text(crate::i18n::display_body(ui, &hint))
             .align(Align2::LEFT_CENTER)
             .char_limit(PASTE_LIMIT)
             .desired_width(width),
@@ -478,29 +492,25 @@ fn by_paste(
         }
         if let Some((text, tip, colour)) = paste_message(check) {
             crate::i18n::ui_label(ui, text, |rt| rt.small().color(colour))
-                .on_hover_text(crate::i18n::display(tip).as_ref());
+                .on_hover_text(crate::i18n::display_body(ui, tip));
         }
     }
     ui.with_layout(crate::i18n::row_layout(egui::Align::Center), |ui| {
         if quiet_link(ui, crate::i18n::tr("Compare by hand"), MUTED)
-            .on_hover_text(
-                crate::i18n::display(crate::i18n::tr(
-                    "Read the full number together, in person or by phone.",
-                ))
-                .as_ref(),
-            )
+            .on_hover_text(crate::i18n::display_body(
+                ui,
+                crate::i18n::tr("Read the full number together, in person or by phone."),
+            ))
             .clicked()
         {
             state.by_hand = true;
         }
         if demo
             && quiet_link(ui, crate::i18n::tr("Fill demo code"), theme::WARN)
-                .on_hover_text(
-                    crate::i18n::display(crate::i18n::tr(
-                        "Pretends the other person sent you their code.",
-                    ))
-                    .as_ref(),
-                )
+                .on_hover_text(crate::i18n::display_body(
+                    ui,
+                    crate::i18n::tr("Pretends the other person sent you their code."),
+                ))
                 .clicked()
         {
             state.pasted = share_code(&person.safety, person.side.other());
@@ -518,11 +528,18 @@ fn by_hand(ui: &mut Ui, person: &Participant, state: &mut Verifying) -> Option<S
     );
     let groups: Vec<&str> = person.safety.split(' ').collect();
     for line in groups.chunks(4) {
-        ui.label(RichText::new(line.join("  ")).monospace().size(if PHONE { 16.0 } else { 13.0 }));
+        ui.label(
+            RichText::new(line.join("  "))
+                .monospace()
+                .size(if PHONE { 16.0 } else { 13.0 }),
+        );
     }
     ui.add_space(2.0);
     let matched = wide(ui, None, crate::i18n::tr("They match"), Tone::Quiet).on_hover_text(
-        crate::i18n::display(crate::i18n::tr("Remembers this device for future calls.")).as_ref(),
+        crate::i18n::display_body(
+            ui,
+            crate::i18n::tr("Remembers this device for future calls."),
+        ),
     );
     if quiet_link(ui, crate::i18n::tr("Swap codes instead"), MUTED).clicked() {
         state.by_hand = false;
@@ -535,8 +552,10 @@ fn quiet_link(ui: &mut Ui, text: &str, colour: egui::Color32) -> Response {
         return crate::mobile::widgets::link(ui, None, text);
     }
     let resp = ui.add(
-        Button::new(RichText::new(crate::i18n::display(text).as_ref()).small().color(colour))
-            .frame(false),
+        Button::new(crate::i18n::rich_widget(ui, text, |rt| {
+            rt.small().color(colour)
+        }))
+        .frame(false),
     );
     resp.widget_info(|| WidgetInfo::labeled(Role::Button, true, text));
     resp
@@ -598,7 +617,11 @@ mod tests {
     #[test]
     fn every_failed_paste_says_why() {
         assert!(paste_message(CodeCheck::Match).is_none());
-        for check in [CodeCheck::OwnCode, CodeCheck::Different, CodeCheck::NotACode] {
+        for check in [
+            CodeCheck::OwnCode,
+            CodeCheck::Different,
+            CodeCheck::NotACode,
+        ] {
             assert!(paste_message(check).is_some());
         }
     }

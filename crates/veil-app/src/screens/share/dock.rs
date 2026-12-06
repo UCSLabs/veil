@@ -9,8 +9,8 @@
 //!   its tooltip says why.
 
 use eframe::egui::{
-    self, Align, Color32, CornerRadius, Response, Role, Sense, Stroke, StrokeKind, Ui,
-    WidgetInfo, pos2, vec2,
+    self, Align, Color32, CornerRadius, Response, Role, Sense, Stroke, StrokeKind, Ui, WidgetInfo,
+    pos2, vec2,
 };
 use veil_media::screen;
 
@@ -93,7 +93,7 @@ impl SharePicker {
                 );
                 ui.add_enabled_ui(self.selected.is_some(), |ui| {
                     if button(ui, label, Tone::Quiet)
-                        .on_hover_text(crate::i18n::display(hint).as_ref())
+                        .on_hover_text(crate::i18n::display_body(ui, hint))
                         .clicked()
                     {
                         clicked.step = Some(Step::SelectArea);
@@ -129,19 +129,17 @@ impl SharePicker {
                 sound_switch(ui, self.with_sound, vec2(BUTTON_W, BUTTON_H))
             })
             .inner
-            .on_hover_text(
-                crate::i18n::display(crate::i18n::tr(
+            .on_hover_text(crate::i18n::display_body(
+                ui,
+                crate::i18n::tr(
                     "Include what your computer plays, such as a video. Call sound is left out, so \
                      nobody hears an echo.",
-                ))
-                .as_ref(),
-            )
-            .on_disabled_hover_text(
-                crate::i18n::display(crate::i18n::tr(
-                    why.unwrap_or("Sharing sound is not available here."),
-                ))
-                .as_ref(),
-            );
+                ),
+            ))
+            .on_disabled_hover_text(crate::i18n::display_body(
+                ui,
+                crate::i18n::tr(why.unwrap_or("Sharing sound is not available here.")),
+            ));
         if response.clicked() {
             self.with_sound = !self.with_sound;
         }
@@ -187,11 +185,7 @@ pub(in crate::screens) fn sound_switch(ui: &mut Ui, on: bool, size: egui::Vec2) 
         (true, true) => Color32::WHITE,
         (true, false) => TEXT,
     };
-    let galley = painter.layout_no_wrap(
-        crate::i18n::display(label).into_owned(),
-        theme::bold(14.0),
-        colour,
-    );
+    let galley = crate::i18n::visual_galley(painter, label, theme::bold(14.0), colour);
     let left = rect.center().x - (ICON + GAP + galley.size().x) / 2.0;
     let (icon_x, text_x) = if rtl {
         (left + galley.size().x + GAP + ICON / 2.0, left)

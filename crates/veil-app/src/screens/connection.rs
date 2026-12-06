@@ -8,7 +8,7 @@
 //! - Only an explicit connection check touches the network; settings apply to the next call.
 //! - Short labels, detail in the contextual helper (tooltips on narrow windows).
 
-use eframe::egui::{self, Align, Layout, RichText, TextEdit};
+use eframe::egui::{self, Align, Layout, TextEdit};
 
 use crate::app::VeilApp;
 use crate::connection::{Field, MAX_FIELD, SaveError, Settings, Store};
@@ -264,9 +264,9 @@ pub fn show(app: &mut VeilApp, ui: &mut egui::Ui, form: &mut Form) -> bool {
                             if !show_help {
                                 ui.add_space(8.0);
                                 let hdr_lbl = crate::i18n::tr("Connection check");
-                                let hdr = egui::CollapsingHeader::new(
-                                    crate::i18n::display(hdr_lbl).as_ref(),
-                                )
+                                let hdr = egui::CollapsingHeader::new(crate::i18n::display_button(
+                                    ui, hdr_lbl,
+                                ))
                                 .show(ui, |ui| {
                                     check_controls(ui, form, app.connection.saved.local_only);
                                 });
@@ -297,14 +297,10 @@ pub fn show(app: &mut VeilApp, ui: &mut egui::Ui, form: &mut Form) -> bool {
                                         if dirty { Help::Cancel } else { Help::Back },
                                     );
                                     if !show_help {
-                                        back.clone().on_hover_text(
-                                            crate::i18n::display(
-                                                if dirty { Help::Cancel } else { Help::Back }
-                                                    .text()
-                                                    .1,
-                                            )
-                                            .as_ref(),
-                                        );
+                                        back.clone().on_hover_text(crate::i18n::display_body(
+                                            ui,
+                                            if dirty { Help::Cancel } else { Help::Back }.text().1,
+                                        ));
                                     }
                                     if back.clicked() {
                                         stay = false;
@@ -324,10 +320,14 @@ pub fn show(app: &mut VeilApp, ui: &mut egui::Ui, form: &mut Form) -> bool {
                                     help.track(&save, Help::Save);
                                     if !show_help {
                                         save.clone()
-                                            .on_hover_text(crate::i18n::display(Help::Save.text().1).as_ref())
-                                            .on_disabled_hover_text(
-                                                crate::i18n::display(Help::Save.text().1).as_ref(),
-                                            );
+                                            .on_hover_text(crate::i18n::display_body(
+                                                ui,
+                                                Help::Save.text().1,
+                                            ))
+                                            .on_disabled_hover_text(crate::i18n::display_body(
+                                                ui,
+                                                Help::Save.text().1,
+                                            ));
                                     }
                                     if save.clicked() && form.save(&mut app.connection) {
                                         app.updates.set_network_allowed(!form.draft.local_only);
@@ -396,8 +396,12 @@ pub fn show(app: &mut VeilApp, ui: &mut egui::Ui, form: &mut Form) -> bool {
         let width = super::dialog::width(ctx.content_rect().width(), 420.0);
         let mut report = false;
         let rows = &form.check.result;
-        form.results_open =
-            super::dialog::show(&ctx, "check-results", crate::i18n::tr("Check results"), width, |ui| {
+        form.results_open = super::dialog::show(
+            &ctx,
+            "check-results",
+            crate::i18n::tr("Check results"),
+            width,
+            |ui| {
                 if let Some(rows) = rows {
                     for row in rows {
                         let colour = match row.outcome {
@@ -417,15 +421,22 @@ pub fn show(app: &mut VeilApp, ui: &mut egui::Ui, form: &mut Form) -> bool {
                     });
                 }
                 let icon = Some(crate::icons::Icon::Info);
-                report = pill(ui, icon, crate::i18n::tr("Connection report"), Tone::Quiet, width)
-                    .on_hover_text(
-                        crate::i18n::display(crate::i18n::tr(
-                            "Review this check's evidence before copying a redacted report.",
-                        ))
-                        .as_ref(),
-                    )
-                    .clicked();
-            });
+                report = pill(
+                    ui,
+                    icon,
+                    crate::i18n::tr("Connection report"),
+                    Tone::Quiet,
+                    width,
+                )
+                .on_hover_text(crate::i18n::display_body(
+                    ui,
+                    crate::i18n::tr(
+                        "Review this check's evidence before copying a redacted report.",
+                    ),
+                ))
+                .clicked();
+            },
+        );
         if report {
             app.diagnostics.open_check();
         }
@@ -435,8 +446,13 @@ pub fn show(app: &mut VeilApp, ui: &mut egui::Ui, form: &mut Form) -> bool {
 
 fn mobile_show(app: &mut VeilApp, ui: &mut egui::Ui, form: &mut Form) -> bool {
     use crate::mobile::{self, widgets as w};
-    let (back, _) =
-        mobile::app_bar(ui, "mobile-connection-bar", crate::i18n::tr("Connection"), true, false);
+    let (back, _) = mobile::app_bar(
+        ui,
+        "mobile-connection-bar",
+        crate::i18n::tr("Connection"),
+        true,
+        false,
+    );
     if back {
         app.go_home();
         return false;
@@ -491,16 +507,28 @@ fn mobile_show(app: &mut VeilApp, ui: &mut egui::Ui, form: &mut Form) -> bool {
                 &form.draft,
                 app.connection.saved.local_only,
                 ui.ctx().clone(),
-            ) {
+            )
+        {
             form.problems = problems;
         }
         if form.check.result.is_some()
-            && mobile::action(ui, None, crate::i18n::tr("Preview connection report"), Tone::Quiet)
+            && mobile::action(
+                ui,
+                None,
+                crate::i18n::tr("Preview connection report"),
+                Tone::Quiet,
+            )
         {
             app.diagnostics.open_check();
         }
         ui.add_space(20.0);
-        w::label(ui, crate::i18n::tr("Local network"), 20.0, true, theme::TEXT);
+        w::label(
+            ui,
+            crate::i18n::tr("Local network"),
+            20.0,
+            true,
+            theme::TEXT,
+        );
         mobile::setting(
             ui,
             &mut form.draft.local_only,
@@ -695,14 +723,17 @@ fn check_controls(ui: &mut egui::Ui, form: &mut Form, saved_local: bool) {
                 theme::DANGER_HOVER,
             )
         } else {
-            (crate::i18n::tr("Checks complete").to_owned(), theme::SPEAKING)
+            (
+                crate::i18n::tr("Checks complete").to_owned(),
+                theme::SPEAKING,
+            )
         };
         crate::i18n::ui_label(ui, &summary, |rt| rt.small().color(colour));
         let view_lbl = crate::i18n::tr("View results");
         let view_btn = ui.add(
-            egui::Button::new(
-                RichText::new(crate::i18n::display(view_lbl).as_ref()).color(theme::ACCENT_HOVER),
-            )
+            egui::Button::new(crate::i18n::rich_widget(ui, view_lbl, |rt| {
+                rt.color(theme::ACCENT_HOVER)
+            }))
             .frame(false),
         );
         crate::i18n::set_button_name(ui, &view_btn, false, view_lbl);
@@ -760,13 +791,19 @@ fn settings(
                         .inner;
                     help.track(&nearby, Help::Nearby);
                     if show_tooltips {
-                        local.on_hover_text(crate::i18n::display(crate::i18n::tr(LOCAL_HELP)).as_ref());
+                        local.on_hover_text(crate::i18n::display_body(
+                            &columns[0],
+                            crate::i18n::tr(LOCAL_HELP),
+                        ));
                         nearby
-                            .on_hover_text(crate::i18n::display(crate::i18n::tr(NEARBY_HELP)).as_ref())
-                            .on_disabled_hover_text(
-                                crate::i18n::display(crate::i18n::tr("Turn on Local only first."))
-                                    .as_ref(),
-                            );
+                            .on_hover_text(crate::i18n::display_body(
+                                &columns[1],
+                                crate::i18n::tr(NEARBY_HELP),
+                            ))
+                            .on_disabled_hover_text(crate::i18n::display_body(
+                                &columns[1],
+                                crate::i18n::tr("Turn on Local only first."),
+                            ));
                     }
                 });
             });
@@ -812,16 +849,18 @@ fn settings(
                     help.track(&hide, Help::Hide);
                     if show_tooltips {
                         router
-                            .on_hover_text(
-                                crate::i18n::display(crate::i18n::tr(ROUTER_HELP)).as_ref(),
-                            )
-                            .on_disabled_hover_text(
-                                crate::i18n::display(crate::i18n::tr(
-                                    "Router opening is ignored in Local only.",
-                                ))
-                                .as_ref(),
-                            );
-                        hide.on_hover_text(crate::i18n::display(crate::i18n::tr(HIDE_HELP)).as_ref());
+                            .on_hover_text(crate::i18n::display_body(
+                                &columns[0],
+                                crate::i18n::tr(ROUTER_HELP),
+                            ))
+                            .on_disabled_hover_text(crate::i18n::display_body(
+                                &columns[0],
+                                crate::i18n::tr("Router opening is ignored in Local only."),
+                            ));
+                        hide.on_hover_text(crate::i18n::display_body(
+                            &columns[1],
+                            crate::i18n::tr(HIDE_HELP),
+                        ));
                     }
                 });
             });
@@ -896,7 +935,7 @@ fn field_input(
         .add(
             TextEdit::singleline(form.draft.field_mut(field))
                 .align(egui::Align2::CENTER_CENTER)
-                .hint_text(crate::i18n::display(crate::i18n::tr(hint)).as_ref())
+                .hint_text(crate::i18n::display_body(ui, crate::i18n::tr(hint)))
                 .char_limit(MAX_FIELD)
                 .desired_width(ui.available_width().min(FORM_CONTROL_WIDTH)),
         )
@@ -908,18 +947,20 @@ fn field_input(
         form.problems.retain(|(f, _)| *f != field);
     }
     if show_tooltips {
-        let translated_help = crate::i18n::display(crate::i18n::tr(help)).into_owned();
-        label.on_hover_text(&translated_help);
-        edit.on_hover_text(&translated_help);
+        let translated_help = crate::i18n::display_body(ui, crate::i18n::tr(help));
+        label.on_hover_text(translated_help.clone());
+        edit.on_hover_text(translated_help);
     }
     if overridden.contains(&field) {
         let env_msg = crate::i18n::trf("Replaced by {env} for now", &[("env", field.env())]);
         crate::i18n::ui_label(ui, &env_msg, |rt| rt.small().color(theme::WARN)).on_hover_text(
-            crate::i18n::display(crate::i18n::tr(
-                "An environment variable is set, so calls use its value instead of \
-                 this one. Remove the variable to use this setting.",
-            ))
-            .as_ref(),
+            crate::i18n::display_body(
+                ui,
+                crate::i18n::tr(
+                    "An environment variable is set, so calls use its value instead of \
+                     this one. Remove the variable to use this setting.",
+                ),
+            ),
         );
     }
     for (_, problem) in form.problems.iter().filter(|(f, _)| *f == field) {

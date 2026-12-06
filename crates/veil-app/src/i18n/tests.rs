@@ -181,6 +181,7 @@ fn every_source_i18n_key_exists_in_hebrew_catalog() {
 
 #[test]
 fn headless_rtl_widgets_wrap_and_preserve_logical_accesskit_names() {
+    let _guard = lock_lang_for_test();
     let ctx = egui::Context::default();
     let _ = crate::theme::load_fonts(&ctx);
     crate::theme::apply(&ctx);
@@ -212,7 +213,7 @@ fn headless_rtl_widgets_wrap_and_preserve_logical_accesskit_names() {
                     tr("Local only"),
                     tr("Use the same Wi-Fi or hotspot. No internet helpers."),
                 );
-                wrapped_lines = wrapped_visual_lines(
+                wrapped_lines = wrapped_logical_lines(
                     ui,
                     tr("Check your camera and microphone, then start the call and share an invite link. People you invite wait in the lobby until you admit them."),
                     &egui::FontId::proportional(14.0),
@@ -245,6 +246,7 @@ fn headless_rtl_widgets_wrap_and_preserve_logical_accesskit_names() {
 #[test]
 #[allow(clippy::expect_used)]
 fn rtl_ui_helpers_report_logical_hebrew_accesskit_names() {
+    let _guard = lock_lang_for_test();
     set_current(Lang::He);
     let ctx = egui::Context::default();
     let _ = crate::theme::load_fonts(&ctx);
@@ -264,7 +266,7 @@ fn rtl_ui_helpers_report_logical_hebrew_accesskit_names() {
             ui_label(ui, "שלום עולם", |rt| rt.small());
             ui_radio_value(ui, &mut pick, Some(1), "אפשרות ראשונה");
             ui_selectable_value(ui, &mut selected, Some("a".to_owned()), "בחירה ראשונה");
-            let btn = ui.button(display("כפתור בדיקה").as_ref());
+            let btn = ui.button(display_button(ui, "כפתור בדיקה"));
             set_button_name(ui, &btn, false, "כפתור בדיקה");
             crate::mobile::widgets::label(ui, "כותרת ניידת", 16.0, false, egui::Color32::WHITE);
         },
@@ -286,6 +288,123 @@ fn rtl_ui_helpers_report_logical_hebrew_accesskit_names() {
         "כפתור בדיקה",
         "כותרת ניידת",
     ] {
+        assert!(
+            labels.contains(&expected),
+            "missing logical Hebrew AccessKit label {expected:?} in {labels:?}"
+        );
+    }
+    set_current(Lang::En);
+}
+
+#[test]
+#[allow(clippy::expect_used)]
+fn epaint_shapes_pure_and_mixed_hebrew_once_in_visual_order() {
+    let _guard = lock_lang_for_test();
+    set_current(Lang::He);
+    let ctx = egui::Context::default();
+    let _ = crate::theme::load_fonts(&ctx);
+    crate::theme::apply(&ctx);
+
+    let mut output = ctx.run_ui(
+        egui::RawInput {
+            screen_rect: Some(egui::Rect::from_min_size(
+                egui::Pos2::ZERO,
+                egui::vec2(640.0, 240.0),
+            )),
+            ..Default::default()
+        },
+        |ui| {
+            ui_label(ui, "חיבור", |rt| rt);
+            ui_label(ui, "שלום Veil 12", |rt| rt);
+        },
+    );
+    output.textures_delta.clear();
+
+    let mut shaped_lines: Vec<String> = Vec::new();
+    for shape in &output.shapes {
+        if let egui::Shape::Text(t) = &shape.shape {
+            for row in &t.galley.rows {
+                let mut glyphs: Vec<_> = row.glyphs.iter().filter(|g| g.size().x > 0.0).collect();
+                glyphs.sort_by(|a, b| a.pos.x.total_cmp(&b.pos.x));
+                let visual: String = glyphs.iter().map(|g| g.chr).collect();
+                shaped_lines.push(visual);
+            }
+        }
+    }
+    assert!(
+        shaped_lines.iter().any(|l| l == "רוביח"),
+        "expected single Hebrew word shaped once left-to-right as 'רוביח', got {shaped_lines:?}"
+    );
+    assert!(
+        shaped_lines.iter().any(|l| l == "Veil 12 םולש"),
+        "expected mixed Hebrew/Latin shaped left-to-right as 'Veil 12 םולש', got {shaped_lines:?}"
+    );
+    set_current(Lang::En);
+}
+
+#[test]
+#[allow(clippy::expect_used)]
+fn volume_link_and_ui_label_report_logical_hebrew_accesskit_and_paint_single_pass_glyphs() {
+    let _guard = lock_lang_for_test();
+    set_current(Lang::He);
+    let ctx = egui::Context::default();
+    let _ = crate::theme::load_fonts(&ctx);
+    crate::theme::apply(&ctx);
+    ctx.enable_accesskit();
+
+    let mut gain = 1.0_f32;
+    let mut output = ctx.run_ui(
+        egui::RawInput {
+            screen_rect: Some(egui::Rect::from_min_size(
+                egui::Pos2::ZERO,
+                egui::vec2(640.0, 240.0),
+            )),
+            ..Default::default()
+        },
+        |ui| {
+            let _ = crate::screens::call_menus::volume(
+                ui,
+                "עוצמת שמע",
+                &mut gain,
+                2.0,
+                "גרירה לכיוון העוצמה",
+            );
+            let _ = crate::screens::home::link(ui, "חיבור", crate::theme::MUTED);
+            let _ = ui_label(ui, "בדיקה", |rt| rt);
+        },
+    );
+    output.textures_delta.clear();
+
+    let mut shaped_lines: Vec<String> = Vec::new();
+    for shape in &output.shapes {
+        if let egui::Shape::Text(t) = &shape.shape {
+            for row in &t.galley.rows {
+                let mut glyphs: Vec<_> = row.glyphs.iter().filter(|g| g.size().x > 0.0).collect();
+                glyphs.sort_by(|a, b| a.pos.x.total_cmp(&b.pos.x));
+                let visual: String = glyphs.iter().map(|g| g.chr).collect();
+                shaped_lines.push(visual);
+            }
+        }
+    }
+    assert!(
+        shaped_lines.iter().any(|l| l == "רוביח"),
+        "expected link text 'חיבור' shaped once left-to-right as 'רוביח', got {shaped_lines:?}"
+    );
+    assert!(
+        shaped_lines.iter().any(|l| l == "הקידב"),
+        "expected ui_label 'בדיקה' shaped once left-to-right as 'הקידב', got {shaped_lines:?}"
+    );
+
+    let update = output
+        .platform_output
+        .accesskit_update
+        .expect("accesskit tree");
+    let labels: Vec<&str> = update
+        .nodes
+        .iter()
+        .filter_map(|(_, node)| node.label().or_else(|| node.value()))
+        .collect();
+    for expected in ["עוצמת שמע", "חיבור", "בדיקה"] {
         assert!(
             labels.contains(&expected),
             "missing logical Hebrew AccessKit label {expected:?} in {labels:?}"

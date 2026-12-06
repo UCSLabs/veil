@@ -55,7 +55,7 @@ pub fn show(view: &mut CallView, app: &mut crate::app::VeilApp, ui: &mut Ui, now
                         "End-to-end encrypted. Show safety numbers and how each person is connected.",
                     );
                     if chip(ui, Some(Icon::Lock), crate::i18n::tr("Encrypted"), green)
-                        .on_hover_text(crate::i18n::display(hint).as_ref())
+                        .on_hover_text(crate::i18n::display_body(ui, hint))
                         .clicked()
                     {
                         view.panel = toggle(view.panel, Panel::Security);
@@ -103,9 +103,17 @@ fn right_side(view: &mut CallView, app: &mut crate::app::VeilApp, ui: &mut Ui) {
     divider(ui);
     if view.call.is_host && !view.call.demo {
         let lifetime = invite::lifetime_text(&view.call, invite::now_unix());
-        let tip = crate::i18n::trf("Copy the invite link. {lifetime}", &[("lifetime", &lifetime)]);
-        let invite = chip(ui, Some(Icon::Link), crate::i18n::tr("Invite"), Look::quiet(false))
-            .on_hover_text(crate::i18n::display(&tip).as_ref());
+        let tip = crate::i18n::trf(
+            "Copy the invite link. {lifetime}",
+            &[("lifetime", &lifetime)],
+        );
+        let invite = chip(
+            ui,
+            Some(Icon::Link),
+            crate::i18n::tr("Invite"),
+            Look::quiet(false),
+        )
+        .on_hover_text(crate::i18n::display_body(ui, &tip));
         if invite.clicked() {
             view.copy_invite(ui.ctx());
         }
@@ -119,7 +127,7 @@ fn right_side(view: &mut CallView, app: &mut crate::app::VeilApp, ui: &mut Ui) {
         &count.to_string(),
         Look::quiet(open),
     )
-    .on_hover_text(crate::i18n::display(&people).as_ref())
+    .on_hover_text(crate::i18n::display_body(ui, &people))
     .clicked()
     {
         view.panel = toggle(view.panel, Panel::People);
@@ -180,10 +188,7 @@ impl Look {
 /// A rounded button with an optional icon and a short label.
 fn chip(ui: &mut Ui, icon: Option<Icon>, label: &str, look: Look) -> Response {
     let font = FontId::proportional(13.0);
-    let shown = crate::i18n::display(label);
-    let galley = ui
-        .painter()
-        .layout_no_wrap(shown.into_owned(), font, look.fg);
+    let galley = crate::i18n::visual_galley(ui.painter(), label, font, look.fg);
     let icon_w = if icon.is_some() { 20.0 } else { 0.0 };
     let size = vec2(galley.size().x + icon_w + 24.0, CHIP_H);
     let (rect, response) = ui.allocate_exact_size(size, Sense::click());

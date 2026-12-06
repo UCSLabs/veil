@@ -17,7 +17,7 @@
 use std::collections::HashMap;
 use std::time::Duration;
 
-use eframe::egui::{self, Color32, CornerRadius, Rect, RichText, pos2, vec2};
+use eframe::egui::{self, Color32, CornerRadius, Rect, pos2, vec2};
 
 use crate::engine::screen_key;
 use crate::engine::stats::{LinkRow, Stats, VideoRow};
@@ -62,27 +62,23 @@ pub fn overlay(ui: &egui::Ui, area: Rect, shown: &Shown<'_>) {
 }
 
 fn table(ui: &mut egui::Ui, shown: &Shown<'_>) {
-    let text = |s: String| {
-        RichText::new(crate::i18n::display(&s).as_ref())
-            .monospace()
-            .size(11.5)
-            .color(Color32::WHITE)
+    let text = |ui: &egui::Ui, s: String| {
+        crate::i18n::rich_widget(ui, &s, |rt| rt.monospace().size(11.5).color(Color32::WHITE))
     };
-    let head = |s: &str| {
-        RichText::new(crate::i18n::display(crate::i18n::tr(s)).as_ref())
-            .monospace()
-            .size(11.5)
-            .color(MUTED)
+    let head = |ui: &egui::Ui, s: &str| {
+        crate::i18n::rich_widget(ui, crate::i18n::tr(s), |rt| {
+            rt.monospace().size(11.5).color(MUTED)
+        })
     };
     if shown.call.demo {
-        ui.label(head("Stats need a real call; this one is simulated."));
+        ui.label(head(ui, "Stats need a real call; this one is simulated."));
         return;
     }
     egui::Grid::new("call_stats_grid")
         .spacing(vec2(14.0, 3.0))
         .show(ui, |ui| {
             for h in ["", "Path", "RTT", "Loss", "Down", "Up", "Video", "Sound"] {
-                ui.label(head(h));
+                ui.label(head(ui, h));
             }
             ui.end_row();
             let up: Option<u32> = shown
@@ -104,20 +100,21 @@ fn table(ui: &mut egui::Ui, shown: &Shown<'_>) {
                     .map_or_else(|| crate::i18n::tr("muted").to_owned(), level),
             ];
             for cell in you {
-                ui.label(text(cell));
+                ui.label(text(ui, cell));
             }
             ui.end_row();
             if let Some(out) = shown.stats.screen_out.filter(|_| shown.sharing) {
                 let mut cells = screen_cells(crate::i18n::tr("Your screen"), Some(&out.video));
                 cells[5] = rate(out.kbps);
                 for cell in cells {
-                    ui.label(text(cell));
+                    ui.label(text(ui, cell));
                 }
                 ui.end_row();
             }
             for person in shown.call.participants.iter().filter(|p| !p.is_you) {
                 let link = shown.stats.links.iter().find(|l| l.id == Some(person.id));
-                let mut cells = link_cells(&person.name, crate::i18n::tr(person.path.label()), link);
+                let mut cells =
+                    link_cells(&person.name, crate::i18n::tr(person.path.label()), link);
                 cells.push(video(shown.stats.video.get(&person.id)));
                 cells.push(
                     shown
@@ -127,14 +124,14 @@ fn table(ui: &mut egui::Ui, shown: &Shown<'_>) {
                         .map_or_else(dash, |v| crate::i18n::tr(&level(v)).to_owned()),
                 );
                 for cell in cells {
-                    ui.label(text(cell));
+                    ui.label(text(ui, cell));
                 }
                 ui.end_row();
                 if let Some(screen) = shown.stats.video.get(&screen_key(person.id)) {
                     let short = short_name(&person.name);
                     let name = crate::i18n::trf("{name} screen", &[("name", &short)]);
                     for cell in screen_cells(&name, Some(screen)) {
-                        ui.label(text(cell));
+                        ui.label(text(ui, cell));
                     }
                     ui.end_row();
                 }
@@ -147,7 +144,7 @@ fn table(ui: &mut egui::Ui, shown: &Shown<'_>) {
                 );
                 cells.extend([dash(), dash()]);
                 for cell in cells {
-                    ui.label(text(cell));
+                    ui.label(text(ui, cell));
                 }
                 ui.end_row();
             }

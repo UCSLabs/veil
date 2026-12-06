@@ -3,7 +3,7 @@
 use super::home::{HomeHelp, HomeHelpState, helper_text, track_help};
 use crate::connection::{Field, Store};
 use crate::theme::{self, MUTED};
-use eframe::egui::{self, Align, Layout, RichText};
+use eframe::egui::{self, Align, Layout};
 
 pub(super) enum Action {
     Activate(u64),
@@ -59,22 +59,21 @@ pub(super) fn summary(
         let selector = egui::ComboBox::from_id_salt("home-active-setup")
             .truncate()
             .width(ui.available_width().min(theme::FORM_CONTROL_WIDTH))
-            .selected_text(crate::i18n::display(crate::i18n::tr(store.active_name())).as_ref())
+            .selected_text(crate::i18n::display_button(ui, store.active_name()))
             .show_ui(ui, |ui| {
                 for setup in store.setups() {
-                    let option = crate::i18n::ui_selectable_value(
-                        ui,
-                        &mut selected,
-                        setup.id,
-                        crate::i18n::tr(&setup.name),
-                    );
+                    let option =
+                        crate::i18n::ui_selectable_value(ui, &mut selected, setup.id, &setup.name);
                     track_help(&option, HomeHelp::SetupSelector, help);
                 }
             })
             .response;
         track_help(&selector, HomeHelp::SetupSelector, help);
         if show_tooltips {
-            selector.on_hover_text(crate::i18n::display(HomeHelp::SetupSelector.text().1).as_ref());
+            selector.on_hover_text(crate::i18n::display_body(
+                ui,
+                HomeHelp::SetupSelector.text().1,
+            ));
         }
         if selected != store.active_id() {
             action = Some(Action::Activate(selected));
@@ -148,11 +147,11 @@ pub(super) fn summary(
             crate::i18n::tr("Manage connections")
         };
         ui.add_space(4.0);
-        let manage = ui.add(egui::Link::new(
-            RichText::new(crate::i18n::display(manage_label).as_ref())
-                .color(theme::ACCENT_HOVER)
-                .underline(),
-        ));
+        let manage = ui.add(egui::Link::new(crate::i18n::rich_widget(
+            ui,
+            manage_label,
+            |rt| rt.color(theme::ACCENT_HOVER).underline(),
+        )));
         track_help(&manage, HomeHelp::SetupManage, help);
         let manage = if show_tooltips {
             let tip = store
@@ -160,7 +159,7 @@ pub(super) fn summary(
                 .as_deref()
                 .map(crate::i18n::tr)
                 .unwrap_or(HomeHelp::SetupManage.text().1);
-            manage.on_hover_text(crate::i18n::display(tip).as_ref())
+            manage.on_hover_text(crate::i18n::display_body(ui, tip))
         } else {
             manage
         };
@@ -239,7 +238,7 @@ fn setup_row(
     let response = status_row(ui, label, value, colour);
     track_help(&response, topic, help);
     if show_tooltips {
-        response.on_hover_text(crate::i18n::display(topic.text().1).as_ref());
+        response.on_hover_text(crate::i18n::display_body(ui, topic.text().1));
     }
 }
 
@@ -443,5 +442,64 @@ mod tests {
                 "helper overflow: {topic:?}, {measured}"
             );
         }
+    }
+
+    #[test]
+    #[allow(clippy::expect_used)]
+    fn setup_selector_preserves_untranslated_user_setup_names_under_hebrew() {
+        let _guard = crate::i18n::lock_lang_for_test();
+        crate::i18n::set_current(crate::i18n::Lang::He);
+        let ctx = egui::Context::default();
+        let _ = theme::load_fonts(&ctx);
+        theme::apply(&ctx);
+        ctx.enable_accesskit();
+
+        let mut store = Store::open(None);
+        store
+            .save_setup(None, "Calls", crate::connection::Settings::default())
+            .expect("save setup named Calls");
+        assert_eq!(store.active_name(), "Calls");
+
+        let mut help = HomeHelpState::default();
+        let mut output = ctx.run_ui(
+            egui::RawInput {
+                screen_rect: Some(egui::Rect::from_min_size(
+                    egui::Pos2::ZERO,
+                    egui::vec2(640.0, 480.0),
+                )),
+                ..Default::default()
+            },
+            |ui| {
+                let _ = summary(ui, &store, &mut help, false);
+            },
+        );
+        output.textures_delta.clear();
+
+        let painted: Vec<&str> = output
+            .shapes
+            .iter()
+            .filter_map(|s| match &s.shape {
+                egui::Shape::Text(t) => Some(t.galley.job.text.as_str()),
+                _ => None,
+            })
+            .collect();
+        assert!(
+            painted.contains(&"Calls"),
+            "expected user setup name 'Calls' to stay untranslated in {painted:?}"
+        );
+        let update = output
+            .platform_output
+            .accesskit_update
+            .expect("accesskit tree");
+        let labels: Vec<&str> = update
+            .nodes
+            .iter()
+            .filter_map(|(_, node)| node.label().or_else(|| node.value()))
+            .collect();
+        assert!(
+            labels.contains(&"Calls"),
+            "expected untranslated AccessKit label 'Calls' in {labels:?}"
+        );
+        crate::i18n::set_current(crate::i18n::Lang::En);
     }
 }

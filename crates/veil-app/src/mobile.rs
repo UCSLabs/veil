@@ -103,9 +103,13 @@ pub fn app_bar(
                     },
                 );
                 if settings {
-                    result.1 =
-                        w::icon(ui, Icon::Signal, crate::i18n::tr("Connection settings"), false)
-                            .clicked();
+                    result.1 = w::icon(
+                        ui,
+                        Icon::Signal,
+                        crate::i18n::tr("Connection settings"),
+                        false,
+                    )
+                    .clicked();
                 }
             });
         });
@@ -178,20 +182,23 @@ pub fn call(view: &mut CallView, app: &mut VeilApp, ui: &mut egui::Ui) -> bool {
         .data(|data| data.get_temp::<bool>(confirm))
         .unwrap_or(false)
     {
-        egui::Window::new(crate::i18n::display(crate::i18n::tr("Leave this call?")).as_ref())
-            .collapsible(false)
-            .resizable(false)
-            .default_width(280.0)
-            .anchor(Align2::CENTER_CENTER, vec2(0.0, 0.0))
-            .show(ui.ctx(), |ui| {
-                if action(ui, None, crate::i18n::tr("Leave call"), Tone::Danger) {
-                    stay = false;
-                    ui.ctx().data_mut(|data| data.remove::<bool>(confirm));
-                }
-                if action(ui, None, crate::i18n::tr("Stay in call"), Tone::Quiet) {
-                    ui.ctx().data_mut(|data| data.remove::<bool>(confirm));
-                }
-            });
+        egui::Window::new(crate::i18n::display_button(
+            ui,
+            crate::i18n::tr("Leave this call?"),
+        ))
+        .collapsible(false)
+        .resizable(false)
+        .default_width(280.0)
+        .anchor(Align2::CENTER_CENTER, vec2(0.0, 0.0))
+        .show(ui.ctx(), |ui| {
+            if action(ui, None, crate::i18n::tr("Leave call"), Tone::Danger) {
+                stay = false;
+                ui.ctx().data_mut(|data| data.remove::<bool>(confirm));
+            }
+            if action(ui, None, crate::i18n::tr("Stay in call"), Tone::Quiet) {
+                ui.ctx().data_mut(|data| data.remove::<bool>(confirm));
+            }
+        });
     }
     egui::Panel::top("mobile-call-bar")
         .frame(egui::Frame::new().fill(theme::PAGE).inner_margin(Margin {
@@ -273,15 +280,25 @@ pub fn call(view: &mut CallView, app: &mut VeilApp, ui: &mut egui::Ui) -> bool {
                         }
                     }
                     if view.call.is_host
-                        && w::menu_item(ui, Some(Icon::Link), crate::i18n::tr("Invite someone"), false)
-                            .clicked()
+                        && w::menu_item(
+                            ui,
+                            Some(Icon::Link),
+                            crate::i18n::tr("Invite someone"),
+                            false,
+                        )
+                        .clicked()
                     {
                         view.mobile_invite = !view.mobile_invite;
                         view.panel = None;
                         ui.close();
                     }
-                    if w::menu_item(ui, Some(Icon::Lock), crate::i18n::tr("Call security"), false)
-                        .clicked()
+                    if w::menu_item(
+                        ui,
+                        Some(Icon::Lock),
+                        crate::i18n::tr("Call security"),
+                        false,
+                    )
+                    .clicked()
                     {
                         view.panel = Some(Panel::Security);
                         ui.close();
@@ -293,9 +310,10 @@ pub fn call(view: &mut CallView, app: &mut VeilApp, ui: &mut egui::Ui) -> bool {
                         crate::i18n::tr("Mirror my camera"),
                         mirrored,
                     )
-                    .on_hover_text(
-                        crate::i18n::display(crate::i18n::tr(controls::MIRROR_HINT)).as_ref(),
-                    )
+                    .on_hover_text(crate::i18n::display_body(
+                        ui,
+                        crate::i18n::tr(controls::MIRROR_HINT),
+                    ))
                     .clicked()
                     {
                         app.media.set_mirror(!mirrored);
@@ -307,9 +325,10 @@ pub fn call(view: &mut CallView, app: &mut VeilApp, ui: &mut egui::Ui) -> bool {
                         crate::i18n::tr("Face framing"),
                         framing,
                     )
-                    .on_hover_text(
-                        crate::i18n::display(crate::i18n::tr(controls::FRAMING_HINT)).as_ref(),
-                    )
+                    .on_hover_text(crate::i18n::display_body(
+                        ui,
+                        crate::i18n::tr(controls::FRAMING_HINT),
+                    ))
                     .clicked()
                     {
                         app.framing.set_enabled(!framing);
@@ -380,26 +399,28 @@ pub fn call(view: &mut CallView, app: &mut VeilApp, ui: &mut egui::Ui) -> bool {
                         .id_salt(page_id)
                         .auto_shrink([false, false])
                         .show(ui, |ui| {
-                            panels::mobile_content(view, &app.media.playback(), ui, panel, Instant::now())
+                            panels::mobile_content(
+                                view,
+                                &app.media.playback(),
+                                ui,
+                                panel,
+                                Instant::now(),
+                            )
                         });
                 }
                 return;
             }
             if view.mobile_invite && view.call.is_host {
                 let ctx = ui.ctx().clone();
-                view.mobile_invite = sheet::show(&ctx, "invite-sheet", crate::i18n::tr("Invite"), |ui| {
-                    invitation(view, ui);
-                });
+                view.mobile_invite =
+                    sheet::show(&ctx, "invite-sheet", crate::i18n::tr("Invite"), |ui| {
+                        invitation(view, ui);
+                    });
             }
             if !view.call.lobby.is_empty() {
                 let waiting_label =
                     crate::i18n::plural("{n} waiting|{n} waiting", view.call.lobby.len());
-                if action(
-                    ui,
-                    Some(Icon::People),
-                    &waiting_label,
-                    Tone::Primary,
-                ) {
+                if action(ui, Some(Icon::People), &waiting_label, Tone::Primary) {
                     view.panel = Some(Panel::People);
                 }
                 ui.add_space(8.0);

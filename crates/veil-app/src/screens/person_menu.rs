@@ -88,7 +88,7 @@ fn content(
         &mut level.muted,
         crate::i18n::tr("Mute for me"),
     )
-    .on_hover_text(crate::i18n::display(crate::i18n::tr(MUTE_ME_HINT)).as_ref())
+    .on_hover_text(crate::i18n::display_body(ui, crate::i18n::tr(MUTE_ME_HINT)))
     .changed()
     {
         playback.set_voice_level(person.id, level);
@@ -106,7 +106,10 @@ fn content(
             &mut moderator,
             crate::i18n::tr("Moderator"),
         )
-        .on_hover_text(crate::i18n::display(crate::i18n::tr(MODERATOR_HINT)).as_ref())
+        .on_hover_text(crate::i18n::display_body(
+            ui,
+            crate::i18n::tr(MODERATOR_HINT),
+        ))
         .changed()
         {
             pick = Some(Pick::Moderator(person.id, moderator));
@@ -116,14 +119,17 @@ fn content(
     heading(ui, crate::i18n::tr("Moderator actions"));
     if !person.muted
         && action(ui, Icon::MicOff, crate::i18n::tr("Mute for everyone"), true)
-            .on_hover_text(crate::i18n::display(crate::i18n::tr(MUTE_ALL_HINT)).as_ref())
+            .on_hover_text(crate::i18n::display_body(
+                ui,
+                crate::i18n::tr(MUTE_ALL_HINT),
+            ))
             .clicked()
     {
         pick = Some(Pick::MuteForEveryone(person.id));
         ui.close();
     }
     if action(ui, Icon::Leave, crate::i18n::tr("Remove from call"), true)
-        .on_hover_text(crate::i18n::display(crate::i18n::tr(REMOVE_HINT)).as_ref())
+        .on_hover_text(crate::i18n::display_body(ui, crate::i18n::tr(REMOVE_HINT)))
         .clicked()
     {
         pick = Some(Pick::Remove(person.id));
@@ -153,18 +159,20 @@ fn header(ui: &mut egui::Ui, name: &str, role: Option<&str>) {
     } else {
         rect.center().y
     };
-    painter.text(
+    crate::i18n::paint_visual_text(
+        painter,
         pos2(edge, name_y),
         align,
-        crate::i18n::display(name).as_ref(),
+        name,
         theme::bold(14.0),
         theme::TEXT,
     );
     if let Some(role) = role {
-        painter.text(
+        crate::i18n::paint_visual_text(
+            painter,
             pos2(edge, rect.top() + 32.0),
             align,
-            crate::i18n::display(role).as_ref(),
+            role,
             FontId::proportional(12.0),
             theme::MUTED,
         );
@@ -180,10 +188,11 @@ fn heading(ui: &mut egui::Ui, text: &str) {
     } else {
         (rect.left() + 6.0, Align2::LEFT_CENTER)
     };
-    ui.painter().text(
+    crate::i18n::paint_visual_text(
+        ui.painter(),
         pos2(x, rect.center().y),
         align,
-        crate::i18n::display(text).as_ref(),
+        text,
         theme::bold(11.5),
         theme::MUTED,
     );
@@ -222,9 +231,15 @@ fn volume(ui: &mut egui::Ui, gain: &mut f32) -> bool {
             .max_rect(track)
             .layout(crate::i18n::row_layout(egui::Align::Center)),
     );
-    let changed = call_menus::slider(&mut child, gain, VOICE_MAX, track.width(), crate::i18n::tr("Volume"))
-        .on_hover_text(crate::i18n::display(crate::i18n::tr(VOLUME_HINT)).as_ref())
-        .changed();
+    let changed = call_menus::slider(
+        &mut child,
+        gain,
+        VOICE_MAX,
+        track.width(),
+        crate::i18n::tr("Volume"),
+    )
+    .on_hover_text(crate::i18n::display_body(ui, crate::i18n::tr(VOLUME_HINT)))
+    .changed();
     ui.painter().text(
         pos2(percent_x, percent.center().y),
         percent_align,
@@ -267,10 +282,11 @@ fn action(ui: &mut egui::Ui, icon: Icon, label: &str, danger: bool) -> egui::Res
     } else {
         (rect.left() + call_menus::ROW_TEXT_X, Align2::LEFT_CENTER)
     };
-    painter.text(
+    crate::i18n::paint_visual_text(
+        painter,
         pos2(text_x, rect.center().y),
         align,
-        crate::i18n::display(label).as_ref(),
+        label,
         FontId::proportional(13.5),
         text_colour,
     );

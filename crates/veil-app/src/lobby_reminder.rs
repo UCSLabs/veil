@@ -80,33 +80,40 @@ pub fn show(view: &mut CallView, ctx: &egui::Context, now: Instant) {
     let safety = waiting.safety.clone();
     let width = dialog::width(ctx.content_rect().width(), 360.0);
     let mut choice = None;
-    let open = dialog::show(ctx, "lobby-reminder", crate::i18n::tr("Still waiting"), width, |ui| {
-        let prompt = crate::i18n::trf(
-            "{name} has waited {waited}.",
-            &[("name", &name), ("waited", &waited)],
-        );
-        let line = crate::i18n::label(ui, &prompt);
-        if !safety.is_empty() {
-            let safety_tip = crate::i18n::trf(
-                "Safety number: {safety}\nCompare it with them before letting them in.",
-                &[("safety", &safety)],
+    let open = dialog::show(
+        ctx,
+        "lobby-reminder",
+        crate::i18n::tr("Still waiting"),
+        width,
+        |ui| {
+            let prompt = crate::i18n::trf(
+                "{name} has waited {waited}.",
+                &[("name", &name), ("waited", &waited)],
             );
-            line.on_hover_text(crate::i18n::display(&safety_tip).as_ref());
-        }
-        let (decline, admit) = dialog::pair(
-            ui,
-            width,
-            Choice::new(None, crate::i18n::tr("Decline"), Tone::Quiet)
-                .hint(crate::i18n::tr("Turns them away.")),
-            Choice::new(None, crate::i18n::tr("Admit"), Tone::Primary)
-                .hint(crate::i18n::tr("Lets them into the call. A new key epoch starts.")),
-        );
-        if admit.clicked() {
-            choice = Some(true);
-        } else if decline.clicked() {
-            choice = Some(false);
-        }
-    });
+            let line = crate::i18n::label(ui, &prompt);
+            if !safety.is_empty() {
+                let safety_tip = crate::i18n::trf(
+                    "Safety number: {safety}\nCompare it with them before letting them in.",
+                    &[("safety", &safety)],
+                );
+                line.on_hover_text(crate::i18n::display_body(ui, &safety_tip));
+            }
+            let (decline, admit) = dialog::pair(
+                ui,
+                width,
+                Choice::new(None, crate::i18n::tr("Decline"), Tone::Quiet)
+                    .hint(crate::i18n::tr("Turns them away.")),
+                Choice::new(None, crate::i18n::tr("Admit"), Tone::Primary).hint(crate::i18n::tr(
+                    "Lets them into the call. A new key epoch starts.",
+                )),
+            );
+            if admit.clicked() {
+                choice = Some(true);
+            } else if decline.clicked() {
+                choice = Some(false);
+            }
+        },
+    );
     match choice {
         Some(true) => view.admit(id),
         Some(false) => view.call.decline(id),

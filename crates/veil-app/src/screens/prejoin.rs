@@ -11,7 +11,7 @@
 //! - The preview shrinks to keep the dock and Start in the window; below the smallest preview
 //!   the page scrolls.
 
-use eframe::egui::{self, Align, CornerRadius, Layout, RichText, Sense, Vec2, vec2};
+use eframe::egui::{self, Align, CornerRadius, Layout, Sense, Vec2, vec2};
 
 use crate::app::VeilApp;
 use crate::firewall::{Profile, State};
@@ -129,7 +129,7 @@ fn preview(app: &VeilApp, ui: &mut egui::Ui, width: f32) {
         ui.painter().text(
             rect.center() + vec2(0.0, rect.height() * 0.3),
             egui::Align2::CENTER_CENTER,
-            crate::i18n::display(note).as_ref(),
+            note,
             egui::FontId::proportional(14.0),
             MUTED,
         );
@@ -202,14 +202,18 @@ fn title_row(app: &mut VeilApp, ui: &mut egui::Ui, title: &str, width: f32) {
             .max_rect(rect)
             .layout(Layout::centered_and_justified(egui::Direction::TopDown)),
     );
-    centre.label(RichText::new(crate::i18n::display(title).as_ref()).font(theme::bold(26.0)));
+    centre.label(crate::i18n::rich_widget(ui, title, |rt| {
+        rt.font(theme::bold(26.0))
+    }));
     let corner_x = if crate::i18n::is_rtl() {
         rect.right() - TITLE_ROW_H
     } else {
         rect.left()
     };
-    let corner_rect =
-        egui::Rect::from_min_size(egui::pos2(corner_x, rect.top()), vec2(TITLE_ROW_H, TITLE_ROW_H));
+    let corner_rect = egui::Rect::from_min_size(
+        egui::pos2(corner_x, rect.top()),
+        vec2(TITLE_ROW_H, TITLE_ROW_H),
+    );
     let mut corner = ui.new_child(
         egui::UiBuilder::new()
             .max_rect(corner_rect)
@@ -269,9 +273,10 @@ fn persistent(app: &mut VeilApp, ui: &mut egui::Ui) {
             &mut app.persistent_call,
             crate::i18n::tr("Persistent call"),
         )
-        .on_hover_text(
-            crate::i18n::display(crate::i18n::tr(crate::handover_ui::PERSISTENT_TIP)).as_ref(),
-        );
+        .on_hover_text(crate::i18n::display_body(
+            ui,
+            crate::i18n::tr(crate::handover_ui::PERSISTENT_TIP),
+        ));
     });
 }
 
@@ -312,7 +317,7 @@ fn firewall(app: &VeilApp, ui: &mut egui::Ui) {
                 &[("why", why)],
             )
         };
-        label.on_hover_text(crate::i18n::display(&help).as_ref());
+        label.on_hover_text(crate::i18n::display_body(ui, &help));
     }
     if let Some(profile) = profile {
         let (text, tip) = if profile == Profile::Public {
@@ -335,7 +340,7 @@ fn firewall(app: &VeilApp, ui: &mut egui::Ui) {
             )
         };
         if pill(ui, Some(Icon::Shield), text, Tone::Quiet, 280.0)
-            .on_hover_text(crate::i18n::display(tip).as_ref())
+            .on_hover_text(crate::i18n::display_body(ui, tip))
             .clicked()
         {
             app.firewall.allow(profile, ui.ctx());
@@ -353,27 +358,27 @@ fn router_question(app: &mut VeilApp, ui: &mut egui::Ui) {
     crate::i18n::ui_label(ui, crate::i18n::tr("Open a port on your router?"), |rt| {
         rt.small().color(MUTED)
     })
-    .on_hover_text(
-        crate::i18n::display(crate::i18n::tr(super::connection::ROUTER_HELP)).as_ref(),
-    );
+    .on_hover_text(crate::i18n::display_body(
+        ui,
+        crate::i18n::tr(super::connection::ROUTER_HELP),
+    ));
     let mut answer = None;
     ui.with_layout(crate::i18n::row_layout(Align::Center), |ui| {
         let half = (280.0 - ui.spacing().item_spacing.x) / 2.0;
         if pill(ui, None, crate::i18n::tr("Allow"), Tone::Quiet, half)
-            .on_hover_text(
-                crate::i18n::display(crate::i18n::tr(super::connection::ROUTER_HELP)).as_ref(),
-            )
+            .on_hover_text(crate::i18n::display_body(
+                ui,
+                crate::i18n::tr(super::connection::ROUTER_HELP),
+            ))
             .clicked()
         {
             answer = Some(true);
         }
         if pill(ui, None, crate::i18n::tr("Not now"), Tone::Quiet, half)
-            .on_hover_text(
-                crate::i18n::display(crate::i18n::tr(
-                    "Change it any time in Settings > Connection.",
-                ))
-                .as_ref(),
-            )
+            .on_hover_text(crate::i18n::display_body(
+                ui,
+                crate::i18n::tr("Change it any time in Settings > Connection."),
+            ))
             .clicked()
         {
             answer = Some(false);

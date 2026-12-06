@@ -19,18 +19,18 @@ pub(super) fn controls(
                     egui::ComboBox::from_id_salt("connection-setup")
                         .truncate()
                         .width(ui.available_width().min(FORM_CONTROL_WIDTH))
-                        .selected_text(if form.setup_id.is_none() {
-                            crate::i18n::display(crate::i18n::tr("New setup")).into_owned()
-                        } else {
-                            crate::i18n::display(&form.baseline_name).into_owned()
-                        })
+                        .selected_text(crate::i18n::display_button(
+                            ui,
+                            if form.setup_id.is_none() {
+                                crate::i18n::tr("New setup")
+                            } else {
+                                &form.baseline_name
+                            },
+                        ))
                         .show_ui(ui, |ui| {
                             for setup in store.setups() {
                                 let label = if setup.id == store.active_id() {
-                                    crate::i18n::trf(
-                                        "{name} · Active",
-                                        &[("name", &setup.name)],
-                                    )
+                                    crate::i18n::trf("{name} · Active", &[("name", &setup.name)])
                                 } else {
                                     setup.name.clone()
                                 };
@@ -45,21 +45,20 @@ pub(super) fn controls(
                         .response
                 })
                 .inner
-                .on_disabled_hover_text(
-                    crate::i18n::display(crate::i18n::tr(
-                        "Save or discard edits before loading another setup.",
-                    ))
-                    .as_ref(),
-                );
+                .on_disabled_hover_text(crate::i18n::display_body(
+                    ui,
+                    crate::i18n::tr("Save or discard edits before loading another setup."),
+                ));
             track_setup_help(&response, help, show_tooltips);
         });
         columns[1].with_layout(Layout::top_down(Align::Center), |ui| {
-            let label = crate::i18n::ui_label(ui, crate::i18n::tr("Setup name"), |rt| rt.color(MUTED));
+            let label =
+                crate::i18n::ui_label(ui, crate::i18n::tr("Setup name"), |rt| rt.color(MUTED));
             let response = ui
                 .add(
                     TextEdit::singleline(&mut form.setup_name)
                         .align(egui::Align2::CENTER_CENTER)
-                        .hint_text(crate::i18n::display(crate::i18n::tr("Work VPS")).as_ref())
+                        .hint_text(crate::i18n::display_body(ui, crate::i18n::tr("Work VPS")))
                         .char_limit(crate::connection::MAX_SETUP_NAME)
                         .desired_width(ui.available_width().min(FORM_CONTROL_WIDTH)),
                 )
@@ -88,10 +87,9 @@ pub(super) fn controls(
                 crate::i18n::ui_label(ui, crate::i18n::tr("Remove this setup?"), |rt| rt.small());
                 let remove_lbl = crate::i18n::tr("Remove");
                 let remove_btn = ui.add(
-                    egui::Button::new(
-                        RichText::new(crate::i18n::display(remove_lbl).as_ref())
-                            .color(theme::DANGER_HOVER),
-                    )
+                    egui::Button::new(crate::i18n::rich_widget(ui, remove_lbl, |rt| {
+                        rt.color(theme::DANGER_HOVER)
+                    }))
                     .min_size(egui::vec2(88.0, 32.0)),
                 );
                 crate::i18n::set_button_name(ui, &remove_btn, false, remove_lbl);
@@ -100,12 +98,14 @@ pub(super) fn controls(
                 {
                     match store.remove_setup(id) {
                         Ok(()) => form.load_setup(store, store.active_id()),
-                        Err(problem) => form.save_error = Some(crate::i18n::tr(&problem).to_owned()),
+                        Err(problem) => {
+                            form.save_error = Some(crate::i18n::tr(&problem).to_owned())
+                        }
                     }
                 }
                 let keep_lbl = crate::i18n::tr("Keep setup");
                 let keep_btn = ui.add(
-                    egui::Button::new(crate::i18n::display(keep_lbl).as_ref())
+                    egui::Button::new(crate::i18n::display_button(ui, keep_lbl))
                         .min_size(egui::vec2(88.0, 32.0)),
                 );
                 crate::i18n::set_button_name(ui, &keep_btn, false, keep_lbl);
@@ -123,7 +123,7 @@ pub(super) fn controls(
             let add_lbl = crate::i18n::tr("New setup");
             let add = ui.add_enabled(
                 !edited && store.setups().len() < crate::connection::MAX_SETUPS,
-                egui::Button::new(crate::i18n::display(add_lbl).as_ref())
+                egui::Button::new(crate::i18n::display_button(ui, add_lbl))
                     .min_size(egui::vec2(112.0, 32.0)),
             );
             crate::i18n::set_button_name(ui, &add, false, add_lbl);
@@ -140,15 +140,13 @@ pub(super) fn controls(
             let remove = ui
                 .add_enabled(
                     removable,
-                    egui::Button::new(crate::i18n::display(remove_lbl).as_ref())
+                    egui::Button::new(crate::i18n::display_button(ui, remove_lbl))
                         .min_size(egui::vec2(112.0, 32.0)),
                 )
-                .on_disabled_hover_text(
-                    crate::i18n::display(crate::i18n::tr(
-                        "Load an inactive setup with no unsaved edits to remove it.",
-                    ))
-                    .as_ref(),
-                );
+                .on_disabled_hover_text(crate::i18n::display_body(
+                    ui,
+                    crate::i18n::tr("Load an inactive setup with no unsaved edits to remove it."),
+                ));
             crate::i18n::set_button_name(ui, &remove, false, remove_lbl);
             track_setup_help(&remove, help, show_tooltips);
             if remove.clicked() {
@@ -157,7 +155,7 @@ pub(super) fn controls(
             let discard_lbl = crate::i18n::tr("Discard edits");
             let discard = ui.add_enabled(
                 edited,
-                egui::Button::new(crate::i18n::display(discard_lbl).as_ref())
+                egui::Button::new(crate::i18n::display_button(ui, discard_lbl))
                     .min_size(egui::vec2(112.0, 32.0)),
             );
             crate::i18n::set_button_name(ui, &discard, false, discard_lbl);
@@ -174,6 +172,9 @@ fn track_setup_help(response: &egui::Response, help: &mut HelpState<Help>, show_
     if show_tooltips {
         response
             .clone()
-            .on_hover_text(crate::i18n::display(Help::Setup.text().1).as_ref());
+            .on_hover_text(crate::i18n::display_body_ctx(
+                &response.ctx,
+                Help::Setup.text().1,
+            ));
     }
 }

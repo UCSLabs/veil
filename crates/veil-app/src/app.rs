@@ -112,9 +112,7 @@ impl VeilApp {
         let language = prefs.saved.language.clone();
         crate::i18n::init_from_preference(language.as_deref());
         let font_rtl = crate::i18n::is_rtl();
-        if font_rtl
-            && let Err(why) = crate::theme::load_fonts(ctx)
-        {
+        if font_rtl && let Err(why) = crate::theme::load_fonts(ctx) {
             crate::note!("hebrew fallback fonts not loaded: {why}");
         }
         let lobby_alerts = prefs.saved.lobby_alerts.unwrap_or(true);
@@ -172,15 +170,13 @@ impl VeilApp {
 
     /// Switches the interface language (`None` = system default) and updates RTL fonts if needed.
     pub fn set_language(&mut self, language: Option<String>) {
-        self.language = language;
-        crate::i18n::init_from_preference(self.language.as_deref());
-        let rtl = crate::i18n::is_rtl();
-        if rtl != self.font_rtl {
-            self.font_rtl = rtl;
-            if let Err(why) = crate::theme::load_fonts(&self.ctx) {
-                crate::note!("fonts not reloaded: {why}");
-            }
-        }
+        apply_language(
+            &mut self.language,
+            &mut self.home_error,
+            &mut self.font_rtl,
+            &self.ctx,
+            language,
+        );
     }
 
     /// Opens the pre-join screen with your devices on, as you last chose.
@@ -222,7 +218,8 @@ impl VeilApp {
                 (true, _) => Role::Host,
                 (false, Some(invite)) => Role::Guest(Box::new(invite)),
                 (false, None) => {
-                    self.home_error = Some(String::from("Paste the invite link you were sent."));
+                    self.home_error =
+                        Some(crate::i18n::tr("Paste the invite link you were sent.").to_owned());
                     self.go_home();
                     return;
                 }
@@ -588,5 +585,79 @@ impl eframe::App for VeilApp {
             self.diagnostics.open();
         }
         self.diagnostics.ui(&ctx);
+    }
+}
+
+fn apply_language(
+    current: &mut Option<String>,
+    home_error: &mut Option<String>,
+    font_rtl: &mut bool,
+    ctx: &egui::Context,
+    language: Option<String>,
+) {
+    let prev = crate::i18n::current();
+    *current = language;
+    crate::i18n::init_from_preference(current.as_deref());
+    if crate::i18n::current() != prev {
+        *home_error = None;
+    }
+    let rtl = crate::i18n::is_rtl();
+    if rtl != *font_rtl {
+        *font_rtl = rtl;
+        if let Err(why) = crate::theme::load_fonts(ctx) {
+            crate::note!("fonts not reloaded: {why}");
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::apply_language;
+    use eframe::egui;
+
+    #[test]
+    fn switching_language_clears_stale_home_error() {
+        let _guard = crate::i18n::lock_lang_for_test();
+        let ctx = egui::Context::default();
+        let mut language = Some("en".to_owned());
+        crate::i18n::init_from_preference(language.as_deref());
+        let mut font_rtl = crate::i18n::is_rtl();
+        let mut home_error =
+            Some(crate::i18n::tr("Paste the invite link you were sent.").to_owned());
+
+        // Switching language from English to Hebrew clears the English error.
+        apply_language(
+            &mut language,
+            &mut home_error,
+            &mut font_rtl,
+            &ctx,
+            Some("he".to_owned()),
+        );
+        assert!(home_error.is_none());
+        assert_eq!(crate::i18n::current(), crate::i18n::Lang::He);
+        assert!(font_rtl);
+
+        // Re-applying the active language keeps a freshly generated error intact.
+        home_error = Some(String::from("שגיאה"));
+        apply_language(
+            &mut language,
+            &mut home_error,
+            &mut font_rtl,
+            &ctx,
+            Some("he".to_owned()),
+        );
+        assert_eq!(home_error.as_deref(), Some("שגיאה"));
+
+        // Switching back to English clears the Hebrew error and restores LTR font state.
+        apply_language(
+            &mut language,
+            &mut home_error,
+            &mut font_rtl,
+            &ctx,
+            Some("en".to_owned()),
+        );
+        assert!(home_error.is_none());
+        assert_eq!(crate::i18n::current(), crate::i18n::Lang::En);
+        assert!(!font_rtl);
     }
 }

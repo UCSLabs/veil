@@ -62,18 +62,16 @@ impl Review {
         let title = crate::i18n::tr("Connection report");
         if cfg!(target_os = "android") {
             // The phone's bottom sheet, tall and scrolling, instead of a desktop window.
-            self.open =
-                crate::mobile::sheet::show(ctx, "diagnostic-review", title, |ui| {
-                    egui::ScrollArea::vertical()
-                        .max_height(available.y * 0.75)
-                        .auto_shrink([false, true])
-                        .show(ui, |ui| {
-                            ui.with_layout(
-                                egui::Layout::top_down(crate::i18n::text_align()),
-                                |ui| self.content(ui),
-                            );
+            self.open = crate::mobile::sheet::show(ctx, "diagnostic-review", title, |ui| {
+                egui::ScrollArea::vertical()
+                    .max_height(available.y * 0.75)
+                    .auto_shrink([false, true])
+                    .show(ui, |ui| {
+                        ui.with_layout(egui::Layout::top_down(crate::i18n::text_align()), |ui| {
+                            self.content(ui)
                         });
-                });
+                    });
+            });
             return;
         }
         let width = crate::screens::dialog::width(available.x, WIDTH);
@@ -108,7 +106,10 @@ impl Review {
             crate::i18n::ui_label(ui, crate::i18n::tr("Nothing recorded yet"), |rt| {
                 rt.font(theme::bold(17.0))
             })
-            .on_hover_text(crate::i18n::display(crate::i18n::tr(SENDS_NOTHING)).as_ref());
+            .on_hover_text(crate::i18n::display_body(
+                ui,
+                crate::i18n::tr(SENDS_NOTHING),
+            ));
             crate::i18n::ui_label(
                 ui,
                 crate::i18n::tr("Start a call or test your connection."),
@@ -144,24 +145,22 @@ impl Review {
         crate::i18n::ui_label(ui, crate::i18n::tr("Include"), |rt| {
             rt.font(theme::bold(15.0))
         })
-        .on_hover_text(
-            crate::i18n::display(crate::i18n::tr(
+        .on_hover_text(crate::i18n::display_body(
+            ui,
+            crate::i18n::tr(
                 "Both start off. Raw logs, names, chat, invitations and private keys are never included.",
-            ))
-            .as_ref(),
-        );
+            ),
+        ));
         let mut changed = toggle_row(
             ui,
             &mut self.include.addresses,
             crate::i18n::tr("IP addresses and ports"),
             "",
         )
-        .on_hover_text(
-            crate::i18n::display(crate::i18n::tr(
-                "The candidate addresses and ports this device tried.",
-            ))
-            .as_ref(),
-        )
+        .on_hover_text(crate::i18n::display_body(
+            ui,
+            crate::i18n::tr("The candidate addresses and ports this device tried."),
+        ))
         .changed();
         changed |= toggle_row(
             ui,
@@ -169,12 +168,10 @@ impl Review {
             crate::i18n::tr("Device public keys"),
             "",
         )
-        .on_hover_text(
-            crate::i18n::display(crate::i18n::tr(
-                "Public keys identify devices. They cannot be used to sign in.",
-            ))
-            .as_ref(),
-        )
+        .on_hover_text(crate::i18n::display_body(
+            ui,
+            crate::i18n::tr("Public keys identify devices. They cannot be used to sign in."),
+        ))
         .changed();
         if changed {
             self.rebuild();
@@ -201,12 +198,12 @@ impl Review {
                                 .desired_rows(rows)
                                 .layouter(&mut layouter),
                         )
-                        .on_hover_text(
-                            crate::i18n::display(crate::i18n::tr(
+                        .on_hover_text(crate::i18n::display_body(
+                            ui,
+                            crate::i18n::tr(
                                 "Exactly what Copy puts on the clipboard. A snapshot: it does not retest the network.",
-                            ))
-                            .as_ref(),
-                        );
+                            ),
+                        ));
                     });
             });
         let copy_label = if self.copied {
@@ -238,8 +235,9 @@ impl Review {
             width,
             Choice::new(None, crate::i18n::tr("Call"), tone(!self.selected_check))
                 .hint(crate::i18n::tr("The last or current call.")),
-            Choice::new(None, crate::i18n::tr("Check"), tone(self.selected_check))
-                .hint(crate::i18n::tr("The last Test these settings in Connection.")),
+            Choice::new(None, crate::i18n::tr("Check"), tone(self.selected_check)).hint(
+                crate::i18n::tr("The last Test these settings in Connection."),
+            ),
         );
         let wanted = if call.clicked() {
             Some(false)
@@ -314,8 +312,9 @@ fn peer_media(audio: bool, video: bool) -> &'static str {
 /// The heading, then the call's scope and any problem on one muted line.
 fn header(ui: &mut egui::Ui, snapshot: &Snapshot) {
     ui.spacing_mut().item_spacing.y = 2.0;
-    crate::i18n::ui_label(ui, heading(snapshot), |rt| rt.font(theme::bold(20.0)))
-        .on_hover_text(crate::i18n::display(crate::i18n::tr(SENDS_NOTHING)).as_ref());
+    crate::i18n::ui_label(ui, heading(snapshot), |rt| rt.font(theme::bold(20.0))).on_hover_text(
+        crate::i18n::display_body(ui, crate::i18n::tr(SENDS_NOTHING)),
+    );
     ui.with_layout(crate::i18n::row_layout(Align::Center), |ui| {
         crate::i18n::ui_label(ui, scope_label(snapshot), |rt| rt.color(theme::MUTED));
         if let Some(problem) = snapshot.problem() {
@@ -323,7 +322,10 @@ fn header(ui: &mut egui::Ui, snapshot: &Snapshot) {
             crate::i18n::ui_label(ui, crate::i18n::tr(problem.label()), |rt| {
                 rt.color(theme::WARN)
             })
-            .on_hover_text(crate::i18n::display(crate::i18n::tr(problem.action())).as_ref());
+            .on_hover_text(crate::i18n::display_body(
+                ui,
+                crate::i18n::tr(problem.action()),
+            ));
         }
     });
     ui.spacing_mut().item_spacing.y = theme::GAP;
@@ -342,12 +344,12 @@ fn evidence(ui: &mut egui::Ui, snapshot: &Snapshot, width: f32) {
             );
         }
     })
-    .on_hover_text(
-        crate::i18n::display(crate::i18n::tr(
+    .on_hover_text(crate::i18n::display_body(
+        ui,
+        crate::i18n::tr(
             "A helper answering does not prove hosting permission, admission or media delivery.",
-        ))
-        .as_ref(),
-    );
+        ),
+    ));
     section(ui, width, crate::i18n::tr(snapshot.media_label()), |ui| {
         for peer in snapshot.peers.iter().take(super::MAX_PEERS) {
             let route = crate::i18n::tr(peer.route.label());
@@ -371,7 +373,10 @@ fn evidence(ui: &mut egui::Ui, snapshot: &Snapshot, width: f32) {
             theme::MUTED,
         );
     })
-    .on_hover_text(crate::i18n::display(crate::i18n::tr(snapshot.media_action())).as_ref());
+    .on_hover_text(crate::i18n::display_body(
+        ui,
+        crate::i18n::tr(snapshot.media_action()),
+    ));
 }
 
 const ROW_FONT: f32 = 13.5;
@@ -380,15 +385,12 @@ const ROW_FONT: f32 = 13.5;
 /// they become one wrapping line, so a row never pushes past its panel.
 fn row(ui: &mut egui::Ui, name: &str, value: &str, colour: egui::Color32) {
     let font = egui::FontId::proportional(ROW_FONT);
-    let shown_name = crate::i18n::display(name);
-    let shown_val = crate::i18n::display(value);
     let measure = |text: &str| {
-        ui.painter()
-            .layout_no_wrap(text.to_owned(), font.clone(), theme::TEXT)
+        crate::i18n::visual_galley(ui.painter(), text, font.clone(), theme::TEXT)
             .size()
             .x
     };
-    if measure(shown_name.as_ref()) + measure(shown_val.as_ref()) + 16.0 <= ui.available_width() {
+    if measure(name) + measure(value) + 16.0 <= ui.available_width() {
         ui.with_layout(crate::i18n::row_layout(Align::Center), |ui| {
             crate::i18n::ui_label(ui, name, |rt| rt.font(font.clone()).color(theme::TEXT));
             ui.with_layout(crate::i18n::end_layout(Align::Center), |ui| {

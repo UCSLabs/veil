@@ -1,8 +1,8 @@
-//! Visual right-to-left (RTL) line reordering for `egui` 0.37.
+//! Visual right-to-left (RTL) line segmentation for `egui` 0.37 (`epaint` / `harfrust`).
 //!
-//! Upstream `egui` 0.37 shapes and paints text from left to right. Callers keep every UI string in
-//! logical reading order (`i18n::tr`, `i18n::trf`, AccessKit labels, and text edits) and pass
-//! strings through [`visual_order`] only when drawing them on an RTL interface.
+//! Callers keep every UI string in logical reading order (`i18n::tr`, `i18n::trf`, AccessKit
+//! labels, and text edits) and split lines into [`visual_sections`] so contiguous Hebrew runs
+//! keep logical character order for `harfrust` while visual LTR section order is preserved.
 
 use std::borrow::Cow;
 
@@ -150,17 +150,18 @@ fn next_strong(classes: &[Class], idx: usize) -> Option<Class> {
     classes[idx + 1..].iter().copied().find(|&c| c != Class::N)
 }
 
-/// Reorders a single logical line for left-to-right visual rendering under an RTL base direction.
-pub fn reorder_rtl_line(line: &str) -> String {
+/// Reorders a single logical line into visually ordered `(grapheme, bidi_level, is_rtl_script)` items.
+fn visual_items(line: &str) -> Vec<(Cow<'_, str>, u8, bool)> {
     let graphemes: Vec<&str> = line
         .graphemes(true)
         .filter(|g| !is_bidi_format(g))
         .collect();
     if graphemes.is_empty() {
-        return String::new();
+        return Vec::new();
     }
 
-    let mut classes: Vec<Class> = graphemes.iter().map(|g| classify_grapheme(g)).collect();
+    let orig_classes: Vec<Class> = graphemes.iter().map(|g| classify_grapheme(g)).collect();
+    let mut classes = orig_classes.clone();
 
     // Keep cohesive LTR spans (paths like `/tmp/report(2026).log`, URLs, `KEY@HOST:PORT`,
     // numeric separators like `1,234` / `v0.1.18`, and unary `+`/`-` signs) together as LTR.
@@ -261,15 +262,21 @@ pub fn reorder_rtl_line(line: &str) -> String {
     }
 
     // Assign resolved BiDi levels (1 = RTL, 2 = embedded LTR/number).
-    let mut items: Vec<(Cow<'_, str>, u8)> = graphemes
+    let mut items: Vec<(Cow<'_, str>, u8, bool)> = graphemes
         .into_iter()
         .zip(classes)
-        .map(|(g, c)| {
+        .zip(orig_classes)
+        .map(|((g, c), orig)| {
             let level = match c {
                 Class::R | Class::N => 1,
                 Class::L | Class::En => 2,
             };
-            (Cow::Borrowed(g), level)
+            let text = if level % 2 == 1 {
+                mirror_grapheme(g)
+            } else {
+                Cow::Borrowed(g)
+            };
+            (text, level, level % 2 == 1 && orig == Class::R)
         })
         .collect();
 
@@ -288,24 +295,62 @@ pub fn reorder_rtl_line(line: &str) -> String {
         }
     }
     items.reverse();
+    items
+}
 
-    // UAX #9 L4: mirror paired delimiters on odd levels.
+/// Reorders a single logical line for left-to-right visual order in BiDi unit tests.
+#[cfg(test)]
+pub fn reorder_rtl_line(line: &str) -> String {
+    let items = visual_items(line);
     let mut out = String::with_capacity(line.len());
-    for (g, level) in items {
-        if level % 2 == 1 {
-            out.push_str(&mirror_grapheme(&g));
-        } else {
-            out.push_str(&g);
-        }
+    for (g, _, _) in items {
+        out.push_str(&g);
     }
     out
 }
 
-/// Converts logical `text` into visual left-to-right display order for RTL UI rendering.
+/// Splits a single logical line into visually ordered left-to-right `LayoutJob` sections for
+/// `epaint` / `harfrust`.
+///
+/// Each contiguous strong-RTL script run (`Class::R` letters/marks) is kept in logical character
+/// order so `harfrust` (`guess_segment_properties`) shapes and reverses it **once**, while
+/// surrounding neutrals, mirrored delimiters, and LTR/numeric runs stay in visual LTR order.
+pub fn visual_sections(line: &str) -> Vec<String> {
+    if !contains_rtl(line) {
+        return vec![line.to_owned()];
+    }
+    let items = visual_items(line);
+    let mut sections = Vec::new();
+    let mut idx = 0;
+    while idx < items.len() {
+        let is_rtl_script = items[idx].2;
+        let start = idx;
+        while idx < items.len() && items[idx].2 == is_rtl_script {
+            idx += 1;
+        }
+        let mut chunk = String::new();
+        if is_rtl_script {
+            // `items` is in visual LTR order; restore logical order within this RTL-script word
+            // so `harfrust` shapes it RTL once without double-reversing.
+            for (g, _, _) in items[start..idx].iter().rev() {
+                chunk.push_str(g);
+            }
+        } else {
+            for (g, _, _) in &items[start..idx] {
+                chunk.push_str(g);
+            }
+        }
+        sections.push(chunk);
+    }
+    sections
+}
+
+/// Converts logical `text` into visual left-to-right order in BiDi unit tests.
 ///
 /// Pure LTR strings (ASCII paths, URLs, version numbers) are returned borrowed when they contain
 /// neither RTL letters nor mirrored punctuation in an RTL context, and multiline text preserves
 /// logical line order top-to-bottom.
+#[cfg(test)]
 pub fn visual_order(text: &str) -> Cow<'_, str> {
     if !contains_rtl(text) {
         return Cow::Borrowed(text);

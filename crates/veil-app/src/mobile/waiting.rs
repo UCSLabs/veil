@@ -24,14 +24,26 @@ pub(super) fn show(view: &mut CallView, app: &VeilApp, ui: &mut egui::Ui, area: 
             if view.call.is_host {
                 if !view.mobile_invite {
                     if view.call.invite_full.is_empty() {
-                        w::label(ui, crate::i18n::tr("Preparing invite…"), 15.0, false, theme::MUTED);
+                        w::label(
+                            ui,
+                            crate::i18n::tr("Preparing invite…"),
+                            15.0,
+                            false,
+                            theme::MUTED,
+                        );
                     } else {
                         controls(view, ui);
                     }
                     ui.add_space(16.0);
                     code(view, ui);
                 }
-                w::label(ui, crate::i18n::tr("Your call is ready"), 20.0, true, theme::TEXT);
+                w::label(
+                    ui,
+                    crate::i18n::tr("Your call is ready"),
+                    20.0,
+                    true,
+                    theme::TEXT,
+                );
             } else {
                 let title = crate::i18n::tr(if view.call.status == CallStatus::Lobby {
                     "Waiting for the host"
@@ -46,7 +58,7 @@ pub(super) fn show(view: &mut CallView, app: &VeilApp, ui: &mut egui::Ui, area: 
                 ui.add(egui::Spinner::new().size(20.0).color(theme::MUTED));
                 ui.add_space(8.0);
                 w::label(ui, title, 20.0, true, theme::TEXT)
-                    .on_hover_text(crate::i18n::display(tip).as_ref());
+                    .on_hover_text(crate::i18n::display_body(ui, tip));
             }
             ui.add_space(24.0);
             picture = Rect::from_min_max(area.min, egui::pos2(area.right(), ui.cursor().bottom()));
@@ -84,12 +96,10 @@ pub(super) fn code(view: &CallView, ui: &mut egui::Ui) {
         true,
         theme::TEXT,
     )
-    .on_hover_text(
-        crate::i18n::display(crate::i18n::tr(
-            "Nearby devices type this code to request the invite.",
-        ))
-        .as_ref(),
-    );
+    .on_hover_text(crate::i18n::display_body(
+        ui,
+        crate::i18n::tr("Nearby devices type this code to request the invite."),
+    ));
     ui.add_space(8.0);
 }
 
@@ -106,12 +116,12 @@ pub(super) fn controls(view: &mut CallView, ui: &mut egui::Ui) {
     let copy = row
         .allocate_ui_with_layout(vec2(CONTROL, 72.0), Layout::top_down(Align::Center), |ui| {
             w::call_control(ui, Icon::Copy, crate::i18n::tr("Copy invite"), false, false)
-                .on_hover_text(
-                    crate::i18n::display(crate::i18n::tr(
+                .on_hover_text(crate::i18n::display_body(
+                    ui,
+                    crate::i18n::tr(
                         "Anyone with the invite can ask to join. You still decide who gets in.",
-                    ))
-                    .as_ref(),
-                )
+                    ),
+                ))
         })
         .inner;
     if copy.clicked() {
