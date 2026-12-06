@@ -11,7 +11,7 @@
 
 use std::time::Instant;
 
-use eframe::egui::{self, Align, Layout, RichText, ScrollArea, Sense, vec2};
+use eframe::egui::{self, Align, Layout, ScrollArea, Sense, vec2};
 
 use crate::icons::Icon;
 use crate::model::{Participant, Reachable, RouterPort, clock};
@@ -49,9 +49,7 @@ pub fn show(
                 Panel::Security => crate::i18n::tr("Security"),
             };
             ui.with_layout(crate::i18n::row_layout(Align::Center), |ui| {
-                ui.label(
-                    RichText::new(crate::i18n::display(title).as_ref()).font(theme::bold(17.0)),
-                );
+                crate::i18n::ui_label(ui, title, |rt| rt.font(theme::bold(17.0)));
                 ui.with_layout(crate::i18n::end_layout(Align::Center), |ui| {
                     if widgets::icon_button(ui, Icon::Close, crate::i18n::tr("Close panel"))
                         .clicked()
@@ -117,11 +115,7 @@ fn router(ui: &mut egui::Ui, port: &RouterPort) {
         ),
     };
     ui.add_space(4.0);
-    let label = ui.label(
-        RichText::new(crate::i18n::display(text).as_ref())
-            .small()
-            .color(colour),
-    );
+    let label = crate::i18n::ui_label(ui, text, |rt| rt.small().color(colour));
     if !tip.is_empty() {
         label.on_hover_text(crate::i18n::display(&tip).as_ref());
     }
@@ -133,11 +127,9 @@ fn server(ui: &mut egui::Ui, down: bool) {
         return;
     }
     ui.add_space(4.0);
-    ui.label(
-        RichText::new(crate::i18n::display(crate::i18n::tr("Server not answering")).as_ref())
-            .small()
-            .color(theme::WARN),
-    )
+    crate::i18n::ui_label(ui, crate::i18n::tr("Server not answering"), |rt| {
+        rt.small().color(theme::WARN)
+    })
     .on_hover_text(
         crate::i18n::display(crate::i18n::tr(
             "The rendezvous server is not answering. Guests on your network can still join, but guests on the internet may not reach you. Veil keeps trying.",
@@ -163,11 +155,7 @@ fn reach(ui: &mut egui::Ui, reach: &Reachable) {
             tip.as_str(),
         ),
     };
-    let label = ui.label(
-        RichText::new(crate::i18n::display(text).as_ref())
-            .small()
-            .color(colour),
-    );
+    let label = crate::i18n::ui_label(ui, text, |rt| rt.small().color(colour));
     if !tip.is_empty() {
         label.on_hover_text(crate::i18n::display(crate::i18n::tr(tip)).as_ref());
     }
@@ -188,12 +176,10 @@ fn apart(ui: &mut egui::Ui, apart: bool, port: &RouterPort) {
         return;
     }
     ui.add_space(4.0);
-    ui.label(
-        RichText::new(
-            crate::i18n::display(crate::i18n::tr("Guests may not see each other")).as_ref(),
-        )
-        .small()
-        .color(theme::WARN),
+    crate::i18n::ui_label(
+        ui,
+        crate::i18n::tr("Guests may not see each other"),
+        |rt| rt.small().color(theme::WARN),
     )
     .on_hover_text(
         crate::i18n::display(crate::i18n::tr(
@@ -257,7 +243,7 @@ fn people(view: &mut CallView, playback: &Playback, ui: &mut egui::Ui, now: Inst
                 person_avatar(ui, &waiting.name);
                 ui.with_layout(Layout::top_down(crate::i18n::text_align()), |ui| {
                     ui.spacing_mut().item_spacing.y = 0.0;
-                    let name = ui.label(crate::i18n::display(&waiting.name).as_ref());
+                    let name = crate::i18n::ui_plain_label(ui, &waiting.name);
                     if !waiting.safety.is_empty() {
                         let tip = crate::i18n::trf(
                             "Safety number: {safety}\nCompare it with them before letting them in.",
@@ -268,11 +254,7 @@ fn people(view: &mut CallView, playback: &Playback, ui: &mut egui::Ui, now: Inst
                     let waited = clock(now.saturating_duration_since(waiting.since));
                     ui.with_layout(crate::i18n::row_layout(Align::Center), |ui| {
                         let wait_lbl = crate::i18n::trf("Waiting {time}", &[("time", &waited)]);
-                        ui.label(
-                            RichText::new(crate::i18n::display(&wait_lbl).as_ref())
-                                .small()
-                                .color(MUTED),
-                        );
+                        crate::i18n::ui_label(ui, &wait_lbl, |rt| rt.small().color(MUTED));
                         if view.call.handover.removed_earlier.contains(&waiting.id) {
                             crate::handover_ui::removed_tag(ui);
                         } else if waiting.verified {
@@ -283,13 +265,9 @@ fn people(view: &mut CallView, playback: &Playback, ui: &mut egui::Ui, now: Inst
                                 .as_ref(),
                             );
                         } else if !waiting.safety.is_empty() {
-                            ui.label(
-                                RichText::new(
-                                    crate::i18n::display(crate::i18n::tr("New device")).as_ref(),
-                                )
-                                .small()
-                                .color(theme::WARN),
-                            )
+                            crate::i18n::ui_label(ui, crate::i18n::tr("New device"), |rt| {
+                                rt.small().color(theme::WARN)
+                            })
                             .on_hover_text(
                                 crate::i18n::display(crate::i18n::tr(
                                     "You have not verified this device. Compare the safety number before letting them in.",
@@ -329,7 +307,7 @@ fn people(view: &mut CallView, playback: &Playback, ui: &mut egui::Ui, now: Inst
                             person.name.clone()
                         };
                         ui.with_layout(crate::i18n::row_layout(Align::Center), |ui| {
-                            ui.label(crate::i18n::display(&line).as_ref());
+                            crate::i18n::ui_plain_label(ui, &line);
                             if person.verified {
                                 verified_tag(ui).on_hover_text(
                                     crate::i18n::display(crate::i18n::tr(
@@ -340,19 +318,13 @@ fn people(view: &mut CallView, playback: &Playback, ui: &mut egui::Ui, now: Inst
                             }
                         });
                         if person.is_host {
-                            ui.label(
-                                RichText::new(crate::i18n::display(crate::i18n::tr("Host")).as_ref())
-                                    .small()
-                                    .color(MUTED),
-                            );
+                            crate::i18n::ui_label(ui, crate::i18n::tr("Host"), |rt| {
+                                rt.small().color(MUTED)
+                            });
                         } else if view.call.is_moderator(person.id) {
-                            ui.label(
-                                RichText::new(
-                                    crate::i18n::display(crate::i18n::tr("Moderator")).as_ref(),
-                                )
-                                .small()
-                                .color(MUTED),
-                            );
+                            crate::i18n::ui_label(ui, crate::i18n::tr("Moderator"), |rt| {
+                                rt.small().color(MUTED)
+                            });
                         }
                     });
                     ui.with_layout(crate::i18n::end_layout(Align::Center), |ui| {
@@ -420,11 +392,9 @@ fn verified_tag(ui: &mut egui::Ui) -> egui::Response {
         ui.spacing_mut().item_spacing.x = 2.0;
         let (rect, _) = ui.allocate_exact_size(vec2(12.0, 12.0), Sense::hover());
         Icon::Shield.paint(ui.painter(), rect.center(), 11.0, theme::SPEAKING);
-        ui.label(
-            RichText::new(crate::i18n::display(crate::i18n::tr("Verified")).as_ref())
-                .small()
-                .color(theme::SPEAKING),
-        );
+        crate::i18n::ui_label(ui, crate::i18n::tr("Verified"), |rt| {
+            rt.small().color(theme::SPEAKING)
+        });
     })
     .response
 }

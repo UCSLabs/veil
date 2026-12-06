@@ -182,21 +182,13 @@ pub fn show<'a>(
         .inner_margin(Margin::same(10))
         .show(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 6.0;
-            ui.label(
-                RichText::new(
-                    crate::i18n::display(crate::i18n::tr("Check everyone at once")).as_ref(),
-                )
-                .strong(),
-            );
-            ui.label(
-                RichText::new(
-                    crate::i18n::display(crate::i18n::tr(
-                        "Post your code in a group chat you all trust, then paste theirs.",
-                    ))
-                    .as_ref(),
-                )
-                .small()
-                .color(MUTED),
+            crate::i18n::ui_label(ui, crate::i18n::tr("Check everyone at once"), |rt| {
+                rt.strong()
+            });
+            crate::i18n::ui_label(
+                ui,
+                crate::i18n::tr("Post your code in a group chat you all trust, then paste theirs."),
+                |rt| rt.small().color(MUTED),
             )
             .on_hover_text(
                 crate::i18n::display(crate::i18n::tr(
@@ -247,26 +239,22 @@ pub fn show<'a>(
                 let checks = check_group(group.number, &your_tag, group.epoch, &pasted);
                 let result = outcome(&checks, &members);
                 for (text, colour) in &result.lines {
-                    ui.label(
-                        RichText::new(crate::i18n::display(text).as_ref())
-                            .small()
-                            .color(*colour),
-                    );
+                    crate::i18n::ui_label(ui, text, |rt| rt.small().color(*colour));
                 }
                 verify = result.verify;
             }
-            if group.demo
-                && ui
-                    .add(
-                        egui::Button::new(
-                            RichText::new(
-                                crate::i18n::display(crate::i18n::tr("Fill demo codes")).as_ref(),
-                            )
+            if group.demo {
+                let fill_lbl = crate::i18n::tr("Fill demo codes");
+                let fill_resp = ui.add(
+                    egui::Button::new(
+                        RichText::new(crate::i18n::display(fill_lbl).as_ref())
                             .small()
                             .color(theme::WARN),
-                        )
-                        .frame(false),
                     )
+                    .frame(false),
+                );
+                crate::i18n::set_button_name(ui, &fill_resp, false, fill_lbl);
+                if fill_resp
                     .on_hover_text(
                         crate::i18n::display(crate::i18n::tr(
                             "Pretends everyone posted their group code.",
@@ -274,12 +262,13 @@ pub fn show<'a>(
                         .as_ref(),
                     )
                     .clicked()
-            {
-                pasted = members
-                    .iter()
-                    .map(|m| group_code(group.number, &m.tag, group.epoch))
-                    .collect::<Vec<_>>()
-                    .join("\n");
+                {
+                    pasted = members
+                        .iter()
+                        .map(|m| group_code(group.number, &m.tag, group.epoch))
+                        .collect::<Vec<_>>()
+                        .join("\n");
+                }
             }
         });
     ui.data_mut(|d| d.insert_temp(store, pasted));

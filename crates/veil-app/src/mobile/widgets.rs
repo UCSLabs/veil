@@ -34,11 +34,15 @@ pub fn label(
 ) -> Response {
     let raw = text.into();
     let display = crate::i18n::display(&raw);
-    ui.label(
+    let resp = ui.label(
         egui::RichText::new(display.as_ref())
             .font(font(ui, size, bold))
             .color(color),
-    )
+    );
+    if crate::i18n::is_rtl() {
+        resp.widget_info(|| WidgetInfo::labeled(Role::Label, ui.is_enabled(), &raw));
+    }
+    resp
 }
 
 pub fn action(

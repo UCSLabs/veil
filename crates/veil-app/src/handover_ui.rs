@@ -8,7 +8,7 @@
 //! - Available to host is off by default and disabled while Hide my address is on.
 //! - Admitting someone removed earlier in this call takes a second click.
 
-use eframe::egui::{self, RichText};
+use eframe::egui;
 
 use crate::model::handover::Stage;
 use crate::screens::call::CallView;
@@ -95,12 +95,12 @@ fn leave_dialog(view: &mut CallView, ctx: &egui::Context, mut state: LeaveDialog
             } else {
                 crate::i18n::trf("Handing over to {name}…", &[("name", name)])
             };
-            ui.label(crate::i18n::display(&text).as_ref())
+            crate::i18n::ui_plain_label(ui, &text)
                 .on_hover_text(crate::i18n::display(crate::i18n::tr(LINKS)).as_ref());
             return;
         }
         if handover.stage == Stage::Failed {
-            ui.label(crate::i18n::display(crate::i18n::tr(FAILED)).as_ref());
+            crate::i18n::ui_plain_label(ui, crate::i18n::tr(FAILED));
             let (stay, stop) = dialog::pair(
                 ui,
                 width,
@@ -114,7 +114,7 @@ fn leave_dialog(view: &mut CallView, ctx: &egui::Context, mut state: LeaveDialog
             return;
         }
         if handover.choices.is_empty() {
-            ui.label(crate::i18n::display(crate::i18n::tr(NOBODY)).as_ref());
+            crate::i18n::ui_plain_label(ui, crate::i18n::tr(NOBODY));
             let (cancel, stop) = dialog::pair(
                 ui,
                 width,
@@ -126,28 +126,22 @@ fn leave_dialog(view: &mut CallView, ctx: &egui::Context, mut state: LeaveDialog
             end = stop.clicked();
             return;
         }
-        ui.radio_value(
+        crate::i18n::ui_radio_value(
+            ui,
             &mut state.pick,
             None,
-            crate::i18n::display(crate::i18n::tr("Automatic (best connection)")).as_ref(),
+            crate::i18n::tr("Automatic (best connection)"),
         )
         .on_hover_text(crate::i18n::display(crate::i18n::tr(AUTOMATIC_TIP)).as_ref());
         for person in &handover.choices {
             let label = format!("{}  ·  {}", person.name, crate::i18n::tr(person.bar.label()));
-            ui.radio_value(
-                &mut state.pick,
-                Some(person.id),
-                crate::i18n::display(&label).as_ref(),
-            )
-            .on_hover_text(
-                crate::i18n::display(crate::i18n::tr("Connection, from their own report.")).as_ref(),
-            );
+            crate::i18n::ui_radio_value(ui, &mut state.pick, Some(person.id), &label)
+                .on_hover_text(
+                    crate::i18n::display(crate::i18n::tr("Connection, from their own report."))
+                        .as_ref(),
+                );
         }
-        ui.label(
-            RichText::new(crate::i18n::display(crate::i18n::tr(LINKS)).as_ref())
-                .small()
-                .color(MUTED),
-        );
+        crate::i18n::ui_label(ui, crate::i18n::tr(LINKS), |rt| rt.small().color(MUTED));
         let (cancel, stop) = dialog::pair(
             ui,
             width,
@@ -220,11 +214,9 @@ fn relay_question(view: &mut CallView, ctx: &egui::Context) {
 
 /// The lobby tag for someone removed or declined earlier in this call.
 pub fn removed_tag(ui: &mut egui::Ui) {
-    ui.label(
-        RichText::new(crate::i18n::display(crate::i18n::tr("Removed earlier")).as_ref())
-            .small()
-            .color(theme::WARN),
-    )
+    crate::i18n::ui_label(ui, crate::i18n::tr("Removed earlier"), |rt| {
+        rt.small().color(theme::WARN)
+    })
     .on_hover_text(
         crate::i18n::display(crate::i18n::tr(
             "Removed or declined earlier in this call. Admit asks you to confirm.",

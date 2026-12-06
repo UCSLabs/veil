@@ -190,17 +190,27 @@ pub fn show(app: &mut VeilApp, ui: &mut egui::Ui) {
                             } else {
                                 home_form(app, ui, width, &mut help_state, true);
                                 ui.add_space(8.0);
-                                let setup_hdr = crate::i18n::display(crate::i18n::tr("Your setup"));
-                                egui::CollapsingHeader::new(setup_hdr.as_ref()).show(ui, |ui| {
-                                    if let Some(action) = super::home_setup::summary(
-                                        ui,
-                                        &app.connection,
-                                        &mut help_state,
-                                        true,
-                                    ) {
-                                        super::home_setup::apply(app, action);
-                                    }
-                                });
+                                let setup_hdr_lbl = crate::i18n::tr("Your setup");
+                                let setup_hdr = crate::i18n::display(setup_hdr_lbl);
+                                let hdr = egui::CollapsingHeader::new(setup_hdr.as_ref()).show(
+                                    ui,
+                                    |ui| {
+                                        if let Some(action) = super::home_setup::summary(
+                                            ui,
+                                            &app.connection,
+                                            &mut help_state,
+                                            true,
+                                        ) {
+                                            super::home_setup::apply(app, action);
+                                        }
+                                    },
+                                );
+                                crate::i18n::set_button_name(
+                                    ui,
+                                    &hdr.header_response,
+                                    hdr.openness > 0.5,
+                                    setup_hdr_lbl,
+                                );
                             }
                             ui.add_space(20.0);
                             crate::i18n::rich_label(
@@ -266,7 +276,7 @@ fn home_form(
         .show(ui, |ui| {
             ui.set_width((width - 42.0).max(0.0));
             let name_lbl = crate::i18n::tr("Your name");
-            let label = ui.label(RichText::new(crate::i18n::display(name_lbl).as_ref()).color(MUTED));
+            let label = crate::i18n::ui_label(ui, name_lbl, |rt| rt.color(MUTED));
             let name = ui
                 .add(
                     TextEdit::singleline(&mut app.name)
@@ -330,10 +340,9 @@ fn join_section(
     help: &mut HomeHelpState,
     show_tooltips: bool,
 ) {
-    let label = ui.label(
-        RichText::new(crate::i18n::display(crate::i18n::tr("Join a call")).as_ref())
-            .font(theme::bold(18.0)),
-    );
+    let label = crate::i18n::ui_label(ui, crate::i18n::tr("Join a call"), |rt| {
+        rt.font(theme::bold(18.0))
+    });
     ui.add_space(4.0);
     let field = ui
         .add(
@@ -419,13 +428,9 @@ fn update_banner(app: &mut VeilApp, ui: &mut egui::Ui, width: f32) {
                     &[("installed", &installed)],
                 );
                 let have = crate::i18n::trf("You have {installed}", &[("installed", &installed)]);
-                ui.label(RichText::new(crate::i18n::display(&out).as_ref()).strong())
+                crate::i18n::ui_label(ui, &out, |rt| rt.strong())
                     .on_hover_text(crate::i18n::display(&tip).as_ref());
-                ui.label(
-                    RichText::new(crate::i18n::display(&have).as_ref())
-                        .small()
-                        .color(MUTED),
-                );
+                crate::i18n::ui_label(ui, &have, |rt| rt.small().color(MUTED));
                 ui.with_layout(crate::i18n::end_layout(Align::Center), |ui| {
                     if !app.updates.can_install() {
                         let button = pill(
@@ -464,7 +469,7 @@ fn update_banner(app: &mut VeilApp, ui: &mut egui::Ui, width: f32) {
                         }
                         Install::Working(step) => {
                             let msg = crate::i18n::tr(step.as_str());
-                            ui.label(RichText::new(crate::i18n::display(msg).as_ref()).color(MUTED));
+                            crate::i18n::ui_label(ui, msg, |rt| rt.color(MUTED));
                         }
                         Install::Started => {
                             ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
@@ -482,11 +487,7 @@ fn update_banner(app: &mut VeilApp, ui: &mut egui::Ui, width: f32) {
             });
             if let Install::Failed(why) = &install {
                 let msg = crate::i18n::trf("Update failed: {why}", &[("why", why)]);
-                ui.label(
-                    RichText::new(crate::i18n::display(&msg).as_ref())
-                        .small()
-                        .color(theme::WARN),
-                );
+                crate::i18n::ui_label(ui, &msg, |rt| rt.small().color(theme::WARN));
             }
         });
     ui.add_space(12.0);
@@ -529,9 +530,7 @@ pub fn ended(app: &mut VeilApp, ui: &mut egui::Ui) {
     let (title, lasted, reason) = (title.clone(), *lasted, reason.clone());
     page(ui, "ended", |ui| {
         let shown_reason = crate::i18n::tr(&reason);
-        ui.label(
-            RichText::new(crate::i18n::display(shown_reason).as_ref()).font(theme::bold(28.0)),
-        );
+        crate::i18n::ui_label(ui, shown_reason, |rt| rt.font(theme::bold(28.0)));
         ui.label(RichText::new(format!("{title} · {}", clock(lasted))).color(MUTED));
         ui.add_space(20.0);
         if pill(

@@ -1,7 +1,7 @@
 //! A local QR of the complete signed invitation. No shortening or internet fetch required.
 //! The QR is cached only while its window is open, then discarded from egui's memory.
 
-use eframe::egui::{self, Color32, RichText, pos2, vec2};
+use eframe::egui::{self, Color32, pos2, vec2};
 use qrcodegen::{QrCode, QrCodeEcc};
 
 use crate::icons::Icon;
@@ -89,10 +89,9 @@ pub fn show(ctx: &egui::Context, text: &str) {
                     paint(ui, code, card.shrink(12.0), false);
                 }
                 Err(problem) => {
-                    ui.label(
-                        RichText::new(crate::i18n::display(crate::i18n::tr(problem)).as_ref())
-                            .color(crate::theme::MUTED),
-                    );
+                    crate::i18n::ui_label(ui, crate::i18n::tr(problem), |rt| {
+                        rt.color(crate::theme::MUTED)
+                    });
                 }
             }
             ui.add_space(24.0);
@@ -139,10 +138,9 @@ pub fn show(ctx: &egui::Context, text: &str) {
                 .on_hover_text(crate::i18n::display(crate::i18n::tr(SCAN_HINT)).as_ref());
             }
             Err(problem) => {
-                ui.label(
-                    RichText::new(crate::i18n::display(crate::i18n::tr(problem)).as_ref())
-                        .color(crate::theme::MUTED),
-                );
+                crate::i18n::ui_label(ui, crate::i18n::tr(problem), |rt| {
+                    rt.color(crate::theme::MUTED)
+                });
             }
         }
         ui.add_space(4.0);

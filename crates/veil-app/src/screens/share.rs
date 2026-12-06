@@ -177,7 +177,7 @@ impl SharePicker {
                     (Step::SelectArea, _) => "Select an area",
                 });
                 ui.with_layout(crate::i18n::row_layout(egui::Align::Center), |ui| {
-                    ui.label(RichText::new(crate::i18n::display(title).as_ref()).font(theme::bold(18.0)));
+                    crate::i18n::ui_label(ui, title, |rt| rt.font(theme::bold(18.0)));
                 });
                 ui.add_space(10.0);
                 match self.step {
@@ -191,7 +191,7 @@ impl SharePicker {
                             "Pick a screen or window in the window your desktop opened.",
                         );
                         ui.with_layout(crate::i18n::row_layout(egui::Align::Center), |ui| {
-                            ui.label(RichText::new(crate::i18n::display(text).as_ref()).color(MUTED));
+                            crate::i18n::ui_label(ui, text, |rt| rt.color(MUTED));
                         });
                     }
                     Step::SelectArea => self.picture(ui, vec2(width, height)),
@@ -247,10 +247,12 @@ impl SharePicker {
             for (tab, label) in [(Tab::Screen, "Screen"), (Tab::Application, "Application")] {
                 let on = self.tab == tab;
                 let colour = if on { TEXT } else { MUTED };
-                let text = RichText::new(crate::i18n::display(crate::i18n::tr(label)).as_ref())
+                let logical = crate::i18n::tr(label);
+                let text = RichText::new(crate::i18n::display(logical).as_ref())
                     .font(theme::bold(14.0))
                     .color(colour);
                 let response = ui.add(egui::Label::new(text).sense(Sense::click()));
+                crate::i18n::set_label_name(ui, &response, logical);
                 let rect = response.rect;
                 if on {
                     let y = rect.bottom() + 5.0;
@@ -277,10 +279,7 @@ impl SharePicker {
         let Some(choices) = choices else {
             ui.allocate_ui(vec2(size.x, height), |ui| {
                 ui.set_min_size(vec2(size.x, height));
-                ui.label(
-                    RichText::new(crate::i18n::display(crate::i18n::tr("Looking…")).as_ref())
-                        .color(MUTED),
-                );
+                crate::i18n::ui_label(ui, crate::i18n::tr("Looking…"), |rt| rt.color(MUTED));
             });
             return;
         };

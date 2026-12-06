@@ -533,5 +533,80 @@ pub fn label(ui: &mut Ui, text: &str) -> Response {
     rich_label(ui, text, font, colour)
 }
 
+/// Renders a standard egui label with visually reordered RTL display text while keeping `logical`
+/// as its AccessKit label.
+pub fn ui_label(
+    ui: &mut Ui,
+    logical: &str,
+    style: impl FnOnce(egui::RichText) -> egui::RichText,
+) -> Response {
+    let shown = display(logical);
+    let resp = ui.label(style(egui::RichText::new(shown.as_ref())));
+    if is_rtl() {
+        resp.widget_info(|| WidgetInfo::labeled(Role::Label, ui.is_enabled(), logical));
+    }
+    resp
+}
+
+/// Renders a plain standard egui label with visually reordered RTL display text while keeping
+/// `logical` as its AccessKit label.
+pub fn ui_plain_label(ui: &mut Ui, logical: &str) -> Response {
+    ui_label(ui, logical, |rt| rt)
+}
+
+/// Renders a radio button with visually reordered RTL display text while keeping `logical` as its
+/// AccessKit label.
+pub fn ui_radio_value<V: PartialEq>(
+    ui: &mut Ui,
+    current: &mut V,
+    value: V,
+    logical: &str,
+) -> Response {
+    let was_checked = *current == value;
+    let resp = ui.radio_value(current, value, display(logical).as_ref());
+    if is_rtl() {
+        let checked = was_checked || resp.changed();
+        resp.widget_info(|| {
+            WidgetInfo::selected(Role::RadioButton, ui.is_enabled(), checked, logical)
+        });
+    }
+    resp
+}
+
+/// Sets a logical AccessKit label on an already-created label response when RTL is active.
+pub fn set_label_name(ui: &Ui, resp: &Response, logical: &str) {
+    if is_rtl() {
+        resp.widget_info(|| WidgetInfo::labeled(Role::Label, ui.is_enabled(), logical));
+    }
+}
+
+/// Sets a logical AccessKit name on an already-created button response when RTL is active.
+pub fn set_button_name(ui: &Ui, resp: &Response, selected: bool, logical: &str) {
+    if is_rtl() {
+        if selected {
+            resp.widget_info(|| WidgetInfo::selected(Role::Button, ui.is_enabled(), true, logical));
+        } else {
+            resp.widget_info(|| WidgetInfo::labeled(Role::Button, ui.is_enabled(), logical));
+        }
+    }
+}
+
+/// Renders a selectable value with visually reordered RTL display text while keeping `logical` as
+/// its AccessKit label.
+pub fn ui_selectable_value<V: PartialEq>(
+    ui: &mut Ui,
+    current: &mut V,
+    value: V,
+    logical: &str,
+) -> Response {
+    let was_selected = *current == value;
+    let resp = ui.selectable_value(current, value, display(logical).as_ref());
+    if is_rtl() {
+        let selected = was_selected || resp.changed();
+        resp.widget_info(|| WidgetInfo::selected(Role::Button, ui.is_enabled(), selected, logical));
+    }
+    resp
+}
+
 #[cfg(test)]
 mod tests;

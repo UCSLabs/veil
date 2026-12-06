@@ -10,7 +10,7 @@
 //!   real call.
 //! - The stage prompt is measured each frame and centred on the stage, never above its top.
 
-use eframe::egui::{self, Rect, RichText, pos2, vec2};
+use eframe::egui::{self, Rect, pos2, vec2};
 
 use crate::icons::Icon;
 use crate::model::{Action, Call};
@@ -54,7 +54,7 @@ pub fn lifetime(
         ui.spacing_mut().item_spacing.y = theme::GAP;
         let width = ui.available_width();
         let text = lifetime_text(&view.call, now_unix());
-        ui.label(RichText::new(crate::i18n::display(&text).as_ref()).small().color(MUTED));
+        crate::i18n::ui_label(ui, &text, |rt| rt.small().color(MUTED));
         nearby_code(view, ui);
         let qr = Choice::new(None, crate::i18n::tr("QR code"), Tone::Quiet).hint(crate::i18n::tr(QR_HINT));
         let full = Choice::new(Some(Icon::Link), crate::i18n::tr("Full link"), Tone::Quiet)
@@ -99,7 +99,7 @@ fn nearby_code(view: &CallView, ui: &mut egui::Ui) {
         return;
     }
     let nearby = crate::i18n::trf("Nearby code {code}", &[("code", &view.call.nearby_code)]);
-    ui.label(RichText::new(crate::i18n::display(&nearby).as_ref()).font(theme::bold(14.0)))
+    crate::i18n::ui_label(ui, &nearby, |rt| rt.font(theme::bold(14.0)))
     .on_hover_text(
         crate::i18n::display(crate::i18n::tr(
             "Guests who find this call nearby type this code to get the invite. Tell it only to \
@@ -162,14 +162,13 @@ pub fn card(view: &mut CallView, ui: &mut egui::Ui, area: Rect) {
     let shown = ui.scope_builder(egui::UiBuilder::new().max_rect(rect), |ui| {
         ui.vertical_centered(|ui| {
             ui.spacing_mut().item_spacing.y = theme::GAP;
-            ui.label(
-                RichText::new(
-                    crate::i18n::display(crate::i18n::tr("Waiting for others to join")).as_ref(),
-                )
-                .font(theme::bold(15.0)),
+            crate::i18n::ui_label(
+                ui,
+                crate::i18n::tr("Waiting for others to join"),
+                |rt| rt.font(theme::bold(15.0)),
             );
             let text = lifetime_text(&view.call, now_unix());
-            ui.label(RichText::new(crate::i18n::display(&text).as_ref()).small().color(MUTED));
+            crate::i18n::ui_label(ui, &text, |rt| rt.small().color(MUTED));
             nearby_code(view, ui);
             ui.add_space(theme::GAP / 2.0);
             let copy_btn =

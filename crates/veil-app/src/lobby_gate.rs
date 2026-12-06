@@ -102,7 +102,7 @@ pub fn show(view: &mut CallView, ctx: &egui::Context) {
     let mut confirmed = false;
     let mut cancelled = false;
     let open = dialog::show(ctx, "lobby-off", crate::i18n::tr("Turn off the lobby?"), width, |ui| {
-        ui.label(crate::i18n::display(crate::i18n::tr(WARNING)).as_ref())
+        crate::i18n::ui_plain_label(ui, crate::i18n::tr(WARNING))
             .on_hover_text(crate::i18n::display(crate::i18n::tr(WARNING_DETAIL)).as_ref());
         let (cancel, off) = dialog::pair(
             ui,

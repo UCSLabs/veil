@@ -345,22 +345,26 @@ pub fn call(view: &mut CallView, app: &mut VeilApp, ui: &mut egui::Ui) -> bool {
         .frame(egui::Frame::new().fill(theme::PAGE).inner_margin(12))
         .show(ui, |ui| {
             if let Some(panel) = view.panel {
-                ui.with_layout(crate::i18n::row_layout(Align::Center), |ui| {
-                    if w::back(ui).clicked() {
-                        view.panel = None;
-                    }
-                    w::label(
-                        ui,
-                        crate::i18n::tr(match panel {
-                            Panel::People => "People",
-                            Panel::Chat => "Chat",
-                            Panel::Security => "Security",
-                        }),
-                        22.0,
-                        true,
-                        theme::TEXT,
-                    );
-                });
+                ui.allocate_ui_with_layout(
+                    vec2(ui.available_width(), 48.0),
+                    crate::i18n::row_layout(Align::Center),
+                    |ui| {
+                        if w::back(ui).clicked() {
+                            view.panel = None;
+                        }
+                        w::label(
+                            ui,
+                            crate::i18n::tr(match panel {
+                                Panel::People => "People",
+                                Panel::Chat => "Chat",
+                                Panel::Security => "Security",
+                            }),
+                            22.0,
+                            true,
+                            theme::TEXT,
+                        );
+                    },
+                );
                 ui.add_space(8.0);
                 if panel == Panel::People {
                     egui::ScrollArea::vertical()
@@ -417,9 +421,7 @@ fn invitation(view: &mut CallView, ui: &mut egui::Ui) {
     if view.call.invite_full.is_empty() {
         ui.with_layout(crate::i18n::row_layout(Align::Center), |ui| {
             ui.spinner();
-            ui.label(
-                crate::i18n::display(crate::i18n::tr("Preparing your invitation…")).as_ref(),
-            );
+            crate::i18n::ui_plain_label(ui, crate::i18n::tr("Preparing your invitation…"));
         });
         return;
     }

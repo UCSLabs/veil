@@ -8,7 +8,7 @@
 //!   switch, not as painted shapes.
 
 use eframe::egui::{
-    Align, Align2, Color32, CornerRadius, FontId, Rect, Response, RichText, Role, Sense, Stroke,
+    Align, Align2, Color32, CornerRadius, FontId, Rect, Response, Role, Sense, Stroke,
     StrokeKind, Ui, WidgetInfo, pos2, vec2,
 };
 
@@ -54,11 +54,7 @@ pub(super) fn show(app: &mut VeilApp, ui: &mut Ui, width: f32, help: &mut HomeHe
         }
     });
     if let Some(problem) = problem {
-        ui.label(
-            RichText::new(crate::i18n::display(&problem).as_ref())
-                .small()
-                .color(WARN),
-        );
+        crate::i18n::ui_label(ui, &problem, |rt| rt.small().color(WARN));
     }
     ui.add_space(6.0);
     ui.with_layout(crate::i18n::row_layout(Align::Center), |ui| {
@@ -101,13 +97,13 @@ fn language_picker(app: &mut VeilApp, ui: &mut Ui) {
         .width(156.0)
         .show_ui(ui, |ui| {
             let sys = crate::i18n::tr("System default");
-            ui.selectable_value(&mut selected, None, crate::i18n::display(sys).as_ref());
+            crate::i18n::ui_selectable_value(ui, &mut selected, None, sys);
             for lang in crate::i18n::Lang::ALL {
-                let name = crate::i18n::display(lang.native_name());
-                ui.selectable_value(
+                crate::i18n::ui_selectable_value(
+                    ui,
                     &mut selected,
                     Some(lang.code().to_owned()),
-                    name.as_ref(),
+                    lang.native_name(),
                 );
             }
         });

@@ -52,10 +52,9 @@ pub(super) fn summary(
     let mut action = None;
     ui.with_layout(Layout::top_down(Align::Center), |ui| {
         ui.spacing_mut().item_spacing.y = 4.0;
-        ui.label(
-            RichText::new(crate::i18n::display(crate::i18n::tr("Your setup")).as_ref())
-                .font(theme::bold(16.0)),
-        );
+        crate::i18n::ui_label(ui, crate::i18n::tr("Your setup"), |rt| {
+            rt.font(theme::bold(16.0))
+        });
         let mut selected = store.active_id();
         let selector = egui::ComboBox::from_id_salt("home-active-setup")
             .truncate()
@@ -63,8 +62,12 @@ pub(super) fn summary(
             .selected_text(crate::i18n::display(crate::i18n::tr(store.active_name())).as_ref())
             .show_ui(ui, |ui| {
                 for setup in store.setups() {
-                    let shown = crate::i18n::display(crate::i18n::tr(&setup.name));
-                    let option = ui.selectable_value(&mut selected, setup.id, shown.as_ref());
+                    let option = crate::i18n::ui_selectable_value(
+                        ui,
+                        &mut selected,
+                        setup.id,
+                        crate::i18n::tr(&setup.name),
+                    );
                     track_help(&option, HomeHelp::SetupSelector, help);
                 }
             })
@@ -129,11 +132,9 @@ pub(super) fn summary(
                 });
             }
             Err(problem) => {
-                ui.label(
-                    RichText::new(crate::i18n::display(crate::i18n::tr(problem)).as_ref())
-                        .small()
-                        .color(theme::WARN),
-                );
+                crate::i18n::ui_label(ui, crate::i18n::tr(problem), |rt| {
+                    rt.small().color(theme::WARN)
+                });
             }
         }
         let overrides = Field::ALL
@@ -188,22 +189,16 @@ fn status_row(
                     egui::vec2(72.0, 18.0),
                     Layout::top_down(Align::Center),
                     |ui| {
-                        ui.label(
-                            RichText::new(crate::i18n::display(label).as_ref())
-                                .small()
-                                .color(MUTED),
-                        );
+                        crate::i18n::ui_label(ui, label, |rt| rt.small().color(MUTED));
                     },
                 );
                 ui.allocate_ui_with_layout(
                     egui::vec2(width - 80.0, 18.0),
                     Layout::top_down(Align::Center),
                     |ui| {
-                        ui.label(
-                            RichText::new(crate::i18n::display(value).as_ref())
-                                .font(theme::bold(14.0))
-                                .color(colour),
-                        );
+                        crate::i18n::ui_label(ui, value, |rt| {
+                            rt.font(theme::bold(14.0)).color(colour)
+                        });
                     },
                 );
             },

@@ -9,7 +9,7 @@
 //!   its tooltip says why.
 
 use eframe::egui::{
-    self, Align, Color32, CornerRadius, Response, RichText, Role, Sense, Stroke, StrokeKind, Ui,
+    self, Align, Color32, CornerRadius, Response, Role, Sense, Stroke, StrokeKind, Ui,
     WidgetInfo, pos2, vec2,
 };
 use veil_media::screen;
@@ -44,7 +44,7 @@ impl SharePicker {
     ) {
         if self.step == Step::SelectArea {
             ui.vertical_centered(|ui| {
-                ui.label(RichText::new(crate::i18n::display(self.area_hint()).as_ref()).color(MUTED));
+                crate::i18n::ui_label(ui, self.area_hint(), |rt| rt.color(MUTED));
             });
             ui.add_space(4.0);
         }

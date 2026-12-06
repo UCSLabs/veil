@@ -11,7 +11,7 @@
 use std::sync::Arc;
 use std::time::Instant;
 
-use eframe::egui::{self, Align, Button, Key, Layout, RichText, ScrollArea, TextEdit};
+use eframe::egui::{self, Align, Button, Key, Layout, ScrollArea, TextEdit};
 
 use crate::chat::{Message, PICKER, QUICK_REACTIONS, Reaction, Reactor};
 use crate::emoji_text;
@@ -30,20 +30,14 @@ const PHONE: bool = cfg!(target_os = "android");
 
 pub fn show(view: &mut CallView, ui: &mut egui::Ui, now: Instant) {
     if view.call.demo {
-        ui.label(
-            RichText::new(
-                crate::i18n::display(crate::i18n::tr("Demo: messages stay here.")).as_ref(),
-            )
-            .small()
-            .color(theme::WARN),
-        );
+        crate::i18n::ui_label(ui, crate::i18n::tr("Demo: messages stay here."), |rt| {
+            rt.small().color(theme::WARN)
+        });
     } else if !PHONE {
         // The phone's call bar already says Encrypted.
-        ui.label(
-            RichText::new(crate::i18n::display(crate::i18n::tr("Encrypted")).as_ref())
-                .small()
-                .color(MUTED),
-        )
+        crate::i18n::ui_label(ui, crate::i18n::tr("Encrypted"), |rt| {
+            rt.small().color(MUTED)
+        })
         .on_hover_text(
             crate::i18n::display(crate::i18n::tr(
                 "Sent to everyone in the call, encrypted on your device. Relays and forwarders cannot read it. Not kept after the call.",
@@ -63,21 +57,14 @@ pub fn show(view: &mut CallView, ui: &mut egui::Ui, now: Instant) {
                 if PHONE {
                     ui.add_space(list_h * 0.4);
                     ui.vertical_centered(|ui| {
-                        ui.label(
-                            RichText::new(
-                                crate::i18n::display(crate::i18n::tr("No messages yet")).as_ref(),
-                            )
-                            .size(15.0)
-                            .color(MUTED),
-                        )
+                        crate::i18n::ui_label(ui, crate::i18n::tr("No messages yet"), |rt| {
+                            rt.size(15.0).color(MUTED)
+                        })
                     });
                 } else {
-                    ui.label(
-                        RichText::new(
-                            crate::i18n::display(crate::i18n::tr("No messages yet.")).as_ref(),
-                        )
-                        .color(MUTED),
-                    );
+                    crate::i18n::ui_label(ui, crate::i18n::tr("No messages yet."), |rt| {
+                        rt.color(MUTED)
+                    });
                 }
             }
             for message in &view.call.chat {
@@ -179,11 +166,7 @@ fn message_row(ui: &mut egui::Ui, message: &Message) -> Option<(u64, String)> {
             &message.from
         };
         let meta = format!("{who} · {}", clock(message.at));
-        ui.label(
-            RichText::new(crate::i18n::display(&meta).as_ref())
-                .small()
-                .color(MUTED),
-        );
+        crate::i18n::ui_label(ui, &meta, |rt| rt.small().color(MUTED));
         // The phone uses solid, rounder bubbles in the iMessage manner.
         let fill = match (message.mine, PHONE) {
             (true, true) => crate::mobile::widgets::PRIMARY,

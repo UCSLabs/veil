@@ -238,10 +238,8 @@ pub fn blur_menu(app: &VeilApp, ui: &mut Ui) {
 /// Why the last import or removal failed, in small red text, until the next try.
 pub fn notice(ui: &mut Ui, luts: &Library) {
     if let Some(why) = luts.notice() {
-        ui.label(
-            egui::RichText::new(crate::i18n::display(crate::i18n::tr(&why)).as_ref())
-                .small()
-                .color(theme::DANGER_HOVER),
-        );
+        crate::i18n::ui_label(ui, crate::i18n::tr(&why), |rt| {
+            rt.small().color(theme::DANGER_HOVER)
+        });
     }
 }

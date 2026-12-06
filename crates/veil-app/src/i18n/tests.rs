@@ -242,6 +242,58 @@ fn headless_rtl_widgets_wrap_and_preserve_logical_accesskit_names() {
     set_current(Lang::En);
 }
 
+#[test]
+#[allow(clippy::expect_used)]
+fn rtl_ui_helpers_report_logical_hebrew_accesskit_names() {
+    set_current(Lang::He);
+    let ctx = egui::Context::default();
+    let _ = crate::theme::load_fonts(&ctx);
+    crate::theme::apply(&ctx);
+    ctx.enable_accesskit();
+    let mut pick = Some(1u32);
+    let mut selected = Some("a".to_owned());
+    let mut output = ctx.run_ui(
+        egui::RawInput {
+            screen_rect: Some(egui::Rect::from_min_size(
+                egui::Pos2::ZERO,
+                egui::vec2(640.0, 480.0),
+            )),
+            ..Default::default()
+        },
+        |ui| {
+            ui_label(ui, "שלום עולם", |rt| rt.small());
+            ui_radio_value(ui, &mut pick, Some(1), "אפשרות ראשונה");
+            ui_selectable_value(ui, &mut selected, Some("a".to_owned()), "בחירה ראשונה");
+            let btn = ui.button(display("כפתור בדיקה").as_ref());
+            set_button_name(ui, &btn, false, "כפתור בדיקה");
+            crate::mobile::widgets::label(ui, "כותרת ניידת", 16.0, false, egui::Color32::WHITE);
+        },
+    );
+    output.textures_delta.clear();
+    let update = output
+        .platform_output
+        .accesskit_update
+        .expect("accesskit tree");
+    let labels: Vec<&str> = update
+        .nodes
+        .iter()
+        .filter_map(|(_, node)| node.label().or_else(|| node.value()))
+        .collect();
+    for expected in [
+        "שלום עולם",
+        "אפשרות ראשונה",
+        "בחירה ראשונה",
+        "כפתור בדיקה",
+        "כותרת ניידת",
+    ] {
+        assert!(
+            labels.contains(&expected),
+            "missing logical Hebrew AccessKit label {expected:?} in {labels:?}"
+        );
+    }
+    set_current(Lang::En);
+}
+
 fn placeholders(s: &str) -> HashSet<String> {
     let mut out = HashSet::new();
     let mut rest = s;

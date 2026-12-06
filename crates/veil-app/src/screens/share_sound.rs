@@ -10,7 +10,7 @@
 //! - Changes apply to the next 20 ms frame of sound.
 
 use eframe::egui::{
-    self, Align, Color32, CornerRadius, Rect, RichText, UiBuilder, pos2, vec2,
+    self, Align, Color32, CornerRadius, Rect, UiBuilder, pos2, vec2,
 };
 
 use crate::app::VeilApp;
@@ -85,11 +85,7 @@ fn yours(ui: &mut egui::Ui, sound: &SoundState) {
     } else {
         ("Sending sound", ACCENT)
     };
-    ui.label(
-        RichText::new(crate::i18n::display(crate::i18n::tr(label)).as_ref())
-            .small()
-            .color(colour),
-    )
+    crate::i18n::ui_label(ui, crate::i18n::tr(label), |rt| rt.small().color(colour))
     .on_hover_text(
         crate::i18n::display(crate::i18n::tr(
             "Your computer's sound goes out with your share. Call sound is left out.",
@@ -125,11 +121,9 @@ fn yours(ui: &mut egui::Ui, sound: &SoundState) {
 fn theirs(ui: &mut egui::Ui, app: &VeilApp, id: u32) {
     let playback = app.media.playback();
     let level = playback.share_level(id);
-    ui.label(
-        RichText::new(crate::i18n::display(crate::i18n::tr("Shared sound")).as_ref())
-            .small()
-            .color(TEXT),
-    )
+    crate::i18n::ui_label(ui, crate::i18n::tr("Shared sound"), |rt| {
+        rt.small().color(TEXT)
+    })
     .on_hover_text(
         crate::i18n::display(crate::i18n::tr(
             "Sound from this share. Your settings change only what you hear.",

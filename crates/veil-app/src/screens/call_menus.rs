@@ -454,11 +454,9 @@ pub fn blur_switch(ui: &mut Ui, media: &LocalMedia) {
     if let Some(notice) = media.blur_notice() {
         ui.add_space(4.0);
         let shown_notice = crate::i18n::tr(&notice);
-        ui.label(
-            egui::RichText::new(crate::i18n::display(shown_notice).as_ref())
-                .small()
-                .color(theme::DANGER_HOVER),
-        )
+        crate::i18n::ui_label(ui, shown_notice, |rt| {
+            rt.small().color(theme::DANGER_HOVER)
+        })
         .on_hover_text(
             crate::i18n::display(crate::i18n::tr(
                 "Turn the camera on again when fewer apps are running, or turn blur off.",

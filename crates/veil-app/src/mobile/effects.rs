@@ -40,12 +40,16 @@ fn menu_row(ui: &mut egui::Ui, title: &str, value: &str, draw: impl FnOnce(&mut 
 }
 
 fn item(ui: &mut egui::Ui, label: &str, chosen: bool) -> bool {
-    let clicked = ui
-        .add_sized(
-            [ui.available_width(), 48.0],
-            egui::Button::new(crate::i18n::display(label).as_ref()).selected(chosen),
-        )
-        .clicked();
+    let resp = ui.add_sized(
+        [ui.available_width(), 48.0],
+        egui::Button::new(crate::i18n::display(label).as_ref()).selected(chosen),
+    );
+    if crate::i18n::is_rtl() {
+        resp.widget_info(|| {
+            egui::WidgetInfo::selected(egui::Role::Button, ui.is_enabled(), chosen, label)
+        });
+    }
+    let clicked = resp.clicked();
     if clicked {
         ui.close();
     }

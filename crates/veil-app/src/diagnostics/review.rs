@@ -94,12 +94,10 @@ impl Review {
         let width = ui.available_width();
         #[cfg(feature = "dev-ui")]
         if self.previewing {
-            ui.label(
-                RichText::new(
-                    crate::i18n::display(crate::i18n::tr("UI preview · synthetic evidence"))
-                        .as_ref(),
-                )
-                .color(theme::WARN),
+            crate::i18n::ui_label(
+                ui,
+                crate::i18n::tr("UI preview · synthetic evidence"),
+                |rt| rt.color(theme::WARN),
             );
         }
         if self.call.is_some() && self.check.is_some() {
@@ -107,19 +105,14 @@ impl Review {
         }
         let Some(snapshot) = self.frozen.as_ref() else {
             ui.add_space(12.0);
-            ui.label(
-                RichText::new(
-                    crate::i18n::display(crate::i18n::tr("Nothing recorded yet")).as_ref(),
-                )
-                .font(theme::bold(17.0)),
-            )
+            crate::i18n::ui_label(ui, crate::i18n::tr("Nothing recorded yet"), |rt| {
+                rt.font(theme::bold(17.0))
+            })
             .on_hover_text(crate::i18n::display(crate::i18n::tr(SENDS_NOTHING)).as_ref());
-            ui.label(
-                RichText::new(
-                    crate::i18n::display(crate::i18n::tr("Start a call or test your connection."))
-                        .as_ref(),
-                )
-                .color(theme::MUTED),
+            crate::i18n::ui_label(
+                ui,
+                crate::i18n::tr("Start a call or test your connection."),
+                |rt| rt.color(theme::MUTED),
             );
             return;
         };
@@ -148,10 +141,9 @@ impl Review {
     }
     /// What to include, the exact text, and the actions.
     fn share(&mut self, ui: &mut egui::Ui, width: f32, preview_height: f32) {
-        ui.label(
-            RichText::new(crate::i18n::display(crate::i18n::tr("Include")).as_ref())
-                .font(theme::bold(15.0)),
-        )
+        crate::i18n::ui_label(ui, crate::i18n::tr("Include"), |rt| {
+            rt.font(theme::bold(15.0))
+        })
         .on_hover_text(
             crate::i18n::display(crate::i18n::tr(
                 "Both start off. Raw logs, names, chat, invitations and private keys are never included.",
@@ -322,20 +314,15 @@ fn peer_media(audio: bool, video: bool) -> &'static str {
 /// The heading, then the call's scope and any problem on one muted line.
 fn header(ui: &mut egui::Ui, snapshot: &Snapshot) {
     ui.spacing_mut().item_spacing.y = 2.0;
-    ui.label(
-        RichText::new(crate::i18n::display(heading(snapshot)).as_ref()).font(theme::bold(20.0)),
-    )
-    .on_hover_text(crate::i18n::display(crate::i18n::tr(SENDS_NOTHING)).as_ref());
+    crate::i18n::ui_label(ui, heading(snapshot), |rt| rt.font(theme::bold(20.0)))
+        .on_hover_text(crate::i18n::display(crate::i18n::tr(SENDS_NOTHING)).as_ref());
     ui.with_layout(crate::i18n::row_layout(Align::Center), |ui| {
-        ui.label(
-            RichText::new(crate::i18n::display(scope_label(snapshot)).as_ref()).color(theme::MUTED),
-        );
+        crate::i18n::ui_label(ui, scope_label(snapshot), |rt| rt.color(theme::MUTED));
         if let Some(problem) = snapshot.problem() {
             ui.label(RichText::new("·").color(theme::MUTED));
-            ui.label(
-                RichText::new(crate::i18n::display(crate::i18n::tr(problem.label())).as_ref())
-                    .color(theme::WARN),
-            )
+            crate::i18n::ui_label(ui, crate::i18n::tr(problem.label()), |rt| {
+                rt.color(theme::WARN)
+            })
             .on_hover_text(crate::i18n::display(crate::i18n::tr(problem.action())).as_ref());
         }
     });
@@ -403,17 +390,9 @@ fn row(ui: &mut egui::Ui, name: &str, value: &str, colour: egui::Color32) {
     };
     if measure(shown_name.as_ref()) + measure(shown_val.as_ref()) + 16.0 <= ui.available_width() {
         ui.with_layout(crate::i18n::row_layout(Align::Center), |ui| {
-            ui.label(
-                RichText::new(shown_name.as_ref())
-                    .font(font.clone())
-                    .color(theme::TEXT),
-            );
+            crate::i18n::ui_label(ui, name, |rt| rt.font(font.clone()).color(theme::TEXT));
             ui.with_layout(crate::i18n::end_layout(Align::Center), |ui| {
-                ui.label(
-                    RichText::new(shown_val.as_ref())
-                        .font(font.clone())
-                        .color(colour),
-                );
+                crate::i18n::ui_label(ui, value, |rt| rt.font(font.clone()).color(colour));
             });
         });
     } else if crate::i18n::is_rtl() {
@@ -458,9 +437,7 @@ fn section(
             ui.set_width(width - 24.0);
             ui.with_layout(Layout::top_down(crate::i18n::text_align()), |ui| {
                 ui.spacing_mut().item_spacing.y = 6.0;
-                ui.label(
-                    RichText::new(crate::i18n::display(title).as_ref()).font(theme::bold(15.0)),
-                );
+                crate::i18n::ui_label(ui, title, |rt| rt.font(theme::bold(15.0)));
                 add(ui);
             });
         })

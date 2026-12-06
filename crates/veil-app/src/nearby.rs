@@ -6,7 +6,7 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use eframe::egui::{self, RichText};
+use eframe::egui;
 use veil_net::nearby::{self, Found};
 use veil_security::short_invite::InviteLink;
 
@@ -244,15 +244,10 @@ impl Nearby {
             self.code_ui(ui, found);
         } else if !rows.is_empty() {
             if cfg!(target_os = "android") {
-                ui.label(
-                    RichText::new(
-                        crate::i18n::display(crate::i18n::tr(
-                            "Nearby calls are unverified. The host still admits you.",
-                        ))
-                        .as_ref(),
-                    )
-                    .small()
-                    .color(MUTED),
+                crate::i18n::ui_label(
+                    ui,
+                    crate::i18n::tr("Nearby calls are unverified. The host still admits you."),
+                    |rt| rt.small().color(MUTED),
                 );
             }
             for found in rows {
@@ -292,16 +287,12 @@ impl Nearby {
             }
         }
         if self.fetching && cfg!(target_os = "android") {
-            ui.label(
-                crate::i18n::display(crate::i18n::tr("Requesting the invitation…")).as_ref(),
-            );
+            crate::i18n::ui_plain_label(ui, crate::i18n::tr("Requesting the invitation…"));
         }
         if let Some(error) = self.error.lock().ok().and_then(|error| error.clone()) {
-            ui.label(
-                RichText::new(crate::i18n::display(crate::i18n::tr(&error)).as_ref())
-                    .small()
-                    .color(theme::DANGER_HOVER),
-            );
+            crate::i18n::ui_label(ui, crate::i18n::tr(&error), |rt| {
+                rt.small().color(theme::DANGER_HOVER)
+            });
         }
         if searching || self.fetching {
             ui.ctx().request_repaint_after(Duration::from_millis(250));
@@ -316,9 +307,6 @@ fn search_control(ui: &mut egui::Ui) -> egui::Response {
         // Same centred spot as the idle "Find nearby calls" link: spinner, status, Cancel.
         let searching_text = crate::i18n::tr("Searching…");
         let cancel_text = crate::i18n::tr("Cancel");
-        let label = RichText::new(crate::i18n::display(searching_text).as_ref())
-            .size(16.0)
-            .color(MUTED);
         let measure = |ui: &egui::Ui, text: &str| {
             ui.painter()
                 .layout_no_wrap(text.into(), egui::FontId::proportional(16.0), MUTED)
@@ -338,12 +326,13 @@ fn search_control(ui: &mut egui::Ui) -> egui::Response {
                     ui.spacing_mut().item_spacing.x = 8.0;
                     ui.add_space(((ui.available_width() - total) * 0.5).max(0.0));
                     ui.add(egui::Spinner::new().size(16.0).color(MUTED));
-                    ui.label(label).on_hover_text(
-                        crate::i18n::display(crate::i18n::tr(
-                            "Hosts must turn on nearby discovery in Connection.",
-                        ))
-                        .as_ref(),
-                    );
+                    crate::i18n::ui_label(ui, searching_text, |rt| rt.size(16.0).color(MUTED))
+                        .on_hover_text(
+                            crate::i18n::display(crate::i18n::tr(
+                                "Hosts must turn on nearby discovery in Connection.",
+                            ))
+                            .as_ref(),
+                        );
                     crate::mobile::widgets::link(ui, None, cancel_text)
                 },
             )
@@ -406,14 +395,10 @@ impl Nearby {
                 "Type the nearby code shown on the host's screen for call {label}.",
                 &[("label", &found.label())],
             );
-            ui.label(
-                RichText::new(crate::i18n::display(&prompt).as_ref())
-                    .small()
-                    .color(MUTED),
-            );
+            crate::i18n::ui_label(ui, &prompt, |rt| rt.small().color(MUTED));
         } else {
             let prompt = crate::i18n::trf("Code for {label}", &[("label", &found.label())]);
-            ui.label(RichText::new(crate::i18n::display(&prompt).as_ref()).color(MUTED));
+            crate::i18n::ui_label(ui, &prompt, |rt| rt.color(MUTED));
         }
         let code = nearby::Code::parse(&self.code);
         if cfg!(target_os = "android") {
@@ -508,11 +493,7 @@ impl Nearby {
                     theme::DANGER_HOVER,
                 )
             };
-            ui.label(
-                RichText::new(crate::i18n::display(crate::i18n::tr(text)).as_ref())
-                    .small()
-                    .color(colour),
-            );
+            crate::i18n::ui_label(ui, crate::i18n::tr(text), |rt| rt.small().color(colour));
             ui.columns(2, |columns| {
                 if crate::mobile::action(&mut columns[0], None, crate::i18n::tr("Continue"), Tone::Primary)
                 {
@@ -542,11 +523,9 @@ impl Nearby {
                  so continue only if you expect it.",
             )
         };
-        ui.label(
-            RichText::new(crate::i18n::display(crate::i18n::tr(label)).as_ref())
-                .font(theme::bold(14.0))
-                .color(colour),
-        )
+        crate::i18n::ui_label(ui, crate::i18n::tr(label), |rt| {
+            rt.font(theme::bold(14.0)).color(colour)
+        })
         .on_hover_text(crate::i18n::display(crate::i18n::tr(hint)).as_ref());
         let (cancel, go) = pair(
             ui,

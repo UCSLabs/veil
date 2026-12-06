@@ -231,23 +231,16 @@ fn header(ui: &mut Ui, epoch: u64, demo: bool, verified: usize, total: usize) {
             let (rect, _) = ui.allocate_exact_size(vec2(48.0, 48.0), Sense::hover());
             Icon::Shield.paint(ui.painter(), rect.center(), 36.0, theme::SPEAKING);
             ui.add_space(8.0);
-            ui.label(
-                RichText::new(crate::i18n::display(crate::i18n::tr("Encrypted")).as_ref())
-                    .size(20.0)
-                    .strong()
-                    .color(TEXT),
-            )
+            crate::i18n::ui_label(ui, crate::i18n::tr("Encrypted"), |rt| {
+                rt.size(20.0).strong().color(TEXT)
+            })
             .on_hover_text(crate::i18n::display(&tip).as_ref());
             ui.add_space(4.0);
             let mut line = summary(verified, total);
             if demo {
                 line.push_str(crate::i18n::tr(" · demo"));
             }
-            ui.label(
-                RichText::new(crate::i18n::display(&line).as_ref())
-                    .size(14.0)
-                    .color(MUTED),
-            );
+            crate::i18n::ui_label(ui, &line, |rt| rt.size(14.0).color(MUTED));
             ui.add_space(8.0);
         });
         return;
@@ -261,23 +254,18 @@ fn header(ui: &mut Ui, epoch: u64, demo: bool, verified: usize, total: usize) {
                 "Encrypted on each device. Relays and forwarders cannot open it.\nKey {epoch}: a new key starts whenever someone joins or leaves.",
                 &[("epoch", &epoch.to_string())],
             );
-            ui.label(
-                RichText::new(crate::i18n::display(crate::i18n::tr("Encrypted")).as_ref())
-                    .color(theme::SPEAKING),
-            )
+            crate::i18n::ui_label(ui, crate::i18n::tr("Encrypted"), |rt| {
+                rt.color(theme::SPEAKING)
+            })
             .on_hover_text(crate::i18n::display(&tip).as_ref());
             ui.with_layout(crate::i18n::row_layout(egui::Align::Center), |ui| {
-                ui.label(
-                    RichText::new(crate::i18n::display(&summary(verified, total)).as_ref())
-                        .small()
-                        .color(MUTED),
-                );
+                crate::i18n::ui_label(ui, &summary(verified, total), |rt| {
+                    rt.small().color(MUTED)
+                });
                 if demo {
-                    ui.label(
-                        RichText::new(crate::i18n::display(crate::i18n::tr("demo")).as_ref())
-                            .small()
-                            .color(theme::WARN),
-                    )
+                    crate::i18n::ui_label(ui, crate::i18n::tr("demo"), |rt| {
+                        rt.small().color(theme::WARN)
+                    })
                     .on_hover_text(
                         crate::i18n::display(crate::i18n::tr(
                             "These codes are made up for the demo call.",
@@ -455,16 +443,11 @@ fn by_paste(
     let mut step = None;
     let name = first_name(&person.name);
     let swap = crate::i18n::trf("Swap codes with {name}", &[("name", name)]);
-    ui.label(RichText::new(crate::i18n::display(&swap).as_ref()).strong());
-    ui.label(
-        RichText::new(
-            crate::i18n::display(crate::i18n::tr(
-                "Use an app you already trust, not this call's chat.",
-            ))
-            .as_ref(),
-        )
-        .small()
-        .color(MUTED),
+    crate::i18n::ui_label(ui, &swap, |rt| rt.strong());
+    crate::i18n::ui_label(
+        ui,
+        crate::i18n::tr("Use an app you already trust, not this call's chat."),
+        |rt| rt.small().color(MUTED),
     )
     .on_hover_text(
         crate::i18n::display(crate::i18n::tr(
@@ -494,12 +477,8 @@ fn by_paste(
             step = Some(Step::Confirmed);
         }
         if let Some((text, tip, colour)) = paste_message(check) {
-            ui.label(
-                RichText::new(crate::i18n::display(text).as_ref())
-                    .small()
-                    .color(colour),
-            )
-            .on_hover_text(crate::i18n::display(tip).as_ref());
+            crate::i18n::ui_label(ui, text, |rt| rt.small().color(colour))
+                .on_hover_text(crate::i18n::display(tip).as_ref());
         }
     }
     ui.with_layout(crate::i18n::row_layout(egui::Align::Center), |ui| {
@@ -532,13 +511,10 @@ fn by_paste(
 
 /// The fallback: read all 60 digits together.
 fn by_hand(ui: &mut Ui, person: &Participant, state: &mut Verifying) -> Option<Step> {
-    ui.label(
-        RichText::new(
-            crate::i18n::display(crate::i18n::tr("Read this together, in person or by phone."))
-                .as_ref(),
-        )
-        .small()
-        .color(MUTED),
+    crate::i18n::ui_label(
+        ui,
+        crate::i18n::tr("Read this together, in person or by phone."),
+        |rt| rt.small().color(MUTED),
     );
     let groups: Vec<&str> = person.safety.split(' ').collect();
     for line in groups.chunks(4) {

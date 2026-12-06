@@ -252,11 +252,7 @@ fn below(app: &mut VeilApp, ui: &mut egui::Ui, host: bool) {
         (false, true) => crate::i18n::tr("You let people in from the lobby."),
         (false, false) => crate::i18n::tr("The host lets you in."),
     };
-    ui.label(
-        RichText::new(crate::i18n::display(note).as_ref())
-            .small()
-            .color(MUTED),
-    );
+    crate::i18n::ui_label(ui, note, |rt| rt.small().color(MUTED));
     if host && !app.demo {
         persistent(app, ui);
         firewall(app, ui);
@@ -304,7 +300,7 @@ fn firewall(app: &VeilApp, ui: &mut egui::Ui) {
     let warn = matches!(state, State::Blocked(_) | State::Failed(_));
     ui.add_space(8.0);
     let colour = if warn { theme::WARN } else { MUTED };
-    let label = ui.label(RichText::new(crate::i18n::display(note).as_ref()).small().color(colour));
+    let label = crate::i18n::ui_label(ui, note, |rt| rt.small().color(colour));
     if let State::Failed(why) = &state {
         let help = if profile.is_some() {
             crate::i18n::tr(why).to_owned()
@@ -354,11 +350,9 @@ fn router_question(app: &mut VeilApp, ui: &mut egui::Ui) {
         return;
     }
     ui.add_space(8.0);
-    ui.label(
-        RichText::new(crate::i18n::display(crate::i18n::tr("Open a port on your router?")).as_ref())
-            .small()
-            .color(MUTED),
-    )
+    crate::i18n::ui_label(ui, crate::i18n::tr("Open a port on your router?"), |rt| {
+        rt.small().color(MUTED)
+    })
     .on_hover_text(
         crate::i18n::display(crate::i18n::tr(super::connection::ROUTER_HELP)).as_ref(),
     );

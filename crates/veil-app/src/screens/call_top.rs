@@ -41,10 +41,7 @@ pub fn show(view: &mut CallView, app: &mut crate::app::VeilApp, ui: &mut Ui, now
                 crate::i18n::row_layout(Align::Center),
                 |ui| {
                     ui.spacing_mut().item_spacing.x = 10.0;
-                    ui.label(
-                        egui::RichText::new(crate::i18n::display(&view.call.title).as_ref())
-                            .font(theme::bold(15.0)),
-                    );
+                    crate::i18n::ui_label(ui, &view.call.title, |rt| rt.font(theme::bold(15.0)));
                     divider(ui);
                     time(ui, &clock(view.call.elapsed(now)));
                     let open = view.panel == Some(Panel::Security);
