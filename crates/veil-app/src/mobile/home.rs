@@ -57,8 +57,13 @@ fn controls(app: &mut VeilApp, ui: &mut egui::Ui) {
         }))
         .show_separator_line(false)
         .show(ui, |ui| {
-            field(ui, &mut app.name, "Your name");
-            if action(ui, Some(Icon::Video), "Start a call", Tone::Primary) {
+            field(ui, &mut app.name, crate::i18n::tr("Your name"));
+            if action(
+                ui,
+                Some(Icon::Video),
+                crate::i18n::tr("Start a call"),
+                Tone::Primary,
+            ) {
                 crate::screens::home::start(app, true);
             }
             ui.add_space(16.0);
@@ -66,10 +71,10 @@ fn controls(app: &mut VeilApp, ui: &mut egui::Ui) {
                 join(app);
             }
             if let Some(error) = &app.home_error {
-                w::label(ui, error, 13.0, false, theme::WARN);
+                w::label(ui, crate::i18n::tr(error), 13.0, false, theme::WARN);
             }
             if let Some(error) = crate::media::lock(&app.keys).problem.clone() {
-                w::label(ui, error, 13.0, false, theme::WARN);
+                w::label(ui, crate::i18n::tr(&error), 13.0, false, theme::WARN);
             }
             let keys = app.keys.clone();
             if let Some(invite) = app
@@ -90,18 +95,37 @@ fn connection_menu(app: &mut VeilApp, ui: &mut egui::Ui, corner: Rect) {
         UiBuilder::new()
             .id_salt("mobile-home-connection")
             .max_rect(corner)
-            .layout(egui::Layout::right_to_left(egui::Align::Center)),
+            .layout(crate::i18n::end_layout(egui::Align::Center)),
     );
     let (label, hint) = route(app.connection.saved.local_only);
-    let menu = w::chip(&mut ui, Icon::Signal, label, hint);
+    let menu = w::chip(
+        &mut ui,
+        Icon::Signal,
+        crate::i18n::tr(label),
+        crate::i18n::tr(hint),
+    );
     w::menu(&menu, |ui| {
-        if w::menu_item(ui, Some(Icon::Signal), "Connection settings", false).clicked() {
+        if w::menu_item(
+            ui,
+            Some(Icon::Signal),
+            crate::i18n::tr("Connection settings"),
+            false,
+        )
+        .clicked()
+        {
             app.screen = Screen::Connection(Box::new(crate::screens::connection::Form::new(
                 &app.connection,
             )));
             ui.close();
         }
-        if w::menu_item(ui, Some(Icon::Info), "Connection report", false).clicked() {
+        if w::menu_item(
+            ui,
+            Some(Icon::Info),
+            crate::i18n::tr("Connection report"),
+            false,
+        )
+        .clicked()
+        {
             app.diagnostics.open();
             ui.close();
         }
@@ -120,21 +144,28 @@ fn boxed<R>(ui: &mut egui::Ui, right: i8, draw: impl FnOnce(&mut egui::Ui) -> R)
             top: 0,
             bottom: 0,
         })
-        .show(ui, |ui| ui.horizontal(draw).inner)
+        .show(ui, |ui| {
+            ui.with_layout(crate::i18n::row_layout(egui::Align::Center), draw)
+                .inner
+        })
         .inner
 }
 
-fn text<'a>(value: &'a mut String, hint: &str) -> egui::TextEdit<'a> {
+fn text<'a>(ui: &egui::Ui, value: &'a mut String, hint: &str) -> egui::TextEdit<'a> {
     egui::TextEdit::singleline(value)
         .frame(egui::Frame::NONE)
-        .align(Align2::LEFT_CENTER)
-        .hint_text(hint)
+        .align(if crate::i18n::is_rtl() {
+            Align2::RIGHT_CENTER
+        } else {
+            Align2::LEFT_CENTER
+        })
+        .hint_text(crate::i18n::display_body(ui, hint))
         .char_limit(veil_security::invite::MAX_LINK_LEN)
 }
 
 fn field(ui: &mut egui::Ui, value: &mut String, hint: &str) {
     boxed(ui, 20, |ui| {
-        ui.add_sized([ui.available_width(), w::TARGET], text(value, hint));
+        ui.add_sized([ui.available_width(), w::TARGET], text(ui, value, hint));
     });
 }
 
@@ -146,10 +177,10 @@ fn invite_row(app: &mut VeilApp, ui: &mut egui::Ui) -> bool {
         let width = (ui.available_width() - 2.0 * (w::TARGET + gap)).max(1.0);
         let edit = ui.add_sized(
             [width, w::TARGET],
-            text(&mut app.invite, "Paste an invite link"),
+            text(ui, &mut app.invite, crate::i18n::tr("Paste an invite link")),
         );
         let enter = edit.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
-        let pasted = w::icon(ui, Icon::Copy, "Paste invite", false).clicked();
+        let pasted = w::icon(ui, Icon::Copy, crate::i18n::tr("Paste invite"), false).clicked();
         let go = ui.add_enabled_ui(ready, w::go).inner.clicked();
         (pasted, ready && (go || enter))
     });
@@ -173,7 +204,13 @@ fn join(app: &mut VeilApp) {
             app.joining = Some(invite);
             crate::screens::home::start(app, false);
         }
-        Err(error) => app.home_error = Some(format!("Check the invitation: {error}")),
+        Err(error) => {
+            let reason = error.to_string();
+            app.home_error = Some(crate::i18n::trf(
+                "Check the invitation: {error}",
+                &[("error", crate::i18n::tr(&reason))],
+            ));
+        }
     }
 }
 

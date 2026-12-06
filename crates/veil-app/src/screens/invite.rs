@@ -10,7 +10,7 @@
 //!   real call.
 //! - The stage prompt is measured each frame and centred on the stage, never above its top.
 
-use eframe::egui::{self, Rect, RichText, pos2, vec2};
+use eframe::egui::{self, Rect, pos2, vec2};
 
 use crate::icons::Icon;
 use crate::model::{Action, Call};
@@ -22,14 +22,17 @@ use crate::widgets::Tone;
 /// How long the shown link works, for the card, People and the Invite button's tooltip.
 pub fn lifetime_text(call: &Call, now_unix: u64) -> String {
     if call.invite_until_end {
-        return String::from("Works once, until the call ends.");
+        return crate::i18n::tr("Works once, until the call ends.").to_owned();
     }
     if call.invite_expires == 0 {
-        return String::from("Works once.");
+        return crate::i18n::tr("Works once.").to_owned();
     }
     match call.invite_expires.saturating_sub(now_unix) {
-        0..60 => String::from("Works once. Expires in under a minute."),
-        left => format!("Works once. Expires in {} min.", left.div_ceil(60)),
+        0..60 => crate::i18n::tr("Works once. Expires in under a minute.").to_owned(),
+        left => crate::i18n::trf(
+            "Works once. Expires in {min} min.",
+            &[("min", &left.div_ceil(60).to_string())],
+        ),
     }
 }
 
@@ -51,10 +54,12 @@ pub fn lifetime(
         ui.spacing_mut().item_spacing.y = theme::GAP;
         let width = ui.available_width();
         let text = lifetime_text(&view.call, now_unix());
-        ui.label(RichText::new(text).small().color(MUTED));
+        crate::i18n::ui_label(ui, &text, |rt| rt.small().color(MUTED));
         nearby_code(view, ui);
-        let qr = Choice::new(None, "QR code", Tone::Quiet).hint(QR_HINT);
-        let full = Choice::new(Some(Icon::Link), "Full link", Tone::Quiet).hint(FULL_HINT);
+        let qr = Choice::new(None, crate::i18n::tr("QR code"), Tone::Quiet)
+            .hint(crate::i18n::tr(QR_HINT));
+        let full = Choice::new(Some(Icon::Link), crate::i18n::tr("Full link"), Tone::Quiet)
+            .hint(crate::i18n::tr(FULL_HINT));
         let (show_qr, copy_full) =
             match extras(view.call.demo, view.call.invite != view.call.invite_full) {
                 Extras::Both => {
@@ -72,15 +77,21 @@ pub fn lifetime(
             view.copy_full_invite(ui.ctx());
         }
         let mut until_end = view.call.invite_until_end;
-        let keep = switch(ui, &mut until_end, "Keep until the call ends").on_hover_text(
-            if view.call.lobby_on {
+        let keep = switch(
+            ui,
+            &mut until_end,
+            crate::i18n::tr("Keep until the call ends"),
+        )
+        .on_hover_text(crate::i18n::display_body(
+            ui,
+            crate::i18n::tr(if view.call.lobby_on {
                 "Links work until the call ends instead of expiring. Each link still lets one \
-                 person in, and you still admit them. Changing this makes a new link."
+                     person in, and you still admit them. Changing this makes a new link."
             } else {
                 "Links work until the call ends instead of expiring. Each link still lets one \
-                 person in. Changing this makes a new link."
-            },
-        );
+                     person in. Changing this makes a new link."
+            }),
+        ));
         if keep.changed() {
             view.call.invite_until_end = until_end;
             view.call.outbox.push(Action::InviteUntilEnd(until_end));
@@ -93,13 +104,15 @@ fn nearby_code(view: &CallView, ui: &mut egui::Ui) {
     if view.call.nearby_code.is_empty() {
         return;
     }
-    ui.label(
-        RichText::new(format!("Nearby code {}", view.call.nearby_code)).font(theme::bold(14.0)),
-    )
-    .on_hover_text(
-        "Guests who find this call nearby type this code to get the invite. Tell it only to \
-         people you want to invite.",
-    );
+    let nearby = crate::i18n::trf("Nearby code {code}", &[("code", &view.call.nearby_code)]);
+    crate::i18n::ui_label(ui, &nearby, |rt| rt.font(theme::bold(14.0)))
+    .on_hover_text(crate::i18n::display_body(
+        ui,
+        crate::i18n::tr(
+            "Guests who find this call nearby type this code to get the invite. Tell it only to \
+             people you want to invite.",
+        ),
+    ));
 }
 
 const QR_HINT: &str = "Show the whole invitation as a QR code. No server is needed to read it.";
@@ -151,20 +164,28 @@ pub fn card(view: &mut CallView, ui: &mut egui::Ui, area: Rect) {
         vec2(width, height),
     );
     let (mut copy, mut show_qr) = (false, false);
-    let hint = format!("Copy {}", view.call.invite);
+    let hint = crate::i18n::trf("Copy {invite}", &[("invite", &view.call.invite)]);
     let shown = ui.scope_builder(egui::UiBuilder::new().max_rect(rect), |ui| {
         ui.vertical_centered(|ui| {
             ui.spacing_mut().item_spacing.y = theme::GAP;
-            ui.label(RichText::new("Waiting for others to join").font(theme::bold(15.0)));
+            crate::i18n::ui_label(ui, crate::i18n::tr("Waiting for others to join"), |rt| {
+                rt.font(theme::bold(15.0))
+            });
             let text = lifetime_text(&view.call, now_unix());
-            ui.label(RichText::new(text).small().color(MUTED));
+            crate::i18n::ui_label(ui, &text, |rt| rt.small().color(MUTED));
             nearby_code(view, ui);
             ui.add_space(theme::GAP / 2.0);
-            let copy_btn = Choice::new(Some(Icon::Copy), "Copy link", Tone::Primary).hint(&hint);
+            let copy_btn = Choice::new(
+                Some(Icon::Copy),
+                crate::i18n::tr("Copy link"),
+                Tone::Primary,
+            )
+            .hint(&hint);
             if view.call.demo {
                 copy = one(ui, copy_btn, half(width)).clicked();
             } else {
-                let qr = Choice::new(None, "QR code", Tone::Quiet).hint(QR_HINT);
+                let qr = Choice::new(None, crate::i18n::tr("QR code"), Tone::Quiet)
+                    .hint(crate::i18n::tr(QR_HINT));
                 let (a, b) = pair(ui, width, qr, copy_btn);
                 (show_qr, copy) = (a.clicked(), b.clicked());
             }

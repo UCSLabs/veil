@@ -71,9 +71,9 @@ fn content(
     person: &Participant,
 ) -> Option<Pick> {
     let role = if call.is_moderator(person.id) {
-        Some("Moderator")
+        Some(crate::i18n::tr("Moderator"))
     } else if person.is_host {
-        Some("Host")
+        Some(crate::i18n::tr("Host"))
     } else {
         None
     };
@@ -82,9 +82,14 @@ fn content(
     if volume(ui, &mut level.volume) {
         playback.set_voice_level(person.id, level);
     }
-    if call_menus::icon_switch_row(ui, Icon::MicOff, &mut level.muted, "Mute for me")
-        .on_hover_text(MUTE_ME_HINT)
-        .changed()
+    if call_menus::icon_switch_row(
+        ui,
+        Icon::MicOff,
+        &mut level.muted,
+        crate::i18n::tr("Mute for me"),
+    )
+    .on_hover_text(crate::i18n::display_body(ui, crate::i18n::tr(MUTE_ME_HINT)))
+    .changed()
     {
         playback.set_voice_level(person.id, level);
     }
@@ -95,25 +100,36 @@ fn content(
     if call.is_host {
         call_menus::divider(ui);
         let mut moderator = call.is_moderator(person.id);
-        if call_menus::icon_switch_row(ui, Icon::Shield, &mut moderator, "Moderator")
-            .on_hover_text(MODERATOR_HINT)
-            .changed()
+        if call_menus::icon_switch_row(
+            ui,
+            Icon::Shield,
+            &mut moderator,
+            crate::i18n::tr("Moderator"),
+        )
+        .on_hover_text(crate::i18n::display_body(
+            ui,
+            crate::i18n::tr(MODERATOR_HINT),
+        ))
+        .changed()
         {
             pick = Some(Pick::Moderator(person.id, moderator));
         }
     }
     call_menus::divider(ui);
-    heading(ui, "Moderator actions");
+    heading(ui, crate::i18n::tr("Moderator actions"));
     if !person.muted
-        && action(ui, Icon::MicOff, "Mute for everyone", true)
-            .on_hover_text(MUTE_ALL_HINT)
+        && action(ui, Icon::MicOff, crate::i18n::tr("Mute for everyone"), true)
+            .on_hover_text(crate::i18n::display_body(
+                ui,
+                crate::i18n::tr(MUTE_ALL_HINT),
+            ))
             .clicked()
     {
         pick = Some(Pick::MuteForEveryone(person.id));
         ui.close();
     }
-    if action(ui, Icon::Leave, "Remove from call", true)
-        .on_hover_text(REMOVE_HINT)
+    if action(ui, Icon::Leave, crate::i18n::tr("Remove from call"), true)
+        .on_hover_text(crate::i18n::display_body(ui, crate::i18n::tr(REMOVE_HINT)))
         .clicked()
     {
         pick = Some(Pick::Remove(person.id));
@@ -124,26 +140,38 @@ fn content(
 
 /// The person's name in bold, and their role under it when they have one.
 fn header(ui: &mut egui::Ui, name: &str, role: Option<&str>) {
+    let rtl = crate::i18n::is_rtl();
     let height = if role.is_some() { 44.0 } else { 32.0 };
     let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), height), Sense::hover());
     let painter = ui.painter();
-    let left = rect.left() + 8.0;
+    let edge = if rtl {
+        rect.right() - 8.0
+    } else {
+        rect.left() + 8.0
+    };
+    let align = if rtl {
+        Align2::RIGHT_CENTER
+    } else {
+        Align2::LEFT_CENTER
+    };
     let name_y = if role.is_some() {
         rect.top() + 14.0
     } else {
         rect.center().y
     };
-    painter.text(
-        pos2(left, name_y),
-        Align2::LEFT_CENTER,
+    crate::i18n::paint_visual_text(
+        painter,
+        pos2(edge, name_y),
+        align,
         name,
         theme::bold(14.0),
         theme::TEXT,
     );
     if let Some(role) = role {
-        painter.text(
-            pos2(left, rect.top() + 32.0),
-            Align2::LEFT_CENTER,
+        crate::i18n::paint_visual_text(
+            painter,
+            pos2(edge, rect.top() + 32.0),
+            align,
             role,
             FontId::proportional(12.0),
             theme::MUTED,
@@ -151,12 +179,19 @@ fn header(ui: &mut egui::Ui, name: &str, role: Option<&str>) {
     }
 }
 
-/// A small muted heading over a group of rows, on the icon column's left edge.
+/// A small muted heading over a group of rows, on the icon column's start edge.
 fn heading(ui: &mut egui::Ui, text: &str) {
+    let rtl = crate::i18n::is_rtl();
     let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 24.0), Sense::hover());
-    ui.painter().text(
-        pos2(rect.left() + 6.0, rect.center().y),
-        Align2::LEFT_CENTER,
+    let (x, align) = if rtl {
+        (rect.right() - 6.0, Align2::RIGHT_CENTER)
+    } else {
+        (rect.left() + 6.0, Align2::LEFT_CENTER)
+    };
+    crate::i18n::paint_visual_text(
+        ui.painter(),
+        pos2(x, rect.center().y),
+        align,
         text,
         theme::bold(11.5),
         theme::MUTED,
@@ -165,25 +200,49 @@ fn heading(ui: &mut egui::Ui, text: &str) {
 
 /// The volume row on the menu's icon column: icon, slider, then the percentage.
 fn volume(ui: &mut egui::Ui, gain: &mut f32) -> bool {
+    let rtl = crate::i18n::is_rtl();
     let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 32.0), Sense::hover());
-    let at = pos2(rect.left() + call_menus::ROW_ICON_X, rect.center().y);
-    Icon::Volume.paint(ui.painter(), at, 15.0, theme::MUTED);
-    let percent = Rect::from_min_max(pos2(rect.right() - 44.0, rect.top()), rect.max);
-    let track = Rect::from_min_max(
-        pos2(rect.left() + call_menus::ROW_TEXT_X - 7.0, rect.top()),
-        pos2(percent.left() - 4.0, rect.bottom()),
+    let at = pos2(
+        if rtl {
+            rect.right() - call_menus::ROW_ICON_X
+        } else {
+            rect.left() + call_menus::ROW_ICON_X
+        },
+        rect.center().y,
     );
+    Icon::Volume.paint(ui.painter(), at, 15.0, theme::MUTED);
+    let (percent, track, percent_x, percent_align) = if rtl {
+        let percent = Rect::from_min_max(rect.min, pos2(rect.left() + 44.0, rect.bottom()));
+        let track = Rect::from_min_max(
+            pos2(percent.right() + 4.0, rect.top()),
+            pos2(rect.right() - call_menus::ROW_TEXT_X + 7.0, rect.bottom()),
+        );
+        (percent, track, percent.left() + 8.0, Align2::LEFT_CENTER)
+    } else {
+        let percent = Rect::from_min_max(pos2(rect.right() - 44.0, rect.top()), rect.max);
+        let track = Rect::from_min_max(
+            pos2(rect.left() + call_menus::ROW_TEXT_X - 7.0, rect.top()),
+            pos2(percent.left() - 4.0, rect.bottom()),
+        );
+        (percent, track, percent.right() - 8.0, Align2::RIGHT_CENTER)
+    };
     let mut child = ui.new_child(
         egui::UiBuilder::new()
             .max_rect(track)
-            .layout(egui::Layout::left_to_right(egui::Align::Center)),
+            .layout(crate::i18n::row_layout(egui::Align::Center)),
     );
-    let changed = call_menus::slider(&mut child, gain, VOICE_MAX, track.width(), "Volume")
-        .on_hover_text(VOLUME_HINT)
-        .changed();
+    let changed = call_menus::slider(
+        &mut child,
+        gain,
+        VOICE_MAX,
+        track.width(),
+        crate::i18n::tr("Volume"),
+    )
+    .on_hover_text(crate::i18n::display_body(ui, crate::i18n::tr(VOLUME_HINT)))
+    .changed();
     ui.painter().text(
-        pos2(percent.right() - 8.0, percent.center().y),
-        Align2::RIGHT_CENTER,
+        pos2(percent_x, percent.center().y),
+        percent_align,
         format!("{}%", call_menus::percent(*gain)),
         FontId::proportional(12.5),
         theme::MUTED,
@@ -193,6 +252,7 @@ fn volume(ui: &mut egui::Ui, gain: &mut f32) -> bool {
 
 /// A menu action on the icon column. A `danger` action (every moderator action) is red.
 fn action(ui: &mut egui::Ui, icon: Icon, label: &str, danger: bool) -> egui::Response {
+    let rtl = crate::i18n::is_rtl();
     let (rect, response) = ui.allocate_exact_size(vec2(ui.available_width(), 32.0), Sense::click());
     response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, label));
     if !ui.is_rect_visible(rect) {
@@ -208,11 +268,24 @@ fn action(ui: &mut egui::Ui, icon: Icon, label: &str, danger: bool) -> egui::Res
         (true, false) => (theme::DANGER, theme::DANGER),
         (false, _) => (theme::MUTED, theme::TEXT),
     };
-    let at = pos2(rect.left() + call_menus::ROW_ICON_X, rect.center().y);
+    let at = pos2(
+        if rtl {
+            rect.right() - call_menus::ROW_ICON_X
+        } else {
+            rect.left() + call_menus::ROW_ICON_X
+        },
+        rect.center().y,
+    );
     icon.paint(painter, at, 15.0, icon_colour);
-    painter.text(
-        pos2(rect.left() + call_menus::ROW_TEXT_X, rect.center().y),
-        Align2::LEFT_CENTER,
+    let (text_x, align) = if rtl {
+        (rect.right() - call_menus::ROW_TEXT_X, Align2::RIGHT_CENTER)
+    } else {
+        (rect.left() + call_menus::ROW_TEXT_X, Align2::LEFT_CENTER)
+    };
+    crate::i18n::paint_visual_text(
+        painter,
+        pos2(text_x, rect.center().y),
+        align,
         label,
         FontId::proportional(13.5),
         text_colour,
@@ -226,7 +299,9 @@ pub fn apply(view: &mut crate::screens::call::CallView, pick: Pick) {
         Pick::MuteForEveryone(id) => view.call.mute_for_everyone(id),
         Pick::Remove(id) => {
             view.call.remove(id);
-            view.notify("Removed. A new key epoch started, so they cannot decrypt anything new.");
+            view.notify(crate::i18n::tr(
+                "Removed. A new key epoch started, so they cannot decrypt anything new.",
+            ));
         }
         Pick::Moderator(id, on) => view.call.set_moderator(id, on),
     }

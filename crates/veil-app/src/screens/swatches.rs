@@ -16,7 +16,7 @@
 
 use eframe::egui::{
     self, Align2, Color32, CornerRadius, FontId, Mesh, Pos2, Rect, Response, Role, Sense, Shape,
-    Stroke, Ui, WidgetInfo, epaint::Vertex, pos2, text::LayoutJob, vec2,
+    Stroke, Ui, WidgetInfo, epaint::Vertex, pos2, vec2,
 };
 use veil_media::Filter;
 
@@ -140,7 +140,13 @@ fn one(ui: &mut Ui, area: Rect, i: usize, cell: &Swatch) -> Option<Action> {
         painter.circle_stroke(centre, RADIUS + 3.5, Stroke::new(2.0, ACCENT));
     }
     let colour = if cell.chosen { TEXT } else { MUTED };
-    let label = painter.layout_job(one_line(&cell.short, area.width() - 6.0, colour));
+    let label = crate::i18n::truncated_galley(
+        painter,
+        &cell.short,
+        FontId::proportional(11.5),
+        colour,
+        area.width() - 6.0,
+    );
     let label_at = pos2(area.center().x, area.bottom() - 11.0) - label.size() / 2.0;
     painter.galley(label_at, label, colour);
     let mut action = (response.clicked() && !cell.chosen).then_some(Action::Choose(i));
@@ -150,15 +156,15 @@ fn one(ui: &mut Ui, area: Rect, i: usize, cell: &Swatch) -> Option<Action> {
     let shown = over || response.has_focus();
     let star_rect = Rect::from_min_size(area.left_top() + vec2(2.0, 2.0), vec2(CORNER, CORNER));
     let label = if cell.favourite {
-        format!("Unstar {}", cell.full)
+        crate::i18n::trf("Unstar {name}", &[("name", &cell.full)])
     } else {
-        format!("Star {}", cell.full)
+        crate::i18n::trf("Star {name}", &[("name", &cell.full)])
     };
-    let star_hint = if cell.favourite {
+    let star_hint = crate::i18n::tr(if cell.favourite {
         "Remove from favourites"
     } else {
         "Add to favourites: favourites come first"
-    };
+    });
     let star_button = corner_button(ui, star_rect, id.with("star"), &label, star_hint);
     if cell.favourite || shown || star_button.has_focus() {
         let colour = if cell.favourite {
@@ -183,7 +189,7 @@ fn one(ui: &mut Ui, area: Rect, i: usize, cell: &Swatch) -> Option<Action> {
         pos2(area.right() - CORNER - 2.0, area.top() + 2.0),
         vec2(CORNER, CORNER),
     );
-    let name = format!("Remove {}", cell.full);
+    let name = crate::i18n::trf("Remove {name}", &[("name", &cell.full)]);
     let remove = corner_button(ui, x, id.with("remove"), &name, &name);
     if shown || remove.has_focus() {
         let colour = if remove.hovered() || remove.has_focus() {
@@ -201,7 +207,9 @@ fn one(ui: &mut Ui, area: Rect, i: usize, cell: &Swatch) -> Option<Action> {
 
 /// A small labelled button over a cell's corner; the caller paints it.
 fn corner_button(ui: &mut Ui, rect: Rect, id: egui::Id, label: &str, hint: &str) -> Response {
-    let response = ui.interact(rect, id, Sense::click()).on_hover_text(hint);
+    let response = ui
+        .interact(rect, id, Sense::click())
+        .on_hover_text(crate::i18n::display_body(ui, hint));
     response.widget_info(|| WidgetInfo::labeled(Role::Button, true, label));
     if response.has_focus() {
         ui.painter()
@@ -241,25 +249,16 @@ fn star_points(c: Pos2, r: f32) -> Vec<Pos2> {
         .collect()
 }
 
-/// `text` on one line at most `width` wide, cut with an ellipsis.
-fn one_line(text: &str, width: f32, colour: Color32) -> LayoutJob {
-    let mut job = LayoutJob::simple_singleline(text.into(), FontId::proportional(11.5), colour);
-    job.wrap.max_width = width;
-    job.wrap.max_rows = 1;
-    job.wrap.break_anywhere = true;
-    job.halign = egui::Align::LEFT;
-    job
-}
-
 /// A short name for the swatch and the full one for tooltips and screen readers.
 fn filter_label(filter: Filter) -> (&'static str, &'static str) {
-    match filter {
+    let (short, full) = match filter {
         Filter::None => ("None", "No filter"),
         Filter::Warm => ("Warm", "Warm"),
         Filter::Cool => ("Cool", "Cool"),
         Filter::BlackWhite => ("B&W", "Black & white"),
         Filter::Bright => ("Bright", "Bright"),
-    }
+    };
+    (crate::i18n::tr(short), crate::i18n::tr(full))
 }
 
 /// A small picture of what a built-in filter does to colour.

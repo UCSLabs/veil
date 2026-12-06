@@ -3,7 +3,7 @@
 use super::home::{HomeHelp, HomeHelpState, helper_text, track_help};
 use crate::connection::{Field, Store};
 use crate::theme::{self, MUTED};
-use eframe::egui::{self, Align, Layout, RichText};
+use eframe::egui::{self, Align, Layout};
 
 pub(super) enum Action {
     Activate(u64),
@@ -52,22 +52,28 @@ pub(super) fn summary(
     let mut action = None;
     ui.with_layout(Layout::top_down(Align::Center), |ui| {
         ui.spacing_mut().item_spacing.y = 4.0;
-        ui.label(RichText::new("Your setup").font(theme::bold(16.0)));
+        crate::i18n::ui_label(ui, crate::i18n::tr("Your setup"), |rt| {
+            rt.font(theme::bold(16.0))
+        });
         let mut selected = store.active_id();
         let selector = egui::ComboBox::from_id_salt("home-active-setup")
             .truncate()
             .width(ui.available_width().min(theme::FORM_CONTROL_WIDTH))
-            .selected_text(store.active_name())
+            .selected_text(crate::i18n::display_button(ui, store.active_name()))
             .show_ui(ui, |ui| {
                 for setup in store.setups() {
-                    let option = ui.selectable_value(&mut selected, setup.id, &setup.name);
+                    let option =
+                        crate::i18n::ui_selectable_value(ui, &mut selected, setup.id, &setup.name);
                     track_help(&option, HomeHelp::SetupSelector, help);
                 }
             })
             .response;
         track_help(&selector, HomeHelp::SetupSelector, help);
         if show_tooltips {
-            selector.on_hover_text(HomeHelp::SetupSelector.text().1);
+            selector.on_hover_text(crate::i18n::display_body(
+                ui,
+                HomeHelp::SetupSelector.text().1,
+            ));
         }
         if selected != store.active_id() {
             action = Some(Action::Activate(selected));
@@ -80,11 +86,11 @@ pub(super) fn summary(
                     setup_row(
                         ui,
                         help,
-                        "Calls",
+                        crate::i18n::tr("Calls"),
                         if config.local_only {
-                            "Local only"
+                            crate::i18n::tr("Local only")
                         } else {
-                            "Internet + local"
+                            crate::i18n::tr("Internet + local")
                         },
                         theme::TEXT,
                         HomeHelp::SetupCalls(config.local_only),
@@ -93,11 +99,11 @@ pub(super) fn summary(
                     setup_row(
                         ui,
                         help,
-                        "Joining",
+                        crate::i18n::tr("Joining"),
                         if config.relay_only {
-                            "Address hidden"
+                            crate::i18n::tr("Address hidden")
                         } else {
-                            "Direct allowed"
+                            crate::i18n::tr("Direct allowed")
                         },
                         theme::TEXT,
                         HomeHelp::SetupJoining(config.relay_only),
@@ -107,7 +113,7 @@ pub(super) fn summary(
                     setup_row(
                         ui,
                         help,
-                        "Servers",
+                        crate::i18n::tr("Servers"),
                         servers,
                         colour,
                         HomeHelp::SetupServers,
@@ -116,8 +122,8 @@ pub(super) fn summary(
                     setup_row(
                         ui,
                         help,
-                        "Hosting",
-                        "Not verified",
+                        crate::i18n::tr("Hosting"),
+                        crate::i18n::tr("Not verified"),
                         theme::TEXT,
                         HomeHelp::SetupHosting(config.local_only),
                         show_tooltips,
@@ -125,33 +131,35 @@ pub(super) fn summary(
                 });
             }
             Err(problem) => {
-                ui.label(RichText::new(problem).small().color(theme::WARN));
+                crate::i18n::ui_label(ui, crate::i18n::tr(problem), |rt| {
+                    rt.small().color(theme::WARN)
+                });
             }
         }
         let overrides = Field::ALL
             .iter()
             .any(|field| std::env::var(field.env()).is_ok_and(|value| !value.trim().is_empty()));
         let manage_label = if store.problem.is_some() {
-            "Review connection settings"
+            crate::i18n::tr("Review connection settings")
         } else if overrides {
-            "Manage · environment overrides"
+            crate::i18n::tr("Manage · environment overrides")
         } else {
-            "Manage connections"
+            crate::i18n::tr("Manage connections")
         };
         ui.add_space(4.0);
-        let manage = ui.add(egui::Link::new(
-            RichText::new(manage_label)
-                .color(theme::ACCENT_HOVER)
-                .underline(),
-        ));
+        let manage = ui.add(egui::Link::new(crate::i18n::rich_widget(
+            ui,
+            manage_label,
+            |rt| rt.color(theme::ACCENT_HOVER).underline(),
+        )));
         track_help(&manage, HomeHelp::SetupManage, help);
         let manage = if show_tooltips {
-            manage.on_hover_text(
-                store
-                    .problem
-                    .as_deref()
-                    .unwrap_or(HomeHelp::SetupManage.text().1),
-            )
+            let tip = store
+                .problem
+                .as_deref()
+                .map(crate::i18n::tr)
+                .unwrap_or(HomeHelp::SetupManage.text().1);
+            manage.on_hover_text(crate::i18n::display_body(ui, tip))
         } else {
             manage
         };
@@ -173,21 +181,23 @@ fn status_row(
     let row = ui
         .allocate_ui_with_layout(
             egui::vec2(width, 18.0),
-            Layout::left_to_right(Align::Center),
+            crate::i18n::row_layout(Align::Center),
             |ui| {
                 ui.spacing_mut().item_spacing.x = 8.0;
                 ui.allocate_ui_with_layout(
                     egui::vec2(72.0, 18.0),
                     Layout::top_down(Align::Center),
                     |ui| {
-                        ui.label(RichText::new(label).small().color(MUTED));
+                        crate::i18n::ui_label(ui, label, |rt| rt.small().color(MUTED));
                     },
                 );
                 ui.allocate_ui_with_layout(
                     egui::vec2(width - 80.0, 18.0),
                     Layout::top_down(Align::Center),
                     |ui| {
-                        ui.label(RichText::new(value).font(theme::bold(14.0)).color(colour));
+                        crate::i18n::ui_label(ui, value, |rt| {
+                            rt.font(theme::bold(14.0)).color(colour)
+                        });
                     },
                 );
             },
@@ -228,7 +238,7 @@ fn setup_row(
     let response = status_row(ui, label, value, colour);
     track_help(&response, topic, help);
     if show_tooltips {
-        response.on_hover_text(topic.text().1);
+        response.on_hover_text(crate::i18n::display_body(ui, topic.text().1));
     }
 }
 
@@ -237,18 +247,18 @@ fn server_status(
     config: &crate::engine::plan::NetConfig,
 ) -> (&'static str, egui::Color32) {
     if config.local_only {
-        return ("Off", MUTED);
+        return (crate::i18n::tr("Off"), MUTED);
     }
     if config.rendezvous.is_none() && config.forwarder.is_none() {
-        return ("Built in", theme::TEXT);
+        return (crate::i18n::tr("Built in"), theme::TEXT);
     }
     let checked = store.checked.as_ref().filter(|checked| {
         checked.config == *config && checked.at.elapsed() < std::time::Duration::from_secs(300)
     });
     match checked.and_then(|checked| checked.servers_reachable) {
-        Some(true) => ("Reachable", theme::SPEAKING),
-        Some(false) => ("Check failed", theme::WARN),
-        None => ("Not checked", theme::TEXT),
+        Some(true) => (crate::i18n::tr("Reachable"), theme::SPEAKING),
+        Some(false) => (crate::i18n::tr("Check failed"), theme::WARN),
+        None => (crate::i18n::tr("Not checked"), theme::TEXT),
     }
 }
 
@@ -263,7 +273,11 @@ pub(super) fn apply(app: &mut crate::app::VeilApp, action: Action) {
                 app.home_error = app.connection.problem.clone();
             }
             Err(problem) => {
-                app.home_error = Some(format!("Cannot use this setup: {problem}"));
+                let why = problem.to_string();
+                app.home_error = Some(crate::i18n::trf(
+                    "Cannot use this setup: {problem}",
+                    &[("problem", crate::i18n::tr(&why))],
+                ));
             }
         },
         Action::Manage => {
@@ -428,5 +442,64 @@ mod tests {
                 "helper overflow: {topic:?}, {measured}"
             );
         }
+    }
+
+    #[test]
+    #[allow(clippy::expect_used)]
+    fn setup_selector_preserves_untranslated_user_setup_names_under_hebrew() {
+        let _guard = crate::i18n::lock_lang_for_test();
+        crate::i18n::set_current(crate::i18n::Lang::He);
+        let ctx = egui::Context::default();
+        let _ = theme::load_fonts(&ctx);
+        theme::apply(&ctx);
+        ctx.enable_accesskit();
+
+        let mut store = Store::open(None);
+        store
+            .save_setup(None, "Calls", crate::connection::Settings::default())
+            .expect("save setup named Calls");
+        assert_eq!(store.active_name(), "Calls");
+
+        let mut help = HomeHelpState::default();
+        let mut output = ctx.run_ui(
+            egui::RawInput {
+                screen_rect: Some(egui::Rect::from_min_size(
+                    egui::Pos2::ZERO,
+                    egui::vec2(640.0, 480.0),
+                )),
+                ..Default::default()
+            },
+            |ui| {
+                let _ = summary(ui, &store, &mut help, false);
+            },
+        );
+        output.textures_delta.clear();
+
+        let painted: Vec<&str> = output
+            .shapes
+            .iter()
+            .filter_map(|s| match &s.shape {
+                egui::Shape::Text(t) => Some(t.galley.job.text.as_str()),
+                _ => None,
+            })
+            .collect();
+        assert!(
+            painted.contains(&"Calls"),
+            "expected user setup name 'Calls' to stay untranslated in {painted:?}"
+        );
+        let update = output
+            .platform_output
+            .accesskit_update
+            .expect("accesskit tree");
+        let labels: Vec<&str> = update
+            .nodes
+            .iter()
+            .filter_map(|(_, node)| node.label().or_else(|| node.value()))
+            .collect();
+        assert!(
+            labels.contains(&"Calls"),
+            "expected untranslated AccessKit label 'Calls' in {labels:?}"
+        );
+        crate::i18n::set_current(crate::i18n::Lang::En);
     }
 }

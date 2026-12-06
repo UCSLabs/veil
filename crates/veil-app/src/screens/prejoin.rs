@@ -11,7 +11,7 @@
 //! - The preview shrinks to keep the dock and Start in the window; below the smallest preview
 //!   the page scrolls.
 
-use eframe::egui::{self, Align, CornerRadius, Layout, RichText, Sense, Vec2, vec2};
+use eframe::egui::{self, Align, CornerRadius, Layout, Sense, Vec2, vec2};
 
 use crate::app::VeilApp;
 use crate::firewall::{Profile, State};
@@ -64,9 +64,9 @@ pub fn show(app: &mut VeilApp, ui: &mut egui::Ui, host: bool) {
         )
         .show(ui, |ui| {
             let title = match (app.demo, host) {
-                (true, _) => "Try a demo call",
-                (false, true) => "Start a call",
-                (false, false) => "Join a call",
+                (true, _) => crate::i18n::tr("Try a demo call"),
+                (false, true) => crate::i18n::tr("Start a call"),
+                (false, false) => crate::i18n::tr("Join a call"),
             };
             let space = ui.available_size();
             let width = preview_width(space);
@@ -117,11 +117,11 @@ fn preview(app: &VeilApp, ui: &mut egui::Ui, width: f32) {
     };
     widgets::tile(ui, rect, &tile);
     let note = if !app.want_camera {
-        Some("Your camera is off")
+        Some(crate::i18n::tr("Your camera is off"))
     } else if app.media.camera_error().is_some() {
-        Some("Camera unavailable")
+        Some(crate::i18n::tr("Camera unavailable"))
     } else if app.preview.is_none() {
-        Some("Starting cameraâ€¦")
+        Some(crate::i18n::tr("Starting cameraâ€¦"))
     } else {
         None
     };
@@ -177,7 +177,7 @@ fn dock(app: &mut VeilApp, ui: &mut egui::Ui, host: bool) {
 fn row(ui: &mut egui::Ui, width: f32, add: impl FnOnce(&mut egui::Ui)) {
     ui.allocate_ui_with_layout(
         vec2(width, 0.0),
-        Layout::left_to_right(Align::Center),
+        crate::i18n::row_layout(Align::Center),
         |ui| {
             ui.spacing_mut().item_spacing.x = DOCK_SPACING;
             add(ui);
@@ -202,14 +202,24 @@ fn title_row(app: &mut VeilApp, ui: &mut egui::Ui, title: &str, width: f32) {
             .max_rect(rect)
             .layout(Layout::centered_and_justified(egui::Direction::TopDown)),
     );
-    centre.label(RichText::new(title).font(theme::bold(26.0)));
-    let left = egui::Rect::from_min_size(rect.left_top(), vec2(TITLE_ROW_H, TITLE_ROW_H));
+    centre.label(crate::i18n::rich_widget(ui, title, |rt| {
+        rt.font(theme::bold(26.0))
+    }));
+    let corner_x = if crate::i18n::is_rtl() {
+        rect.right() - TITLE_ROW_H
+    } else {
+        rect.left()
+    };
+    let corner_rect = egui::Rect::from_min_size(
+        egui::pos2(corner_x, rect.top()),
+        vec2(TITLE_ROW_H, TITLE_ROW_H),
+    );
     let mut corner = ui.new_child(
         egui::UiBuilder::new()
-            .max_rect(left)
+            .max_rect(corner_rect)
             .layout(Layout::centered_and_justified(egui::Direction::TopDown)),
     );
-    let back = widgets::icon_button(&mut corner, Icon::Back, "Back");
+    let back = widgets::icon_button(&mut corner, Icon::Back, crate::i18n::tr("Back"));
     // A dialog over the page (the connection report) takes Escape for itself.
     let dialog = ui.ctx().memory(|m| m.top_modal_layer()).is_some();
     let escape =
@@ -220,7 +230,11 @@ fn title_row(app: &mut VeilApp, ui: &mut egui::Ui, title: &str, width: f32) {
 }
 
 fn start(app: &mut VeilApp, ui: &mut egui::Ui, host: bool) {
-    let label = if host { "Start call" } else { "Join now" };
+    let label = if host {
+        crate::i18n::tr("Start call")
+    } else {
+        crate::i18n::tr("Join now")
+    };
     if pill_sized(
         ui,
         Some(Icon::Video),
@@ -238,11 +252,11 @@ fn start(app: &mut VeilApp, ui: &mut egui::Ui, host: bool) {
 /// Who lets you in, then a host's firewall and router questions when they apply.
 fn below(app: &mut VeilApp, ui: &mut egui::Ui, host: bool) {
     let note = match (app.demo, host) {
-        (true, _) => "Other people are simulated.",
-        (false, true) => "You let people in from the lobby.",
-        (false, false) => "The host lets you in.",
+        (true, _) => crate::i18n::tr("Other people are simulated."),
+        (false, true) => crate::i18n::tr("You let people in from the lobby."),
+        (false, false) => crate::i18n::tr("The host lets you in."),
     };
-    ui.label(RichText::new(note).small().color(MUTED));
+    crate::i18n::ui_label(ui, note, |rt| rt.small().color(MUTED));
     if host && !app.demo {
         persistent(app, ui);
         firewall(app, ui);
@@ -254,8 +268,15 @@ fn below(app: &mut VeilApp, ui: &mut egui::Ui, host: bool) {
 fn persistent(app: &mut VeilApp, ui: &mut egui::Ui) {
     ui.add_space(8.0);
     ui.allocate_ui(vec2(280.0, 0.0), |ui| {
-        crate::screens::call_menus::switch_row(ui, &mut app.persistent_call, "Persistent call")
-            .on_hover_text(crate::handover_ui::PERSISTENT_TIP);
+        crate::screens::call_menus::switch_row(
+            ui,
+            &mut app.persistent_call,
+            crate::i18n::tr("Persistent call"),
+        )
+        .on_hover_text(crate::i18n::display_body(
+            ui,
+            crate::i18n::tr(crate::handover_ui::PERSISTENT_TIP),
+        ));
     });
 }
 
@@ -266,46 +287,60 @@ fn firewall(app: &VeilApp, ui: &mut egui::Ui) {
     // Private rule clicked on a Public network would change nothing and keep failing.
     let (note, profile) = match &state {
         State::Unknown | State::Allowed => return,
-        State::Checking => ("Checking your firewallâ€¦", None),
-        State::Asking => ("Confirm in the Windows prompt", None),
-        State::Blocked(Profile::Public) => ("This network is set to Public", Some(Profile::Public)),
-        State::Blocked(profile) => ("Your firewall may block guests", Some(*profile)),
-        State::Failed(_) => ("Could not allow Veil", app.firewall.profile()),
+        State::Checking => (crate::i18n::tr("Checking your firewallâ€¦"), None),
+        State::Asking => (crate::i18n::tr("Confirm in the Windows prompt"), None),
+        State::Blocked(Profile::Public) => (
+            crate::i18n::tr("This network is set to Public"),
+            Some(Profile::Public),
+        ),
+        State::Blocked(profile) => (
+            crate::i18n::tr("Your firewall may block guests"),
+            Some(*profile),
+        ),
+        State::Failed(_) => (
+            crate::i18n::tr("Could not allow Veil"),
+            app.firewall.profile(),
+        ),
     };
     let warn = matches!(state, State::Blocked(_) | State::Failed(_));
     ui.add_space(8.0);
     let colour = if warn { theme::WARN } else { MUTED };
-    let label = ui.label(RichText::new(note).small().color(colour));
+    let label = crate::i18n::ui_label(ui, note, |rt| rt.small().color(colour));
     if let State::Failed(why) = &state {
         let help = if profile.is_some() {
-            why.clone()
+            crate::i18n::tr(why).to_owned()
         } else {
-            format!(
+            crate::i18n::trf(
                 "{why}. Veil could not tell which kind of network this is. In Windows \
                  Defender Firewall, allow inbound UDP for Veil on the network type shown in \
-                 Windows Settings > Network."
+                 Windows Settings > Network.",
+                &[("why", why)],
             )
         };
-        label.on_hover_text(help);
+        label.on_hover_text(crate::i18n::display_body(ui, &help));
     }
     if let Some(profile) = profile {
         let (text, tip) = if profile == Profile::Public {
             (
-                "Allow on Public networks",
-                "Windows treats this network as Public, like a cafÃ© or hotel. If it is your \
+                crate::i18n::tr("Allow on Public networks"),
+                crate::i18n::tr(
+                    "Windows treats this network as Public, like a cafÃ© or hotel. If it is your \
                  home or office, set it to Private in Windows Settings > Network instead. \
                  Allowing Public lets anyone on any Public network try to reach Veil while \
                  you host. Windows asks you to confirm.",
+                ),
             )
         } else {
             (
-                "Allow guests",
-                "Adds one Windows firewall rule so guests can reach this call: Veil only, \
+                crate::i18n::tr("Allow guests"),
+                crate::i18n::tr(
+                    "Adds one Windows firewall rule so guests can reach this call: Veil only, \
                  network calls only, this kind of network only. Windows asks you to confirm.",
+                ),
             )
         };
         if pill(ui, Some(Icon::Shield), text, Tone::Quiet, 280.0)
-            .on_hover_text(tip)
+            .on_hover_text(crate::i18n::display_body(ui, tip))
             .clicked()
         {
             app.firewall.allow(profile, ui.ctx());
@@ -320,23 +355,30 @@ fn router_question(app: &mut VeilApp, ui: &mut egui::Ui) {
         return;
     }
     ui.add_space(8.0);
-    ui.label(
-        RichText::new("Open a port on your router?")
-            .small()
-            .color(MUTED),
-    )
-    .on_hover_text(super::connection::ROUTER_HELP);
+    crate::i18n::ui_label(ui, crate::i18n::tr("Open a port on your router?"), |rt| {
+        rt.small().color(MUTED)
+    })
+    .on_hover_text(crate::i18n::display_body(
+        ui,
+        crate::i18n::tr(super::connection::ROUTER_HELP),
+    ));
     let mut answer = None;
-    ui.horizontal(|ui| {
+    ui.with_layout(crate::i18n::row_layout(Align::Center), |ui| {
         let half = (280.0 - ui.spacing().item_spacing.x) / 2.0;
-        if pill(ui, None, "Allow", Tone::Quiet, half)
-            .on_hover_text(super::connection::ROUTER_HELP)
+        if pill(ui, None, crate::i18n::tr("Allow"), Tone::Quiet, half)
+            .on_hover_text(crate::i18n::display_body(
+                ui,
+                crate::i18n::tr(super::connection::ROUTER_HELP),
+            ))
             .clicked()
         {
             answer = Some(true);
         }
-        if pill(ui, None, "Not now", Tone::Quiet, half)
-            .on_hover_text("Change it any time in Settings > Connection.")
+        if pill(ui, None, crate::i18n::tr("Not now"), Tone::Quiet, half)
+            .on_hover_text(crate::i18n::display_body(
+                ui,
+                crate::i18n::tr("Change it any time in Settings > Connection."),
+            ))
             .clicked()
         {
             answer = Some(false);

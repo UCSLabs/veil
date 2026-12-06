@@ -8,8 +8,8 @@
 //!   switch, not as painted shapes.
 
 use eframe::egui::{
-    Align2, Color32, CornerRadius, FontId, Rect, Response, RichText, Role, Sense, Stroke,
-    StrokeKind, Ui, WidgetInfo, pos2, vec2,
+    Align, Align2, Color32, CornerRadius, FontId, Rect, Response, Role, Sense, Stroke, StrokeKind,
+    Ui, WidgetInfo, pos2, vec2,
 };
 
 use super::home::{HomeHelp, HomeHelpState, track_help};
@@ -29,14 +29,14 @@ pub(super) fn show(app: &mut VeilApp, ui: &mut Ui, width: f32, help: &mut HomeHe
     ui.vertical(|ui| {
         ui.set_width(width);
         ui.spacing_mut().item_spacing = vec2(GAP, GAP);
-        ui.horizontal(|ui| {
+        ui.with_layout(crate::i18n::row_layout(Align::Center), |ui| {
             connection(app, ui, cell, help);
             logs(app, ui, cell, help);
             if wide {
                 problem = copy_device_key(app, ui, cell, help);
             }
         });
-        ui.horizontal(|ui| {
+        ui.with_layout(crate::i18n::row_layout(Align::Center), |ui| {
             if wide {
                 new_device_key(app, ui, cell, help);
                 demo(app, ui, cell, help);
@@ -47,34 +47,78 @@ pub(super) fn show(app: &mut VeilApp, ui: &mut Ui, width: f32, help: &mut HomeHe
             }
         });
         if !wide {
-            ui.horizontal(|ui| {
+            ui.with_layout(crate::i18n::row_layout(Align::Center), |ui| {
                 demo(app, ui, cell, help);
                 updates(app, ui, cell, help);
             });
         }
     });
     if let Some(problem) = problem {
-        ui.label(RichText::new(problem).small().color(WARN));
+        crate::i18n::ui_label(ui, &problem, |rt| rt.small().color(WARN));
     }
-    if ui
-        .link("Connection report")
-        .on_hover_text(format!(
+    ui.add_space(6.0);
+    ui.with_layout(crate::i18n::row_layout(Align::Center), |ui| {
+        let report_lbl = crate::i18n::tr("Connection report");
+        let report_tip = format!(
             "{}.",
             crate::shortcuts::label(
                 ui.ctx(),
-                "Review local evidence before copying a redacted report",
+                crate::i18n::tr("Review local evidence before copying a redacted report"),
                 &crate::shortcuts::REPORT
             )
-        ))
-        .clicked()
-    {
-        app.diagnostics.open();
+        );
+        if ui
+            .link(crate::i18n::display_body(ui, report_lbl))
+            .on_hover_text(crate::i18n::display_body(ui, &report_tip))
+            .clicked()
+        {
+            app.diagnostics.open();
+        }
+        ui.with_layout(crate::i18n::end_layout(Align::Center), |ui| {
+            language_picker(app, ui);
+        });
+    });
+}
+
+fn language_picker(app: &mut VeilApp, ui: &mut Ui) {
+    let mut selected = app.language.clone();
+    let active = crate::i18n::current();
+    let selected_label = if selected.is_none() {
+        crate::i18n::trf(
+            "Language: System ({lang})",
+            &[("lang", active.native_name())],
+        )
+    } else {
+        active.native_name().to_owned()
+    };
+    let label_name = crate::i18n::tr("Language");
+    let combo = eframe::egui::ComboBox::from_id_salt("home-language-picker")
+        .selected_text(crate::i18n::display_button(ui, &selected_label))
+        .width(156.0)
+        .show_ui(ui, |ui| {
+            let sys = crate::i18n::tr("System default");
+            crate::i18n::ui_selectable_value(ui, &mut selected, None, sys);
+            for lang in crate::i18n::Lang::ALL {
+                crate::i18n::ui_selectable_value(
+                    ui,
+                    &mut selected,
+                    Some(lang.code().to_owned()),
+                    lang.native_name(),
+                );
+            }
+        });
+    combo
+        .response
+        .widget_info(|| WidgetInfo::labeled(Role::ComboBox, true, label_name));
+    if selected != app.language {
+        app.set_language(selected);
     }
 }
 
 fn demo(app: &mut VeilApp, ui: &mut Ui, width: f32, help: &mut HomeHelpState) {
-    let response = button(ui, Icon::Play, "Demo call", false, width)
-        .on_hover_text("Try the interface with simulated people. Nothing is sent.");
+    let tip = crate::i18n::tr("Try the interface with simulated people. Nothing is sent.");
+    let response = button(ui, Icon::Play, crate::i18n::tr("Demo call"), false, width)
+        .on_hover_text(crate::i18n::display_body(ui, tip));
     track_help(&response, HomeHelp::Demo, help);
     if response.clicked() {
         app.demo = true;
@@ -83,8 +127,16 @@ fn demo(app: &mut VeilApp, ui: &mut Ui, width: f32, help: &mut HomeHelpState) {
 }
 
 fn connection(app: &mut VeilApp, ui: &mut Ui, width: f32, help: &mut HomeHelpState) {
-    let response = button(ui, Icon::Signal, "Connection", false, width)
-        .on_hover_text("Local networks, nearby discovery, your own servers and a fixed port.");
+    let tip =
+        crate::i18n::tr("Local networks, nearby discovery, your own servers and a fixed port.");
+    let response = button(
+        ui,
+        Icon::Signal,
+        crate::i18n::tr("Connection"),
+        false,
+        width,
+    )
+    .on_hover_text(crate::i18n::display_body(ui, tip));
     track_help(&response, HomeHelp::Connection, help);
     if response.clicked() {
         app.nearby.stop();
@@ -94,11 +146,11 @@ fn connection(app: &mut VeilApp, ui: &mut Ui, width: f32, help: &mut HomeHelpSta
 }
 
 fn logs(app: &mut VeilApp, ui: &mut Ui, width: f32, help: &mut HomeHelpState) {
-    let response = button(ui, Icon::Folder, "Logs", false, width).on_hover_text(
-        "Opens the folder with Veil's log files. If something goes wrong, send veil.log, \
-         or veil.previous.log if Veil froze or closed. They hold states, timings and \
-         errors: no names, chat or invite links.",
+    let tip = crate::i18n::tr(
+        "Opens the folder with Veil's log files. If something goes wrong, send veil.log, or veil.previous.log if Veil froze or closed. They hold states, timings and errors: no names, chat or invite links.",
     );
+    let response = button(ui, Icon::Folder, crate::i18n::tr("Logs"), false, width)
+        .on_hover_text(crate::i18n::display_body(ui, tip));
     track_help(&response, HomeHelp::Logs, help);
     if response.clicked() {
         app.home_error = app.log_opener.start(ui.ctx()).err();
@@ -108,17 +160,19 @@ fn logs(app: &mut VeilApp, ui: &mut Ui, width: f32, help: &mut HomeHelpState) {
 fn updates(app: &mut VeilApp, ui: &mut Ui, width: f32, help: &mut HomeHelpState) {
     let on = app.updates.enabled();
     let dev = crate::update::DEV_BUILD;
-    let mut detail = format!("v{}", crate::update::shown_version(dev));
+    let ver = crate::update::shown_version(dev);
+    let mut detail = format!("v{ver}");
     // A dev label with "· up to date" runs under the switch in the narrow layout.
     if dev.is_none() && app.updates.status() == crate::update::Status::UpToDate {
-        detail.push_str(" · up to date");
+        detail.push_str(crate::i18n::tr(" · up to date"));
     }
-    let mut hover = "Asks GitHub once per start whether a newer Veil is out. GitHub sees your IP \
-         address. Nothing is downloaded unless you choose Install."
-        .to_owned();
+    let mut hover = crate::i18n::tr(
+        "Asks GitHub once per start whether a newer Veil is out. GitHub sees your IP address. Nothing is downloaded unless you choose Install.",
+    )
+    .to_owned();
     if let Some(note) = crate::update::dev_note(dev) {
         hover.push(' ');
-        hover.push_str(&note);
+        hover.push_str(crate::i18n::tr(&note));
     }
     let local_only = app.connection.saved.local_only;
     let response = ui
@@ -126,15 +180,18 @@ fn updates(app: &mut VeilApp, ui: &mut Ui, width: f32, help: &mut HomeHelpState)
             switch(
                 ui,
                 Icon::Refresh,
-                "Check for updates",
+                crate::i18n::tr("Check for updates"),
                 &detail,
                 on && !local_only,
                 width,
             )
         })
         .inner
-        .on_hover_text(hover)
-        .on_disabled_hover_text("Off while Local only is on.");
+        .on_hover_text(crate::i18n::display_body(ui, &hover))
+        .on_disabled_hover_text(crate::i18n::display_body(
+            ui,
+            crate::i18n::tr("Off while Local only is on."),
+        ));
     track_help(&response, HomeHelp::Updates, help);
     if response.clicked() && !local_only {
         app.updates.set_enabled(!on, ui.ctx());
@@ -153,11 +210,17 @@ fn copy_device_key(
         let public = keys.public();
         (veil_net::node_addr::key_text(&public), keys.problem.clone())
     };
-    let copy = button(ui, Icon::Copy, "Copy device key", false, width).on_hover_text(
-        "Puts this device's key on the clipboard. Send it to someone who runs a veil-node, \
-         so they can let you host calls through it. It is public: it identifies this device, \
-         and cannot be used to sign in as you.",
+    let copy_tip = crate::i18n::tr(
+        "Puts this device's key on the clipboard. Send it to someone who runs a veil-node, so they can let you host calls through it. It is public: it identifies this device, and cannot be used to sign in as you.",
     );
+    let copy = button(
+        ui,
+        Icon::Copy,
+        crate::i18n::tr("Copy device key"),
+        false,
+        width,
+    )
+    .on_hover_text(crate::i18n::display_body(ui, copy_tip));
     track_help(&copy, HomeHelp::DeviceKey, help);
     if copy.clicked() {
         ui.ctx().copy_text(full);
@@ -170,14 +233,16 @@ fn new_device_key(app: &mut VeilApp, ui: &mut Ui, width: f32, help: &mut HomeHel
     let short = crate::engine::short(&crate::media::lock(&app.keys).public());
     let armed = app.confirm_new_key;
     let label = if armed {
-        "Confirm new key"
+        crate::i18n::tr("Confirm new key")
     } else {
-        "New device key"
+        crate::i18n::tr("New device key")
     };
-    let renew = button(ui, Icon::Key, label, armed, width).on_hover_text(format!(
-        "This device is {short}. A new key means people who verified you see a new \
-         device. Use it if you think your key was copied."
-    ));
+    let hover = crate::i18n::trf(
+        "This device is {short}. A new key means people who verified you see a new device. Use it if you think your key was copied.",
+        &[("short", &short)],
+    );
+    let renew = button(ui, Icon::Key, label, armed, width)
+        .on_hover_text(crate::i18n::display_body(ui, &hover));
     track_help(&renew, HomeHelp::NewKey, help);
     if renew.clicked() {
         if armed {
@@ -201,18 +266,37 @@ fn button(ui: &mut Ui, icon: Icon, label: &str, warn: bool, width: f32) -> Respo
 /// A framed button with an icon, a label and an on/off switch at the right. The caller flips
 /// the setting on click.
 fn switch(ui: &mut Ui, icon: Icon, label: &str, detail: &str, on: bool, width: f32) -> Response {
+    let rtl = crate::i18n::is_rtl();
     let (rect, response) = ui.allocate_exact_size(vec2(width, HEIGHT), Sense::click());
     response
         .widget_info(|| WidgetInfo::selected(Role::Switch, true, on, format!("{label}, {detail}")));
     if ui.is_rect_visible(rect) {
         let (fg, icon_colour) = frame(ui, rect, &response, false);
         label_with_icon(ui, rect, icon, detail, fg, icon_colour);
-        let track =
-            Rect::from_center_size(pos2(rect.right() - 26.0, rect.center().y), vec2(28.0, 16.0));
-        let (fill, knob_x) = if on {
-            (ACCENT, track.right() - 8.0)
+        let track_x = if rtl {
+            rect.left() + 26.0
         } else {
-            (LINE, track.left() + 8.0)
+            rect.right() - 26.0
+        };
+        let track = Rect::from_center_size(pos2(track_x, rect.center().y), vec2(28.0, 16.0));
+        let (fill, knob_x) = if on {
+            (
+                ACCENT,
+                if rtl {
+                    track.left() + 8.0
+                } else {
+                    track.right() - 8.0
+                },
+            )
+        } else {
+            (
+                LINE,
+                if rtl {
+                    track.right() - 8.0
+                } else {
+                    track.left() + 8.0
+                },
+            )
         };
         let painter = ui.painter();
         painter.rect_filled(track, CornerRadius::same(8), fill);
@@ -259,22 +343,40 @@ fn label_with_icon(
 ) {
     let painter = ui.painter();
     let font = FontId::proportional(13.5);
-    let text_width = painter
-        .layout_no_wrap(label.to_owned(), font.clone(), fg)
+    let text_width = crate::i18n::visual_galley(painter, label, font.clone(), fg)
         .size()
         .x;
-    let left = rect.center().x - (24.0 + text_width) / 2.0;
-    icon.paint(
-        painter,
-        pos2(left + 7.5, rect.center().y),
-        15.0,
-        icon_colour,
-    );
-    painter.text(
-        pos2(left + 24.0, rect.center().y),
-        Align2::LEFT_CENTER,
-        label,
-        font,
-        fg,
-    );
+    if crate::i18n::is_rtl() {
+        let right = rect.center().x + (24.0 + text_width) / 2.0;
+        icon.paint(
+            painter,
+            pos2(right - 7.5, rect.center().y),
+            15.0,
+            icon_colour,
+        );
+        crate::i18n::paint_visual_text(
+            painter,
+            pos2(right - 24.0, rect.center().y),
+            Align2::RIGHT_CENTER,
+            label,
+            font,
+            fg,
+        );
+    } else {
+        let left = rect.center().x - (24.0 + text_width) / 2.0;
+        icon.paint(
+            painter,
+            pos2(left + 7.5, rect.center().y),
+            15.0,
+            icon_colour,
+        );
+        crate::i18n::paint_visual_text(
+            painter,
+            pos2(left + 24.0, rect.center().y),
+            Align2::LEFT_CENTER,
+            label,
+            font,
+            fg,
+        );
+    }
 }

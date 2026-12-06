@@ -32,11 +32,14 @@ pub fn label(
     bold: bool,
     color: Color32,
 ) -> Response {
-    ui.label(
-        egui::RichText::new(text.into())
-            .font(font(ui, size, bold))
-            .color(color),
-    )
+    let raw = text.into();
+    let widget =
+        crate::i18n::rich_widget(ui, &raw, |rt| rt.font(font(ui, size, bold)).color(color));
+    let resp = ui.label(widget);
+    if crate::i18n::is_rtl() {
+        resp.widget_info(|| WidgetInfo::labeled(Role::Label, ui.is_enabled(), &raw));
+    }
+    resp
 }
 
 pub fn action(
@@ -46,14 +49,23 @@ pub fn action(
     tone: Tone,
     width: f32,
 ) -> Response {
+    let rtl = crate::i18n::is_rtl();
     let width = width.min(ui.available_width()).max(1.0);
     let icon_space = if icon.is_some() { 28.0 } else { 0.0 };
-    let galley = ui.painter().layout(
-        text.to_owned(),
-        font(ui, 14.0, true),
-        theme::TEXT,
+    let action_font = font(ui, 14.0, true);
+    let lines = crate::i18n::wrapped_logical_lines(
+        ui,
+        text,
+        &action_font,
         (width - 32.0 - icon_space).max(1.0),
     );
+    let line_refs: Vec<&str> = lines.iter().map(String::as_str).collect();
+    let mut job = crate::i18n::visual_layout_job(
+        &line_refs,
+        egui::TextFormat::simple(action_font, theme::TEXT),
+    );
+    job.halign = crate::i18n::text_align();
+    let galley = ui.painter().layout_job(job);
     let height = TARGET.max(galley.size().y + 20.0);
     let (rect, response) = ui.allocate_exact_size(vec2(width, height), Sense::click());
     response.widget_info(|| WidgetInfo::labeled(Role::Button, ui.is_enabled(), text));
@@ -88,11 +100,21 @@ pub fn action(
     }
     focus(ui, &response, rect, 24);
     let left = rect.center().x - (galley.size().x + icon_space) * 0.5;
+    let text_x = if rtl && icon.is_some() {
+        left
+    } else {
+        left + icon_space
+    };
     if let Some(icon) = icon {
-        icon.paint(ui.painter(), pos2(left + 10.0, rect.center().y), 20.0, ink);
+        let icon_x = if rtl {
+            left + galley.size().x + 18.0
+        } else {
+            left + 10.0
+        };
+        icon.paint(ui.painter(), pos2(icon_x, rect.center().y), 20.0, ink);
     }
     ui.painter().galley_with_override_text_color(
-        pos2(left + icon_space, rect.center().y - galley.size().y * 0.5),
+        pos2(text_x, rect.center().y - galley.size().y * 0.5),
         galley,
         ink,
     );
@@ -106,18 +128,19 @@ pub fn icon(ui: &mut egui::Ui, icon: Icon, text: &str, selected: bool) -> Respon
 }
 
 pub fn back(ui: &mut egui::Ui) -> Response {
-    glyph(ui, "Back", false, |painter, rect, ink| {
+    let dir = if crate::i18n::is_rtl() { -1.0 } else { 1.0 };
+    glyph(ui, crate::i18n::tr("Back"), false, |painter, rect, ink| {
         let c = rect.center();
         painter.line_segment(
-            [c + vec2(7.0, 0.0), c - vec2(8.0, 0.0)],
+            [c + vec2(7.0 * dir, 0.0), c - vec2(8.0 * dir, 0.0)],
             Stroke::new(2.0, ink),
         );
         painter.line_segment(
-            [c - vec2(8.0, 0.0), c + vec2(-1.0, -7.0)],
+            [c - vec2(8.0 * dir, 0.0), c + vec2(-dir, -7.0)],
             Stroke::new(2.0, ink),
         );
         painter.line_segment(
-            [c - vec2(8.0, 0.0), c + vec2(-1.0, 7.0)],
+            [c - vec2(8.0 * dir, 0.0), c + vec2(-dir, 7.0)],
             Stroke::new(2.0, ink),
         );
     })
@@ -125,8 +148,10 @@ pub fn back(ui: &mut egui::Ui) -> Response {
 
 /// An inline forward arrow, tinted like a link, for Join. Grey until it can be used.
 pub fn go(ui: &mut egui::Ui) -> Response {
+    let dir = if crate::i18n::is_rtl() { -1.0 } else { 1.0 };
+    let join = crate::i18n::tr("Join");
     let (rect, response) = ui.allocate_exact_size(vec2(TARGET, TARGET), Sense::click());
-    response.widget_info(|| WidgetInfo::labeled(Role::Button, ui.is_enabled(), "Join"));
+    response.widget_info(|| WidgetInfo::labeled(Role::Button, ui.is_enabled(), join));
     let ink = if ui.is_enabled() { LINK } else { theme::MUTED };
     if ui.is_enabled() && response.hovered() {
         ui.painter().rect_filled(rect, 24, theme::RAISED);
@@ -134,41 +159,46 @@ pub fn go(ui: &mut egui::Ui) -> Response {
     let c = rect.center();
     let stroke = Stroke::new(2.5, ink);
     ui.painter()
-        .line_segment([c - vec2(8.0, 0.0), c + vec2(8.0, 0.0)], stroke);
+        .line_segment([c - vec2(8.0 * dir, 0.0), c + vec2(8.0 * dir, 0.0)], stroke);
+    ui.painter().line_segment(
+        [c + vec2(8.0 * dir, 0.0), c + vec2(1.0 * dir, -7.0)],
+        stroke,
+    );
     ui.painter()
-        .line_segment([c + vec2(8.0, 0.0), c + vec2(1.0, -7.0)], stroke);
-    ui.painter()
-        .line_segment([c + vec2(8.0, 0.0), c + vec2(1.0, 7.0)], stroke);
+        .line_segment([c + vec2(8.0 * dir, 0.0), c + vec2(1.0 * dir, 7.0)], stroke);
     focus(ui, &response, rect, 24);
-    response.on_hover_text("Join")
+    response.on_hover_text(crate::i18n::display_body(ui, join))
 }
 
 /// A quiet text button for a secondary choice. It keeps a 48 point touch height.
 pub fn link(ui: &mut egui::Ui, icon: Option<Icon>, text: &str) -> Response {
-    let galley = ui.painter().layout_no_wrap(
-        text.to_owned(),
-        font(ui, 16.0, false),
-        LINK,
-    );
+    let rtl = crate::i18n::is_rtl();
+    let galley = crate::i18n::visual_galley(ui.painter(), text, font(ui, 16.0, false), LINK);
     let icon_space = if icon.is_some() { 26.0 } else { 0.0 };
     let width = (galley.size().x + icon_space + 24.0).min(ui.available_width());
     let (rect, response) = ui.allocate_exact_size(vec2(width, TARGET), Sense::click());
     response.widget_info(|| WidgetInfo::labeled(Role::Button, ui.is_enabled(), text));
-    let ink = if ui.is_enabled() {
-        LINK
-    } else {
-        theme::MUTED
-    };
+    let ink = if ui.is_enabled() { LINK } else { theme::MUTED };
     if response.hovered() {
         ui.painter().rect_filled(rect, 24, theme::RAISED);
     }
     focus(ui, &response, rect, 24);
     let left = rect.left() + 12.0;
+    let text_x = if rtl && icon.is_some() {
+        left
+    } else {
+        left + icon_space
+    };
     if let Some(icon) = icon {
-        icon.paint(ui.painter(), pos2(left + 9.0, rect.center().y), 18.0, ink);
+        let icon_x = if rtl {
+            rect.right() - 12.0 - 9.0
+        } else {
+            left + 9.0
+        };
+        icon.paint(ui.painter(), pos2(icon_x, rect.center().y), 18.0, ink);
     }
     ui.painter().galley_with_override_text_color(
-        pos2(left + icon_space, rect.center().y - galley.size().y * 0.5),
+        pos2(text_x, rect.center().y - galley.size().y * 0.5),
         galley,
         ink,
     );
@@ -176,11 +206,16 @@ pub fn link(ui: &mut egui::Ui, icon: Option<Icon>, text: &str) -> Response {
 }
 
 pub fn more(ui: &mut egui::Ui) -> Response {
-    glyph(ui, "Call options", false, |painter, rect, ink| {
-        for y in [-6.0, 0.0, 6.0] {
-            painter.circle_filled(rect.center() + vec2(0.0, y), 1.8, ink);
-        }
-    })
+    glyph(
+        ui,
+        crate::i18n::tr("Call options"),
+        false,
+        |painter, rect, ink| {
+            for y in [-6.0, 0.0, 6.0] {
+                painter.circle_filled(rect.center() + vec2(0.0, y), 1.8, ink);
+            }
+        },
+    )
 }
 
 fn glyph(
@@ -204,7 +239,7 @@ fn glyph(
     }
     focus(ui, &response, rect, 24);
     paint(ui.painter(), rect, ink);
-    response.on_hover_text(text)
+    response.on_hover_text(crate::i18n::display_body(ui, text))
 }
 
 pub fn badge(ui: &egui::Ui, response: &Response, count: usize) {
@@ -234,12 +269,15 @@ pub fn call_control(
     danger: bool,
 ) -> Response {
     let width = ui.available_width();
-    let text_galley = ui.painter().layout(
-        text.to_owned(),
-        font(ui, 12.0, false),
-        theme::TEXT,
-        width.max(1.0),
+    let text_font = font(ui, 12.0, false);
+    let lines = crate::i18n::wrapped_logical_lines(ui, text, &text_font, width.max(1.0));
+    let line_refs: Vec<&str> = lines.iter().map(String::as_str).collect();
+    let mut job = crate::i18n::visual_layout_job(
+        &line_refs,
+        egui::TextFormat::simple(text_font, theme::TEXT),
     );
+    job.halign = egui::Align::Center;
+    let text_galley = ui.painter().layout_job(job);
     let height = TARGET + 6.0 + text_galley.size().y;
     let (rect, response) = ui.allocate_exact_size(vec2(width, height), Sense::click());
     response.widget_info(|| WidgetInfo::labeled(Role::Button, ui.is_enabled(), text));
@@ -280,9 +318,8 @@ pub fn call_control(
 /// A filled status pill: icon, short label and a small down chevron, so it reads as a
 /// control that opens a menu. The touch target stays 48 points tall.
 pub fn chip(ui: &mut egui::Ui, icon: Icon, text: &str, hint: &str) -> Response {
-    let galley = ui
-        .painter()
-        .layout_no_wrap(text.to_owned(), font(ui, 14.0, true), theme::TEXT);
+    let rtl = crate::i18n::is_rtl();
+    let galley = crate::i18n::visual_galley(ui.painter(), text, font(ui, 14.0, true), theme::TEXT);
     let width = 16.0 + 20.0 + 8.0 + galley.size().x + 8.0 + 10.0 + 16.0;
     let (rect, response) = ui.allocate_exact_size(vec2(width, TARGET), Sense::click());
     response.widget_info(|| WidgetInfo::labeled(Role::Button, ui.is_enabled(), text));
@@ -295,19 +332,31 @@ pub fn chip(ui: &mut egui::Ui, icon: Icon, text: &str, hint: &str) -> Response {
     ui.painter().rect_filled(pill, 18, fill);
     focus(ui, &response, pill, 18);
     let y = pill.center().y;
-    let mut x = pill.left() + 16.0;
-    icon.paint(ui.painter(), pos2(x + 10.0, y), 18.0, LINK);
-    x += 28.0;
+    let (icon_x, text_x, chev_x) = if rtl {
+        let chev_x = pill.left() + 21.0;
+        let icon_x = pill.right() - 26.0;
+        let text_x = pill.left() + 34.0;
+        (icon_x, text_x, chev_x)
+    } else {
+        let icon_x = pill.left() + 26.0;
+        let text_x = pill.left() + 44.0;
+        let chev_x = pill.right() - 21.0;
+        (icon_x, text_x, chev_x)
+    };
+    icon.paint(ui.painter(), pos2(icon_x, y), 18.0, LINK);
     let text_height = galley.size().y;
-    ui.painter()
-        .galley_with_override_text_color(pos2(x, y - text_height * 0.5), galley, theme::TEXT);
-    let c = pos2(pill.right() - 21.0, y);
+    ui.painter().galley_with_override_text_color(
+        pos2(text_x, y - text_height * 0.5),
+        galley,
+        theme::TEXT,
+    );
+    let c = pos2(chev_x, y);
     let stroke = Stroke::new(1.5, theme::MUTED);
     ui.painter()
         .line_segment([c + vec2(-4.0, -2.0), c + vec2(0.0, 2.0)], stroke);
     ui.painter()
         .line_segment([c + vec2(0.0, 2.0), c + vec2(4.0, -2.0)], stroke);
-    response.on_hover_text(hint)
+    response.on_hover_text(crate::i18n::display_body(ui, hint))
 }
 
 /// Width of a phone pop-up menu. Menus hug their content rather than spanning the screen.
@@ -334,7 +383,12 @@ pub fn menu<R>(anchor: &Response, add: impl FnOnce(&mut egui::Ui) -> R) -> Optio
 pub fn menu_item(ui: &mut egui::Ui, icon: Option<Icon>, text: &str, selected: bool) -> Response {
     let (rect, response) = menu_row(ui, icon, text, selected);
     if selected {
-        let c = pos2(rect.right() - 22.0, rect.center().y);
+        let cx = if crate::i18n::is_rtl() {
+            rect.left() + 22.0
+        } else {
+            rect.right() - 22.0
+        };
+        let c = pos2(cx, rect.center().y);
         let stroke = Stroke::new(2.0, ON_SELECTED);
         ui.painter()
             .line_segment([c + vec2(-6.0, 0.0), c + vec2(-2.0, 4.0)], stroke);
@@ -344,19 +398,40 @@ pub fn menu_item(ui: &mut egui::Ui, icon: Option<Icon>, text: &str, selected: bo
     response
 }
 
-/// A [`menu`] row that opens more choices: label on the left, the current `value` muted
-/// on the right with a small chevron.
+/// A [`menu`] row that opens more choices: label on the start, the current `value` muted
+/// on the end with a small chevron.
 pub fn menu_value(ui: &mut egui::Ui, icon: Option<Icon>, text: &str, value: &str) -> Response {
+    let rtl = crate::i18n::is_rtl();
     let (rect, response) = menu_row(ui, icon, text, false);
-    let c = pos2(rect.right() - 18.0, rect.center().y);
+    let (chev_x, val_x, val_align, dir) = if rtl {
+        (
+            rect.left() + 18.0,
+            rect.left() + 32.0,
+            Align2::LEFT_CENTER,
+            -1.0,
+        )
+    } else {
+        (
+            rect.right() - 18.0,
+            rect.right() - 32.0,
+            Align2::RIGHT_CENTER,
+            1.0,
+        )
+    };
+    let c = pos2(chev_x, rect.center().y);
     let stroke = Stroke::new(1.5, theme::MUTED);
-    ui.painter()
-        .line_segment([c + vec2(-2.0, -4.0), c + vec2(2.0, 0.0)], stroke);
-    ui.painter()
-        .line_segment([c + vec2(2.0, 0.0), c + vec2(-2.0, 4.0)], stroke);
-    ui.painter().text(
-        pos2(rect.right() - 32.0, rect.center().y),
-        Align2::RIGHT_CENTER,
+    ui.painter().line_segment(
+        [c + vec2(-2.0 * dir, -4.0), c + vec2(2.0 * dir, 0.0)],
+        stroke,
+    );
+    ui.painter().line_segment(
+        [c + vec2(2.0 * dir, 0.0), c + vec2(-2.0 * dir, 4.0)],
+        stroke,
+    );
+    crate::i18n::paint_visual_text(
+        ui.painter(),
+        pos2(val_x, rect.center().y),
+        val_align,
         value,
         font(ui, 16.0, false),
         theme::MUTED,
@@ -366,22 +441,45 @@ pub fn menu_value(ui: &mut egui::Ui, icon: Option<Icon>, text: &str, value: &str
 
 /// The first row of a second menu page: a back chevron and the page title.
 pub fn menu_back(ui: &mut egui::Ui, title: &str) -> Response {
+    let rtl = crate::i18n::is_rtl();
     let (rect, response) =
         ui.allocate_exact_size(vec2(ui.available_width(), TARGET), Sense::click());
-    response.widget_info(|| WidgetInfo::labeled(Role::MenuItem, ui.is_enabled(), "Back"));
+    response.widget_info(|| {
+        WidgetInfo::labeled(Role::MenuItem, ui.is_enabled(), crate::i18n::tr("Back"))
+    });
     if response.hovered() {
         ui.painter().rect_filled(rect, 12, theme::RAISED);
     }
     focus(ui, &response, rect, 12);
-    let c = pos2(rect.left() + 22.0, rect.center().y);
+    let (cx, text_x, align, dir) = if rtl {
+        (
+            rect.right() - 22.0,
+            rect.right() - 44.0,
+            Align2::RIGHT_CENTER,
+            -1.0,
+        )
+    } else {
+        (
+            rect.left() + 22.0,
+            rect.left() + 44.0,
+            Align2::LEFT_CENTER,
+            1.0,
+        )
+    };
+    let c = pos2(cx, rect.center().y);
     let stroke = Stroke::new(1.5, theme::MUTED);
-    ui.painter()
-        .line_segment([c + vec2(2.0, -5.0), c + vec2(-3.0, 0.0)], stroke);
-    ui.painter()
-        .line_segment([c + vec2(-3.0, 0.0), c + vec2(2.0, 5.0)], stroke);
-    ui.painter().text(
-        pos2(rect.left() + 44.0, rect.center().y),
-        Align2::LEFT_CENTER,
+    ui.painter().line_segment(
+        [c + vec2(2.0 * dir, -5.0), c + vec2(-3.0 * dir, 0.0)],
+        stroke,
+    );
+    ui.painter().line_segment(
+        [c + vec2(-3.0 * dir, 0.0), c + vec2(2.0 * dir, 5.0)],
+        stroke,
+    );
+    crate::i18n::paint_visual_text(
+        ui.painter(),
+        pos2(text_x, rect.center().y),
+        align,
         title,
         font(ui, 16.0, true),
         theme::TEXT,
@@ -391,6 +489,7 @@ pub fn menu_back(ui: &mut egui::Ui, title: &str) -> Response {
 
 /// The shared body of a menu row: hover fill, focus ring, icon and label.
 fn menu_row(ui: &mut egui::Ui, icon: Option<Icon>, text: &str, selected: bool) -> (Rect, Response) {
+    let rtl = crate::i18n::is_rtl();
     let (rect, response) =
         ui.allocate_exact_size(vec2(ui.available_width(), TARGET), Sense::click());
     response.widget_info(|| WidgetInfo::selected(Role::MenuItem, ui.is_enabled(), selected, text));
@@ -398,14 +497,35 @@ fn menu_row(ui: &mut egui::Ui, icon: Option<Icon>, text: &str, selected: bool) -
         ui.painter().rect_filled(rect, 12, theme::RAISED);
     }
     focus(ui, &response, rect, 12);
-    let mut left = rect.left() + 12.0;
-    if let Some(icon) = icon {
-        icon.paint(ui.painter(), pos2(left + 10.0, rect.center().y), 20.0, theme::TEXT);
-        left += 32.0;
-    }
-    ui.painter().text(
-        pos2(left, rect.center().y),
-        Align2::LEFT_CENTER,
+    let (text_x, align) = if rtl {
+        let mut right = rect.right() - 12.0;
+        if let Some(icon) = icon {
+            icon.paint(
+                ui.painter(),
+                pos2(right - 10.0, rect.center().y),
+                20.0,
+                theme::TEXT,
+            );
+            right -= 32.0;
+        }
+        (right, Align2::RIGHT_CENTER)
+    } else {
+        let mut left = rect.left() + 12.0;
+        if let Some(icon) = icon {
+            icon.paint(
+                ui.painter(),
+                pos2(left + 10.0, rect.center().y),
+                20.0,
+                theme::TEXT,
+            );
+            left += 32.0;
+        }
+        (left, Align2::LEFT_CENTER)
+    };
+    crate::i18n::paint_visual_text(
+        ui.painter(),
+        pos2(text_x, rect.center().y),
+        align,
         text,
         font(ui, 16.0, false),
         theme::TEXT,
@@ -424,22 +544,37 @@ pub fn level_ring(ui: &egui::Ui, control: &Response, level: f32) {
     ui.painter().circle_stroke(
         center,
         TARGET * 0.5 + 3.0,
-        Stroke::new(2.0 + level, theme::SPEAKING.gamma_multiply(0.35 + 0.65 * level)),
+        Stroke::new(
+            2.0 + level,
+            theme::SPEAKING.gamma_multiply(0.35 + 0.65 * level),
+        ),
     );
 }
 
 pub fn switch(ui: &mut egui::Ui, value: &mut bool, title: &str, detail: &str) -> Response {
+    let rtl = crate::i18n::is_rtl();
     let width = ui.available_width();
     let text_width = (width - 72.0).max(1.0);
-    let title = ui
-        .painter()
-        .layout(title.into(), font(ui, 16.0, false), theme::TEXT, text_width);
-    let detail_galley = ui.painter().layout(
-        detail.into(),
-        font(ui, 13.0, false),
-        theme::MUTED,
-        text_width,
+    let title_logical = title.to_owned();
+    let title_font = font(ui, 16.0, false);
+    let detail_font = font(ui, 13.0, false);
+    let title_lines =
+        crate::i18n::wrapped_logical_lines(ui, &title_logical, &title_font, text_width);
+    let detail_lines = crate::i18n::wrapped_logical_lines(ui, detail, &detail_font, text_width);
+    let title_refs: Vec<&str> = title_lines.iter().map(String::as_str).collect();
+    let detail_refs: Vec<&str> = detail_lines.iter().map(String::as_str).collect();
+    let mut title_job = crate::i18n::visual_layout_job(
+        &title_refs,
+        egui::TextFormat::simple(title_font, theme::TEXT),
     );
+    title_job.halign = crate::i18n::text_align();
+    let mut detail_job = crate::i18n::visual_layout_job(
+        &detail_refs,
+        egui::TextFormat::simple(detail_font, theme::MUTED),
+    );
+    detail_job.halign = crate::i18n::text_align();
+    let title = ui.painter().layout_job(title_job);
+    let detail_galley = ui.painter().layout_job(detail_job);
     let gap = if detail.is_empty() { 0.0 } else { 4.0 };
     let height = TARGET.max(title.size().y + detail_galley.size().y + gap + 20.0);
     let (rect, mut response) = ui.allocate_exact_size(vec2(width, height), Sense::click());
@@ -447,8 +582,9 @@ pub fn switch(ui: &mut egui::Ui, value: &mut bool, title: &str, detail: &str) ->
         *value = !*value;
         response.mark_changed();
     }
-    response
-        .widget_info(|| WidgetInfo::selected(Role::Switch, ui.is_enabled(), *value, title.text()));
+    response.widget_info(|| {
+        WidgetInfo::selected(Role::Switch, ui.is_enabled(), *value, &title_logical)
+    });
     let color = if ui.is_enabled() {
         theme::TEXT
     } else {
@@ -456,14 +592,33 @@ pub fn switch(ui: &mut egui::Ui, value: &mut bool, title: &str, detail: &str) ->
     };
     let top = rect.center().y - (title.size().y + detail_galley.size().y + gap) * 0.5;
     let detail_y = top + title.size().y + gap;
+    let title_x = if rtl {
+        rect.right() - title.size().x
+    } else {
+        rect.left()
+    };
+    let detail_x = if rtl {
+        rect.right() - detail_galley.size().x
+    } else {
+        rect.left()
+    };
     ui.painter()
-        .galley_with_override_text_color(pos2(rect.left(), top), title, color);
+        .galley_with_override_text_color(pos2(title_x, top), title, color);
     if !detail.is_empty() {
         ui.painter()
-            .galley(pos2(rect.left(), detail_y), detail_galley, theme::MUTED);
+            .galley(pos2(detail_x, detail_y), detail_galley, theme::MUTED);
     }
-    let track =
-        Rect::from_center_size(pos2(rect.right() - 26.0, rect.center().y), vec2(52.0, 30.0));
+    let track = Rect::from_center_size(
+        pos2(
+            if rtl {
+                rect.left() + 26.0
+            } else {
+                rect.right() - 26.0
+            },
+            rect.center().y,
+        ),
+        vec2(52.0, 30.0),
+    );
     ui.painter().rect_filled(
         track,
         15,
@@ -479,15 +634,18 @@ pub fn switch(ui: &mut egui::Ui, value: &mut bool, title: &str, detail: &str) ->
         Stroke::new(1.0, if *value { PRIMARY } else { theme::MUTED }),
         StrokeKind::Inside,
     );
+    let knob_on = if rtl {
+        track.left() + 15.0
+    } else {
+        track.right() - 15.0
+    };
+    let knob_off = if rtl {
+        track.right() - 15.0
+    } else {
+        track.left() + 15.0
+    };
     ui.painter().circle_filled(
-        pos2(
-            if *value {
-                track.right() - 15.0
-            } else {
-                track.left() + 15.0
-            },
-            track.center().y,
-        ),
+        pos2(if *value { knob_on } else { knob_off }, track.center().y),
         if *value { 11.0 } else { 8.0 },
         color,
     );

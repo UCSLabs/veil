@@ -19,9 +19,9 @@
 use std::collections::HashMap;
 
 use eframe::egui::{
-    self, Align2, Color32, CornerRadius, FontId, Modal, Pos2, Rect, RichText,
-    ScrollArea, Sense, Stroke, TextureFilter, TextureHandle, TextureId, TextureOptions, Ui, pos2,
-    text::LayoutJob, text::TextWrapping, vec2,
+    self, Align2, Color32, CornerRadius, FontId, Modal, Pos2, Rect, ScrollArea, Sense, Stroke,
+    TextureFilter, TextureHandle, TextureId, TextureOptions, Ui, pos2, text::LayoutJob,
+    text::TextWrapping, vec2,
 };
 use veil_media::screen::{self, Crop, ScreenChoice, ScreenSource};
 
@@ -52,8 +52,7 @@ impl Tab {
     fn holds(self, source: ScreenSource) -> bool {
         matches!(
             (self, source),
-            (Self::Screen, ScreenSource::Monitor(_))
-                | (Self::Application, ScreenSource::Window(_))
+            (Self::Screen, ScreenSource::Monitor(_)) | (Self::Application, ScreenSource::Window(_))
         )
     }
 }
@@ -170,13 +169,15 @@ impl SharePicker {
             .frame(card())
             .show(&ctx, |ui| {
                 ui.set_width(width);
-                let title = match (self.step, sharing) {
+                let title = crate::i18n::tr(match (self.step, sharing) {
                     (Step::Choose, false) => "Choose what to share",
                     (Step::Choose, true) => "Change what you share",
                     (Step::Desktop, _) => "Choose in your desktop's window",
                     (Step::SelectArea, _) => "Select an area",
-                };
-                ui.label(RichText::new(title).font(theme::bold(18.0)));
+                });
+                ui.with_layout(crate::i18n::row_layout(egui::Align::Center), |ui| {
+                    crate::i18n::ui_label(ui, title, |rt| rt.font(theme::bold(18.0)));
+                });
                 ui.add_space(10.0);
                 match self.step {
                     Step::Choose => {
@@ -185,8 +186,12 @@ impl SharePicker {
                         self.grid(ui, choices.as_deref(), vec2(width, height), &mut clicked);
                     }
                     Step::Desktop => {
-                        let text = "Pick a screen or window in the window your desktop opened.";
-                        ui.label(RichText::new(text).color(MUTED));
+                        let text = crate::i18n::tr(
+                            "Pick a screen or window in the window your desktop opened.",
+                        );
+                        ui.with_layout(crate::i18n::row_layout(egui::Align::Center), |ui| {
+                            crate::i18n::ui_label(ui, text, |rt| rt.color(MUTED));
+                        });
                     }
                     Step::SelectArea => self.picture(ui, vec2(width, height)),
                 }
@@ -236,20 +241,27 @@ impl SharePicker {
     }
 
     fn tabs(&mut self, ui: &mut Ui) {
-        ui.horizontal(|ui| {
+        ui.with_layout(crate::i18n::row_layout(egui::Align::Center), |ui| {
             ui.spacing_mut().item_spacing.x = 20.0;
             for (tab, label) in [(Tab::Screen, "Screen"), (Tab::Application, "Application")] {
                 let on = self.tab == tab;
                 let colour = if on { TEXT } else { MUTED };
-                let text = RichText::new(label).font(theme::bold(14.0)).color(colour);
+                let logical = crate::i18n::tr(label);
+                let text = crate::i18n::rich_widget(ui, logical, |rt| {
+                    rt.font(theme::bold(14.0)).color(colour)
+                });
                 let response = ui.add(egui::Label::new(text).sense(Sense::click()));
+                crate::i18n::set_label_name(ui, &response, logical);
                 let rect = response.rect;
                 if on {
                     let y = rect.bottom() + 5.0;
                     let line = Stroke::new(2.0, theme::ACCENT);
                     ui.painter().hline(rect.x_range(), y, line);
                 }
-                if response.on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
+                if response
+                    .on_hover_cursor(egui::CursorIcon::PointingHand)
+                    .clicked()
+                {
                     self.tab = tab;
                 }
             }
@@ -269,12 +281,14 @@ impl SharePicker {
         let Some(choices) = choices else {
             ui.allocate_ui(vec2(size.x, height), |ui| {
                 ui.set_min_size(vec2(size.x, height));
-                ui.label(RichText::new("Looking…").color(MUTED));
+                crate::i18n::ui_label(ui, crate::i18n::tr("Looking…"), |rt| rt.color(MUTED));
             });
             return;
         };
-        let shown: Vec<&ScreenChoice> =
-            choices.iter().filter(|c| self.tab.holds(c.source)).collect();
+        let shown: Vec<&ScreenChoice> = choices
+            .iter()
+            .filter(|c| self.tab.holds(c.source))
+            .collect();
         // Room is left for the scroll bar.
         let (columns, cell_w) = grid_columns(size.x - 14.0);
         let thumb_h = cell_w * 9.0 / 16.0;
@@ -285,7 +299,7 @@ impl SharePicker {
             .auto_shrink([false, false])
             .show(ui, |ui| {
                 for row in shown.chunks(columns) {
-                    ui.horizontal(|ui| {
+                    ui.with_layout(crate::i18n::row_layout(egui::Align::TOP), |ui| {
                         ui.spacing_mut().item_spacing.x = CELL_GAP;
                         for choice in row {
                             self.cell(ui, choice, vec2(cell_w, thumb_h), clicked);
@@ -311,7 +325,11 @@ impl SharePicker {
         // ring hugs the picture. Other shapes sit on a card so the columns stay even.
         let bare = texture.is_some_and(|t| fills(t.size(), picture));
         if !bare {
-            let fill = if lit { theme::RAISED_HOVER } else { theme::TILE };
+            let fill = if lit {
+                theme::RAISED_HOVER
+            } else {
+                theme::TILE
+            };
             painter.rect_filled(picture, radius, fill);
         }
         match texture {
@@ -364,11 +382,11 @@ impl SharePicker {
     }
 
     pub(super) fn area_hint(&self) -> &'static str {
-        if self.crop.is_some() {
+        crate::i18n::tr(if self.crop.is_some() {
             "Click the picture to use all of it"
         } else {
             "Drag on the picture"
-        }
+        })
     }
 
     /// The chosen source, with its crop drawn over it and dragged out on it.
@@ -451,14 +469,23 @@ pub fn stage(ui: &Ui, rect: Rect, (texture, size): (TextureId, [usize; 2]), labe
     painter.rect_filled(rect, CornerRadius::same(theme::RADIUS), Color32::BLACK);
     painter.image(texture, contain(size, rect), WHOLE, Color32::WHITE);
     let font = FontId::proportional(13.0);
-    let galley = painter.layout_no_wrap(label.to_string(), font, Color32::WHITE);
+    let galley = crate::i18n::visual_galley(&painter, label, font, Color32::WHITE);
+    let tag_x = if crate::i18n::is_rtl() {
+        rect.right() - (galley.size().x + 16.0) - 8.0
+    } else {
+        rect.left() + 8.0
+    };
     let tag = Rect::from_min_size(
-        pos2(rect.left() + 8.0, rect.bottom() - 32.0),
+        pos2(tag_x, rect.bottom() - 32.0),
         galley.size() + vec2(16.0, 8.0),
     );
     painter.rect_filled(tag, CornerRadius::same(6), Color32::from_black_alpha(190));
     let at = Align2::LEFT_CENTER.pos_in_rect(&tag.shrink2(vec2(8.0, 0.0)));
-    painter.galley(at - vec2(0.0, galley.size().y / 2.0), galley, Color32::WHITE);
+    painter.galley(
+        at - vec2(0.0, galley.size().y / 2.0),
+        galley,
+        Color32::WHITE,
+    );
 }
 
 #[cfg(test)]
@@ -490,7 +517,10 @@ mod tests {
     fn a_crop_keeps_its_fractions() {
         let rect = Rect::from_min_max(pos2(0.25, 0.5), pos2(0.75, 1.0));
         let crop = to_crop(rect);
-        assert_eq!((crop.left, crop.top, crop.right, crop.bottom), (0.25, 0.5, 0.75, 1.0));
+        assert_eq!(
+            (crop.left, crop.top, crop.right, crop.bottom),
+            (0.25, 0.5, 0.75, 1.0)
+        );
     }
 
     #[test]

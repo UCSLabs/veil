@@ -1,7 +1,7 @@
 //! A local QR of the complete signed invitation. No shortening or internet fetch required.
 //! The QR is cached only while its window is open, then discarded from egui's memory.
 
-use eframe::egui::{self, Color32, RichText, pos2, vec2};
+use eframe::egui::{self, Color32, pos2, vec2};
 use qrcodegen::{QrCode, QrCodeEcc};
 
 use crate::icons::Icon;
@@ -79,7 +79,7 @@ pub fn show(ctx: &egui::Context, text: &str) {
         }),
     };
     if cfg!(target_os = "android") {
-        open = crate::mobile::sheet::show(ctx, "invite-qr", "Invite", |ui| {
+        open = crate::mobile::sheet::show(ctx, "invite-qr", crate::i18n::tr("Invite"), |ui| {
             match &code {
                 Ok(code) => {
                     let side = ui.available_width().min(280.0);
@@ -89,7 +89,9 @@ pub fn show(ctx: &egui::Context, text: &str) {
                     paint(ui, code, card.shrink(12.0), false);
                 }
                 Err(problem) => {
-                    ui.label(RichText::new(problem.as_str()).color(crate::theme::MUTED));
+                    crate::i18n::ui_label(ui, crate::i18n::tr(problem), |rt| {
+                        rt.color(crate::theme::MUTED)
+                    });
                 }
             }
             ui.add_space(24.0);
@@ -102,11 +104,11 @@ pub fn show(ctx: &egui::Context, text: &str) {
             if crate::mobile::widgets::call_control(
                 &mut slot,
                 crate::icons::Icon::Copy,
-                "Copy invite",
+                crate::i18n::tr("Copy invite"),
                 false,
                 false,
             )
-            .on_hover_text(COPY_HINT)
+            .on_hover_text(crate::i18n::display_body(ui, crate::i18n::tr(COPY_HINT)))
             .clicked()
             {
                 ctx.copy_text(text.to_string());
@@ -122,7 +124,7 @@ pub fn show(ctx: &egui::Context, text: &str) {
     }
     // The same card as the phone's: the code on white, then one Copy button of its width.
     let width = crate::screens::dialog::width(ctx.content_rect().width(), DESKTOP_SIDE);
-    open = crate::screens::dialog::show(ctx, "invite-qr", "Invite", width, |ui| {
+    open = crate::screens::dialog::show(ctx, "invite-qr", crate::i18n::tr("Invite"), width, |ui| {
         match &code {
             Ok(code) => {
                 let (card, _) = ui.allocate_exact_size(vec2(width, width), egui::Sense::hover());
@@ -133,15 +135,23 @@ pub fn show(ctx: &egui::Context, text: &str) {
                     ui.scope_id().with("invite-qr-code"),
                     egui::Sense::hover(),
                 )
-                .on_hover_text(SCAN_HINT);
+                .on_hover_text(crate::i18n::display_body(ui, crate::i18n::tr(SCAN_HINT)));
             }
             Err(problem) => {
-                ui.label(RichText::new(problem.as_str()).color(crate::theme::MUTED));
+                crate::i18n::ui_label(ui, crate::i18n::tr(problem), |rt| {
+                    rt.color(crate::theme::MUTED)
+                });
             }
         }
         ui.add_space(4.0);
-        let copy = pill(ui, Some(Icon::Copy), "Copy invite", Tone::Primary, width)
-            .on_hover_text(COPY_HINT);
+        let copy = pill(
+            ui,
+            Some(Icon::Copy),
+            crate::i18n::tr("Copy invite"),
+            Tone::Primary,
+            width,
+        )
+        .on_hover_text(crate::i18n::display_body(ui, crate::i18n::tr(COPY_HINT)));
         if copy.clicked() {
             ctx.copy_text(text.to_string());
         }

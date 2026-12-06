@@ -9,7 +9,7 @@
 //! - Removing a LUT is offered only for the one in use, so a tap in a long list cannot
 //!   remove the wrong one.
 
-use eframe::egui::{self, Align, Layout, vec2};
+use eframe::egui::{self, Align, vec2};
 use veil_media::Blur;
 use veil_media::Filter;
 
@@ -21,11 +21,11 @@ use crate::widgets::Tone;
 
 /// A titled row with a button that opens a menu of `draw`.
 fn menu_row(ui: &mut egui::Ui, title: &str, value: &str, draw: impl FnOnce(&mut egui::Ui)) {
-    ui.horizontal(|ui| {
+    ui.with_layout(crate::i18n::row_layout(Align::Center), |ui| {
         let width = (ui.available_width() - 188.0).max(1.0);
         ui.allocate_ui_with_layout(
             vec2(width, 48.0),
-            Layout::left_to_right(Align::Center),
+            crate::i18n::row_layout(Align::Center),
             |ui| {
                 ui.set_min_width(width);
                 w::label(ui, title, 16.0, false, theme::TEXT);
@@ -40,12 +40,16 @@ fn menu_row(ui: &mut egui::Ui, title: &str, value: &str, draw: impl FnOnce(&mut 
 }
 
 fn item(ui: &mut egui::Ui, label: &str, chosen: bool) -> bool {
-    let clicked = ui
-        .add_sized(
-            [ui.available_width(), 48.0],
-            egui::Button::new(label).selected(chosen),
-        )
-        .clicked();
+    let resp = ui.add_sized(
+        [ui.available_width(), 48.0],
+        egui::Button::new(crate::i18n::display_button(ui, label)).selected(chosen),
+    );
+    if crate::i18n::is_rtl() {
+        resp.widget_info(|| {
+            egui::WidgetInfo::selected(egui::Role::Button, ui.is_enabled(), chosen, label)
+        });
+    }
+    let clicked = resp.clicked();
     if clicked {
         ui.close();
     }
@@ -56,29 +60,38 @@ fn item(ui: &mut egui::Ui, label: &str, chosen: bool) -> bool {
 pub fn section(app: &VeilApp, ui: &mut egui::Ui) {
     let lut = app.media.lut().map(|look| look.name);
     let filter = app.media.filter();
-    menu_row(ui, "Filter", &fx::look_label(&app.media), |ui| {
-        for f in Filter::ALL {
-            let on = lut.is_none() && f == filter;
-            if item(ui, fx::filter_label(f), on) && !on {
-                app.media.set_filter(f);
+    menu_row(
+        ui,
+        crate::i18n::tr("Filter"),
+        &fx::look_label(&app.media),
+        |ui| {
+            for f in Filter::ALL {
+                let on = lut.is_none() && f == filter;
+                if item(ui, crate::i18n::tr(fx::filter_label(f)), on) && !on {
+                    app.media.set_filter(f);
+                }
             }
-        }
-        for name in app.luts.names() {
-            let on = lut.as_deref() == Some(name.as_str());
-            if item(ui, &name, on) && !on {
-                fx::choose_lut(app, &name);
+            for name in app.luts.names() {
+                let on = lut.as_deref() == Some(name.as_str());
+                if item(ui, &name, on) && !on {
+                    fx::choose_lut(app, &name);
+                }
             }
-        }
-        if item(ui, "Import LUT…", false) {
-            fx::start_import(&app.luts);
-        }
-        if let Some(name) = &lut
-            && item(ui, &format!("Remove {name}"), false)
-        {
-            app.media.set_lut(None);
-            app.luts.remove(name);
-        }
-    });
+            if item(ui, crate::i18n::tr("Import LUT…"), false) {
+                fx::start_import(&app.luts);
+            }
+            if let Some(name) = &lut
+                && item(
+                    ui,
+                    &crate::i18n::trf("Remove {name}", &[("name", name)]),
+                    false,
+                )
+            {
+                app.media.set_lut(None);
+                app.luts.remove(name);
+            }
+        },
+    );
     fx::notice(ui, &app.luts);
     if let Some(p) = fx::strength(
         ui,
@@ -89,13 +102,18 @@ pub fn section(app: &VeilApp, ui: &mut egui::Ui) {
         app.media.set_look_strength(p);
     }
     let blur = app.media.blur();
-    menu_row(ui, "Background blur", fx::blur_label(blur), |ui| {
-        for b in Blur::ALL {
-            if item(ui, fx::blur_label(b), b == blur) && b != blur {
-                app.media.set_blur(b);
+    menu_row(
+        ui,
+        crate::i18n::tr("Background blur"),
+        crate::i18n::tr(fx::blur_label(blur)),
+        |ui| {
+            for b in Blur::ALL {
+                if item(ui, crate::i18n::tr(fx::blur_label(b)), b == blur) && b != blur {
+                    app.media.set_blur(b);
+                }
             }
-        }
-    });
+        },
+    );
     if blur != Blur::Off
         && let Some(p) = fx::strength(
             ui,
