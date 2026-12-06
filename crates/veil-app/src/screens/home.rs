@@ -266,6 +266,7 @@ fn home_form(
             track_form_help(&label, HomeHelp::Name, help, show_tooltips);
             ui.add_space(12.0);
             start_section(app, ui, help, show_tooltips);
+            super::calendar::home_today(app, ui, ui.available_width().min(420.0));
             ui.add_space(20.0);
             ui.separator();
             ui.add_space(12.0);
@@ -443,7 +444,7 @@ fn update_banner(app: &mut VeilApp, ui: &mut egui::Ui, width: f32) {
 }
 
 /// Reads an invite link, or says plainly what is wrong with it.
-fn check_invite(text: &str) -> Result<InviteLink, String> {
+pub(crate) fn check_invite(text: &str) -> Result<InviteLink, String> {
     let text = text.trim();
     if text.is_empty() {
         return Err(String::from("Paste the invite link you were sent."));

@@ -1,0 +1,313 @@
+//! Your calendar (CAL-01): meetings planned on this device, kept between runs, sent to other
+//! people as `.ics` files and brought in from theirs.
+//!
+//! Purpose: the model is MailCraft's, shared rather than copied: [`mailcraft_model::Event`] for
+//! a meeting, `mailcraft-time` for dates, clocks and the system's zone, and `mailcraft-ical` to
+//! read and write iCalendar text. [`Settings`] are MailCraft's calendar options under the same
+//! names and defaults (working days and hours, first day of the week, 12-hour clock, time
+//! scale, default reminder), so both apps behave alike. Saved to `calendar.json` in Veil's
+//! folder. The screen is `screens/calendar.rs`.
+//!
+//! Invariants:
+//! - A meeting holds a plan only: never an invite link, key or ticket. Veil invites are signed,
+//!   expire and work once, so the host makes a fresh one when the meeting starts and sends it
+//!   then. An `.ics` file Veil writes says so in its description. A `veil:` link typed or
+//!   imported into notes is replaced with [`INVITE_REMOVED`] before it is kept.
+//! - Times are wall-clock times in this device's zone, as MailCraft keeps a local calendar.
+//! - Imported text is hostile: it is capped at [`MAX_ICS`] bytes and [`MAX_IMPORT`] events,
+//!   every text field is trimmed to a fixed length, and the reader never panics.
+//! - The file is capped at [`MAX_FILE`] and [`MAX_EVENTS`]; a save that would pass the cap is
+//!   refused, so a saved file always loads again. One that does not load is set aside as
+//!   `calendar.json.bad` (or `.bad-2`, ...), never over an earlier copy; if it cannot be set
+//!   aside, nothing is saved over it.
+//! - A change is kept only once it is saved: when saving fails, the store goes back to what it
+//!   held and the caller gets the reason.
+//! - Nothing here touches the network.
+
+use std::collections::HashSet;
+use std::path::PathBuf;
+
+use mailcraft_model::{Event, Id, Occurrence};
+use mailcraft_time::{Date, DateTime, Weekday, Zone};
+use serde::{Deserialize, Serialize};
+
+mod reminders;
+mod sharing;
+mod store;
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used)]
+mod tests;
+
+const FILE: &str = "calendar.json";
+/// Room for [`MAX_EVENTS`] meetings with notes.
+const MAX_FILE: u64 = 4 * 1024 * 1024;
+/// Most meetings kept.
+pub const MAX_EVENTS: usize = 2000;
+/// Largest `.ics` file read, and most events taken from one.
+pub const MAX_ICS: usize = 1024 * 1024;
+pub const MAX_IMPORT: usize = 200;
+/// Longest title and notes, in characters.
+pub const MAX_TITLE: usize = 200;
+pub const MAX_NOTES: usize = 4000;
+/// Most people named on one meeting.
+pub const MAX_PEOPLE: usize = 50;
+/// Longest meeting, in minutes: a full day.
+pub const MAX_MINUTES: i64 = 24 * 60;
+/// How long a meeting may be offered as starting after it began, in minutes.
+const LATE: i64 = 10;
+/// MailCraft's time scales: the minutes one row of the hours stands for.
+pub const TIME_SCALES: [u8; 4] = [60, 30, 15, 10];
+/// The reminder choices, in minutes before the start.
+pub const REMINDERS: [u32; 6] = [0, 5, 10, 15, 30, 60];
+/// The meeting lengths offered, in minutes.
+pub const LENGTHS: [i64; 7] = [15, 30, 45, 60, 90, 120, 180];
+/// Longest UID matched on import; a longer one is skipped rather than cut, so two meetings
+/// never become one.
+const MAX_UID: usize = 255;
+/// The longest reminder an imported meeting keeps, in minutes: a week.
+const MAX_REMINDER: u32 = 7 * 24 * 60;
+/// What replaces a Veil invite link found in a meeting's notes.
+pub const INVITE_REMOVED: &str =
+    "[Veil invite link removed: the host sends a fresh one when the meeting starts]";
+/// What a meeting description sent from Veil ends with.
+pub const HOW_TO_JOIN: &str = "Join with Veil. The host sends the invite link when the meeting starts; Veil invites expire and work once.";
+
+/// MailCraft's calendar options (`mailcraft_engine::Prefs`), under its names and defaults.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct Settings {
+    /// `3:05 PM` rather than `15:05`.
+    pub twelve_hour: bool,
+    pub week_start: Weekday,
+    pub work_days: Vec<Weekday>,
+    /// Working hours, for the grid's shading (0–24).
+    pub work_start: u8,
+    pub work_end: u8,
+    /// Reminder a new meeting gets, in minutes before it starts.
+    pub default_reminder: Option<u32>,
+    /// The minutes one row of the hours stands for ([`TIME_SCALES`]).
+    pub time_scale: u8,
+    /// The date navigator says which week of the year a week is.
+    pub week_numbers: bool,
+    /// The Week segment can show just the configured working days.
+    pub work_week_only: bool,
+}
+
+impl Default for Settings {
+    fn default() -> Self {
+        Self {
+            twelve_hour: false,
+            week_start: Weekday::Mon,
+            work_days: vec![
+                Weekday::Mon,
+                Weekday::Tue,
+                Weekday::Wed,
+                Weekday::Thu,
+                Weekday::Fri,
+            ],
+            work_start: 8,
+            work_end: 17,
+            default_reminder: Some(15),
+            time_scale: 30,
+            week_numbers: false,
+            work_week_only: false,
+        }
+    }
+}
+
+impl Settings {
+    /// The same settings with every value in range, for a file edited by hand.
+    pub fn cleaned(mut self) -> Self {
+        self.work_start = self.work_start.min(23);
+        self.work_end = self.work_end.clamp(self.work_start + 1, 24);
+        if !TIME_SCALES.contains(&self.time_scale) {
+            self.time_scale = Settings::default().time_scale;
+        }
+        let mut seen = HashSet::new();
+        self.work_days.retain(|day| seen.insert(*day));
+        self.default_reminder = self.default_reminder.filter(|m| REMINDERS.contains(m));
+        self
+    }
+}
+
+#[derive(Debug, Default, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+struct CalendarFile {
+    settings: Settings,
+    events: Vec<Event>,
+}
+
+/// One occurrence of a meeting in a range, with the meeting it is of.
+#[derive(Clone, Debug)]
+pub struct Shown {
+    pub event: Event,
+    pub at: Occurrence,
+}
+
+/// A meeting whose reminder is due.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Due {
+    pub id: Id,
+    pub day: Date,
+    pub title: String,
+    pub start: DateTime,
+    /// Minutes until it starts; zero or less once it has.
+    pub minutes: i64,
+    pub hosting: bool,
+}
+
+/// What an import brought in.
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct Imported {
+    pub added: usize,
+    pub updated: usize,
+    pub skipped: usize,
+    /// The reader's notes (a zone it did not know).
+    pub notes: Vec<String>,
+}
+
+pub struct Store {
+    /// Set when an unreadable file could not be set aside: nothing is saved over it.
+    blocked: Option<String>,
+    dir: Option<PathBuf>,
+    pub settings: Settings,
+    events: Vec<Event>,
+    /// Why the file did not load or save; shown on the calendar.
+    pub problem: Option<String>,
+    /// Reminders dismissed this run, by meeting and day.
+    dismissed: HashSet<(Id, Date)>,
+    due_cache: Option<reminders::DueCache>,
+}
+
+/// The system's zone now, MailCraft's way (named when the system names it).
+pub fn zone() -> Zone {
+    Zone::system()
+}
+
+/// The time now on this device's clock.
+pub fn local_now() -> DateTime {
+    zone().wall(mailcraft_time::now())
+}
+
+/// Today on this device's clock.
+pub fn today() -> Date {
+    local_now().date
+}
+
+fn trim_chars(text: &str, max: usize) -> String {
+    text.trim().chars().take(max).collect()
+}
+
+/// `title` without control characters, cut to `max` characters: what any field keeps.
+fn clean_line(text: &str, max: usize) -> String {
+    trim_chars(
+        &text
+            .chars()
+            .map(|c| if c.is_control() { ' ' } else { c })
+            .collect::<String>(),
+        max,
+    )
+}
+
+fn clean_notes(text: &str) -> String {
+    let kept: String = text
+        .chars()
+        .map(|c| {
+            if c != '\n' && c.is_control() && c.is_whitespace() {
+                ' '
+            } else {
+                c
+            }
+        })
+        .filter(|c| *c == '\n' || !c.is_control())
+        .collect();
+    // Cut before and after: the replacement is longer than a short link.
+    trim_chars(&without_invites(&trim_chars(&kept, MAX_NOTES)), MAX_NOTES)
+}
+
+/// `text` with every word that starts `veil:` (any case), which is how every Veil invite
+/// starts, replaced by [`INVITE_REMOVED`]. Other links stay.
+fn without_invites(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for token in text.split_inclusive(char::is_whitespace) {
+        let word = token.trim_end_matches(char::is_whitespace);
+        let Some((before_colon, _)) = word.split_once(':') else {
+            out.push_str(token);
+            continue;
+        };
+        // Check the first scheme, allowing wrappers and Markdown link destinations.
+        let scheme = before_colon
+            .rsplit(['(', '<', '[', '{', '"', '\'', '`', '*', '“', '‘'])
+            .next()
+            .unwrap_or_default();
+        if !scheme.eq_ignore_ascii_case("veil") {
+            out.push_str(token);
+            continue;
+        }
+        let suffix = word.trim_end_matches([
+            ')', '>', ']', '}', '"', '\'', '`', '*', '”', '’', '.', ',', ';', '!', '?',
+        ]);
+        out.push_str(&word[..before_colon.len() - scheme.len()]);
+        out.push_str(INVITE_REMOVED);
+        out.push_str(&token[suffix.len()..]);
+    }
+    out
+}
+
+/// The people named in `text`, separated by commas, semicolons or lines.
+pub fn parse_people(text: &str) -> Vec<String> {
+    let mut seen = HashSet::new();
+    text.split([',', ';', '\n'])
+        .map(|name| clean_line(name, veil_call::app_msg::MAX_NAME_CHARS))
+        .filter(|name| !name.is_empty() && seen.insert(name.to_lowercase()))
+        .take(MAX_PEOPLE)
+        .collect()
+}
+
+/// The people on a meeting, by the names they go by.
+pub fn people(event: &Event) -> Vec<String> {
+    event
+        .attendees
+        .iter()
+        .map(|a| {
+            let name = a.address.name.trim();
+            if name.is_empty() {
+                a.address.email.trim().to_owned()
+            } else {
+                name.to_owned()
+            }
+        })
+        .filter(|name| !name.is_empty())
+        .collect()
+}
+
+/// A meeting made on this device, which you host; one brought in from a file is someone
+/// else's.
+pub fn hosting(event: &Event) -> bool {
+    event.imported.is_empty()
+}
+
+/// What a meeting needs before it is kept.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Draft {
+    pub title: String,
+    pub start: DateTime,
+    pub minutes: i64,
+    pub people: Vec<String>,
+    pub notes: String,
+    pub reminder: Option<u32>,
+}
+
+impl Draft {
+    /// The draft's problem, in a sentence, or `None` when it can be saved.
+    pub fn problem(&self) -> Option<&'static str> {
+        if self.title.trim().is_empty() {
+            Some("Give the meeting a title.")
+        } else if !(5..=MAX_MINUTES).contains(&self.minutes) {
+            Some("A meeting lasts from 5 minutes to a day.")
+        } else {
+            None
+        }
+    }
+}
