@@ -9,8 +9,8 @@
 //!   its tooltip says why.
 
 use eframe::egui::{
-    self, Align, Color32, CornerRadius, Layout, Response, RichText, Role, Sense, Stroke,
-    StrokeKind, Ui, WidgetInfo, pos2, vec2,
+    self, Align, Color32, CornerRadius, Response, RichText, Role, Sense, Stroke, StrokeKind, Ui,
+    WidgetInfo, pos2, vec2,
 };
 use veil_media::screen;
 
@@ -44,7 +44,7 @@ impl SharePicker {
     ) {
         if self.step == Step::SelectArea {
             ui.vertical_centered(|ui| {
-                ui.label(RichText::new(self.area_hint()).color(MUTED));
+                ui.label(RichText::new(crate::i18n::display(self.area_hint()).as_ref()).color(MUTED));
             });
             ui.add_space(4.0);
         }
@@ -52,10 +52,10 @@ impl SharePicker {
         let buttons = if step_button { 4 } else { 3 };
         let width = dock_width(buttons);
         let row = vec2(ui.available_width(), BUTTON_H);
-        ui.allocate_ui_with_layout(row, Layout::left_to_right(Align::Center), |ui| {
+        ui.allocate_ui_with_layout(row, crate::i18n::row_layout(Align::Center), |ui| {
             ui.spacing_mut().item_spacing.x = GAP;
             ui.add_space(((ui.available_width() - width) / 2.0).max(0.0));
-            if button(ui, "Cancel", Tone::Quiet).clicked() {
+            if button(ui, crate::i18n::tr("Cancel"), Tone::Quiet).clicked() {
                 clicked.close = true;
             }
             if step_button {
@@ -64,7 +64,7 @@ impl SharePicker {
             self.sound(ui, sound);
             divider(ui);
             ui.add_enabled_ui(self.selected.is_some(), |ui| {
-                let label = if sharing { "Switch" } else { "Share" };
+                let label = crate::i18n::tr(if sharing { "Switch" } else { "Share" });
                 let share = pill_sized(
                     ui,
                     Some(Icon::Share),
@@ -82,26 +82,31 @@ impl SharePicker {
     fn step_button(&self, ui: &mut Ui, clicked: &mut Clicked) {
         match self.step {
             Step::Choose => {
-                let label = if self.crop.is_some() {
+                let label = crate::i18n::tr(if self.crop.is_some() {
                     "Change area"
                 } else {
                     "Select area"
-                };
-                let hint = "Share only part of this. It stays the same when you switch to \
-                            another app.";
+                });
+                let hint = crate::i18n::tr(
+                    "Share only part of this. It stays the same when you switch to \
+                     another app.",
+                );
                 ui.add_enabled_ui(self.selected.is_some(), |ui| {
-                    if button(ui, label, Tone::Quiet).on_hover_text(hint).clicked() {
+                    if button(ui, label, Tone::Quiet)
+                        .on_hover_text(crate::i18n::display(hint).as_ref())
+                        .clicked()
+                    {
                         clicked.step = Some(Step::SelectArea);
                     }
                 });
             }
             Step::SelectArea if screen::uses_system_chooser() => {
-                if button(ui, "Choose again", Tone::Quiet).clicked() {
+                if button(ui, crate::i18n::tr("Choose again"), Tone::Quiet).clicked() {
                     clicked.step = Some(Step::Desktop);
                 }
             }
             Step::SelectArea => {
-                if button(ui, "Back", Tone::Quiet).clicked() {
+                if button(ui, crate::i18n::tr("Back"), Tone::Quiet).clicked() {
                     clicked.step = Some(Step::Choose);
                 }
             }
@@ -125,10 +130,18 @@ impl SharePicker {
             })
             .inner
             .on_hover_text(
-                "Include what your computer plays, such as a video. Call sound is left out, so \
-                 nobody hears an echo.",
+                crate::i18n::display(crate::i18n::tr(
+                    "Include what your computer plays, such as a video. Call sound is left out, so \
+                     nobody hears an echo.",
+                ))
+                .as_ref(),
             )
-            .on_disabled_hover_text(why.unwrap_or("Sharing sound is not available here."));
+            .on_disabled_hover_text(
+                crate::i18n::display(crate::i18n::tr(
+                    why.unwrap_or("Sharing sound is not available here."),
+                ))
+                .as_ref(),
+            );
         if response.clicked() {
             self.with_sound = !self.with_sound;
         }
@@ -143,10 +156,13 @@ fn button(ui: &mut Ui, label: &str, tone: Tone) -> Response {
 /// the choice on click.
 pub(in crate::screens) fn sound_switch(ui: &mut Ui, on: bool, size: egui::Vec2) -> Response {
     const ICON: f32 = 16.0;
-    let label = "Sound";
+    let rtl = crate::i18n::is_rtl();
+    let label = crate::i18n::tr("Sound");
     let (rect, response) = ui.allocate_exact_size(size, Sense::click());
     let enabled = ui.is_enabled();
-    response.widget_info(|| WidgetInfo::selected(Role::Switch, enabled, on, "Computer sound"));
+    response.widget_info(|| {
+        WidgetInfo::selected(Role::Switch, enabled, on, crate::i18n::tr("Computer sound"))
+    });
     if !ui.is_rect_visible(rect) {
         return response;
     }
@@ -171,15 +187,19 @@ pub(in crate::screens) fn sound_switch(ui: &mut Ui, on: bool, size: egui::Vec2) 
         (true, true) => Color32::WHITE,
         (true, false) => TEXT,
     };
-    let galley = painter.layout_no_wrap(label.to_owned(), theme::bold(14.0), colour);
-    let left = rect.center().x - (ICON + GAP + galley.size().x) / 2.0;
-    Icon::Volume.paint(
-        painter,
-        pos2(left + ICON / 2.0, rect.center().y),
-        ICON,
+    let galley = painter.layout_no_wrap(
+        crate::i18n::display(label).into_owned(),
+        theme::bold(14.0),
         colour,
     );
-    let at = pos2(left + ICON + GAP, rect.center().y - galley.size().y / 2.0);
+    let left = rect.center().x - (ICON + GAP + galley.size().x) / 2.0;
+    let (icon_x, text_x) = if rtl {
+        (left + galley.size().x + GAP + ICON / 2.0, left)
+    } else {
+        (left + ICON / 2.0, left + ICON + GAP)
+    };
+    Icon::Volume.paint(painter, pos2(icon_x, rect.center().y), ICON, colour);
+    let at = pos2(text_x, rect.center().y - galley.size().y / 2.0);
     painter.galley(at, galley, colour);
     response.on_hover_cursor(egui::CursorIcon::PointingHand)
 }

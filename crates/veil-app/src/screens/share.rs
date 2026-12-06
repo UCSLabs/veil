@@ -170,13 +170,15 @@ impl SharePicker {
             .frame(card())
             .show(&ctx, |ui| {
                 ui.set_width(width);
-                let title = match (self.step, sharing) {
+                let title = crate::i18n::tr(match (self.step, sharing) {
                     (Step::Choose, false) => "Choose what to share",
                     (Step::Choose, true) => "Change what you share",
                     (Step::Desktop, _) => "Choose in your desktop's window",
                     (Step::SelectArea, _) => "Select an area",
-                };
-                ui.label(RichText::new(title).font(theme::bold(18.0)));
+                });
+                ui.with_layout(crate::i18n::row_layout(egui::Align::Center), |ui| {
+                    ui.label(RichText::new(crate::i18n::display(title).as_ref()).font(theme::bold(18.0)));
+                });
                 ui.add_space(10.0);
                 match self.step {
                     Step::Choose => {
@@ -185,8 +187,12 @@ impl SharePicker {
                         self.grid(ui, choices.as_deref(), vec2(width, height), &mut clicked);
                     }
                     Step::Desktop => {
-                        let text = "Pick a screen or window in the window your desktop opened.";
-                        ui.label(RichText::new(text).color(MUTED));
+                        let text = crate::i18n::tr(
+                            "Pick a screen or window in the window your desktop opened.",
+                        );
+                        ui.with_layout(crate::i18n::row_layout(egui::Align::Center), |ui| {
+                            ui.label(RichText::new(crate::i18n::display(text).as_ref()).color(MUTED));
+                        });
                     }
                     Step::SelectArea => self.picture(ui, vec2(width, height)),
                 }
@@ -236,12 +242,14 @@ impl SharePicker {
     }
 
     fn tabs(&mut self, ui: &mut Ui) {
-        ui.horizontal(|ui| {
+        ui.with_layout(crate::i18n::row_layout(egui::Align::Center), |ui| {
             ui.spacing_mut().item_spacing.x = 20.0;
             for (tab, label) in [(Tab::Screen, "Screen"), (Tab::Application, "Application")] {
                 let on = self.tab == tab;
                 let colour = if on { TEXT } else { MUTED };
-                let text = RichText::new(label).font(theme::bold(14.0)).color(colour);
+                let text = RichText::new(crate::i18n::display(crate::i18n::tr(label)).as_ref())
+                    .font(theme::bold(14.0))
+                    .color(colour);
                 let response = ui.add(egui::Label::new(text).sense(Sense::click()));
                 let rect = response.rect;
                 if on {
@@ -269,7 +277,10 @@ impl SharePicker {
         let Some(choices) = choices else {
             ui.allocate_ui(vec2(size.x, height), |ui| {
                 ui.set_min_size(vec2(size.x, height));
-                ui.label(RichText::new("Looking…").color(MUTED));
+                ui.label(
+                    RichText::new(crate::i18n::display(crate::i18n::tr("Looking…")).as_ref())
+                        .color(MUTED),
+                );
             });
             return;
         };
@@ -285,7 +296,7 @@ impl SharePicker {
             .auto_shrink([false, false])
             .show(ui, |ui| {
                 for row in shown.chunks(columns) {
-                    ui.horizontal(|ui| {
+                    ui.with_layout(crate::i18n::row_layout(egui::Align::TOP), |ui| {
                         ui.spacing_mut().item_spacing.x = CELL_GAP;
                         for choice in row {
                             self.cell(ui, choice, vec2(cell_w, thumb_h), clicked);
@@ -364,11 +375,11 @@ impl SharePicker {
     }
 
     pub(super) fn area_hint(&self) -> &'static str {
-        if self.crop.is_some() {
+        crate::i18n::tr(if self.crop.is_some() {
             "Click the picture to use all of it"
         } else {
             "Drag on the picture"
-        }
+        })
     }
 
     /// The chosen source, with its crop drawn over it and dragged out on it.
@@ -451,11 +462,14 @@ pub fn stage(ui: &Ui, rect: Rect, (texture, size): (TextureId, [usize; 2]), labe
     painter.rect_filled(rect, CornerRadius::same(theme::RADIUS), Color32::BLACK);
     painter.image(texture, contain(size, rect), WHOLE, Color32::WHITE);
     let font = FontId::proportional(13.0);
-    let galley = painter.layout_no_wrap(label.to_string(), font, Color32::WHITE);
-    let tag = Rect::from_min_size(
-        pos2(rect.left() + 8.0, rect.bottom() - 32.0),
-        galley.size() + vec2(16.0, 8.0),
-    );
+    let galley =
+        painter.layout_no_wrap(crate::i18n::display(label).into_owned(), font, Color32::WHITE);
+    let tag_x = if crate::i18n::is_rtl() {
+        rect.right() - (galley.size().x + 16.0) - 8.0
+    } else {
+        rect.left() + 8.0
+    };
+    let tag = Rect::from_min_size(pos2(tag_x, rect.bottom() - 32.0), galley.size() + vec2(16.0, 8.0));
     painter.rect_filled(tag, CornerRadius::same(6), Color32::from_black_alpha(190));
     let at = Align2::LEFT_CENTER.pos_in_rect(&tag.shrink2(vec2(8.0, 0.0)));
     painter.galley(at - vec2(0.0, galley.size().y / 2.0), galley, Color32::WHITE);

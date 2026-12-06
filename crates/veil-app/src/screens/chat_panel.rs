@@ -31,17 +31,25 @@ const PHONE: bool = cfg!(target_os = "android");
 pub fn show(view: &mut CallView, ui: &mut egui::Ui, now: Instant) {
     if view.call.demo {
         ui.label(
-            RichText::new("Demo: messages stay here.")
-                .small()
-                .color(theme::WARN),
+            RichText::new(
+                crate::i18n::display(crate::i18n::tr("Demo: messages stay here.")).as_ref(),
+            )
+            .small()
+            .color(theme::WARN),
         );
     } else if !PHONE {
         // The phone's call bar already says Encrypted.
-        ui.label(RichText::new("Encrypted").small().color(MUTED))
-            .on_hover_text(
-                "Sent to everyone in the call, encrypted on your device. \
-             Relays and forwarders cannot read it. Not kept after the call.",
-            );
+        ui.label(
+            RichText::new(crate::i18n::display(crate::i18n::tr("Encrypted")).as_ref())
+                .small()
+                .color(MUTED),
+        )
+        .on_hover_text(
+            crate::i18n::display(crate::i18n::tr(
+                "Sent to everyone in the call, encrypted on your device. Relays and forwarders cannot read it. Not kept after the call.",
+            ))
+            .as_ref(),
+        );
     }
     let input_h = if cfg!(target_os = "android") { 48.0 } else { 44.0 };
     let list_h = (ui.available_height() - input_h - 8.0).max(80.0);
@@ -55,10 +63,21 @@ pub fn show(view: &mut CallView, ui: &mut egui::Ui, now: Instant) {
                 if PHONE {
                     ui.add_space(list_h * 0.4);
                     ui.vertical_centered(|ui| {
-                        ui.label(RichText::new("No messages yet").size(15.0).color(MUTED))
+                        ui.label(
+                            RichText::new(
+                                crate::i18n::display(crate::i18n::tr("No messages yet")).as_ref(),
+                            )
+                            .size(15.0)
+                            .color(MUTED),
+                        )
                     });
                 } else {
-                    ui.label(RichText::new("No messages yet.").color(MUTED));
+                    ui.label(
+                        RichText::new(
+                            crate::i18n::display(crate::i18n::tr("No messages yet.")).as_ref(),
+                        )
+                        .color(MUTED),
+                    );
                 }
             }
             for message in &view.call.chat {
@@ -71,7 +90,7 @@ pub fn show(view: &mut CallView, ui: &mut egui::Ui, now: Instant) {
         view.call.react(id, &emoji);
     }
     ui.add_space(8.0);
-    ui.horizontal(|ui| {
+    ui.with_layout(crate::i18n::row_layout(Align::Center), |ui| {
         // The phone holds field, emoji and send inside one rounded pill, like iMessage.
         let input_width = (ui.available_width() - if PHONE { 88.0 } else { 76.0 }).max(1.0);
         if PHONE {
@@ -85,7 +104,7 @@ pub fn show(view: &mut CallView, ui: &mut egui::Ui, now: Instant) {
         let input_width = if PHONE { (input_width - 18.0).max(1.0) } else { input_width };
         let mut layouter = draft_layouter;
         let mut edit = TextEdit::singleline(&mut view.draft)
-            .hint_text("Type a message")
+            .hint_text(crate::i18n::display(crate::i18n::tr("Type a message")).as_ref())
             .font(theme::chat_font(ui))
             .layouter(&mut layouter)
             .align(egui::Align2::LEFT_CENTER)
@@ -101,10 +120,11 @@ pub fn show(view: &mut CallView, ui: &mut egui::Ui, now: Instant) {
             edit,
         );
         let entered = field.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter));
+        let emoji_lbl = crate::i18n::tr("Emoji");
         let emoji = if PHONE {
-            round(ui, Icon::Emoji, "Emoji", None)
+            round(ui, Icon::Emoji, emoji_lbl, None)
         } else {
-            widgets::icon_button(ui, Icon::Emoji, "Emoji")
+            widgets::icon_button(ui, Icon::Emoji, emoji_lbl)
         };
         if let Some(picked) = picker(&emoji) {
             if view.draft.chars().count() < veil_call::app_msg::MAX_CHAT_CHARS {
@@ -112,12 +132,13 @@ pub fn show(view: &mut CallView, ui: &mut egui::Ui, now: Instant) {
             }
             field.request_focus();
         }
+        let send_lbl = crate::i18n::tr("Send message");
         let send = if PHONE {
             // An accent circle once there is something to send, as in iMessage.
             let ready = !view.draft.trim().is_empty();
-            round(ui, Icon::Send, "Send message", ready.then_some(crate::mobile::widgets::PRIMARY))
+            round(ui, Icon::Send, send_lbl, ready.then_some(crate::mobile::widgets::PRIMARY))
         } else {
-            widgets::icon_button(ui, Icon::Send, "Send message")
+            widgets::icon_button(ui, Icon::Send, send_lbl)
         };
         if send.clicked() || entered {
             view.call.send(&view.draft, now);
@@ -152,9 +173,14 @@ fn message_row(ui: &mut egui::Ui, message: &Message) -> Option<(u64, String)> {
         Layout::top_down(Align::Min)
     };
     ui.with_layout(layout, |ui| {
-        let who = if message.mine { "You" } else { &message.from };
+        let who = if message.mine {
+            crate::i18n::tr("You")
+        } else {
+            &message.from
+        };
+        let meta = format!("{who} · {}", clock(message.at));
         ui.label(
-            RichText::new(format!("{who} · {}", clock(message.at)))
+            RichText::new(crate::i18n::display(&meta).as_ref())
                 .small()
                 .color(MUTED),
         );
@@ -186,7 +212,7 @@ fn message_row(ui: &mut egui::Ui, message: &Message) -> Option<(u64, String)> {
         let id = message.id?;
         let bubble = ui
             .interact(bubble.rect, bubble.id.with("react"), egui::Sense::click())
-            .on_hover_text("Click to react");
+            .on_hover_text(crate::i18n::display(crate::i18n::tr("Click to react")).as_ref());
         let mut chosen = quick_reactions(&bubble).map(|emoji| (id, emoji.to_string()));
         if !message.reactions.is_empty() {
             ui.horizontal_wrapped(|ui| {

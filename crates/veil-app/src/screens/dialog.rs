@@ -80,14 +80,19 @@ fn title_row(ui: &mut Ui, title: &str, width: f32) -> bool {
             .max_rect(rect)
             .layout(Layout::centered_and_justified(egui::Direction::TopDown)),
     );
-    centre.label(RichText::new(title).font(theme::bold(18.0)));
-    let corner = egui::Rect::from_min_size(rect.left_top(), vec2(TITLE_H, TITLE_H));
+    centre.label(RichText::new(crate::i18n::display(title).as_ref()).font(theme::bold(18.0)));
+    let corner_origin = if crate::i18n::is_rtl() {
+        rect.right_top() - vec2(TITLE_H, 0.0)
+    } else {
+        rect.left_top()
+    };
+    let corner = egui::Rect::from_min_size(corner_origin, vec2(TITLE_H, TITLE_H));
     let mut corner = ui.new_child(
         egui::UiBuilder::new()
             .max_rect(corner)
             .layout(Layout::centered_and_justified(egui::Direction::TopDown)),
     );
-    widgets::icon_button(&mut corner, Icon::Close, "Close (Esc)").clicked()
+    widgets::icon_button(&mut corner, Icon::Close, crate::i18n::tr("Close (Esc)")).clicked()
 }
 
 /// One button of a [`pair`].
@@ -130,7 +135,7 @@ pub fn pair(ui: &mut Ui, width: f32, left: Choice<'_>, right: Choice<'_>) -> (Re
     let each = half(width);
     ui.allocate_ui_with_layout(
         vec2(width, 40.0),
-        Layout::left_to_right(Align::Center),
+        crate::i18n::row_layout(Align::Center),
         |ui| {
             ui.spacing_mut().item_spacing.x = GAP;
             let a = one(ui, left, each);

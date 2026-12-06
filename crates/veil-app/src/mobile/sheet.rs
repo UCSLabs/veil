@@ -44,16 +44,16 @@ pub fn show(ctx: &egui::Context, id: &str, title: &str, draw: impl FnOnce(&mut e
                     ui.painter().text(
                         bar.center(),
                         Align2::CENTER_CENTER,
-                        title,
+                        crate::i18n::display(title).as_ref(),
                         w::font(ui, 17.0, true),
                         theme::TEXT,
                     );
                     let mut done = ui.new_child(
                         egui::UiBuilder::new()
                             .max_rect(bar)
-                            .layout(Layout::right_to_left(Align::Center)),
+                            .layout(crate::i18n::end_layout(Align::Center)),
                     );
-                    if w::link(&mut done, None, "Done").clicked() {
+                    if w::link(&mut done, None, crate::i18n::tr("Done")).clicked() {
                         open = false;
                     }
                     ui.add_space(8.0);

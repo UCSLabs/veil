@@ -26,7 +26,7 @@ pub fn prejoin(app: &mut VeilApp, ui: &mut egui::Ui, host: bool) {
     let (back, _) = app_bar(
         ui,
         "mobile-prejoin-bar",
-        if host { "Start a call" } else { "Join a call" },
+        crate::i18n::tr(if host { "Start a call" } else { "Join a call" }),
         true,
         false,
     );
@@ -45,11 +45,11 @@ pub fn prejoin(app: &mut VeilApp, ui: &mut egui::Ui, host: bool) {
         .show_separator_line(false)
         .show(ui, |ui| {
             if let Some(why) = app.connection.config().conflict() {
-                w::label(ui, why, 13.0, false, theme::WARN);
+                w::label(ui, crate::i18n::tr(why), 13.0, false, theme::WARN);
             } else if action(
                 ui,
                 Some(Icon::Video),
-                if host { "Start call" } else { "Join now" },
+                crate::i18n::tr(if host { "Start call" } else { "Join now" }),
                 Tone::Primary,
             ) {
                 app.go_call(host);
@@ -76,7 +76,7 @@ pub fn prejoin(app: &mut VeilApp, ui: &mut egui::Ui, host: bool) {
             let mut overlay = ui.new_child(UiBuilder::new().id_salt("mobile-camera-flip").max_rect(
                 Rect::from_min_size(rect.right_top() + vec2(-56.0, 8.0), vec2(48.0, 48.0)),
             ));
-            if w::icon(&mut overlay, Icon::Refresh, "Switch camera", true).clicked() {
+            if w::icon(&mut overlay, Icon::Refresh, crate::i18n::tr("Switch camera"), true).clicked() {
                 flip(app);
             }
         });
@@ -90,11 +90,13 @@ fn controls_row(app: &mut VeilApp, ui: &mut egui::Ui) {
         let mute = w::call_control(
             &mut columns[0],
             Icon::Mic,
-            if mic { "Mute" } else { "Unmute" },
+            crate::i18n::tr(if mic { "Mute" } else { "Unmute" }),
             !mic,
             false,
         )
-        .on_hover_text("The ring shows your microphone level");
+        .on_hover_text(
+            crate::i18n::display(crate::i18n::tr("The ring shows your microphone level")).as_ref(),
+        );
         if mic {
             w::level_ring(&columns[0], &mute, app.level);
         }
@@ -105,7 +107,7 @@ fn controls_row(app: &mut VeilApp, ui: &mut egui::Ui) {
         if w::call_control(
             &mut columns[1],
             Icon::Video,
-            if camera { "Stop video" } else { "Start video" },
+            crate::i18n::tr(if camera { "Stop video" } else { "Start video" }),
             !camera,
             false,
         )
@@ -117,11 +119,11 @@ fn controls_row(app: &mut VeilApp, ui: &mut egui::Ui) {
         if w::call_control(
             &mut columns[2],
             Icon::Mirror,
-            if mirrored { "Mirrored" } else { "Mirror" },
+            crate::i18n::tr(if mirrored { "Mirrored" } else { "Mirror" }),
             false,
             false,
         )
-        .on_hover_text(controls::MIRROR_HINT)
+        .on_hover_text(crate::i18n::display(crate::i18n::tr(controls::MIRROR_HINT)).as_ref())
         .clicked()
         {
             app.media.set_mirror(!mirrored);
@@ -129,11 +131,11 @@ fn controls_row(app: &mut VeilApp, ui: &mut egui::Ui) {
         let data = w::call_control(
             &mut columns[3],
             Icon::Signal,
-            data_label(app.data_use.get()),
+            crate::i18n::tr(data_label(app.data_use.get())),
             false,
             false,
         )
-        .on_hover_text("Data use");
+        .on_hover_text(crate::i18n::display(crate::i18n::tr("Data use")).as_ref());
         data_menu(app, &data);
     });
     // shortcut: the effects rows (main's FX-01) keep their form layout; restyle them as
@@ -142,16 +144,21 @@ fn controls_row(app: &mut VeilApp, ui: &mut egui::Ui) {
     super::effects::section(app, ui);
     if let Some(error) = app.media.camera_error() {
         ui.add_space(8.0);
-        w::label(ui, error, 13.0, false, theme::WARN);
+        w::label(ui, crate::i18n::tr(&error), 13.0, false, theme::WARN);
     }
     if let Some(error) = app.media.mic_error() {
         ui.add_space(8.0);
-        w::label(ui, error, 13.0, false, theme::WARN);
+        w::label(ui, crate::i18n::tr(&error), 13.0, false, theme::WARN);
     }
     #[cfg(target_os = "android")]
     if !veil_media::ffi::android::permissions_ready() {
         ui.add_space(8.0);
-        if action(ui, None, "Allow camera and microphone", Tone::Quiet) {
+        if action(
+            ui,
+            None,
+            crate::i18n::tr("Allow camera and microphone"),
+            Tone::Quiet,
+        ) {
             veil_media::ffi::android::request_permissions();
         }
     }

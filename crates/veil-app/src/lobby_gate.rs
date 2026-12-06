@@ -46,9 +46,12 @@ pub fn row(view: &mut CallView, ui: &mut egui::Ui) {
         return;
     }
     let mut wanted = view.call.lobby_on;
-    switch_row(ui, &mut wanted, "Lobby").on_hover_text(
-        "On: guests wait until you admit them. Off: anyone with a valid invite link joins \
-         straight away. Each link still works once, and you can still remove people.",
+    switch_row(ui, &mut wanted, crate::i18n::tr("Lobby")).on_hover_text(
+        crate::i18n::display(crate::i18n::tr(
+            "On: guests wait until you admit them. Off: anyone with a valid invite link joins \
+             straight away. Each link still works once, and you can still remove people.",
+        ))
+        .as_ref(),
     );
     moved(view, wanted);
 }
@@ -58,7 +61,7 @@ pub fn moved(view: &mut CallView, wanted: bool) {
     match flip(view.call.lobby_on, wanted) {
         Flip::Apply(on) => {
             view.call.set_lobby(on);
-            view.notify("Lobby on. Guests wait for you to admit them.");
+            view.notify(crate::i18n::tr("Lobby on. Guests wait for you to admit them."));
         }
         Flip::Ask => view.lobby_warning = true,
         Flip::Nothing => {}
@@ -77,7 +80,9 @@ pub fn warning_open(view: &mut CallView) -> bool {
 pub fn answer(view: &mut CallView, turn_off: bool) {
     if turn_off {
         view.call.set_lobby(false);
-        view.notify("Lobby off. Guests with an invite link join straight away.");
+        view.notify(crate::i18n::tr(
+            "Lobby off. Guests with an invite link join straight away.",
+        ));
     }
     view.lobby_warning = false;
 }
@@ -96,14 +101,16 @@ pub fn show(view: &mut CallView, ctx: &egui::Context) {
     let width = dialog::width(ctx.content_rect().width(), 360.0);
     let mut confirmed = false;
     let mut cancelled = false;
-    let open = dialog::show(ctx, "lobby-off", "Turn off the lobby?", width, |ui| {
-        ui.label(WARNING).on_hover_text(WARNING_DETAIL);
+    let open = dialog::show(ctx, "lobby-off", crate::i18n::tr("Turn off the lobby?"), width, |ui| {
+        ui.label(crate::i18n::display(crate::i18n::tr(WARNING)).as_ref())
+            .on_hover_text(crate::i18n::display(crate::i18n::tr(WARNING_DETAIL)).as_ref());
         let (cancel, off) = dialog::pair(
             ui,
             width,
-            Choice::new(None, "Cancel", Tone::Quiet).hint("Keeps the lobby on."),
-            Choice::new(None, "Turn off", Tone::Primary)
-                .hint("Lets guests with a valid link join straight away."),
+            Choice::new(None, crate::i18n::tr("Cancel"), Tone::Quiet)
+                .hint(crate::i18n::tr("Keeps the lobby on.")),
+            Choice::new(None, crate::i18n::tr("Turn off"), Tone::Primary)
+                .hint(crate::i18n::tr("Lets guests with a valid link join straight away.")),
         );
         confirmed = off.clicked();
         cancelled = cancel.clicked();

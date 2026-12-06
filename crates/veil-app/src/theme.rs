@@ -77,6 +77,23 @@ const BOLD_FONTS: &[&str] = &[
 ];
 /// Symbols the UI font lacks (the raised hand).
 const SYMBOL_FONTS: &[&str] = &[r"C:\Windows\Fonts\seguisym.ttf"];
+/// Hebrew UI fallback fonts across Android, Windows, macOS, and Linux, used only when RTL is
+/// active so Latin typography keeps its exact default shaping in LTR.
+const HEBREW_FONTS: &[&str] = &[
+    "/system/fonts/NotoSansHebrew-Regular.ttf",
+    "/system/fonts/NotoSansHebrew-Bold.ttf",
+    r"C:\Windows\Fonts\arial.ttf",
+    r"C:\Windows\Fonts\tahoma.ttf",
+    r"C:\Windows\Fonts\david.ttf",
+    "/System/Library/Fonts/Supplemental/Arial Hebrew.ttf",
+    "/System/Library/Fonts/SFHebrew.ttf",
+    "/System/Library/Fonts/Supplemental/Arial.ttf",
+    "/usr/share/fonts/truetype/noto/NotoSansHebrew-Regular.ttf",
+    "/usr/share/fonts/google-noto/NotoSansHebrew-Regular.ttf",
+    "/usr/share/fonts/truetype/freefont/FreeSans.ttf",
+    "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+    "/usr/share/fonts/TTF/DejaVuSans.ttf",
+];
 /// Colour emoji for chat, drawn by epaint's `color_fonts`: Segoe UI Emoji (COLR) on Windows,
 /// Apple Color Emoji (sbix, a collection read at face 0) on macOS. Linux distributions vary,
 /// so [`system_fonts::EMOJI_FONT_FILES`] are searched there (Noto Color Emoji is CBDT).
@@ -99,6 +116,13 @@ pub struct FontsFound {
 
 /// Loads the system fonts into egui. Fails only when there is no UI font at all.
 pub fn load_fonts(ctx: &egui::Context) -> Result<FontsFound, String> {
+    let (fonts, found) = build_fonts(crate::i18n::is_rtl())?;
+    ctx.set_fonts(fonts);
+    Ok(found)
+}
+
+/// Builds the `egui` font definitions for the given UI direction (`rtl`).
+pub fn build_fonts(rtl: bool) -> Result<(FontDefinitions, FontsFound), String> {
     let mut fonts = FontDefinitions::empty();
     let ui = first_readable(UI_FONTS)
         .or_else(|| system_fonts::find_font(system_fonts::UI_FONT_FILES))
@@ -107,6 +131,15 @@ pub fn load_fonts(ctx: &egui::Context) -> Result<FontsFound, String> {
         .font_data
         .insert("ui".into(), Arc::new(FontData::from_owned(ui)));
     let mut proportional = vec![String::from("ui")];
+    if rtl
+        && let Some(hebrew) = first_valid_hebrew(HEBREW_FONTS)
+            .or_else(system_fonts::find_hebrew_font)
+    {
+        fonts
+            .font_data
+            .insert("hebrew".into(), Arc::new(FontData::from_owned(hebrew)));
+        proportional.push("hebrew".into());
+    }
     if let Some(symbols) = first_readable(SYMBOL_FONTS) {
         fonts
             .font_data
@@ -115,8 +148,12 @@ pub fn load_fonts(ctx: &egui::Context) -> Result<FontsFound, String> {
     }
     let emoji = first_readable(EMOJI_FONTS)
         .or_else(|| system_fonts::find_font(system_fonts::EMOJI_FONT_FILES));
-    // Chat: the UI font for letters, then colour emoji ahead of the symbol font.
-    let mut chat = vec![String::from("ui")];
+    // Chat: the UI font for letters, Hebrew fallback when active, then colour emoji ahead of symbols.
+    let mut chat: Vec<String> = proportional
+        .iter()
+        .filter(|f| *f == "ui" || *f == "hebrew")
+        .cloned()
+        .collect();
     if let Some(emoji) = emoji {
         fonts
             .font_data
@@ -128,7 +165,7 @@ pub fn load_fonts(ctx: &egui::Context) -> Result<FontsFound, String> {
         proportional
             .iter()
             .skip(1)
-            .filter(|f| *f != "emoji")
+            .filter(|f| *f != "emoji" && *f != "hebrew")
             .cloned(),
     );
     // Emoji runs in chat (see `emoji_text`): the emoji font first, so a UI font's one-colour
@@ -173,12 +210,19 @@ pub fn load_fonts(ctx: &egui::Context) -> Result<FontsFound, String> {
     fonts
         .families
         .insert(FontFamily::Name(ICON_FAMILY.into()), family);
-    ctx.set_fonts(fonts);
-    Ok(found)
+    Ok((fonts, found))
 }
 
 fn first_readable(paths: &[&str]) -> Option<Vec<u8>> {
     paths.iter().find_map(|path| std::fs::read(path).ok())
+}
+
+fn first_valid_hebrew(paths: &[&str]) -> Option<Vec<u8>> {
+    paths.iter().find_map(|path| {
+        std::fs::read(path)
+            .ok()
+            .filter(|bytes| system_fonts::has_all_hebrew_letters(bytes))
+    })
 }
 
 /// The font family for chat text and emoji: colour emoji win over one-colour symbols.
@@ -298,5 +342,29 @@ mod tests {
     #[test]
     fn avatar_colours_are_stable() {
         assert_eq!(avatar_colour("Kenji"), avatar_colour("Kenji"));
+    }
+
+    #[test]
+    fn ltr_build_never_attaches_hebrew_fallback() {
+        let Ok((ltr, _)) = build_fonts(false) else {
+            return;
+        };
+        assert!(!ltr.font_data.contains_key("hebrew"));
+        if let Ok((rtl, _)) = build_fonts(true)
+            && rtl.font_data.contains_key("hebrew")
+        {
+            for family in [
+                FontFamily::Proportional,
+                FontFamily::Monospace,
+                FontFamily::Name("bold".into()),
+                chat_family(),
+                emoji_family(),
+            ] {
+                assert!(
+                    rtl.families[&family].contains(&String::from("hebrew")),
+                    "missing hebrew fallback in {family:?}"
+                );
+            }
+        }
     }
 }

@@ -63,29 +63,45 @@ pub fn show(view: &mut CallView, app: &mut VeilApp, ui: &mut egui::Ui) -> bool {
             }
             ui.columns(5, |columns| {
                 let mic = app.media.mic_on();
-                let label = if mic { "Mute" } else { "Unmute" };
+                let label = crate::i18n::tr(if mic { "Mute" } else { "Unmute" });
                 if w::call_control(&mut columns[0], Icon::Mic, label, !mic, false).clicked() {
                     controls::toggle_mic(app);
                 }
                 let camera = app.media.camera_on();
-                let label = if camera { "Stop video" } else { "Start video" };
+                let label = crate::i18n::tr(if camera { "Stop video" } else { "Start video" });
                 if w::call_control(&mut columns[1], Icon::Video, label, !camera, false).clicked() {
                     controls::toggle_camera(app);
                 }
                 let sharing = app.share.is_sharing();
-                let label = if sharing { "Stop share" } else { "Share" };
+                let label = crate::i18n::tr(if sharing { "Stop share" } else { "Share" });
                 if w::call_control(&mut columns[2], Icon::Share, label, false, sharing).clicked() {
                     if sharing {
                         app.share.stop();
-                        view.notify("Screen sharing stopped.");
+                        view.notify(crate::i18n::tr("Screen sharing stopped."));
                     } else if sheet.is_none() {
                         sheet = Some(Sheet::Asking { with_sound: false });
                     }
                 }
-                if w::call_control(&mut columns[3], Icon::Refresh, "Flip", false, false).clicked() {
+                if w::call_control(
+                    &mut columns[3],
+                    Icon::Refresh,
+                    crate::i18n::tr("Flip"),
+                    false,
+                    false,
+                )
+                .clicked()
+                {
                     super::flip(app);
                 }
-                if w::call_control(&mut columns[4], Icon::Leave, "Leave", false, true).clicked() {
+                if w::call_control(
+                    &mut columns[4],
+                    Icon::Leave,
+                    crate::i18n::tr("Leave"),
+                    false,
+                    true,
+                )
+                .clicked()
+                {
                     stay = false;
                 }
             });
@@ -112,12 +128,12 @@ fn step(sheet: Sheet, view: &mut CallView, app: &mut VeilApp, ctx: &egui::Contex
             }
             Some(Ok(None)) => {
                 app.share.close_picker();
-                view.notify("Screen sharing was not started.");
+                view.notify(crate::i18n::tr("Screen sharing was not started."));
                 None
             }
             Some(Err(())) => {
                 app.share.close_picker();
-                view.notify("Android could not start screen sharing.");
+                view.notify(crate::i18n::tr("Android could not start screen sharing."));
                 None
             }
             None => Some(sheet),
@@ -129,21 +145,35 @@ fn step(sheet: Sheet, view: &mut CallView, app: &mut VeilApp, ctx: &egui::Contex
                 with_sound = false;
             }
             let mut next = Some(Sheet::Asking { with_sound });
-            let open = super::sheet::show(ctx, "share-sheet", "Share screen", |ui| {
-                // Android's own prompt asks what to share; its limits stay in the tooltip.
-                ui.add_enabled_ui(why.is_none(), |ui| {
-                    let detail = why.unwrap_or("Send what other apps play. Call sound is left out.");
-                    setting(ui, &mut with_sound, "Include phone sound", detail);
-                })
-                .response
-                .on_hover_text(NOT_CAPTURED);
-                ui.add_space(16.0);
-                next = Some(Sheet::Asking { with_sound });
-                if action(ui, Some(Icon::Share), "Continue", Tone::Primary) {
-                    app.share.choose_on_desktop();
-                    next = Some(Sheet::Waiting { with_sound });
-                }
-            });
+            let open = super::sheet::show(
+                ctx,
+                "share-sheet",
+                crate::i18n::tr("Share screen"),
+                |ui| {
+                    // Android's own prompt asks what to share; its limits stay in the tooltip.
+                    ui.add_enabled_ui(why.is_none(), |ui| {
+                        let detail = crate::i18n::tr(
+                            why.unwrap_or("Send what other apps play. Call sound is left out."),
+                        );
+                        setting(
+                            ui,
+                            &mut with_sound,
+                            crate::i18n::tr("Include phone sound"),
+                            detail,
+                        );
+                    })
+                    .response
+                    .on_hover_text(
+                        crate::i18n::display(crate::i18n::tr(NOT_CAPTURED)).as_ref(),
+                    );
+                    ui.add_space(16.0);
+                    next = Some(Sheet::Asking { with_sound });
+                    if action(ui, Some(Icon::Share), crate::i18n::tr("Continue"), Tone::Primary) {
+                        app.share.choose_on_desktop();
+                        next = Some(Sheet::Waiting { with_sound });
+                    }
+                },
+            );
             if open { next } else { None }
         }
     }
@@ -161,16 +191,26 @@ fn sound_unavailable(support: Option<&SoundSupport>) -> Option<&'static str> {
 /// The share's sound: says it is going out, with the level and mute everyone hears.
 fn sound_strip(ui: &mut egui::Ui, sound: &SoundState) {
     let muted = sound.muted();
-    let text = if muted { "Phone sound muted" } else { "Sending phone sound" };
+    let text = crate::i18n::tr(if muted {
+        "Phone sound muted"
+    } else {
+        "Sending phone sound"
+    });
     w::label(ui, text, 13.0, false, theme::MUTED);
-    ui.horizontal(|ui| {
-        let button = if muted { "Unmute" } else { "Mute" };
+    ui.with_layout(crate::i18n::row_layout(eframe::egui::Align::Center), |ui| {
+        let button = crate::i18n::tr(if muted { "Unmute" } else { "Mute" });
         if w::action(ui, Some(Icon::Volume), button, Tone::Quiet, 120.0).clicked() {
             sound.set_muted(!muted);
         }
         let mut level = sound.level();
-        let hint = "How loud your phone's sound is for everyone";
-        if call_menus::volume(ui, "Phone sound level", &mut level, SPEAKER_MAX, hint) {
+        let hint = crate::i18n::tr("How loud your phone's sound is for everyone");
+        if call_menus::volume(
+            ui,
+            crate::i18n::tr("Phone sound level"),
+            &mut level,
+            SPEAKER_MAX,
+            hint,
+        ) {
             sound.set_level(level);
         }
     });

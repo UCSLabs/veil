@@ -17,7 +17,7 @@
 use std::collections::HashMap;
 use std::time::Duration;
 
-use eframe::egui::{self, Color32, CornerRadius, Rect, RichText, vec2};
+use eframe::egui::{self, Color32, CornerRadius, Rect, RichText, pos2, vec2};
 
 use crate::engine::screen_key;
 use crate::engine::stats::{LinkRow, Stats, VideoRow};
@@ -37,9 +37,20 @@ pub struct Shown<'a> {
 }
 
 pub fn overlay(ui: &egui::Ui, area: Rect, shown: &Shown<'_>) {
+    let pos = if crate::i18n::is_rtl() {
+        pos2(area.right() - 8.0, area.top() + 8.0)
+    } else {
+        area.min + vec2(8.0, 8.0)
+    };
+    let anchor = if crate::i18n::is_rtl() {
+        egui::Align2::RIGHT_TOP
+    } else {
+        egui::Align2::LEFT_TOP
+    };
     egui::Area::new(ui.scope_id().with("call_stats"))
         .order(egui::Order::Foreground)
-        .fixed_pos(area.min + vec2(8.0, 8.0))
+        .anchor(anchor, vec2(0.0, 0.0))
+        .fixed_pos(pos)
         .interactable(false)
         .show(ui.ctx(), |ui| {
             egui::Frame::new()
@@ -52,12 +63,17 @@ pub fn overlay(ui: &egui::Ui, area: Rect, shown: &Shown<'_>) {
 
 fn table(ui: &mut egui::Ui, shown: &Shown<'_>) {
     let text = |s: String| {
-        RichText::new(s)
+        RichText::new(crate::i18n::display(&s).as_ref())
             .monospace()
             .size(11.5)
             .color(Color32::WHITE)
     };
-    let head = |s: &str| RichText::new(s).monospace().size(11.5).color(MUTED);
+    let head = |s: &str| {
+        RichText::new(crate::i18n::display(crate::i18n::tr(s)).as_ref())
+            .monospace()
+            .size(11.5)
+            .color(MUTED)
+    };
     if shown.call.demo {
         ui.label(head("Stats need a real call; this one is simulated."));
         return;
@@ -76,21 +92,23 @@ fn table(ui: &mut egui::Ui, shown: &Shown<'_>) {
                 .filter_map(|l| l.up_kbps)
                 .reduce(|a, b| a.saturating_add(b));
             let you = [
-                String::from("You"),
+                crate::i18n::tr("You").to_owned(),
                 dash(),
                 dash(),
                 dash(),
                 dash(),
                 rate(up),
                 dash(),
-                shown.mic.map_or_else(|| String::from("muted"), level),
+                shown
+                    .mic
+                    .map_or_else(|| crate::i18n::tr("muted").to_owned(), level),
             ];
             for cell in you {
                 ui.label(text(cell));
             }
             ui.end_row();
             if let Some(out) = shown.stats.screen_out.filter(|_| shown.sharing) {
-                let mut cells = screen_cells("Your screen", Some(&out.video));
+                let mut cells = screen_cells(crate::i18n::tr("Your screen"), Some(&out.video));
                 cells[5] = rate(out.kbps);
                 for cell in cells {
                     ui.label(text(cell));
@@ -99,21 +117,22 @@ fn table(ui: &mut egui::Ui, shown: &Shown<'_>) {
             }
             for person in shown.call.participants.iter().filter(|p| !p.is_you) {
                 let link = shown.stats.links.iter().find(|l| l.id == Some(person.id));
-                let mut cells = link_cells(&person.name, person.path.label(), link);
+                let mut cells = link_cells(&person.name, crate::i18n::tr(person.path.label()), link);
                 cells.push(video(shown.stats.video.get(&person.id)));
                 cells.push(
                     shown
                         .levels
                         .get(&person.id)
                         .copied()
-                        .map_or_else(dash, level),
+                        .map_or_else(dash, |v| crate::i18n::tr(&level(v)).to_owned()),
                 );
                 for cell in cells {
                     ui.label(text(cell));
                 }
                 ui.end_row();
                 if let Some(screen) = shown.stats.video.get(&screen_key(person.id)) {
-                    let name = format!("{} screen", short_name(&person.name));
+                    let short = short_name(&person.name);
+                    let name = crate::i18n::trf("{name} screen", &[("name", &short)]);
                     for cell in screen_cells(&name, Some(screen)) {
                         ui.label(text(cell));
                     }
@@ -121,7 +140,11 @@ fn table(ui: &mut egui::Ui, shown: &Shown<'_>) {
                 }
             }
             for link in shown.stats.links.iter().filter(|l| l.id.is_none()) {
-                let mut cells = link_cells("Forwarder", link.path.label(), Some(link));
+                let mut cells = link_cells(
+                    crate::i18n::tr("Forwarder"),
+                    crate::i18n::tr(link.path.label()),
+                    Some(link),
+                );
                 cells.extend([dash(), dash()]);
                 for cell in cells {
                     ui.label(text(cell));

@@ -73,7 +73,9 @@ fn names(list: &[&str]) -> String {
     match list {
         [] => String::new(),
         [one] => (*one).to_string(),
-        [rest @ .., last] => format!("{} and {last}", rest.join(", ")),
+        [rest @ .., last] => {
+            crate::i18n::trf("{rest} and {last}", &[("rest", &rest.join(", ")), ("last", last)])
+        }
     }
 }
 
@@ -98,13 +100,18 @@ fn outcome(checks: &[GroupCheck], members: &[Member]) -> Outcome {
                     matched.push(first_name(&m.name));
                 } else {
                     out.lines.push((
-                        String::from("This code does not name one person in this call. Check their pair codes instead."),
+                        crate::i18n::tr(
+                            "This code does not name one person in this call. Check their pair codes instead.",
+                        )
+                        .to_owned(),
                         theme::WARN,
                     ));
                 }
             }
             GroupCheck::Different(tag) => {
-                different.push(by_tag(tag).map_or("Someone", |m| first_name(&m.name)));
+                different.push(
+                    by_tag(tag).map_or(crate::i18n::tr("Someone"), |m| first_name(&m.name)),
+                );
             }
             GroupCheck::OwnCode => own = true,
             GroupCheck::Old => old = true,
@@ -112,32 +119,42 @@ fn outcome(checks: &[GroupCheck], members: &[Member]) -> Outcome {
     }
     matched.dedup();
     if !matched.is_empty() {
-        out.lines.push((format!("Matches {}.", names(&matched)), theme::SPEAKING));
+        let joined = names(&matched);
+        out.lines.push((
+            crate::i18n::trf("Matches {names}.", &[("names", &joined)]),
+            theme::SPEAKING,
+        ));
     }
     if !different.is_empty() {
+        let joined = names(&different);
         out.lines.push((
-            format!(
-                "{} does not match. Check it came from them. If it did, someone may be \
-                 listening: leave the call.",
-                names(&different)
+            crate::i18n::trf(
+                "{names} does not match. Check it came from them. If it did, someone may be listening: leave the call.",
+                &[("names", &joined)],
             ),
             theme::DANGER_HOVER,
         ));
     }
     if old {
         out.lines.push((
-            String::from("A code is from before someone joined or left. Ask for a new one."),
+            crate::i18n::tr(
+                "A code is from before someone joined or left. Ask for a new one.",
+            )
+            .to_owned(),
             theme::WARN,
         ));
     }
     if own && matched.is_empty() && different.is_empty() && !old {
         out.lines.push((
-            String::from("That is your own code. Paste the codes the others posted."),
+            crate::i18n::tr("That is your own code. Paste the codes the others posted.").to_owned(),
             theme::WARN,
         ));
     }
     if checks.is_empty() {
-        out.lines.push((String::from("No Veil group code found."), MUTED));
+        out.lines.push((
+            crate::i18n::tr("No Veil group code found.").to_owned(),
+            MUTED,
+        ));
     }
     out
 }
@@ -165,33 +182,63 @@ pub fn show<'a>(
         .inner_margin(Margin::same(10))
         .show(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 6.0;
-            ui.label(RichText::new("Check everyone at once").strong());
             ui.label(
-                RichText::new("Post your code in a group chat you all trust, then paste theirs.")
-                    .small()
-                    .color(MUTED),
+                RichText::new(
+                    crate::i18n::display(crate::i18n::tr("Check everyone at once")).as_ref(),
+                )
+                .strong(),
+            );
+            ui.label(
+                RichText::new(
+                    crate::i18n::display(crate::i18n::tr(
+                        "Post your code in a group chat you all trust, then paste theirs.",
+                    ))
+                    .as_ref(),
+                )
+                .small()
+                .color(MUTED),
             )
             .on_hover_text(
-                "Not this call's chat: someone between you could change it.\n\
-                 Each matching code verifies the person who posted it.",
+                crate::i18n::display(crate::i18n::tr(
+                    "Not this call's chat: someone between you could change it.\n\
+                     Each matching code verifies the person who posted it.",
+                ))
+                .as_ref(),
             );
             let width = ui.available_width();
             // The phone uses its 48-point action; desktop keeps the pill.
             let copy = if cfg!(target_os = "android") {
-                crate::mobile::widgets::action(ui, Some(Icon::Copy), "Copy my group code", Tone::Quiet, width)
+                crate::mobile::widgets::action(
+                    ui,
+                    Some(Icon::Copy),
+                    crate::i18n::tr("Copy my group code"),
+                    Tone::Quiet,
+                    width,
+                )
             } else {
-                pill(ui, Some(Icon::Copy), "Copy my group code", Tone::Quiet, width)
+                pill(
+                    ui,
+                    Some(Icon::Copy),
+                    crate::i18n::tr("Copy my group code"),
+                    Tone::Quiet,
+                    width,
+                )
             };
             if copy.clicked() {
-                ui.ctx().copy_text(format!(
-                    "Veil group code from {}. Paste everyone's codes into Veil to check.\n{code}",
-                    first_name(group.your_name)
+                ui.ctx().copy_text(crate::i18n::trf(
+                    "Veil group code from {name}. Paste everyone's codes into Veil to check.\n{code}",
+                    &[("name", first_name(group.your_name)), ("code", &code)],
                 ));
             }
             ui.add_sized(
                 [width, if cfg!(target_os = "android") { 48.0 } else { 20.0 }],
                 TextEdit::singleline(&mut pasted)
-                    .hint_text("Paste the codes from the group chat")
+                    .hint_text(
+                        crate::i18n::display(crate::i18n::tr(
+                            "Paste the codes from the group chat",
+                        ))
+                        .as_ref(),
+                    )
                     .align(egui::Align2::LEFT_CENTER)
                     .char_limit(PASTE_LIMIT)
                     .desired_width(width),
@@ -200,7 +247,11 @@ pub fn show<'a>(
                 let checks = check_group(group.number, &your_tag, group.epoch, &pasted);
                 let result = outcome(&checks, &members);
                 for (text, colour) in &result.lines {
-                    ui.label(RichText::new(text).small().color(*colour));
+                    ui.label(
+                        RichText::new(crate::i18n::display(text).as_ref())
+                            .small()
+                            .color(*colour),
+                    );
                 }
                 verify = result.verify;
             }
@@ -208,11 +259,20 @@ pub fn show<'a>(
                 && ui
                     .add(
                         egui::Button::new(
-                            RichText::new("Fill demo codes").small().color(theme::WARN),
+                            RichText::new(
+                                crate::i18n::display(crate::i18n::tr("Fill demo codes")).as_ref(),
+                            )
+                            .small()
+                            .color(theme::WARN),
                         )
                         .frame(false),
                     )
-                    .on_hover_text("Pretends everyone posted their group code.")
+                    .on_hover_text(
+                        crate::i18n::display(crate::i18n::tr(
+                            "Pretends everyone posted their group code.",
+                        ))
+                        .as_ref(),
+                    )
                     .clicked()
             {
                 pasted = members

@@ -92,6 +92,10 @@ pub struct VeilApp {
     /// The pre-join Persistent call switch, for the next call you host (ADR 0010).
     /// shortcut: not saved between runs; save it in `preferences.rs` if people want it kept.
     pub persistent_call: bool,
+    /// Saved interface language code (`None` follows system locale), kept in `preferences.rs`.
+    pub language: Option<String>,
+    /// Whether the currently installed egui font set includes the RTL Hebrew fallback.
+    font_rtl: bool,
     ctx: egui::Context,
 }
 
@@ -105,6 +109,14 @@ impl VeilApp {
         );
         let data_use = Arc::new(crate::data_use::DataUseCell::new(connection.saved.data_use));
         let prefs = crate::preferences::Store::open(keystore::default_dir());
+        let language = prefs.saved.language.clone();
+        crate::i18n::init_from_preference(language.as_deref());
+        let font_rtl = crate::i18n::is_rtl();
+        if font_rtl
+            && let Err(why) = crate::theme::load_fonts(ctx)
+        {
+            crate::note!("hebrew fallback fonts not loaded: {why}");
+        }
         let lobby_alerts = prefs.saved.lobby_alerts.unwrap_or(true);
         let mut framing = crate::framing::Framing::new(ctx.clone());
         framing.set_enabled(prefs.saved.face_framing.unwrap_or(true));
@@ -152,7 +164,22 @@ impl VeilApp {
             lobby_alert: crate::lobby_alert::LobbyAlert::default(),
             lobby_alerts,
             persistent_call: false,
+            language,
+            font_rtl,
             ctx: ctx.clone(),
+        }
+    }
+
+    /// Switches the interface language (`None` = system default) and updates RTL fonts if needed.
+    pub fn set_language(&mut self, language: Option<String>) {
+        self.language = language;
+        crate::i18n::init_from_preference(self.language.as_deref());
+        let rtl = crate::i18n::is_rtl();
+        if rtl != self.font_rtl {
+            self.font_rtl = rtl;
+            if let Err(why) = crate::theme::load_fonts(&self.ctx) {
+                crate::note!("fonts not reloaded: {why}");
+            }
         }
     }
 
@@ -387,6 +414,7 @@ impl VeilApp {
         let now = crate::preferences::Prefs {
             lobby_alerts: Some(self.lobby_alerts),
             face_framing: Some(self.framing.enabled()),
+            language: self.language.clone(),
             ..crate::preferences::Prefs::current(&self.media, &self.prefs.saved, &self.devices)
         };
         #[cfg(target_os = "android")]

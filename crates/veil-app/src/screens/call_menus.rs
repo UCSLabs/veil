@@ -45,19 +45,36 @@ pub fn frame() -> egui::Frame {
 pub fn section(ui: &mut Ui, icon: Icon, title: &str) {
     let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 26.0), Sense::hover());
     let painter = ui.painter();
-    icon.paint(
-        painter,
-        pos2(rect.left() + 12.0, rect.center().y),
-        14.0,
-        MUTED,
-    );
-    painter.text(
-        pos2(rect.left() + 26.0, rect.center().y),
-        Align2::LEFT_CENTER,
-        title,
-        theme::bold(12.0),
-        MUTED,
-    );
+    let shown = crate::i18n::display(title);
+    if crate::i18n::is_rtl() {
+        icon.paint(
+            painter,
+            pos2(rect.right() - 12.0, rect.center().y),
+            14.0,
+            MUTED,
+        );
+        painter.text(
+            pos2(rect.right() - 26.0, rect.center().y),
+            Align2::RIGHT_CENTER,
+            shown.as_ref(),
+            theme::bold(12.0),
+            MUTED,
+        );
+    } else {
+        icon.paint(
+            painter,
+            pos2(rect.left() + 12.0, rect.center().y),
+            14.0,
+            MUTED,
+        );
+        painter.text(
+            pos2(rect.left() + 26.0, rect.center().y),
+            Align2::LEFT_CENTER,
+            shown.as_ref(),
+            theme::bold(12.0),
+            MUTED,
+        );
+    }
 }
 
 /// A setting in a list: the label at the left, a small switch at the right, the whole row
@@ -93,17 +110,33 @@ fn switch_row_with(ui: &mut Ui, icon: Option<Icon>, value: &mut bool, label: &st
         return response;
     }
     let painter = ui.painter();
+    let rtl = crate::i18n::is_rtl();
     let hovered = response.hovered() && enabled;
     let colour = if enabled { TEXT } else { MUTED };
-    let mut text_x = rect.left();
-    if let Some(icon) = icon {
-        if hovered {
-            painter.rect_filled(rect, CornerRadius::same(6), RAISED_HOVER);
+    let shown = crate::i18n::display(label);
+    let text_x = if rtl {
+        let mut x = rect.right();
+        if let Some(icon) = icon {
+            if hovered {
+                painter.rect_filled(rect, CornerRadius::same(6), RAISED_HOVER);
+            }
+            let at = pos2(rect.right() - ROW_ICON_X, rect.center().y);
+            icon.paint(painter, at, 15.0, MUTED);
+            x -= ROW_TEXT_X;
         }
-        let at = pos2(rect.left() + ROW_ICON_X, rect.center().y);
-        icon.paint(painter, at, 15.0, MUTED);
-        text_x += ROW_TEXT_X;
-    }
+        x
+    } else {
+        let mut x = rect.left();
+        if let Some(icon) = icon {
+            if hovered {
+                painter.rect_filled(rect, CornerRadius::same(6), RAISED_HOVER);
+            }
+            let at = pos2(rect.left() + ROW_ICON_X, rect.center().y);
+            icon.paint(painter, at, 15.0, MUTED);
+            x += ROW_TEXT_X;
+        }
+        x
+    };
     // In a row of icons the switch keeps clear of the hover fill's rounded edge.
     let rect = if icon.is_some() {
         rect.shrink2(vec2(8.0, 0.0))
@@ -112,12 +145,20 @@ fn switch_row_with(ui: &mut Ui, icon: Option<Icon>, value: &mut bool, label: &st
     };
     painter.text(
         pos2(text_x, rect.center().y),
-        Align2::LEFT_CENTER,
-        label,
+        if rtl {
+            Align2::RIGHT_CENTER
+        } else {
+            Align2::LEFT_CENTER
+        },
+        shown.as_ref(),
         FontId::proportional(13.5),
         colour,
     );
-    let track = switch_track(rect);
+    let track = if rtl {
+        Rect::from_center_size(pos2(rect.left() + SWITCH.x / 2.0, rect.center().y), SWITCH)
+    } else {
+        switch_track(rect)
+    };
     let fill = match (on && enabled, hovered) {
         (true, true) => theme::ACCENT_HOVER,
         (true, false) => ACCENT,
@@ -130,6 +171,12 @@ fn switch_row_with(ui: &mut Ui, icon: Option<Icon>, value: &mut bool, label: &st
         painter.rect_stroke(track, round, Stroke::new(1.0, LINE), StrokeKind::Inside);
     }
     let knob_x = if on {
+        if rtl {
+            track.left() + SWITCH.y / 2.0
+        } else {
+            track.right() - SWITCH.y / 2.0
+        }
+    } else if rtl {
         track.right() - SWITCH.y / 2.0
     } else {
         track.left() + SWITCH.y / 2.0
@@ -177,12 +224,37 @@ pub fn choice(ui: &mut Ui, label: &str, chosen: bool) -> Response {
     if response.hovered() || response.has_focus() {
         painter.rect_filled(rect, CornerRadius::same(6), RAISED_HOVER);
     }
+    let rtl = crate::i18n::is_rtl();
+    let shown = crate::i18n::display(label);
+    if rtl {
+        if chosen {
+            tick(painter, pos2(rect.right() - 13.0, rect.center().y), ACCENT);
+        }
+        let text_right = rect.right() - 28.0;
+        let max_w = (text_right - (rect.left() + 8.0)).max(1.0);
+        let mut job = egui::text::LayoutJob::single_section(
+            shown.into_owned(),
+            egui::TextFormat::simple(FontId::proportional(13.5), TEXT),
+        );
+        job.wrap = egui::text::TextWrapping::truncate_at_width(max_w);
+        let galley = ui.fonts_mut(|f| f.layout_job(job));
+        let elided = galley.elided;
+        painter.galley(
+            pos2(text_right - galley.size().x, rect.center().y - galley.size().y / 2.0),
+            galley,
+            TEXT,
+        );
+        if elided {
+            return response.on_hover_text(crate::i18n::display(label).as_ref());
+        }
+        return response;
+    }
     if chosen {
         tick(painter, pos2(rect.left() + 13.0, rect.center().y), ACCENT);
     }
     let text_left = rect.left() + 28.0;
     let mut job = egui::text::LayoutJob::single_section(
-        label.to_string(),
+        shown.into_owned(),
         egui::TextFormat::simple(FontId::proportional(13.5), TEXT),
     );
     job.wrap = egui::text::TextWrapping::truncate_at_width(rect.right() - 8.0 - text_left);
@@ -194,7 +266,7 @@ pub fn choice(ui: &mut Ui, label: &str, chosen: bool) -> Response {
         TEXT,
     );
     if elided {
-        response.on_hover_text(label)
+        response.on_hover_text(crate::i18n::display(label).as_ref())
     } else {
         response
     }
@@ -336,14 +408,20 @@ pub fn blur_switch(ui: &mut Ui, media: &LocalMedia) {
     let current = media.blur();
     let (rect, frame) = ui.allocate_exact_size(vec2(ui.available_width(), 34.0), Sense::hover());
     frame.on_hover_text(
-        "Blur is not a privacy guarantee: edges and hair can show what is behind you.",
+        crate::i18n::display(crate::i18n::tr(
+            "Blur is not a privacy guarantee: edges and hair can show what is behind you.",
+        ))
+        .as_ref(),
     );
     ui.painter()
         .rect_filled(rect, CornerRadius::same(8), RAISED);
     let w = (rect.width() - 6.0) / Blur::ALL.len() as f32;
+    let rtl = crate::i18n::is_rtl();
+    let count = Blur::ALL.len();
     for (i, blur) in Blur::ALL.into_iter().enumerate() {
+        let slot = if rtl { count - 1 - i } else { i };
         let part = Rect::from_min_size(
-            pos2(rect.left() + 3.0 + i as f32 * w, rect.top() + 3.0),
+            pos2(rect.left() + 3.0 + slot as f32 * w, rect.top() + 3.0),
             vec2(w, rect.height() - 6.0),
         );
         let label = blur_label(blur);
@@ -365,7 +443,7 @@ pub fn blur_switch(ui: &mut Ui, media: &LocalMedia) {
         painter.text(
             part.center(),
             Align2::CENTER_CENTER,
-            label,
+            crate::i18n::display(label).as_ref(),
             FontId::proportional(13.0),
             if chosen { Color32::WHITE } else { TEXT },
         );
@@ -375,12 +453,18 @@ pub fn blur_switch(ui: &mut Ui, media: &LocalMedia) {
     }
     if let Some(notice) = media.blur_notice() {
         ui.add_space(4.0);
+        let shown_notice = crate::i18n::tr(&notice);
         ui.label(
-            egui::RichText::new(notice)
+            egui::RichText::new(crate::i18n::display(shown_notice).as_ref())
                 .small()
                 .color(theme::DANGER_HOVER),
         )
-        .on_hover_text("Turn the camera on again when fewer apps are running, or turn blur off.");
+        .on_hover_text(
+            crate::i18n::display(crate::i18n::tr(
+                "Turn the camera on again when fewer apps are running, or turn blur off.",
+            ))
+            .as_ref(),
+        );
     }
 }
 
@@ -407,20 +491,28 @@ pub fn toggle_button(ui: &mut Ui, icon: Icon, label: &str, on: bool) -> Response
         painter.rect_stroke(rect, 8, Stroke::new(2.0, TEXT), StrokeKind::Inside);
     }
     let colour = if on { Color32::WHITE } else { TEXT };
-    let galley = painter.layout_no_wrap(label.to_string(), FontId::proportional(13.0), colour);
-    let left = rect.center().x - (ICON + GAP + galley.size().x) / 2.0;
+    let shown = crate::i18n::display(label);
+    let galley = painter.layout_no_wrap(shown.into_owned(), FontId::proportional(13.0), colour);
     let y = rect.center().y;
-    icon.paint(painter, pos2(left + ICON / 2.0, y), ICON, colour);
-    let text_at = pos2(left + ICON + GAP, y - galley.size().y / 2.0);
-    painter.galley(text_at, galley, colour);
+    if crate::i18n::is_rtl() {
+        let right = rect.center().x + (ICON + GAP + galley.size().x) / 2.0;
+        icon.paint(painter, pos2(right - ICON / 2.0, y), ICON, colour);
+        let text_at = pos2(right - ICON - GAP - galley.size().x, y - galley.size().y / 2.0);
+        painter.galley(text_at, galley, colour);
+    } else {
+        let left = rect.center().x - (ICON + GAP + galley.size().x) / 2.0;
+        icon.paint(painter, pos2(left + ICON / 2.0, y), ICON, colour);
+        let text_at = pos2(left + ICON + GAP, y - galley.size().y / 2.0);
+        painter.galley(text_at, galley, colour);
+    }
     response
 }
 
 fn blur_label(blur: Blur) -> &'static str {
     match blur {
-        Blur::Off => "Off",
-        Blur::Light => "Light",
-        Blur::Strong => "Strong",
+        Blur::Off => crate::i18n::tr("Off"),
+        Blur::Light => crate::i18n::tr("Light"),
+        Blur::Strong => crate::i18n::tr("Strong"),
     }
 }
 

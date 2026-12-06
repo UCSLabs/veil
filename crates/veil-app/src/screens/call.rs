@@ -17,7 +17,7 @@ use crate::screens::speaker::{self, Seat};
 use std::time::{Duration, Instant};
 
 use eframe::egui::{
-    self, Align, Align2, Color32, CornerRadius, FontId, Layout, Rect, pos2, vec2,
+    self, Align, Align2, Color32, CornerRadius, FontId, Rect, pos2, vec2,
 };
 
 use crate::app::VeilApp;
@@ -133,7 +133,7 @@ impl CallView {
     /// Lets someone in from the lobby.
     pub(crate) fn admit(&mut self, id: u32) {
         self.call.admit(id);
-        self.notify("Admitted. A new key epoch started.");
+        self.notify(crate::i18n::tr("Admitted. A new key epoch started."));
     }
 
     pub fn notify(&mut self, text: &str) {
@@ -161,17 +161,17 @@ impl CallView {
     /// Puts the invite link on the clipboard and says so.
     pub fn copy_invite(&mut self, ctx: &egui::Context) {
         if self.call.invite.is_empty() {
-            self.notify("The invite link is not ready yet.");
+            self.notify(crate::i18n::tr("The invite link is not ready yet."));
         } else {
             ctx.copy_text(self.call.invite.clone());
-            self.notify("Invite link copied");
+            self.notify(crate::i18n::tr("Invite link copied"));
         }
     }
 
     /// Puts the full invite link on the clipboard, for a guest the short one cannot reach.
     pub fn copy_full_invite(&mut self, ctx: &egui::Context) {
         ctx.copy_text(self.call.invite_full.clone());
-        self.notify("Full invite link copied");
+        self.notify(crate::i18n::tr("Full invite link copied"));
     }
 
     /// The host is alone in a real call: show the invite where it cannot be missed.
@@ -227,17 +227,21 @@ impl CallView {
             self.call.unread = 0;
         }
         if app.share.take_stopped() {
-            self.notify("Screen sharing stopped.");
+            self.notify(crate::i18n::tr("Screen sharing stopped."));
         }
         if let Some(why) = app.share.sound.take_error() {
-            self.notify(&why);
+            self.notify(crate::i18n::tr(&why));
         }
         // The host or a moderator asked you to mute. You can unmute again.
         if let Some(by) = self.call.mute_asked.take() {
             if app.media.mic_on() {
                 super::controls::toggle_mic(app);
             }
-            self.notify(&format!("{by} muted you. Unmute when you are ready."));
+            let msg = crate::i18n::trf(
+                "{by} muted you. Unmute when you are ready.",
+                &[("by", &by)],
+            );
+            self.notify(&msg);
         }
         self.sync_you(app);
         if cfg!(target_os = "android") {
@@ -323,7 +327,7 @@ impl CallView {
     fn stage(&mut self, app: &VeilApp, ui: &mut egui::Ui, now: Instant) {
         match app.media.blur_notice() {
             Some(text) if !self.blur_notice_shown => {
-                self.notify(&text);
+                self.notify(crate::i18n::tr(&text));
                 self.blur_notice_shown = true;
             }
             None => self.blur_notice_shown = false,
@@ -363,38 +367,40 @@ impl CallView {
     /// The line across the top of the stage, if the call needs one.
     fn banner_text(&self) -> Option<(&'static str, Color32)> {
         let alone = self.call.participants.len() < 2;
-        match &self.call.status {
-            _ if self.call.demo => Some(("Demo: other people are simulated.", theme::WARN)),
-            CallStatus::Connecting if self.call.is_host => Some(("Starting the call…", MUTED)),
+        let (msg, colour) = match &self.call.status {
+            _ if self.call.demo => ("Demo: other people are simulated.", theme::WARN),
+            CallStatus::Connecting if self.call.is_host => ("Starting the call…", MUTED),
             // Direct, then hole punching, then the relay: up to about 30 s over the internet.
             CallStatus::Connecting => {
-                Some(("Reaching the host. This can take up to 30 seconds.", MUTED))
+                ("Reaching the host. This can take up to 30 seconds.", MUTED)
             }
-            CallStatus::Lobby => Some(("Waiting for the host to let you in.", MUTED)),
-            CallStatus::Reconnecting => Some(("Reconnecting to the host…", MUTED)),
-            CallStatus::Live if alone && self.call.is_host => None,
-            CallStatus::Live if alone => Some(("Connecting to the others…", MUTED)),
-            CallStatus::Live | CallStatus::Ended(_) => None,
-        }
+            CallStatus::Lobby => ("Waiting for the host to let you in.", MUTED),
+            CallStatus::Reconnecting => ("Reconnecting to the host…", MUTED),
+            CallStatus::Live if alone && self.call.is_host => return None,
+            CallStatus::Live if alone => ("Connecting to the others…", MUTED),
+            CallStatus::Live | CallStatus::Ended(_) => return None,
+        };
+        Some((crate::i18n::tr(msg), colour))
     }
 }
 
 /// A notice across the top of the stage: the demo warning, or where the call stands.
 /// Returns its height.
 fn banner(ui: &egui::Ui, area: Rect, text: &str, colour: Color32) -> f32 {
+    let rtl = crate::i18n::is_rtl();
     let rect = Rect::from_min_size(area.min, vec2(area.width(), 32.0));
     let painter = ui.painter();
     painter.rect_filled(rect, CornerRadius::same(6), colour.gamma_multiply(0.18));
-    Icon::Info.paint(
-        painter,
-        pos2(rect.left() + 18.0, rect.center().y),
-        14.0,
-        colour,
-    );
+    let (icon_x, text_x, align) = if rtl {
+        (rect.right() - 18.0, rect.right() - 34.0, Align2::RIGHT_CENTER)
+    } else {
+        (rect.left() + 18.0, rect.left() + 34.0, Align2::LEFT_CENTER)
+    };
+    Icon::Info.paint(painter, pos2(icon_x, rect.center().y), 14.0, colour);
     painter.text(
-        pos2(rect.left() + 34.0, rect.center().y),
-        Align2::LEFT_CENTER,
-        text,
+        pos2(text_x, rect.center().y),
+        align,
+        crate::i18n::display(text).as_ref(),
         FontId::proportional(13.0),
         colour,
     );
@@ -403,8 +409,11 @@ fn banner(ui: &egui::Ui, area: Rect, text: &str, colour: Color32) -> f32 {
 
 fn toast(ui: &egui::Ui, area: Rect, text: &str) {
     let painter = ui.painter();
-    let galley =
-        painter.layout_no_wrap(text.to_string(), FontId::proportional(13.5), Color32::WHITE);
+    let galley = painter.layout_no_wrap(
+        crate::i18n::display(text).into_owned(),
+        FontId::proportional(13.5),
+        Color32::WHITE,
+    );
     let size = galley.size() + vec2(28.0, 18.0);
     let rect = Rect::from_center_size(pos2(area.center().x, area.bottom() - 40.0), size);
     painter.rect_filled(rect, CornerRadius::same(8), Color32::from_black_alpha(220));
@@ -429,14 +438,21 @@ fn control_bar(view: &mut CallView, app: &mut VeilApp, ui: &mut egui::Ui) -> boo
             let controls_w =
                 buttons as f32 * 68.0 + controls::MENUS as f32 * controls::MENU_W + gaps * 6.0;
             let start = ((ui.available_width() - controls_w) / 2.0).max(0.0);
-            ui.horizontal(|ui| {
+            ui.with_layout(crate::i18n::row_layout(Align::Center), |ui| {
                 ui.spacing_mut().item_spacing.x = 6.0;
                 ui.add_space(start);
                 controls::show(view, app, ui);
                 ui.add_space(4.0);
                 panel_controls(view, ui);
-                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    if pill(ui, Some(Icon::Leave), "Leave", Tone::Danger, leave_w).clicked()
+                ui.with_layout(crate::i18n::end_layout(Align::Center), |ui| {
+                    if pill(
+                        ui,
+                        Some(Icon::Leave),
+                        crate::i18n::tr("Leave"),
+                        Tone::Danger,
+                        leave_w,
+                    )
+                    .clicked()
                         && !crate::handover_ui::leave_clicked(view)
                     {
                         stay = false;
@@ -452,22 +468,22 @@ fn panel_controls(view: &mut CallView, ui: &mut egui::Ui) {
         (
             Panel::Chat,
             Icon::Chat,
-            "Chat",
-            "Open the chat",
+            crate::i18n::tr("Chat"),
+            crate::i18n::tr("Open the chat"),
             view.call.unread,
         ),
         (
             Panel::People,
             Icon::People,
-            "People",
-            "People and the lobby",
+            crate::i18n::tr("People"),
+            crate::i18n::tr("People and the lobby"),
             view.call.lobby.len(),
         ),
         (
             Panel::Security,
             Icon::Shield,
-            "Security",
-            "Safety numbers and connections",
+            crate::i18n::tr("Security"),
+            crate::i18n::tr("Safety numbers and connections"),
             0,
         ),
     ];

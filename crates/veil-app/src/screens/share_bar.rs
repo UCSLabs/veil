@@ -20,7 +20,7 @@
 use std::time::Duration;
 
 use eframe::egui::{
-    self, Align, CursorIcon, Layout, Response, Sense, Stroke, Ui, ViewportBuilder, ViewportCommand,
+    self, Align, CursorIcon, Response, Sense, Stroke, Ui, ViewportBuilder, ViewportCommand,
     ViewportId, pos2, vec2,
 };
 
@@ -77,8 +77,9 @@ pub fn show(app: &VeilApp, ctx: &egui::Context) {
     let monitor = ctx
         .input(|i| i.viewport().monitor_size)
         .unwrap_or(vec2(1_920.0, 1_080.0));
+    let title = crate::i18n::tr(TITLE);
     let builder = ViewportBuilder::default()
-        .with_title(TITLE)
+        .with_title(title)
         .with_inner_size(size)
         .with_position(pos2(
             (monitor.x - size.x) / 2.0,
@@ -112,25 +113,47 @@ fn handle(ui: &mut Ui) -> Response {
     }
     response
         .on_hover_cursor(CursorIcon::Grab)
-        .on_hover_text("Move")
+        .on_hover_text(crate::i18n::display(crate::i18n::tr("Move")).as_ref())
 }
 
 /// A red dot and "Sharing", draggable like the handle.
 fn status(ui: &mut Ui) -> Response {
+    let rtl = crate::i18n::is_rtl();
     let (rect, response) = ui.allocate_exact_size(vec2(STATUS_W, BUTTON_H), Sense::drag());
     let painter = ui.painter();
-    let dot = pos2(rect.left() + 5.0, rect.center().y);
+    let dot = pos2(
+        if rtl {
+            rect.right() - 5.0
+        } else {
+            rect.left() + 5.0
+        },
+        rect.center().y,
+    );
     painter.circle_filled(dot, 5.0, theme::DANGER);
     painter.text(
-        pos2(rect.left() + 18.0, rect.center().y),
-        egui::Align2::LEFT_CENTER,
-        "Sharing",
+        pos2(
+            if rtl {
+                rect.right() - 18.0
+            } else {
+                rect.left() + 18.0
+            },
+            rect.center().y,
+        ),
+        if rtl {
+            egui::Align2::RIGHT_CENTER
+        } else {
+            egui::Align2::LEFT_CENTER
+        },
+        crate::i18n::display(crate::i18n::tr("Sharing")).as_ref(),
         theme::bold(14.0),
         TEXT,
     );
     response.on_hover_cursor(CursorIcon::Grab).on_hover_text(
-        "Only you see this bar. It is kept out of what you share, and hiding it does not \
-         stop the share.",
+        crate::i18n::display(crate::i18n::tr(
+            "Only you see this bar. It is kept out of what you share, and hiding it does not \
+             stop the share.",
+        ))
+        .as_ref(),
     )
 }
 
@@ -143,12 +166,13 @@ fn divider(ui: &mut Ui) {
 }
 
 fn button(ui: &mut Ui, label: &str, tone: Tone, hint: &str) -> Response {
-    pill_sized(ui, None, label, tone, BUTTON_W, BUTTON_H).on_hover_text(hint)
+    pill_sized(ui, None, crate::i18n::tr(label), tone, BUTTON_W, BUTTON_H)
+        .on_hover_text(crate::i18n::display(crate::i18n::tr(hint)).as_ref())
 }
 
 fn contents(ui: &mut Ui, control: &ShareBar) {
     let ctx = ui.ctx().clone();
-    if control.keep_out_of_capture(TITLE) {
+    if control.keep_out_of_capture(crate::i18n::tr(TITLE)) {
         ctx.request_repaint_after(RETRY);
     }
     let frame = egui::Frame::new()
@@ -158,7 +182,7 @@ fn contents(ui: &mut Ui, control: &ShareBar) {
         let sound = control.sound();
         let width = row_width(sound.is_on());
         let row = vec2(ui.available_width(), ui.available_height());
-        ui.allocate_ui_with_layout(row, Layout::left_to_right(Align::Center), |ui| {
+        ui.allocate_ui_with_layout(row, crate::i18n::row_layout(Align::Center), |ui| {
             ui.spacing_mut().item_spacing.x = GAP;
             ui.add_space(((ui.available_width() - width) / 2.0).max(0.0));
             let grip = handle(ui);
@@ -169,29 +193,35 @@ fn contents(ui: &mut Ui, control: &ShareBar) {
             if sound.is_on() {
                 divider(ui);
                 let muted = sound.muted();
-                let hint = if muted {
+                let hint = crate::i18n::tr(if muted {
                     "Send your computer's sound again"
                 } else {
                     "Your computer's sound goes out with your share. Click to mute it for \
                      everyone; your screen stays shared."
-                };
+                });
                 let switch = sound_switch(ui, !muted, vec2(BUTTON_W, BUTTON_H));
-                if switch.on_hover_text(hint).clicked() {
+                if switch.on_hover_text(crate::i18n::display(hint).as_ref()).clicked() {
                     sound.set_muted(!muted);
                 }
                 let mut level = sound.level();
-                let slider =
-                    call_menus::slider(ui, &mut level, SPEAKER_MAX, SLIDER_W, "Share sound volume")
-                        .on_hover_text(format!(
-                            "How loud your computer's sound is for everyone: {}%",
-                            call_menus::percent(level)
-                        ));
+                let vol_hint = crate::i18n::trf(
+                    "How loud your computer's sound is for everyone: {pct}%",
+                    &[("pct", &call_menus::percent(level).to_string())],
+                );
+                let slider = call_menus::slider(
+                    ui,
+                    &mut level,
+                    SPEAKER_MAX,
+                    SLIDER_W,
+                    crate::i18n::tr("Share sound volume"),
+                )
+                .on_hover_text(crate::i18n::display(&vol_hint).as_ref());
                 if slider.changed() {
                     sound.set_level(level);
                 }
                 let meter = if muted { 0.0 } else { sound.meter() };
-                named_level_meter(ui, meter, METER_W, "Shared sound level")
-                    .on_hover_text("Sound going out");
+                named_level_meter(ui, meter, METER_W, crate::i18n::tr("Shared sound level"))
+                    .on_hover_text(crate::i18n::display(crate::i18n::tr("Sound going out")).as_ref());
                 // The meter moves only while it is drawn again.
                 ctx.request_repaint_after(Duration::from_millis(200));
             }

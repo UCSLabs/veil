@@ -54,9 +54,9 @@ pub fn row(view: &mut CallView, ui: &mut egui::Ui) {
     let mut on = handover.available && !hidden;
     let before = on;
     ui.add_enabled_ui(!hidden, |ui| {
-        switch_row(ui, &mut on, "Available to host")
-            .on_hover_text(AVAILABLE_TIP)
-            .on_disabled_hover_text(HIDDEN_TIP);
+        switch_row(ui, &mut on, crate::i18n::tr("Available to host"))
+            .on_hover_text(crate::i18n::display(crate::i18n::tr(AVAILABLE_TIP)).as_ref())
+            .on_disabled_hover_text(crate::i18n::display(crate::i18n::tr(HIDDEN_TIP)).as_ref());
     });
     if on != before {
         view.call.set_available(on);
@@ -66,7 +66,12 @@ pub fn row(view: &mut CallView, ui: &mut egui::Ui) {
 /// Shows whatever handover dialog or notice is due this frame.
 pub fn show(view: &mut CallView, ctx: &egui::Context) {
     if let Some(notice) = view.call.handover.notice.take() {
-        view.notify(&notice);
+        let translated = if let Some(name) = notice.strip_suffix(" is now the host.") {
+            crate::i18n::trf("{name} is now the host.", &[("name", name)])
+        } else {
+            crate::i18n::tr(&notice).to_owned()
+        };
+        view.notify(&translated);
     }
     relay_question(view, ctx);
     if view.leave_dialog.is_some() && !view.call.is_host {
@@ -83,60 +88,79 @@ fn leave_dialog(view: &mut CallView, ctx: &egui::Context, mut state: LeaveDialog
     let mut close = false;
     let mut chosen: Option<Option<u32>> = None;
     let mut end = false;
-    let open = dialog::show(ctx, "hand-over", "Hand over hosting", width, |ui| {
+    let open = dialog::show(ctx, "hand-over", crate::i18n::tr("Hand over hosting"), width, |ui| {
         if let Stage::Handing(name) = &handover.stage {
             let text = if name.is_empty() {
-                "Handing over…".to_string()
+                crate::i18n::tr("Handing over…").to_owned()
             } else {
-                format!("Handing over to {name}…")
+                crate::i18n::trf("Handing over to {name}…", &[("name", name)])
             };
-            ui.label(text).on_hover_text(LINKS);
+            ui.label(crate::i18n::display(&text).as_ref())
+                .on_hover_text(crate::i18n::display(crate::i18n::tr(LINKS)).as_ref());
             return;
         }
         if handover.stage == Stage::Failed {
-            ui.label(FAILED);
+            ui.label(crate::i18n::display(crate::i18n::tr(FAILED)).as_ref());
             let (stay, stop) = dialog::pair(
                 ui,
                 width,
-                Choice::new(None, "Stay", Tone::Quiet).hint("You stay the host."),
-                Choice::new(None, "End call", Tone::Danger).hint("Ends the call for everyone."),
+                Choice::new(None, crate::i18n::tr("Stay"), Tone::Quiet)
+                    .hint(crate::i18n::tr("You stay the host.")),
+                Choice::new(None, crate::i18n::tr("End call"), Tone::Danger)
+                    .hint(crate::i18n::tr("Ends the call for everyone.")),
             );
             close = stay.clicked();
             end = stop.clicked();
             return;
         }
         if handover.choices.is_empty() {
-            ui.label(NOBODY);
+            ui.label(crate::i18n::display(crate::i18n::tr(NOBODY)).as_ref());
             let (cancel, stop) = dialog::pair(
                 ui,
                 width,
-                Choice::new(None, "Cancel", Tone::Quiet),
-                Choice::new(None, "End call", Tone::Danger).hint("Ends the call for everyone."),
+                Choice::new(None, crate::i18n::tr("Cancel"), Tone::Quiet),
+                Choice::new(None, crate::i18n::tr("End call"), Tone::Danger)
+                    .hint(crate::i18n::tr("Ends the call for everyone.")),
             );
             close = cancel.clicked();
             end = stop.clicked();
             return;
         }
-        ui.radio_value(&mut state.pick, None, "Automatic (best connection)")
-            .on_hover_text(AUTOMATIC_TIP);
+        ui.radio_value(
+            &mut state.pick,
+            None,
+            crate::i18n::display(crate::i18n::tr("Automatic (best connection)")).as_ref(),
+        )
+        .on_hover_text(crate::i18n::display(crate::i18n::tr(AUTOMATIC_TIP)).as_ref());
         for person in &handover.choices {
-            let label = format!("{}  ·  {}", person.name, person.bar.label());
-            ui.radio_value(&mut state.pick, Some(person.id), label)
-                .on_hover_text("Connection, from their own report.");
+            let label = format!("{}  ·  {}", person.name, crate::i18n::tr(person.bar.label()));
+            ui.radio_value(
+                &mut state.pick,
+                Some(person.id),
+                crate::i18n::display(&label).as_ref(),
+            )
+            .on_hover_text(
+                crate::i18n::display(crate::i18n::tr("Connection, from their own report.")).as_ref(),
+            );
         }
-        ui.label(RichText::new(LINKS).small().color(MUTED));
+        ui.label(
+            RichText::new(crate::i18n::display(crate::i18n::tr(LINKS)).as_ref())
+                .small()
+                .color(MUTED),
+        );
         let (cancel, stop) = dialog::pair(
             ui,
             width,
-            Choice::new(None, "Cancel", Tone::Quiet),
-            Choice::new(None, "End call", Tone::Danger).hint("Ends the call for everyone."),
+            Choice::new(None, crate::i18n::tr("Cancel"), Tone::Quiet),
+            Choice::new(None, crate::i18n::tr("End call"), Tone::Danger)
+                .hint(crate::i18n::tr("Ends the call for everyone.")),
         );
         close = cancel.clicked();
         end = stop.clicked();
         if dialog::one(
             ui,
-            Choice::new(None, "Hand over and leave", Tone::Primary)
-                .hint("The call goes on with the new host."),
+            Choice::new(None, crate::i18n::tr("Hand over and leave"), Tone::Primary)
+                .hint(crate::i18n::tr("The call goes on with the new host.")),
             width,
         )
         .clicked()
@@ -167,16 +191,17 @@ fn relay_question(view: &mut CallView, ctx: &egui::Context) {
     };
     let width = dialog::width(ctx.content_rect().width(), 380.0);
     let mut answer = None;
-    let open = dialog::show(ctx, "relay-change", "Your relay changes", width, |ui| {
-        ui.label(format!(
-            "Your relay changes to {name}'s computer. {name} will be able to see your IP \
-             address. Stay in the call?"
-        ));
+    let open = dialog::show(ctx, "relay-change", crate::i18n::tr("Your relay changes"), width, |ui| {
+        let prompt = crate::i18n::trf(
+            "Your relay changes to {name}'s computer. {name} will be able to see your IP address. Stay in the call?",
+            &[("name", &name)],
+        );
+        crate::i18n::label(ui, &prompt);
         let (leave, stay) = dialog::pair(
             ui,
             width,
-            Choice::new(None, "Leave", Tone::Quiet),
-            Choice::new(None, "Stay", Tone::Primary),
+            Choice::new(None, crate::i18n::tr("Leave"), Tone::Quiet),
+            Choice::new(None, crate::i18n::tr("Stay"), Tone::Primary),
         );
         if leave.clicked() {
             answer = Some(false);
@@ -195,8 +220,17 @@ fn relay_question(view: &mut CallView, ctx: &egui::Context) {
 
 /// The lobby tag for someone removed or declined earlier in this call.
 pub fn removed_tag(ui: &mut egui::Ui) {
-    ui.label(RichText::new("Removed earlier").small().color(theme::WARN))
-        .on_hover_text("Removed or declined earlier in this call. Admit asks you to confirm.");
+    ui.label(
+        RichText::new(crate::i18n::display(crate::i18n::tr("Removed earlier")).as_ref())
+            .small()
+            .color(theme::WARN),
+    )
+    .on_hover_text(
+        crate::i18n::display(crate::i18n::tr(
+            "Removed or declined earlier in this call. Admit asks you to confirm.",
+        ))
+        .as_ref(),
+    );
 }
 
 /// Admit was clicked for `id`. Someone removed earlier needs a second click.
@@ -206,7 +240,9 @@ pub fn admit_clicked(view: &mut CallView, id: u32) -> bool {
         return true;
     }
     view.confirm_admit = Some(id);
-    view.notify("Removed earlier in this call. Click Admit again to let them in.");
+    view.notify(crate::i18n::tr(
+        "Removed earlier in this call. Click Admit again to let them in.",
+    ));
     false
 }
 

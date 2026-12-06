@@ -13,40 +13,58 @@ pub(super) fn controls(
     let mut selected = form.setup_id;
     ui.columns(2, |columns| {
         columns[0].with_layout(Layout::top_down(Align::Center), |ui| {
-            ui.label(RichText::new("Saved setup").color(MUTED));
+            ui.label(
+                RichText::new(crate::i18n::display(crate::i18n::tr("Saved setup")).as_ref())
+                    .color(MUTED),
+            );
             let response = ui
                 .add_enabled_ui(!edited, |ui| {
                     egui::ComboBox::from_id_salt("connection-setup")
                         .truncate()
                         .width(ui.available_width().min(FORM_CONTROL_WIDTH))
                         .selected_text(if form.setup_id.is_none() {
-                            "New setup"
+                            crate::i18n::display(crate::i18n::tr("New setup")).into_owned()
                         } else {
-                            &form.baseline_name
+                            crate::i18n::display(&form.baseline_name).into_owned()
                         })
                         .show_ui(ui, |ui| {
                             for setup in store.setups() {
                                 let label = if setup.id == store.active_id() {
-                                    format!("{} · Active", setup.name)
+                                    crate::i18n::trf(
+                                        "{name} · Active",
+                                        &[("name", &setup.name)],
+                                    )
                                 } else {
                                     setup.name.clone()
                                 };
-                                ui.selectable_value(&mut selected, Some(setup.id), label);
+                                ui.selectable_value(
+                                    &mut selected,
+                                    Some(setup.id),
+                                    crate::i18n::display(&label).as_ref(),
+                                );
                             }
                         })
                         .response
                 })
                 .inner
-                .on_disabled_hover_text("Save or discard edits before loading another setup.");
+                .on_disabled_hover_text(
+                    crate::i18n::display(crate::i18n::tr(
+                        "Save or discard edits before loading another setup.",
+                    ))
+                    .as_ref(),
+                );
             track_setup_help(&response, help, show_tooltips);
         });
         columns[1].with_layout(Layout::top_down(Align::Center), |ui| {
-            let label = ui.label(RichText::new("Setup name").color(MUTED));
+            let label = ui.label(
+                RichText::new(crate::i18n::display(crate::i18n::tr("Setup name")).as_ref())
+                    .color(MUTED),
+            );
             let response = ui
                 .add(
                     TextEdit::singleline(&mut form.setup_name)
                         .align(egui::Align2::CENTER_CENTER)
-                        .hint_text("Work VPS")
+                        .hint_text(crate::i18n::display(crate::i18n::tr("Work VPS")).as_ref())
                         .char_limit(crate::connection::MAX_SETUP_NAME)
                         .desired_width(ui.available_width().min(FORM_CONTROL_WIDTH)),
                 )
@@ -70,24 +88,35 @@ pub(super) fn controls(
     if form.remove_confirm {
         ui.allocate_ui_with_layout(
             egui::vec2(352.0, 32.0),
-            Layout::left_to_right(Align::Center),
+            crate::i18n::row_layout(Align::Center),
             |ui| {
-                ui.label(RichText::new("Remove this setup?").small());
+                ui.label(
+                    RichText::new(crate::i18n::display(crate::i18n::tr("Remove this setup?")).as_ref())
+                        .small(),
+                );
                 if ui
                     .add(
-                        egui::Button::new(RichText::new("Remove").color(theme::DANGER_HOVER))
-                            .min_size(egui::vec2(88.0, 32.0)),
+                        egui::Button::new(
+                            RichText::new(crate::i18n::display(crate::i18n::tr("Remove")).as_ref())
+                                .color(theme::DANGER_HOVER),
+                        )
+                        .min_size(egui::vec2(88.0, 32.0)),
                     )
                     .clicked()
                     && let Some(id) = form.setup_id
                 {
                     match store.remove_setup(id) {
                         Ok(()) => form.load_setup(store, store.active_id()),
-                        Err(problem) => form.save_error = Some(problem),
+                        Err(problem) => form.save_error = Some(crate::i18n::tr(&problem).to_owned()),
                     }
                 }
                 if ui
-                    .add(egui::Button::new("Keep setup").min_size(egui::vec2(88.0, 32.0)))
+                    .add(
+                        egui::Button::new(
+                            crate::i18n::display(crate::i18n::tr("Keep setup")).as_ref(),
+                        )
+                        .min_size(egui::vec2(88.0, 32.0)),
+                    )
                     .clicked()
                 {
                     form.remove_confirm = false;
@@ -98,11 +127,12 @@ pub(super) fn controls(
     }
     ui.allocate_ui_with_layout(
         egui::vec2(352.0, 32.0),
-        Layout::left_to_right(Align::Center),
+        crate::i18n::row_layout(Align::Center),
         |ui| {
             let add = ui.add_enabled(
                 !edited && store.setups().len() < crate::connection::MAX_SETUPS,
-                egui::Button::new("New setup").min_size(egui::vec2(112.0, 32.0)),
+                egui::Button::new(crate::i18n::display(crate::i18n::tr("New setup")).as_ref())
+                    .min_size(egui::vec2(112.0, 32.0)),
             );
             track_setup_help(&add, help, show_tooltips);
             if add.clicked() {
@@ -116,10 +146,14 @@ pub(super) fn controls(
             let remove = ui
                 .add_enabled(
                     removable,
-                    egui::Button::new("Remove setup").min_size(egui::vec2(112.0, 32.0)),
+                    egui::Button::new(crate::i18n::display(crate::i18n::tr("Remove setup")).as_ref())
+                        .min_size(egui::vec2(112.0, 32.0)),
                 )
                 .on_disabled_hover_text(
-                    "Load an inactive setup with no unsaved edits to remove it.",
+                    crate::i18n::display(crate::i18n::tr(
+                        "Load an inactive setup with no unsaved edits to remove it.",
+                    ))
+                    .as_ref(),
                 );
             track_setup_help(&remove, help, show_tooltips);
             if remove.clicked() {
@@ -127,7 +161,8 @@ pub(super) fn controls(
             }
             let discard = ui.add_enabled(
                 edited,
-                egui::Button::new("Discard edits").min_size(egui::vec2(112.0, 32.0)),
+                egui::Button::new(crate::i18n::display(crate::i18n::tr("Discard edits")).as_ref())
+                    .min_size(egui::vec2(112.0, 32.0)),
             );
             if discard.clicked() {
                 form.load_setup(store, form.setup_id.unwrap_or(store.active_id()));
@@ -140,6 +175,8 @@ pub(super) fn controls(
 fn track_setup_help(response: &egui::Response, help: &mut HelpState<Help>, show_tooltips: bool) {
     help.track(response, Help::Setup);
     if show_tooltips {
-        response.clone().on_hover_text(Help::Setup.text().1);
+        response
+            .clone()
+            .on_hover_text(crate::i18n::display(Help::Setup.text().1).as_ref());
     }
 }

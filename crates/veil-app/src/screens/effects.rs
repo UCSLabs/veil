@@ -91,7 +91,7 @@ pub fn choose_lut(app: &VeilApp, name: &str) {
 pub fn look_label(media: &LocalMedia) -> String {
     match media.lut() {
         Some(look) => look.name,
-        None => filter_label(media.filter()).to_string(),
+        None => crate::i18n::tr(filter_label(media.filter())).to_string(),
     }
 }
 
@@ -117,29 +117,49 @@ pub fn blur_label(blur: Blur) -> &'static str {
 /// it moved.
 pub fn strength(ui: &mut Ui, id: &str, percent: u8, hint: &str) -> Option<u8> {
     let mut changed = None;
+    let rtl = crate::i18n::is_rtl();
+    let label_text = crate::i18n::tr("Strength");
+    let display_label = crate::i18n::display(label_text);
+    let hint_text = crate::i18n::tr(hint);
     ui.push_id(id, |ui| {
-        ui.horizontal(|ui| {
+        ui.with_layout(crate::i18n::row_layout(egui::Align::Center), |ui| {
             ui.spacing_mut().item_spacing.x = 8.0;
             let (label, _) = ui.allocate_exact_size(vec2(58.0, 24.0), Sense::hover());
             ui.painter().text(
-                label.left_center(),
-                Align2::LEFT_CENTER,
-                "Strength",
+                if rtl {
+                    label.right_center()
+                } else {
+                    label.left_center()
+                },
+                if rtl {
+                    Align2::RIGHT_CENTER
+                } else {
+                    Align2::LEFT_CENTER
+                },
+                display_label.as_ref(),
                 FontId::proportional(12.5),
                 MUTED,
             );
             let mut value = f32::from(percent) / 100.0;
             let width = (ui.available_width() - 44.0).max(40.0);
-            let moved = call_menus::slider(ui, &mut value, 1.0, width, "Strength")
-                .on_hover_text(hint)
+            let moved = call_menus::slider(ui, &mut value, 1.0, width, label_text)
+                .on_hover_text(crate::i18n::display(hint_text).as_ref())
                 .changed();
             if moved {
                 changed = Some((value * 100.0).round().clamp(0.0, f32::from(FULL)) as u8);
             }
             let (text, _) = ui.allocate_exact_size(vec2(36.0, 24.0), Sense::hover());
             ui.painter().text(
-                text.right_center(),
-                Align2::RIGHT_CENTER,
+                if rtl {
+                    text.left_center()
+                } else {
+                    text.right_center()
+                },
+                if rtl {
+                    Align2::LEFT_CENTER
+                } else {
+                    Align2::RIGHT_CENTER
+                },
                 format!("{}%", changed.unwrap_or(percent)),
                 FontId::proportional(12.5),
                 MUTED,
@@ -182,8 +202,11 @@ pub fn look_menu(app: &VeilApp, ui: &mut Ui) {
         Some(Action::Remove(_) | Action::Favourite(_)) | None => {}
     }
     ui.add_space(4.0);
-    let import = call_menus::toggle_button(ui, Icon::Folder, "Import LUT…", false);
-    if import.on_hover_text(IMPORT_HINT).clicked() {
+    let import = call_menus::toggle_button(ui, Icon::Folder, crate::i18n::tr("Import LUT…"), false);
+    if import
+        .on_hover_text(crate::i18n::display(crate::i18n::tr(IMPORT_HINT)).as_ref())
+        .clicked()
+    {
         start_import(&app.luts);
     }
     notice(ui, &app.luts);
@@ -215,6 +238,10 @@ pub fn blur_menu(app: &VeilApp, ui: &mut Ui) {
 /// Why the last import or removal failed, in small red text, until the next try.
 pub fn notice(ui: &mut Ui, luts: &Library) {
     if let Some(why) = luts.notice() {
-        ui.label(egui::RichText::new(why).small().color(theme::DANGER_HOVER));
+        ui.label(
+            egui::RichText::new(crate::i18n::display(crate::i18n::tr(&why)).as_ref())
+                .small()
+                .color(theme::DANGER_HOVER),
+        );
     }
 }
