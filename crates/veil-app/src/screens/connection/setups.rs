@@ -135,19 +135,23 @@ pub(super) fn controls(
                 form.saved = false;
                 form.check.clear();
             }
-            let removable = !edited && form.setup_id.is_some_and(|id| id != store.active_id());
+            let removable = !edited
+                && form
+                    .setup_id
+                    .is_some_and(|id| id != store.active_id() && id != DEFAULT_SETUP);
             let remove_lbl = crate::i18n::tr("Remove setup");
-            let remove = ui
-                .add_enabled(
-                    removable,
-                    egui::Button::new(crate::i18n::display_button(ui, remove_lbl))
-                        .min_size(egui::vec2(112.0, 32.0)),
-                )
-                .on_disabled_hover_text(crate::i18n::display_body(
-                    ui,
-                    crate::i18n::tr("Load an inactive setup with no unsaved edits to remove it."),
-                ));
+            let remove = ui.add_enabled(
+                removable,
+                egui::Button::new(crate::i18n::display_button(ui, remove_lbl))
+                    .min_size(egui::vec2(112.0, 32.0)),
+            );
             crate::i18n::set_button_name(ui, &remove, false, remove_lbl);
+            let remove = crate::i18n::disabled_hover_text(
+                remove,
+                crate::i18n::tr(
+                    "Load an inactive setup with no unsaved edits to remove it. Default always stays.",
+                ),
+            );
             track_setup_help(&remove, help, show_tooltips);
             if remove.clicked() {
                 form.remove_confirm = !form.remove_confirm;
@@ -170,11 +174,6 @@ pub(super) fn controls(
 fn track_setup_help(response: &egui::Response, help: &mut HelpState<Help>, show_tooltips: bool) {
     help.track(response, Help::Setup);
     if show_tooltips {
-        response
-            .clone()
-            .on_hover_text(crate::i18n::display_body_ctx(
-                &response.ctx,
-                Help::Setup.text().1,
-            ));
+        crate::i18n::hover_text(response.clone(), Help::Setup.text().1);
     }
 }

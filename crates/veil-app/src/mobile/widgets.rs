@@ -114,7 +114,7 @@ pub fn action(
         icon.paint(ui.painter(), pos2(icon_x, rect.center().y), 20.0, ink);
     }
     ui.painter().galley_with_override_text_color(
-        pos2(text_x, rect.center().y - galley.size().y * 0.5),
+        pos2(text_x, rect.center().y - galley.size().y * 0.5) - galley.rect.min.to_vec2(),
         galley,
         ink,
     );
@@ -198,7 +198,7 @@ pub fn link(ui: &mut egui::Ui, icon: Option<Icon>, text: &str) -> Response {
         icon.paint(ui.painter(), pos2(icon_x, rect.center().y), 18.0, ink);
     }
     ui.painter().galley_with_override_text_color(
-        pos2(text_x, rect.center().y - galley.size().y * 0.5),
+        pos2(text_x, rect.center().y - galley.size().y * 0.5) - galley.rect.min.to_vec2(),
         galley,
         ink,
     );
@@ -305,10 +305,7 @@ pub fn call_control(
     }
     focus(ui, &response, circle, 24);
     ui.painter().galley_with_override_text_color(
-        pos2(
-            rect.center().x - text_galley.size().x * 0.5,
-            circle.bottom() + 6.0,
-        ),
+        pos2(rect.center().x, circle.bottom() + 6.0),
         text_galley,
         ink,
     );
@@ -602,11 +599,17 @@ pub fn switch(ui: &mut egui::Ui, value: &mut bool, title: &str, detail: &str) ->
     } else {
         rect.left()
     };
-    ui.painter()
-        .galley_with_override_text_color(pos2(title_x, top), title, color);
+    ui.painter().galley_with_override_text_color(
+        pos2(title_x, top) - title.rect.min.to_vec2(),
+        title,
+        color,
+    );
     if !detail.is_empty() {
-        ui.painter()
-            .galley(pos2(detail_x, detail_y), detail_galley, theme::MUTED);
+        ui.painter().galley(
+            pos2(detail_x, detail_y) - detail_galley.rect.min.to_vec2(),
+            detail_galley,
+            theme::MUTED,
+        );
     }
     let track = Rect::from_center_size(
         pos2(

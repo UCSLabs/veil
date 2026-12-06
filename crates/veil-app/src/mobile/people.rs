@@ -240,10 +240,14 @@ fn subtitle(is_you: bool, is_host: bool, moderator: bool, verified: bool) -> Str
 
 fn header(ui: &mut egui::Ui, text: &str) {
     ui.add_space(16.0);
-    ui.with_layout(crate::i18n::row_layout(Align::Center), |ui| {
-        ui.add_space(16.0);
-        w::label(ui, text, 13.0, false, theme::MUTED);
-    });
+    ui.allocate_ui_with_layout(
+        egui::vec2(ui.available_width(), 22.0),
+        crate::i18n::row_layout(Align::Center),
+        |ui| {
+            ui.add_space(16.0);
+            w::label(ui, text, 13.0, false, theme::MUTED);
+        },
+    );
     ui.add_space(8.0);
 }
 

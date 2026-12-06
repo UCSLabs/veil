@@ -3,6 +3,16 @@
 //! Callers keep every UI string in logical reading order (`i18n::tr`, `i18n::trf`, AccessKit
 //! labels, and text edits) and split lines into [`visual_sections`] so contiguous Hebrew runs
 //! keep logical character order for `harfrust` while visual LTR section order is preserved.
+//!
+//! ## UAX #9 scope
+//! - **Covered:** single-paragraph RTL base level (`1`) when RTL text is active, implicit
+//!   embedded LTR/numeric runs (`level 2`), cohesive LTR token glue (paths, URLs, versions,
+//!   signed numbers), paired bracket resolution (N0 subset), neutral resolution (N1/N2), L2 run
+//!   reversal, and symmetric glyph mirroring for RTL-level brackets/guillemets.
+//! - **Omitted:** explicit directional embeddings, overrides, and isolates (`LRE`/`RLE`/`LRO`/
+//!   `RLO`/`PDF`/`LRI`/`RLI`/`FSI`/`PDI`), full weak-type (`AN`/`ET`/`ES`/`CS`) state
+//!   transitions outside cohesive LTR spans, and per-paragraph base-direction auto-detection
+//!   (callers wrap logically per line before calling [`visual_sections`]).
 
 use std::borrow::Cow;
 

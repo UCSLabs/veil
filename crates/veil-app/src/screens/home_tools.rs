@@ -67,11 +67,9 @@ pub(super) fn show(app: &mut VeilApp, ui: &mut Ui, width: f32, help: &mut HomeHe
                 &crate::shortcuts::REPORT
             )
         );
-        if ui
-            .link(crate::i18n::display_body(ui, report_lbl))
-            .on_hover_text(crate::i18n::display_body(ui, &report_tip))
-            .clicked()
-        {
+        let report_link = ui.link(crate::i18n::display_body(ui, report_lbl));
+        crate::i18n::set_link_name(ui, &report_link, report_lbl);
+        if crate::i18n::hover_text(report_link, &report_tip).clicked() {
             app.diagnostics.open();
         }
         ui.with_layout(crate::i18n::end_layout(Align::Center), |ui| {

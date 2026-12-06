@@ -152,6 +152,7 @@ pub(super) fn summary(
             manage_label,
             |rt| rt.color(theme::ACCENT_HOVER).underline(),
         )));
+        crate::i18n::set_link_name(ui, &manage, manage_label);
         track_help(&manage, HomeHelp::SetupManage, help);
         let manage = if show_tooltips {
             let tip = store
@@ -159,7 +160,7 @@ pub(super) fn summary(
                 .as_deref()
                 .map(crate::i18n::tr)
                 .unwrap_or(HomeHelp::SetupManage.text().1);
-            manage.on_hover_text(crate::i18n::display_body(ui, tip))
+            crate::i18n::hover_text(manage, tip)
         } else {
             manage
         };

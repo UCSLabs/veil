@@ -603,9 +603,9 @@ fn apply_language(
     }
     let rtl = crate::i18n::is_rtl();
     if rtl != *font_rtl {
-        *font_rtl = rtl;
-        if let Err(why) = crate::theme::load_fonts(ctx) {
-            crate::note!("fonts not reloaded: {why}");
+        match crate::theme::load_fonts(ctx) {
+            Ok(_) => *font_rtl = rtl,
+            Err(why) => crate::note!("fonts not reloaded: {why}"),
         }
     }
 }

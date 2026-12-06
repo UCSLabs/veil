@@ -117,7 +117,7 @@ fn router(ui: &mut egui::Ui, port: &RouterPort) {
     ui.add_space(4.0);
     let label = crate::i18n::ui_label(ui, text, |rt| rt.small().color(colour));
     if !tip.is_empty() {
-        label.on_hover_text(crate::i18n::display_body(ui, &tip));
+        crate::i18n::hover_text(label, &tip);
     }
 }
 
@@ -127,15 +127,15 @@ fn server(ui: &mut egui::Ui, down: bool) {
         return;
     }
     ui.add_space(4.0);
-    crate::i18n::ui_label(ui, crate::i18n::tr("Server not answering"), |rt| {
+    let label = crate::i18n::ui_label(ui, crate::i18n::tr("Server not answering"), |rt| {
         rt.small().color(theme::WARN)
-    })
-    .on_hover_text(crate::i18n::display_body(
-        ui,
+    });
+    crate::i18n::hover_text(
+        label,
         crate::i18n::tr(
             "The rendezvous server is not answering. Guests on your network can still join, but guests on the internet may not reach you. Veil keeps trying.",
         ),
-    ));
+    );
 }
 
 /// For a host with a public node: whether it could dial the call's public address, with the
@@ -157,7 +157,7 @@ fn reach(ui: &mut egui::Ui, reach: &Reachable) {
     };
     let label = crate::i18n::ui_label(ui, text, |rt| rt.small().color(colour));
     if !tip.is_empty() {
-        label.on_hover_text(crate::i18n::display_body(ui, crate::i18n::tr(tip)));
+        crate::i18n::hover_text(label, crate::i18n::tr(tip));
     }
 }
 
@@ -176,17 +176,15 @@ fn apart(ui: &mut egui::Ui, apart: bool, port: &RouterPort) {
         return;
     }
     ui.add_space(4.0);
-    crate::i18n::ui_label(
-        ui,
-        crate::i18n::tr("Guests may not see each other"),
-        |rt| rt.small().color(theme::WARN),
-    )
-    .on_hover_text(crate::i18n::display_body(
-        ui,
+    let label = crate::i18n::ui_label(ui, crate::i18n::tr("Guests may not see each other"), |rt| {
+        rt.small().color(theme::WARN)
+    });
+    crate::i18n::hover_text(
+        label,
         crate::i18n::tr(
             "Someone reached you but not your rendezvous, the server guests use to reach each other, so the others cannot see or hear them. veil.log names who. To fix this, add a public veil-node under Settings > Connection > Rendezvous and relay.",
         ),
-    ));
+    );
 }
 
 fn people(view: &mut CallView, playback: &Playback, ui: &mut egui::Ui, now: Instant) {
@@ -197,11 +195,8 @@ fn people(view: &mut CallView, playback: &Playback, ui: &mut egui::Ui, now: Inst
         crate::i18n::tr("Copy invite link"),
         Tone::Quiet,
         ui.available_width(),
-    )
-    .on_hover_text(crate::i18n::display_body(
-        ui,
-        crate::i18n::tr("A new link is made after each use."),
-    ));
+    );
+    let copy = crate::i18n::hover_text(copy, crate::i18n::tr("A new link is made after each use."));
     if copy.clicked() {
         view.copy_invite(ui.ctx());
     }
@@ -216,17 +211,18 @@ fn people(view: &mut CallView, playback: &Playback, ui: &mut egui::Ui, now: Inst
         section(ui, Icon::Lock, crate::i18n::tr("Admission"));
         crate::lobby_gate::row(view, ui);
         ui.add_enabled_ui(view.call.lobby_on, |ui| {
-            call_menus::switch_row(ui, &mut view.lobby_alerts, crate::i18n::tr("Alerts"))
-                .on_hover_text(crate::i18n::display_body(
-                    ui,
-                    crate::i18n::tr(
-                        "When someone starts waiting, your system shows a notification with their name and plays its sound, and Veil's taskbar button flashes.",
-                    ),
-                ))
-                .on_disabled_hover_text(crate::i18n::display_body(
-                    ui,
-                    crate::i18n::tr("Alerts are for the lobby, which is off."),
-                ));
+            let alerts =
+                call_menus::switch_row(ui, &mut view.lobby_alerts, crate::i18n::tr("Alerts"));
+            let alerts = crate::i18n::hover_text(
+                alerts,
+                crate::i18n::tr(
+                    "When someone starts waiting, your system shows a notification with their name and plays its sound, and Veil's taskbar button flashes.",
+                ),
+            );
+            crate::i18n::disabled_hover_text(
+                alerts,
+                crate::i18n::tr("Alerts are for the lobby, which is off."),
+            );
         });
     }
     crate::handover_ui::row(view, ui);

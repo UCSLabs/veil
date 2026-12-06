@@ -202,9 +202,7 @@ fn title_row(app: &mut VeilApp, ui: &mut egui::Ui, title: &str, width: f32) {
             .max_rect(rect)
             .layout(Layout::centered_and_justified(egui::Direction::TopDown)),
     );
-    centre.label(crate::i18n::rich_widget(ui, title, |rt| {
-        rt.font(theme::bold(26.0))
-    }));
+    crate::i18n::ui_label(&mut centre, title, |rt| rt.font(theme::bold(26.0)));
     let corner_x = if crate::i18n::is_rtl() {
         rect.right() - TITLE_ROW_H
     } else {
@@ -268,15 +266,12 @@ fn below(app: &mut VeilApp, ui: &mut egui::Ui, host: bool) {
 fn persistent(app: &mut VeilApp, ui: &mut egui::Ui) {
     ui.add_space(8.0);
     ui.allocate_ui(vec2(280.0, 0.0), |ui| {
-        crate::screens::call_menus::switch_row(
+        let row = crate::screens::call_menus::switch_row(
             ui,
             &mut app.persistent_call,
             crate::i18n::tr("Persistent call"),
-        )
-        .on_hover_text(crate::i18n::display_body(
-            ui,
-            crate::i18n::tr(crate::handover_ui::PERSISTENT_TIP),
-        ));
+        );
+        crate::i18n::hover_text(row, crate::i18n::tr(crate::handover_ui::PERSISTENT_TIP));
     });
 }
 
@@ -317,7 +312,7 @@ fn firewall(app: &VeilApp, ui: &mut egui::Ui) {
                 &[("why", why)],
             )
         };
-        label.on_hover_text(crate::i18n::display_body(ui, &help));
+        crate::i18n::hover_text(label, &help);
     }
     if let Some(profile) = profile {
         let (text, tip) = if profile == Profile::Public {
@@ -339,10 +334,8 @@ fn firewall(app: &VeilApp, ui: &mut egui::Ui) {
                 ),
             )
         };
-        if pill(ui, Some(Icon::Shield), text, Tone::Quiet, 280.0)
-            .on_hover_text(crate::i18n::display_body(ui, tip))
-            .clicked()
-        {
+        let btn = pill(ui, Some(Icon::Shield), text, Tone::Quiet, 280.0);
+        if crate::i18n::hover_text(btn, tip).clicked() {
             app.firewall.allow(profile, ui.ctx());
         }
     }
@@ -355,31 +348,26 @@ fn router_question(app: &mut VeilApp, ui: &mut egui::Ui) {
         return;
     }
     ui.add_space(8.0);
-    crate::i18n::ui_label(ui, crate::i18n::tr("Open a port on your router?"), |rt| {
-        rt.small().color(MUTED)
-    })
-    .on_hover_text(crate::i18n::display_body(
-        ui,
-        crate::i18n::tr(super::connection::ROUTER_HELP),
-    ));
+    let question =
+        crate::i18n::ui_label(ui, crate::i18n::tr("Open a port on your router?"), |rt| {
+            rt.small().color(MUTED)
+        });
+    crate::i18n::hover_text(question, crate::i18n::tr(super::connection::ROUTER_HELP));
     let mut answer = None;
     ui.with_layout(crate::i18n::row_layout(Align::Center), |ui| {
         let half = (280.0 - ui.spacing().item_spacing.x) / 2.0;
-        if pill(ui, None, crate::i18n::tr("Allow"), Tone::Quiet, half)
-            .on_hover_text(crate::i18n::display_body(
-                ui,
-                crate::i18n::tr(super::connection::ROUTER_HELP),
-            ))
+        let allow_btn = pill(ui, None, crate::i18n::tr("Allow"), Tone::Quiet, half);
+        if crate::i18n::hover_text(allow_btn, crate::i18n::tr(super::connection::ROUTER_HELP))
             .clicked()
         {
             answer = Some(true);
         }
-        if pill(ui, None, crate::i18n::tr("Not now"), Tone::Quiet, half)
-            .on_hover_text(crate::i18n::display_body(
-                ui,
-                crate::i18n::tr("Change it any time in Settings > Connection."),
-            ))
-            .clicked()
+        let later_btn = pill(ui, None, crate::i18n::tr("Not now"), Tone::Quiet, half);
+        if crate::i18n::hover_text(
+            later_btn,
+            crate::i18n::tr("Change it any time in Settings > Connection."),
+        )
+        .clicked()
         {
             answer = Some(false);
         }

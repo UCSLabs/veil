@@ -391,9 +391,7 @@ fn track_form_help(
 ) {
     track_help(response, topic, help);
     if show_tooltips {
-        response
-            .clone()
-            .on_hover_text(crate::i18n::display_body_ctx(&response.ctx, topic.text().1));
+        crate::i18n::hover_text(response.clone(), topic.text().1);
     }
 }
 
@@ -550,13 +548,10 @@ pub fn ended(app: &mut VeilApp, ui: &mut egui::Ui) {
         {
             app.go_home();
         }
-        if ui
-            .link(crate::i18n::display_body(
-                ui,
-                crate::i18n::tr("Connection report"),
-            ))
-            .clicked()
-        {
+        let report_lbl = crate::i18n::tr("Connection report");
+        let report_link = ui.link(crate::i18n::display_body(ui, report_lbl));
+        crate::i18n::set_link_name(ui, &report_link, report_lbl);
+        if report_link.clicked() {
             app.diagnostics.open();
         }
     });

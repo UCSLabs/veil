@@ -86,8 +86,10 @@ pub fn show(view: &mut CallView, ui: &mut egui::Ui, now: Instant) {
         let input_width = (ui.available_width() - if PHONE { 88.0 } else { 76.0 }).max(1.0);
         if PHONE {
             ui.spacing_mut().item_spacing.x = 0.0;
-            let pill =
-                egui::Rect::from_min_size(ui.cursor().min, egui::vec2(ui.available_width(), 48.0));
+            let pill = egui::Rect::from_min_size(
+                ui.available_rect_before_wrap().min,
+                egui::vec2(ui.available_width(), 48.0),
+            );
             ui.painter().rect_filled(pill, 24.0, theme::SURFACE);
             // Inset the text inside the pill. The field's own margin is not applied when it
             // is sized with `add_sized`, so the space is added outside it.

@@ -175,9 +175,13 @@ impl SharePicker {
                     (Step::Desktop, _) => "Choose in your desktop's window",
                     (Step::SelectArea, _) => "Select an area",
                 });
-                ui.with_layout(crate::i18n::row_layout(egui::Align::Center), |ui| {
-                    crate::i18n::ui_label(ui, title, |rt| rt.font(theme::bold(18.0)));
-                });
+                ui.allocate_ui_with_layout(
+                    vec2(width, 28.0),
+                    crate::i18n::row_layout(egui::Align::Center),
+                    |ui| {
+                        crate::i18n::ui_label(ui, title, |rt| rt.font(theme::bold(18.0)));
+                    },
+                );
                 ui.add_space(10.0);
                 match self.step {
                     Step::Choose => {
@@ -189,9 +193,13 @@ impl SharePicker {
                         let text = crate::i18n::tr(
                             "Pick a screen or window in the window your desktop opened.",
                         );
-                        ui.with_layout(crate::i18n::row_layout(egui::Align::Center), |ui| {
-                            crate::i18n::ui_label(ui, text, |rt| rt.color(MUTED));
-                        });
+                        ui.allocate_ui_with_layout(
+                            vec2(width, 24.0),
+                            crate::i18n::row_layout(egui::Align::Center),
+                            |ui| {
+                                crate::i18n::ui_label(ui, text, |rt| rt.color(MUTED));
+                            },
+                        );
                     }
                     Step::SelectArea => self.picture(ui, vec2(width, height)),
                 }
@@ -241,31 +249,35 @@ impl SharePicker {
     }
 
     fn tabs(&mut self, ui: &mut Ui) {
-        ui.with_layout(crate::i18n::row_layout(egui::Align::Center), |ui| {
-            ui.spacing_mut().item_spacing.x = 20.0;
-            for (tab, label) in [(Tab::Screen, "Screen"), (Tab::Application, "Application")] {
-                let on = self.tab == tab;
-                let colour = if on { TEXT } else { MUTED };
-                let logical = crate::i18n::tr(label);
-                let text = crate::i18n::rich_widget(ui, logical, |rt| {
-                    rt.font(theme::bold(14.0)).color(colour)
-                });
-                let response = ui.add(egui::Label::new(text).sense(Sense::click()));
-                crate::i18n::set_label_name(ui, &response, logical);
-                let rect = response.rect;
-                if on {
-                    let y = rect.bottom() + 5.0;
-                    let line = Stroke::new(2.0, theme::ACCENT);
-                    ui.painter().hline(rect.x_range(), y, line);
+        ui.allocate_ui_with_layout(
+            vec2(ui.available_width(), 24.0),
+            crate::i18n::row_layout(egui::Align::Center),
+            |ui| {
+                ui.spacing_mut().item_spacing.x = 20.0;
+                for (tab, label) in [(Tab::Screen, "Screen"), (Tab::Application, "Application")] {
+                    let on = self.tab == tab;
+                    let colour = if on { TEXT } else { MUTED };
+                    let logical = crate::i18n::tr(label);
+                    let text = crate::i18n::rich_widget(ui, logical, |rt| {
+                        rt.font(theme::bold(14.0)).color(colour)
+                    });
+                    let response = ui.add(egui::Label::new(text).sense(Sense::click()));
+                    crate::i18n::set_label_name(ui, &response, logical);
+                    let rect = response.rect;
+                    if on {
+                        let y = rect.bottom() + 5.0;
+                        let line = Stroke::new(2.0, theme::ACCENT);
+                        ui.painter().hline(rect.x_range(), y, line);
+                    }
+                    if response
+                        .on_hover_cursor(egui::CursorIcon::PointingHand)
+                        .clicked()
+                    {
+                        self.tab = tab;
+                    }
                 }
-                if response
-                    .on_hover_cursor(egui::CursorIcon::PointingHand)
-                    .clicked()
-                {
-                    self.tab = tab;
-                }
-            }
-        });
+            },
+        );
         ui.add_space(5.0);
         ui.separator();
     }

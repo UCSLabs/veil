@@ -80,9 +80,7 @@ fn title_row(ui: &mut Ui, title: &str, width: f32) -> bool {
             .max_rect(rect)
             .layout(Layout::centered_and_justified(egui::Direction::TopDown)),
     );
-    centre.label(crate::i18n::rich_widget(ui, title, |rt| {
-        rt.font(theme::bold(18.0))
-    }));
+    crate::i18n::ui_label(&mut centre, title, |rt| rt.font(theme::bold(18.0)));
     let corner_origin = if crate::i18n::is_rtl() {
         rect.right_top() - vec2(TITLE_H, 0.0)
     } else {
@@ -165,9 +163,8 @@ pub fn one(ui: &mut Ui, choice: Choice<'_>, width: f32) -> Response {
     if choice.hint.is_empty() {
         response
     } else {
-        response
-            .on_hover_text(choice.hint)
-            .on_disabled_hover_text(choice.hint)
+        let response = crate::i18n::hover_text(response, choice.hint);
+        crate::i18n::disabled_hover_text(response, choice.hint)
     }
 }
 

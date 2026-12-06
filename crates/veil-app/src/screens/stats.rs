@@ -42,14 +42,14 @@ pub fn overlay(ui: &egui::Ui, area: Rect, shown: &Shown<'_>) {
     } else {
         area.min + vec2(8.0, 8.0)
     };
-    let anchor = if crate::i18n::is_rtl() {
+    let pivot = if crate::i18n::is_rtl() {
         egui::Align2::RIGHT_TOP
     } else {
         egui::Align2::LEFT_TOP
     };
     egui::Area::new(ui.scope_id().with("call_stats"))
         .order(egui::Order::Foreground)
-        .anchor(anchor, vec2(0.0, 0.0))
+        .pivot(pivot)
         .fixed_pos(pos)
         .interactable(false)
         .show(ui.ctx(), |ui| {
@@ -62,23 +62,23 @@ pub fn overlay(ui: &egui::Ui, area: Rect, shown: &Shown<'_>) {
 }
 
 fn table(ui: &mut egui::Ui, shown: &Shown<'_>) {
-    let text = |ui: &egui::Ui, s: String| {
-        crate::i18n::rich_widget(ui, &s, |rt| rt.monospace().size(11.5).color(Color32::WHITE))
+    let text = |ui: &mut egui::Ui, s: String| {
+        crate::i18n::ui_label(ui, &s, |rt| rt.monospace().size(11.5).color(Color32::WHITE));
     };
-    let head = |ui: &egui::Ui, s: &str| {
-        crate::i18n::rich_widget(ui, crate::i18n::tr(s), |rt| {
+    let head = |ui: &mut egui::Ui, s: &str| {
+        crate::i18n::ui_label(ui, crate::i18n::tr(s), |rt| {
             rt.monospace().size(11.5).color(MUTED)
-        })
+        });
     };
     if shown.call.demo {
-        ui.label(head(ui, "Stats need a real call; this one is simulated."));
+        head(ui, "Stats need a real call; this one is simulated.");
         return;
     }
     egui::Grid::new("call_stats_grid")
         .spacing(vec2(14.0, 3.0))
         .show(ui, |ui| {
             for h in ["", "Path", "RTT", "Loss", "Down", "Up", "Video", "Sound"] {
-                ui.label(head(ui, h));
+                head(ui, h);
             }
             ui.end_row();
             let up: Option<u32> = shown
@@ -95,19 +95,20 @@ fn table(ui: &mut egui::Ui, shown: &Shown<'_>) {
                 dash(),
                 rate(up),
                 dash(),
-                shown
-                    .mic
-                    .map_or_else(|| crate::i18n::tr("muted").to_owned(), level),
+                shown.mic.map_or_else(
+                    || crate::i18n::tr("muted").to_owned(),
+                    |v| crate::i18n::tr(&level(v)).to_owned(),
+                ),
             ];
             for cell in you {
-                ui.label(text(ui, cell));
+                text(ui, cell);
             }
             ui.end_row();
             if let Some(out) = shown.stats.screen_out.filter(|_| shown.sharing) {
                 let mut cells = screen_cells(crate::i18n::tr("Your screen"), Some(&out.video));
                 cells[5] = rate(out.kbps);
                 for cell in cells {
-                    ui.label(text(ui, cell));
+                    text(ui, cell);
                 }
                 ui.end_row();
             }
@@ -124,14 +125,14 @@ fn table(ui: &mut egui::Ui, shown: &Shown<'_>) {
                         .map_or_else(dash, |v| crate::i18n::tr(&level(v)).to_owned()),
                 );
                 for cell in cells {
-                    ui.label(text(ui, cell));
+                    text(ui, cell);
                 }
                 ui.end_row();
                 if let Some(screen) = shown.stats.video.get(&screen_key(person.id)) {
                     let short = short_name(&person.name);
                     let name = crate::i18n::trf("{name} screen", &[("name", &short)]);
                     for cell in screen_cells(&name, Some(screen)) {
-                        ui.label(text(ui, cell));
+                        text(ui, cell);
                     }
                     ui.end_row();
                 }
@@ -144,7 +145,7 @@ fn table(ui: &mut egui::Ui, shown: &Shown<'_>) {
                 );
                 cells.extend([dash(), dash()]);
                 for cell in cells {
-                    ui.label(text(ui, cell));
+                    text(ui, cell);
                 }
                 ui.end_row();
             }

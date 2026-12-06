@@ -294,7 +294,7 @@
 	Join now	הצטרפות כעת
 	Join with an invite	הצטרפות עם הזמנה
 	Joining	הצטרפות
-	Keep a named setup for each network or VPS. Load one to edit it; Save changes makes it active for your next call. New setup copies the current fields. Discard edits before loading another setup.	שמירת תצורה בשם עבור כל רשת או שרת VPS. ניתן לטעון תצורה לעריכה; שמירת השינויים הופכת אותה לפעילה לשיחה הבאה. תצורה חדשה מעתיקה את השדות הנוכחיים. יש לבטל עריכות לפני טעינת תצורה אחרת.
+	Keep a named setup for each network or VPS. Load one to edit it; Save changes makes it active for your next call. New setup copies the current fields. Default keeps blank servers: to save servers from it, give them a new name. Discard edits before loading another setup.	ניתן לשמור תצורה בעלת שם לכל רשת או VPS. יש לטעון תצורה לעריכתה; שמירת השינויים הופכת אותה לפעילה בשיחה הבאה. תצורה חדשה מעתיקה את השדות הנוכחיים. ברירת המחדל שומרת על שרתים ריקים: כדי לשמור מתוכה שרתים, יש להגדיר שם חדש. יש לבטל עריכות לפני טעינת תצורה אחרת.
 	Keep links working	שמירה על תוקף הקישורים
 	Keep setup	שמירת התצורה
 	Keep until the call ends	תקף עד סיום השיחה
@@ -313,7 +313,7 @@
 	Light	קל
 	Links work until the call ends instead of expiring. Each link still lets one person in, and you still admit them. Changing this makes a new link.	הקישורים יישארו תקפים עד סיום השיחה במקום לפוג. כל קישור עדיין מאפשר כניסה למשתתף אחד, ועם אישור כניסה. שינוי ההגדרה יוצר קישור חדש.
 	Links work until the call ends instead of expiring. Each link still lets one person in. Changing this makes a new link.	הקישורים יישארו תקפים עד סיום השיחה במקום לפוג. כל קישור עדיין מאפשר כניסה למשתתף אחד. שינוי ההגדרה יוצר קישור חדש.
-	Load an inactive setup with no unsaved edits to remove it.	כדי להסיר תצורה יש לטעון תצורה לא פעילה ללא שינויים שלא נשמרו.
+	Load an inactive setup with no unsaved edits to remove it. Default always stays.	יש לטעון תצורה לא פעילה ללא עריכות שלא נשמרו כדי להסיר אותה. ברירת המחדל נשמרת תמיד.
 	Lobby	לובי
 	Lobby off. Guests with an invite link join straight away.	הלובי כבוי. אורחים עם קישור הזמנה מצטרפים מיד.
 	Lobby on. Guests wait for you to admit them.	הלובי פעיל. אורחים ממתינים לאישור כניסה.
@@ -735,3 +735,7 @@
 @plural	1 person verified|{n} people verified	משתתף אחד אומת|{n} משתתפים אומתו|{n} משתתפים אומתו
 @plural	{n} issue found|{n} issues found	נמצאה בעיה אחת|נמצאו {n} בעיות|נמצאו {n} בעיות
 @plural	{n} waiting|{n} waiting	מבקש אחד בהמתנה|{n} בהמתנה|{n} בהמתנה
+	Default always stays, so the defaults are one load away.	ברירת המחדל נשמרת תמיד, כך שערכי ברירת המחדל זמינים לטעינה מיידית.
+	Default keeps blank servers. Give these settings a new setup name, then save.	ברירת המחדל שומרת על שרתים ריקים. יש להגדיר שם תצורה חדש להגדרות אלו ולאחר מכן לבצע שמירה.
+	Focus	מיקוד
+	Group	קבוצה
