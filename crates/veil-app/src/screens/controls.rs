@@ -224,13 +224,7 @@ fn audio_menu(app: &mut VeilApp, ui: &mut egui::Ui) {
     ui.add_space(4.0);
     let auto = app.media.auto_gain();
     let button = call_menus::toggle_button(ui, Icon::Volume, crate::i18n::tr("Auto volume"), auto);
-    if button
-        .on_hover_text(crate::i18n::display_body(
-            ui,
-            crate::i18n::tr(AUTO_GAIN_HINT),
-        ))
-        .clicked()
-    {
+    if crate::i18n::hover_text(button, crate::i18n::tr(AUTO_GAIN_HINT)).clicked() {
         app.media.set_auto_gain(!auto);
     }
     ui.add_space(4.0);
@@ -241,19 +235,13 @@ fn audio_menu(app: &mut VeilApp, ui: &mut egui::Ui) {
         crate::i18n::tr("Noise suppression"),
         suppress,
     );
-    if button
-        .on_hover_text(crate::i18n::display_body(ui, crate::i18n::tr(NOISE_HINT)))
-        .clicked()
-    {
+    if crate::i18n::hover_text(button, crate::i18n::tr(NOISE_HINT)).clicked() {
         app.media.set_noise_suppression(!suppress);
     }
     ui.add_space(4.0);
     let echo = app.media.cancel_echo();
     let button = call_menus::toggle_button(ui, Icon::Mic, crate::i18n::tr("Cancel echo"), echo);
-    if button
-        .on_hover_text(crate::i18n::display_body(ui, crate::i18n::tr(ECHO_HINT)))
-        .clicked()
-    {
+    if crate::i18n::hover_text(button, crate::i18n::tr(ECHO_HINT)).clicked() {
         app.media.set_cancel_echo(!echo);
     }
     call_menus::divider(ui);
@@ -290,13 +278,7 @@ fn audio_menu(app: &mut VeilApp, ui: &mut egui::Ui) {
         crate::i18n::tr("Remove noise from others"),
         clean,
     );
-    if button
-        .on_hover_text(crate::i18n::display_body(
-            ui,
-            crate::i18n::tr(CLEAN_OTHERS_HINT),
-        ))
-        .clicked()
-    {
+    if crate::i18n::hover_text(button, crate::i18n::tr(CLEAN_OTHERS_HINT)).clicked() {
         playback
             .clean_others
             .store(!clean, std::sync::atomic::Ordering::Relaxed);
@@ -335,11 +317,7 @@ fn data_menu(app: &mut VeilApp, ui: &mut egui::Ui) {
             ),
         };
         let row = call_menus::choice(ui, label, choice == current);
-        if row
-            .on_hover_text(crate::i18n::display_body(ui, help))
-            .clicked()
-            && choice != current
-        {
+        if crate::i18n::hover_text(row, help).clicked() && choice != current {
             app.set_data_use(choice);
         }
     }
@@ -359,20 +337,14 @@ fn effects_menu(app: &mut VeilApp, ui: &mut egui::Ui) {
         crate::i18n::tr("Mirror my camera"),
         mirrored,
     );
-    if mirror
-        .on_hover_text(crate::i18n::display_body(ui, crate::i18n::tr(MIRROR_HINT)))
-        .clicked()
-    {
+    if crate::i18n::hover_text(mirror, crate::i18n::tr(MIRROR_HINT)).clicked() {
         app.media.set_mirror(!mirrored);
     }
     ui.add_space(4.0);
     let framing = app.framing.enabled();
     let button =
         call_menus::toggle_button(ui, Icon::People, crate::i18n::tr("Face framing"), framing);
-    if button
-        .on_hover_text(crate::i18n::display_body(ui, crate::i18n::tr(FRAMING_HINT)))
-        .clicked()
-    {
+    if crate::i18n::hover_text(button, crate::i18n::tr(FRAMING_HINT)).clicked() {
         app.framing.set_enabled(!framing);
     }
 }
@@ -381,7 +353,7 @@ fn effects_menu(app: &mut VeilApp, ui: &mut egui::Ui) {
 /// button, joined to the control just drawn (`ControlState::split` leaves no gap after it).
 fn menu_button(ui: &mut egui::Ui, label: &str, hint: &str) -> egui::Response {
     let (rect, response) = ui.allocate_exact_size(vec2(MENU_W, 58.0), Sense::click());
-    let response = response.on_hover_text(crate::i18n::display_body(ui, hint));
+    let response = crate::i18n::hover_text(response, hint);
     response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, label));
     if ui.is_rect_visible(rect) {
         let painter = ui.painter();

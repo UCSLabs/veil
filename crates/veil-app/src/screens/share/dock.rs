@@ -92,10 +92,7 @@ impl SharePicker {
                      another app.",
                 );
                 ui.add_enabled_ui(self.selected.is_some(), |ui| {
-                    if button(ui, label, Tone::Quiet)
-                        .on_hover_text(crate::i18n::display_body(ui, hint))
-                        .clicked()
-                    {
+                    if crate::i18n::hover_text(button(ui, label, Tone::Quiet), hint).clicked() {
                         clicked.step = Some(Step::SelectArea);
                     }
                 });
@@ -124,22 +121,22 @@ impl SharePicker {
         if why.is_some() {
             self.with_sound = false;
         }
-        let response = ui
+        let inner = ui
             .add_enabled_ui(why.is_none(), |ui| {
                 sound_switch(ui, self.with_sound, vec2(BUTTON_W, BUTTON_H))
             })
-            .inner
-            .on_hover_text(crate::i18n::display_body(
-                ui,
-                crate::i18n::tr(
-                    "Include what your computer plays, such as a video. Call sound is left out, so \
-                     nobody hears an echo.",
-                ),
-            ))
-            .on_disabled_hover_text(crate::i18n::display_body(
-                ui,
-                crate::i18n::tr(why.unwrap_or("Sharing sound is not available here.")),
-            ));
+            .inner;
+        let response = crate::i18n::hover_text(
+            inner,
+            crate::i18n::tr(
+                "Include what your computer plays, such as a video. Call sound is left out, so \
+                 nobody hears an echo.",
+            ),
+        );
+        let response = crate::i18n::disabled_hover_text(
+            response,
+            crate::i18n::tr(why.unwrap_or("Sharing sound is not available here.")),
+        );
         if response.clicked() {
             self.with_sound = !self.with_sound;
         }

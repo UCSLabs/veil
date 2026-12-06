@@ -77,15 +77,15 @@ const BOLD_FONTS: &[&str] = &[
 ];
 /// Symbols the UI font lacks (the raised hand).
 const SYMBOL_FONTS: &[&str] = &[r"C:\Windows\Fonts\seguisym.ttf"];
-/// Hebrew UI fallback fonts across Android, Windows, macOS, and Linux, used only when RTL is
-/// active so Latin typography keeps its exact default shaping in LTR.
+/// Hebrew UI fallback fonts across Android, Windows, macOS, and Linux, always loaded as the
+/// last fallback so Latin typography keeps its exact default shaping while Hebrew text (including
+/// the language selector itself) always renders.
 const HEBREW_FONTS: &[&str] = &[
     "/system/fonts/NotoSansHebrew-Regular.ttf",
     "/system/fonts/NotoSansHebrew-Bold.ttf",
     r"C:\Windows\Fonts\arial.ttf",
     r"C:\Windows\Fonts\tahoma.ttf",
     r"C:\Windows\Fonts\david.ttf",
-    "/System/Library/Fonts/Supplemental/Arial Hebrew.ttf",
     "/System/Library/Fonts/SFHebrew.ttf",
     "/System/Library/Fonts/Supplemental/Arial.ttf",
     "/usr/share/fonts/truetype/noto/NotoSansHebrew-Regular.ttf",
@@ -116,13 +116,13 @@ pub struct FontsFound {
 
 /// Loads the system fonts into egui. Fails only when there is no UI font at all.
 pub fn load_fonts(ctx: &egui::Context) -> Result<FontsFound, String> {
-    let (fonts, found) = build_fonts(crate::i18n::is_rtl())?;
+    let (fonts, found) = build_fonts()?;
     ctx.set_fonts(fonts);
     Ok(found)
 }
 
-/// Builds the `egui` font definitions for the given UI direction (`rtl`).
-pub fn build_fonts(rtl: bool) -> Result<(FontDefinitions, FontsFound), String> {
+/// Builds the `egui` font definitions, including the Hebrew fallback after the primary UI font.
+pub fn build_fonts() -> Result<(FontDefinitions, FontsFound), String> {
     let mut fonts = FontDefinitions::empty();
     let ui = first_readable(UI_FONTS)
         .or_else(|| system_fonts::find_font(system_fonts::UI_FONT_FILES))
@@ -131,15 +131,6 @@ pub fn build_fonts(rtl: bool) -> Result<(FontDefinitions, FontsFound), String> {
         .font_data
         .insert("ui".into(), Arc::new(FontData::from_owned(ui)));
     let mut proportional = vec![String::from("ui")];
-    if rtl
-        && let Some(hebrew) = first_valid_hebrew(HEBREW_FONTS)
-            .or_else(system_fonts::find_hebrew_font)
-    {
-        fonts
-            .font_data
-            .insert("hebrew".into(), Arc::new(FontData::from_owned(hebrew)));
-        proportional.push("hebrew".into());
-    }
     if let Some(symbols) = first_readable(SYMBOL_FONTS) {
         fonts
             .font_data
@@ -148,12 +139,14 @@ pub fn build_fonts(rtl: bool) -> Result<(FontDefinitions, FontsFound), String> {
     }
     let emoji = first_readable(EMOJI_FONTS)
         .or_else(|| system_fonts::find_font(system_fonts::EMOJI_FONT_FILES));
-    // Chat: the UI font for letters, Hebrew fallback when active, then colour emoji ahead of symbols.
-    let mut chat: Vec<String> = proportional
-        .iter()
-        .filter(|f| *f == "ui" || *f == "hebrew")
-        .cloned()
-        .collect();
+    let hebrew = first_valid_hebrew(HEBREW_FONTS).or_else(system_fonts::find_hebrew_font);
+    if let Some(hebrew) = hebrew {
+        fonts
+            .font_data
+            .insert("hebrew".into(), Arc::new(FontData::from_owned(hebrew)));
+    }
+    // Chat: the UI font for letters, colour emoji ahead of symbols, and Hebrew as last fallback.
+    let mut chat = vec![String::from("ui")];
     if let Some(emoji) = emoji {
         fonts
             .font_data
@@ -165,9 +158,13 @@ pub fn build_fonts(rtl: bool) -> Result<(FontDefinitions, FontsFound), String> {
         proportional
             .iter()
             .skip(1)
-            .filter(|f| *f != "emoji" && *f != "hebrew")
+            .filter(|f| *f != "emoji")
             .cloned(),
     );
+    if fonts.font_data.contains_key("hebrew") {
+        proportional.push("hebrew".into());
+        chat.push("hebrew".into());
+    }
     // Emoji runs in chat (see `emoji_text`): the emoji font first, so a UI font's one-colour
     // copies (DejaVu Sans, Roboto) never win. Without an emoji font it is the chat family.
     let mut emoji_first = chat.clone();
@@ -345,14 +342,11 @@ mod tests {
     }
 
     #[test]
-    fn ltr_build_never_attaches_hebrew_fallback() {
-        let Ok((ltr, _)) = build_fonts(false) else {
+    fn build_fonts_attaches_hebrew_fallback_when_available() {
+        let Ok((fonts, _)) = build_fonts() else {
             return;
         };
-        assert!(!ltr.font_data.contains_key("hebrew"));
-        if let Ok((rtl, _)) = build_fonts(true)
-            && rtl.font_data.contains_key("hebrew")
-        {
+        if fonts.font_data.contains_key("hebrew") {
             for family in [
                 FontFamily::Proportional,
                 FontFamily::Monospace,
@@ -360,9 +354,10 @@ mod tests {
                 chat_family(),
                 emoji_family(),
             ] {
-                assert!(
-                    rtl.families[&family].contains(&String::from("hebrew")),
-                    "missing hebrew fallback in {family:?}"
+                assert_eq!(
+                    fonts.families[&family].last().map(String::as_str),
+                    Some("hebrew"),
+                    "expected hebrew as last fallback in {family:?}"
                 );
             }
         }

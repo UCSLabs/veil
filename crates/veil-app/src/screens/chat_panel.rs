@@ -35,15 +35,15 @@ pub fn show(view: &mut CallView, ui: &mut egui::Ui, now: Instant) {
         });
     } else if !PHONE {
         // The phone's call bar already says Encrypted.
-        crate::i18n::ui_label(ui, crate::i18n::tr("Encrypted"), |rt| {
+        let enc = crate::i18n::ui_label(ui, crate::i18n::tr("Encrypted"), |rt| {
             rt.small().color(MUTED)
-        })
-        .on_hover_text(crate::i18n::display_body(
-            ui,
+        });
+        crate::i18n::hover_text(
+            enc,
             crate::i18n::tr(
                 "Sent to everyone in the call, encrypted on your device. Relays and forwarders cannot read it. Not kept after the call.",
             ),
-        ));
+        );
     }
     let input_h = if cfg!(target_os = "android") {
         48.0
@@ -81,7 +81,7 @@ pub fn show(view: &mut CallView, ui: &mut egui::Ui, now: Instant) {
         view.call.react(id, &emoji);
     }
     ui.add_space(8.0);
-    ui.with_layout(crate::i18n::row_layout(Align::Center), |ui| {
+    crate::i18n::row(ui, Align::Center, |ui| {
         // The phone holds field, emoji and send inside one rounded pill, like iMessage.
         let input_width = (ui.available_width() - if PHONE { 88.0 } else { 76.0 }).max(1.0);
         if PHONE {
@@ -101,11 +101,9 @@ pub fn show(view: &mut CallView, ui: &mut egui::Ui, now: Instant) {
             input_width
         };
         let mut layouter = draft_layouter;
+        let hint_logical = crate::i18n::tr("Type a message");
         let mut edit = TextEdit::singleline(&mut view.draft)
-            .hint_text(crate::i18n::display_body(
-                ui,
-                crate::i18n::tr("Type a message"),
-            ))
+            .hint_text(crate::i18n::display_body(ui, hint_logical))
             .font(theme::chat_font(ui))
             .layouter(&mut layouter)
             .align(egui::Align2::LEFT_CENTER)
@@ -127,6 +125,7 @@ pub fn show(view: &mut CallView, ui: &mut egui::Ui, now: Instant) {
             ],
             edit,
         );
+        crate::i18n::set_text_edit_hint(ui, &field, hint_logical);
         let entered = field.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter));
         let emoji_lbl = crate::i18n::tr("Emoji");
         let emoji = if PHONE {
@@ -223,12 +222,10 @@ fn message_row(ui: &mut egui::Ui, message: &Message) -> Option<(u64, String)> {
             })
             .response;
         let id = message.id?;
-        let bubble = ui
-            .interact(bubble.rect, bubble.id.with("react"), egui::Sense::click())
-            .on_hover_text(crate::i18n::display_body(
-                ui,
-                crate::i18n::tr("Click to react"),
-            ));
+        let bubble = crate::i18n::hover_text(
+            ui.interact(bubble.rect, bubble.id.with("react"), egui::Sense::click()),
+            crate::i18n::tr("Click to react"),
+        );
         let mut chosen = quick_reactions(&bubble).map(|emoji| (id, emoji.to_string()));
         if !message.reactions.is_empty() {
             ui.horizontal_wrapped(|ui| {

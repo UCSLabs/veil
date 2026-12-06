@@ -194,16 +194,15 @@ impl Nearby {
             let find = ui
                 .vertical_centered(|ui| {
                     ui.add_enabled_ui(!self.fetching, |ui| {
-                        crate::mobile::widgets::link(
-                            ui,
-                            // Not Signal: that is the connection icon in the top-right corner.
-                            Some(crate::icons::Icon::People),
-                            crate::i18n::tr("Find nearby calls"),
-                        )
-                        .on_hover_text(crate::i18n::display_body(
-                            ui,
+                        crate::i18n::hover_text(
+                            crate::mobile::widgets::link(
+                                ui,
+                                // Not Signal: that is the connection icon in the top-right corner.
+                                Some(crate::icons::Icon::People),
+                                crate::i18n::tr("Find nearby calls"),
+                            ),
                             crate::i18n::tr("Calls on the same Wi-Fi or hotspot"),
-                        ))
+                        )
                     })
                     .inner
                 })
@@ -212,21 +211,21 @@ impl Nearby {
                 self.search(ui.ctx().clone());
             }
         } else if self.fetching {
-            busy(ui, crate::i18n::tr("Getting invite…"), false).on_disabled_hover_text(
-                crate::i18n::display_body(
-                    ui,
-                    crate::i18n::tr("Asking the host for the invitation."),
-                ),
+            crate::i18n::disabled_hover_text(
+                busy(ui, crate::i18n::tr("Getting invite…"), false),
+                crate::i18n::tr("Asking the host for the invitation."),
             );
         } else {
-            let find = pill(
-                ui,
-                Some(crate::icons::Icon::Signal),
-                crate::i18n::tr("Find nearby calls"),
-                Tone::Quiet,
-                width(ui),
-            )
-            .on_hover_text(crate::i18n::display_body(ui, crate::i18n::tr(SEARCH_HINT)));
+            let find = crate::i18n::hover_text(
+                pill(
+                    ui,
+                    Some(crate::icons::Icon::Signal),
+                    crate::i18n::tr("Find nearby calls"),
+                    Tone::Quiet,
+                    width(ui),
+                ),
+                crate::i18n::tr(SEARCH_HINT),
+            );
             if find.clicked() {
                 self.search(ui.ctx().clone());
             }
@@ -266,19 +265,17 @@ impl Nearby {
                     }
                     continue;
                 }
-                let pick = ui
-                    .add_enabled_ui(!self.fetching, |ui| {
+                let pick = crate::i18n::hover_text(
+                    ui.add_enabled_ui(!self.fetching, |ui| {
                         let icon = Some(crate::icons::Icon::People);
                         pill(ui, icon, &found.label(), Tone::Quiet, width(ui))
                     })
-                    .inner
-                    .on_hover_text(crate::i18n::display_body(
-                        ui,
-                        crate::i18n::tr(
-                            "Ask this host for an invite. Nearby calls are unverified, and the \
-                             host still admits you.",
-                        ),
-                    ));
+                    .inner,
+                    crate::i18n::tr(
+                        "Ask this host for an invite. Nearby calls are unverified, and the \
+                         host still admits you.",
+                    ),
+                );
                 if pick.clicked() {
                     self.chosen = Some(found);
                     self.code.clear();
@@ -322,17 +319,18 @@ fn search_control(ui: &mut egui::Ui) -> egui::Response {
                 ui.spacing_mut().item_spacing.x = 8.0;
                 ui.add_space(((ui.available_width() - total) * 0.5).max(0.0));
                 ui.add(egui::Spinner::new().size(16.0).color(MUTED));
-                crate::i18n::ui_label(ui, searching_text, |rt| rt.size(16.0).color(MUTED))
-                    .on_hover_text(crate::i18n::display_body(
-                        ui,
-                        crate::i18n::tr("Hosts must turn on nearby discovery in Connection."),
-                    ));
+                crate::i18n::hover_text(
+                    crate::i18n::ui_label(ui, searching_text, |rt| rt.size(16.0).color(MUTED)),
+                    crate::i18n::tr("Hosts must turn on nearby discovery in Connection."),
+                );
                 crate::mobile::widgets::link(ui, None, cancel_text)
             })
             .inner;
     }
-    busy(ui, crate::i18n::tr("Stop searching"), true)
-        .on_hover_text(crate::i18n::display_body(ui, crate::i18n::tr(SEARCH_HINT)))
+    crate::i18n::hover_text(
+        busy(ui, crate::i18n::tr("Stop searching"), true),
+        crate::i18n::tr(SEARCH_HINT),
+    )
 }
 
 const SEARCH_HINT: &str = "Looks for calls on the same Wi-Fi or hotspot for 20 seconds. \
@@ -435,21 +433,19 @@ impl Nearby {
             return;
         }
         let width = width(ui);
-        let field = ui
-            .add_sized(
+        let field = crate::i18n::hover_text(
+            ui.add_sized(
                 [width, 40.0],
                 egui::TextEdit::singleline(&mut self.code)
                     .align(egui::Align2::CENTER_CENTER)
                     .font(theme::bold(16.0))
                     .hint_text("123 456")
                     .char_limit(7),
-            )
-            .on_hover_text(crate::i18n::display_body(
-                ui,
-                crate::i18n::tr(
-                    "The nearby code on the host's screen. Without it the host sends nothing.",
-                ),
-            ));
+            ),
+            crate::i18n::tr(
+                "The nearby code on the host's screen. Without it the host sends nothing.",
+            ),
+        );
         let enter = field.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
         let ready = code.is_some() && !self.fetching;
         let (cancel, get) = pair(
@@ -533,10 +529,12 @@ impl Nearby {
                  so continue only if you expect it.",
             )
         };
-        crate::i18n::ui_label(ui, crate::i18n::tr(label), |rt| {
-            rt.font(theme::bold(14.0)).color(colour)
-        })
-        .on_hover_text(crate::i18n::display_body(ui, crate::i18n::tr(hint)));
+        crate::i18n::hover_text(
+            crate::i18n::ui_label(ui, crate::i18n::tr(label), |rt| {
+                rt.font(theme::bold(14.0)).color(colour)
+            }),
+            crate::i18n::tr(hint),
+        );
         let (cancel, go) = pair(
             ui,
             width(ui),

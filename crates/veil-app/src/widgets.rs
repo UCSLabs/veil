@@ -76,7 +76,7 @@ pub fn control(ui: &mut Ui, icon: Icon, label: &str, hint: &str, state: ControlS
     }
     let (rect, response) = ui.allocate_exact_size(vec2(68.0, 58.0), Sense::click());
     ui.spacing_mut().item_spacing.x = gap;
-    let response = response.on_hover_text(crate::i18n::display_body(ui, hint));
+    let response = crate::i18n::hover_text(response, hint);
     response.widget_info(|| WidgetInfo::selected(Role::Button, true, state.selected, label));
     if ui.is_rect_visible(rect) {
         let painter = ui.painter();
@@ -351,7 +351,7 @@ pub fn icon_button(ui: &mut Ui, icon: Icon, label: &str) -> Response {
         return crate::mobile::widgets::icon(ui, icon, label, false);
     }
     let (rect, response) = ui.allocate_exact_size(vec2(32.0, 32.0), Sense::click());
-    let response = response.on_hover_text(crate::i18n::display_body(ui, label));
+    let response = crate::i18n::hover_text(response, label);
     response.widget_info(|| WidgetInfo::labeled(Role::Button, true, label));
     if ui.is_rect_visible(rect) {
         let painter = ui.painter();

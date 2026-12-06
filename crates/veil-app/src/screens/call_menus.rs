@@ -244,7 +244,7 @@ pub fn choice(ui: &mut Ui, label: &str, chosen: bool) -> Response {
             TEXT,
         );
         if elided {
-            return response.on_hover_text(crate::i18n::display_body(ui, label));
+            return crate::i18n::hover_text(response, label);
         }
         return response;
     }
@@ -266,7 +266,7 @@ pub fn choice(ui: &mut Ui, label: &str, chosen: bool) -> Response {
         TEXT,
     );
     if elided {
-        response.on_hover_text(crate::i18n::display_body(ui, label))
+        crate::i18n::hover_text(response, label)
     } else {
         response
     }
@@ -310,9 +310,7 @@ pub fn volume(ui: &mut Ui, label: &str, gain: &mut f32, max: f32, hint: &str) ->
         let (icon, _) = ui.allocate_exact_size(vec2(18.0, 24.0), Sense::hover());
         Icon::Volume.paint(ui.painter(), icon.center(), 14.0, MUTED);
         let width = ui.available_width() - 44.0;
-        changed = slider(ui, gain, max, width, label)
-            .on_hover_text(crate::i18n::display_body(ui, hint))
-            .changed();
+        changed = crate::i18n::hover_text(slider(ui, gain, max, width, label), hint).changed();
         let (text, _) = ui.allocate_exact_size(vec2(36.0, 24.0), Sense::hover());
         ui.painter().text(
             text.right_center(),
@@ -407,12 +405,12 @@ pub(crate) fn slider(ui: &mut Ui, gain: &mut f32, max: f32, width: f32, label: &
 pub fn blur_switch(ui: &mut Ui, media: &LocalMedia) {
     let current = media.blur();
     let (rect, frame) = ui.allocate_exact_size(vec2(ui.available_width(), 34.0), Sense::hover());
-    frame.on_hover_text(crate::i18n::display_body(
-        ui,
+    crate::i18n::hover_text(
+        frame,
         crate::i18n::tr(
             "Blur is not a privacy guarantee: edges and hair can show what is behind you.",
         ),
-    ));
+    );
     ui.painter()
         .rect_filled(rect, CornerRadius::same(8), RAISED);
     let w = (rect.width() - 6.0) / Blur::ALL.len() as f32;
@@ -455,13 +453,12 @@ pub fn blur_switch(ui: &mut Ui, media: &LocalMedia) {
     if let Some(notice) = media.blur_notice() {
         ui.add_space(4.0);
         let shown_notice = crate::i18n::tr(&notice);
-        crate::i18n::ui_label(ui, shown_notice, |rt| rt.small().color(theme::DANGER_HOVER))
-            .on_hover_text(crate::i18n::display_body(
-                ui,
-                crate::i18n::tr(
-                    "Turn the camera on again when fewer apps are running, or turn blur off.",
-                ),
-            ));
+        crate::i18n::hover_text(
+            crate::i18n::ui_label(ui, shown_notice, |rt| rt.small().color(theme::DANGER_HOVER)),
+            crate::i18n::tr(
+                "Turn the camera on again when fewer apps are running, or turn blur off.",
+            ),
+        );
     }
 }
 

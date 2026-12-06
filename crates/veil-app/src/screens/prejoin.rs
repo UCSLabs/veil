@@ -126,7 +126,8 @@ fn preview(app: &VeilApp, ui: &mut egui::Ui, width: f32) {
         None
     };
     if let Some(note) = note {
-        ui.painter().text(
+        crate::i18n::paint_visual_text(
+            ui.painter(),
             rect.center() + vec2(0.0, rect.height() * 0.3),
             egui::Align2::CENTER_CENTER,
             note,
@@ -354,7 +355,7 @@ fn router_question(app: &mut VeilApp, ui: &mut egui::Ui) {
         });
     crate::i18n::hover_text(question, crate::i18n::tr(super::connection::ROUTER_HELP));
     let mut answer = None;
-    ui.with_layout(crate::i18n::row_layout(Align::Center), |ui| {
+    crate::i18n::row(ui, Align::Center, |ui| {
         let half = (280.0 - ui.spacing().item_spacing.x) / 2.0;
         let allow_btn = pill(ui, None, crate::i18n::tr("Allow"), Tone::Quiet, half);
         if crate::i18n::hover_text(allow_btn, crate::i18n::tr(super::connection::ROUTER_HELP))

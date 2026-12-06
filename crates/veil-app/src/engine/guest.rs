@@ -158,6 +158,10 @@ pub async fn run(
         crate::note!(
             "rendezvous: yours has no room for this call; using the host's from the invite"
         );
+    } else if call.tried_invite_rendezvous() {
+        crate::note!(
+            "rendezvous: yours has no room for this call; the host's from the invite did not answer, still trying"
+        );
     } else if rendezvous.is_some()
         && call.rendezvous_refusal() == Some(veil_rendezvous::Refusal::UnknownRoom)
     {
@@ -246,6 +250,14 @@ pub async fn run(
                     // A moderator asks the host; the session drops it unless the host named you.
                     Some(Command::Act(Action::Mute(id))) => {
                         session.ask_mute(id).await;
+                        Flow::Stay
+                    }
+                    Some(Command::Act(Action::AskVerify(id))) => {
+                        session.verify_step(id, None).await;
+                        Flow::Stay
+                    }
+                    Some(Command::Act(Action::AnswerVerify(id, accept))) => {
+                        session.verify_step(id, Some(accept)).await;
                         Flow::Stay
                     }
                     Some(Command::Act(
@@ -507,7 +519,8 @@ fn join_error(e: &CallError) -> String {
         }
         // The host gives out a fresh link after each knock, so an old one stops working.
         CallError::Refused(RefuseReason::TokenUsed) => String::from(
-            "This invite link was already used or has expired. Ask the host for a new one.",
+            "This invite link was already used or has expired. Each link lets one person in, \
+             so ask the host for your own.",
         ),
         CallError::Refused(RefuseReason::UnknownRoom) => {
             String::from("This invite is for a call that has ended.")

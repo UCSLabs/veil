@@ -198,7 +198,7 @@ fn headless_rtl_widgets_wrap_and_preserve_logical_accesskit_names() {
             ..Default::default()
         },
         |ui| {
-            ui.with_layout(row_layout(egui::Align::Center), |ui| {
+            row(ui, egui::Align::Center, |ui| {
                 let _ = crate::widgets::pill(
                     ui,
                     None,

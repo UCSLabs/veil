@@ -145,8 +145,7 @@ fn boxed<R>(ui: &mut egui::Ui, right: i8, draw: impl FnOnce(&mut egui::Ui) -> R)
             bottom: 0,
         })
         .show(ui, |ui| {
-            ui.with_layout(crate::i18n::row_layout(egui::Align::Center), draw)
-                .inner
+            crate::i18n::row(ui, egui::Align::Center, draw).inner
         })
         .inner
 }
@@ -165,7 +164,8 @@ fn text<'a>(ui: &egui::Ui, value: &'a mut String, hint: &str) -> egui::TextEdit<
 
 fn field(ui: &mut egui::Ui, value: &mut String, hint: &str) {
     boxed(ui, 20, |ui| {
-        ui.add_sized([ui.available_width(), w::TARGET], text(ui, value, hint));
+        let resp = ui.add_sized([ui.available_width(), w::TARGET], text(ui, value, hint));
+        crate::i18n::set_text_edit_hint(ui, &resp, hint);
     });
 }
 
@@ -175,10 +175,9 @@ fn invite_row(app: &mut VeilApp, ui: &mut egui::Ui) -> bool {
     let (pasted, joined) = boxed(ui, 0, |ui| {
         let gap = ui.spacing().item_spacing.x;
         let width = (ui.available_width() - 2.0 * (w::TARGET + gap)).max(1.0);
-        let edit = ui.add_sized(
-            [width, w::TARGET],
-            text(ui, &mut app.invite, crate::i18n::tr("Paste an invite link")),
-        );
+        let hint = crate::i18n::tr("Paste an invite link");
+        let edit = ui.add_sized([width, w::TARGET], text(ui, &mut app.invite, hint));
+        crate::i18n::set_text_edit_hint(ui, &edit, hint);
         let enter = edit.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
         let pasted = w::icon(ui, Icon::Copy, crate::i18n::tr("Paste invite"), false).clicked();
         let go = ui.add_enabled_ui(ready, w::go).inner.clicked();

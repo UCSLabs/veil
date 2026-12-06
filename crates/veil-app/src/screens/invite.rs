@@ -19,18 +19,23 @@ use crate::screens::dialog::{Choice, half, one, pair};
 use crate::theme::{self, MUTED};
 use crate::widgets::Tone;
 
-/// How long the shown link works, for the card, People and the Invite button's tooltip.
+/// Told to the host when someone used their link: the next copy is a fresh one.
+pub const USED: &str = "Your link was used. Copy a new one for the next person.";
+
+/// Who the shown link is for and how long it works, for the card, People and the Invite
+/// button's tooltip. Each link lets one person in (`engine/invites.rs`), so a forwarded link
+/// is no use to a second guest.
 pub fn lifetime_text(call: &Call, now_unix: u64) -> String {
     if call.invite_until_end {
-        return crate::i18n::tr("Works once, until the call ends.").to_owned();
+        return crate::i18n::tr("One person per link, until the call ends.").to_owned();
     }
     if call.invite_expires == 0 {
-        return crate::i18n::tr("Works once.").to_owned();
+        return crate::i18n::tr("One person per link.").to_owned();
     }
     match call.invite_expires.saturating_sub(now_unix) {
-        0..60 => crate::i18n::tr("Works once. Expires in under a minute.").to_owned(),
+        0..60 => crate::i18n::tr("One person per link. Expires in under a minute.").to_owned(),
         left => crate::i18n::trf(
-            "Works once. Expires in {min} min.",
+            "One person per link. Expires in {min} min.",
             &[("min", &left.div_ceil(60).to_string())],
         ),
     }
@@ -77,13 +82,12 @@ pub fn lifetime(
             view.copy_full_invite(ui.ctx());
         }
         let mut until_end = view.call.invite_until_end;
-        let keep = switch(
-            ui,
-            &mut until_end,
-            crate::i18n::tr("Keep until the call ends"),
-        )
-        .on_hover_text(crate::i18n::display_body(
-            ui,
+        let keep = crate::i18n::hover_text(
+            switch(
+                ui,
+                &mut until_end,
+                crate::i18n::tr("Keep until the call ends"),
+            ),
             crate::i18n::tr(if view.call.lobby_on {
                 "Links work until the call ends instead of expiring. Each link still lets one \
                      person in, and you still admit them. Changing this makes a new link."
@@ -91,7 +95,7 @@ pub fn lifetime(
                 "Links work until the call ends instead of expiring. Each link still lets one \
                      person in. Changing this makes a new link."
             }),
-        ));
+        );
         if keep.changed() {
             view.call.invite_until_end = until_end;
             view.call.outbox.push(Action::InviteUntilEnd(until_end));
@@ -105,14 +109,13 @@ fn nearby_code(view: &CallView, ui: &mut egui::Ui) {
         return;
     }
     let nearby = crate::i18n::trf("Nearby code {code}", &[("code", &view.call.nearby_code)]);
-    crate::i18n::ui_label(ui, &nearby, |rt| rt.font(theme::bold(14.0)))
-    .on_hover_text(crate::i18n::display_body(
-        ui,
+    crate::i18n::hover_text(
+        crate::i18n::ui_label(ui, &nearby, |rt| rt.font(theme::bold(14.0))),
         crate::i18n::tr(
             "Guests who find this call nearby type this code to get the invite. Tell it only to \
              people you want to invite.",
         ),
-    ));
+    );
 }
 
 const QR_HINT: &str = "Show the whole invitation as a QR code. No server is needed to read it.";
@@ -221,19 +224,19 @@ mod tests {
     fn the_time_left_rounds_up_to_whole_minutes() {
         assert_eq!(
             lifetime_text(&call(4_600, false), 1_000),
-            "Works once. Expires in 60 min."
+            "One person per link. Expires in 60 min."
         );
         assert_eq!(
             lifetime_text(&call(4_600, false), 4_479),
-            "Works once. Expires in 3 min."
+            "One person per link. Expires in 3 min."
         );
         assert_eq!(
             lifetime_text(&call(4_600, false), 4_560),
-            "Works once. Expires in under a minute."
+            "One person per link. Expires in under a minute."
         );
         assert_eq!(
             lifetime_text(&call(4_600, false), 9_999),
-            "Works once. Expires in under a minute.",
+            "One person per link. Expires in under a minute.",
             "a replacement is on its way"
         );
     }
@@ -242,9 +245,12 @@ mod tests {
     fn until_the_call_ends_shows_no_countdown() {
         assert_eq!(
             lifetime_text(&call(9_999_999, true), 1_000),
-            "Works once, until the call ends."
+            "One person per link, until the call ends."
         );
-        assert_eq!(lifetime_text(&call(0, false), 1_000), "Works once.");
+        assert_eq!(
+            lifetime_text(&call(0, false), 1_000),
+            "One person per link."
+        );
     }
 
     #[test]

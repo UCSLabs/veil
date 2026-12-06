@@ -94,8 +94,8 @@ pub struct VeilApp {
     pub persistent_call: bool,
     /// Saved interface language code (`None` follows system locale), kept in `preferences.rs`.
     pub language: Option<String>,
-    /// Whether the currently installed egui font set includes the RTL Hebrew fallback.
-    font_rtl: bool,
+    /// Whether the system font set (including the Hebrew fallback) has loaded into `egui`.
+    fonts_loaded: bool,
     ctx: egui::Context,
 }
 
@@ -111,10 +111,13 @@ impl VeilApp {
         let prefs = crate::preferences::Store::open(keystore::default_dir());
         let language = prefs.saved.language.clone();
         crate::i18n::init_from_preference(language.as_deref());
-        let font_rtl = crate::i18n::is_rtl();
-        if font_rtl && let Err(why) = crate::theme::load_fonts(ctx) {
-            crate::note!("hebrew fallback fonts not loaded: {why}");
-        }
+        let fonts_loaded = match crate::theme::load_fonts(ctx) {
+            Ok(_) => true,
+            Err(why) => {
+                crate::note!("fonts not loaded: {why}");
+                false
+            }
+        };
         let lobby_alerts = prefs.saved.lobby_alerts.unwrap_or(true);
         let mut framing = crate::framing::Framing::new(ctx.clone());
         framing.set_enabled(prefs.saved.face_framing.unwrap_or(true));
@@ -163,19 +166,20 @@ impl VeilApp {
             lobby_alerts,
             persistent_call: false,
             language,
-            font_rtl,
+            fonts_loaded,
             ctx: ctx.clone(),
         }
     }
 
-    /// Switches the interface language (`None` = system default) and updates RTL fonts if needed.
+    /// Switches the interface language (`None` = system default) and retries font loading if needed.
     pub fn set_language(&mut self, language: Option<String>) {
         apply_language(
             &mut self.language,
             &mut self.home_error,
-            &mut self.font_rtl,
+            &mut self.fonts_loaded,
             &self.ctx,
             language,
+            crate::theme::load_fonts,
         );
     }
 
@@ -591,9 +595,10 @@ impl eframe::App for VeilApp {
 fn apply_language(
     current: &mut Option<String>,
     home_error: &mut Option<String>,
-    font_rtl: &mut bool,
+    fonts_loaded: &mut bool,
     ctx: &egui::Context,
     language: Option<String>,
+    loader: impl FnOnce(&egui::Context) -> Result<crate::theme::FontsFound, String>,
 ) {
     let prev = crate::i18n::current();
     *current = language;
@@ -601,10 +606,9 @@ fn apply_language(
     if crate::i18n::current() != prev {
         *home_error = None;
     }
-    let rtl = crate::i18n::is_rtl();
-    if rtl != *font_rtl {
-        match crate::theme::load_fonts(ctx) {
-            Ok(_) => *font_rtl = rtl,
+    if !*fonts_loaded {
+        match loader(ctx) {
+            Ok(_) => *fonts_loaded = true,
             Err(why) => crate::note!("fonts not reloaded: {why}"),
         }
     }
@@ -621,43 +625,53 @@ mod tests {
         let ctx = egui::Context::default();
         let mut language = Some("en".to_owned());
         crate::i18n::init_from_preference(language.as_deref());
-        let mut font_rtl = crate::i18n::is_rtl();
+        let mut fonts_loaded = false;
         let mut home_error =
             Some(crate::i18n::tr("Paste the invite link you were sent.").to_owned());
 
-        // Switching language from English to Hebrew clears the English error.
+        // If startup font loading failed, switching language retries and records failure cleanly.
         apply_language(
             &mut language,
             &mut home_error,
-            &mut font_rtl,
+            &mut fonts_loaded,
             &ctx,
             Some("he".to_owned()),
+            |_| Err(String::from("simulated font failure")),
         );
         assert!(home_error.is_none());
         assert_eq!(crate::i18n::current(), crate::i18n::Lang::He);
-        assert!(font_rtl);
+        assert!(!fonts_loaded);
 
-        // Re-applying the active language keeps a freshly generated error intact.
+        // A subsequent call retries font loading and sets `fonts_loaded` once `Ok(_)` returns.
         home_error = Some(String::from("שגיאה"));
         apply_language(
             &mut language,
             &mut home_error,
-            &mut font_rtl,
+            &mut fonts_loaded,
             &ctx,
             Some("he".to_owned()),
+            |_| Ok(crate::theme::FontsFound { segoe_icons: false }),
         );
         assert_eq!(home_error.as_deref(), Some("שגיאה"));
+        assert!(fonts_loaded);
 
-        // Switching back to English clears the Hebrew error and restores LTR font state.
+        // Switching back to English clears the Hebrew error without reloading fonts.
+        let mut reload_calls = 0usize;
         apply_language(
             &mut language,
             &mut home_error,
-            &mut font_rtl,
+            &mut fonts_loaded,
             &ctx,
             Some("en".to_owned()),
+            |_| {
+                reload_calls += 1;
+                Ok(crate::theme::FontsFound { segoe_icons: false })
+            },
         );
+        assert_eq!(reload_calls, 0);
         assert!(home_error.is_none());
         assert_eq!(crate::i18n::current(), crate::i18n::Lang::En);
-        assert!(!font_rtl);
+        assert!(fonts_loaded);
+        crate::i18n::set_current(crate::i18n::Lang::En);
     }
 }

@@ -183,18 +183,14 @@ pub fn show<'a>(
             crate::i18n::ui_label(ui, crate::i18n::tr("Check everyone at once"), |rt| {
                 rt.strong()
             });
-            crate::i18n::ui_label(
+            crate::i18n::hover_text(crate::i18n::ui_label(
                 ui,
                 crate::i18n::tr("Post your code in a group chat you all trust, then paste theirs."),
                 |rt| rt.small().color(MUTED),
-            )
-            .on_hover_text(crate::i18n::display_body(
-                ui,
-                crate::i18n::tr(
+            ), crate::i18n::tr(
                     "Not this call's chat: someone between you could change it.\n\
                      Each matching code verifies the person who posted it.",
-                ),
-            ));
+                ),);
             let width = ui.available_width();
             // The phone uses its 48-point action; desktop keeps the pill.
             let copy = if cfg!(target_os = "android") {
@@ -220,17 +216,16 @@ pub fn show<'a>(
                     &[("name", first_name(group.your_name)), ("code", &code)],
                 ));
             }
-            ui.add_sized(
+            let paste_hint = crate::i18n::tr("Paste the codes from the group chat");
+            let paste_resp = ui.add_sized(
                 [width, if cfg!(target_os = "android") { 48.0 } else { 20.0 }],
                 TextEdit::singleline(&mut pasted)
-                    .hint_text(crate::i18n::display_body(
-                        ui,
-                        crate::i18n::tr("Paste the codes from the group chat"),
-                    ))
+                    .hint_text(crate::i18n::display_body(ui, paste_hint))
                     .align(egui::Align2::LEFT_CENTER)
                     .char_limit(PASTE_LIMIT)
                     .desired_width(width),
             );
+            crate::i18n::set_text_edit_hint(ui, &paste_resp, paste_hint);
             if !pasted.trim().is_empty() {
                 let checks = check_group(group.number, &your_tag, group.epoch, &pasted);
                 let result = outcome(&checks, &members);
@@ -248,11 +243,7 @@ pub fn show<'a>(
                     .frame(false),
                 );
                 crate::i18n::set_button_name(ui, &fill_resp, false, fill_lbl);
-                if fill_resp
-                    .on_hover_text(crate::i18n::display_body(
-                        ui,
-                        crate::i18n::tr("Pretends everyone posted their group code."),
-                    ))
+                if crate::i18n::hover_text(fill_resp, crate::i18n::tr("Pretends everyone posted their group code."),)
                     .clicked()
                 {
                     pasted = members

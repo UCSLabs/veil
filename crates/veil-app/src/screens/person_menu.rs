@@ -82,13 +82,15 @@ fn content(
     if volume(ui, &mut level.volume) {
         playback.set_voice_level(person.id, level);
     }
-    if call_menus::icon_switch_row(
-        ui,
-        Icon::MicOff,
-        &mut level.muted,
-        crate::i18n::tr("Mute for me"),
+    if crate::i18n::hover_text(
+        call_menus::icon_switch_row(
+            ui,
+            Icon::MicOff,
+            &mut level.muted,
+            crate::i18n::tr("Mute for me"),
+        ),
+        crate::i18n::tr(MUTE_ME_HINT),
     )
-    .on_hover_text(crate::i18n::display_body(ui, crate::i18n::tr(MUTE_ME_HINT)))
     .changed()
     {
         playback.set_voice_level(person.id, level);
@@ -100,16 +102,15 @@ fn content(
     if call.is_host {
         call_menus::divider(ui);
         let mut moderator = call.is_moderator(person.id);
-        if call_menus::icon_switch_row(
-            ui,
-            Icon::Shield,
-            &mut moderator,
-            crate::i18n::tr("Moderator"),
-        )
-        .on_hover_text(crate::i18n::display_body(
-            ui,
+        if crate::i18n::hover_text(
+            call_menus::icon_switch_row(
+                ui,
+                Icon::Shield,
+                &mut moderator,
+                crate::i18n::tr("Moderator"),
+            ),
             crate::i18n::tr(MODERATOR_HINT),
-        ))
+        )
         .changed()
         {
             pick = Some(Pick::Moderator(person.id, moderator));
@@ -118,19 +119,20 @@ fn content(
     call_menus::divider(ui);
     heading(ui, crate::i18n::tr("Moderator actions"));
     if !person.muted
-        && action(ui, Icon::MicOff, crate::i18n::tr("Mute for everyone"), true)
-            .on_hover_text(crate::i18n::display_body(
-                ui,
-                crate::i18n::tr(MUTE_ALL_HINT),
-            ))
-            .clicked()
+        && crate::i18n::hover_text(
+            action(ui, Icon::MicOff, crate::i18n::tr("Mute for everyone"), true),
+            crate::i18n::tr(MUTE_ALL_HINT),
+        )
+        .clicked()
     {
         pick = Some(Pick::MuteForEveryone(person.id));
         ui.close();
     }
-    if action(ui, Icon::Leave, crate::i18n::tr("Remove from call"), true)
-        .on_hover_text(crate::i18n::display_body(ui, crate::i18n::tr(REMOVE_HINT)))
-        .clicked()
+    if crate::i18n::hover_text(
+        action(ui, Icon::Leave, crate::i18n::tr("Remove from call"), true),
+        crate::i18n::tr(REMOVE_HINT),
+    )
+    .clicked()
     {
         pick = Some(Pick::Remove(person.id));
         ui.close();
@@ -231,14 +233,16 @@ fn volume(ui: &mut egui::Ui, gain: &mut f32) -> bool {
             .max_rect(track)
             .layout(crate::i18n::row_layout(egui::Align::Center)),
     );
-    let changed = call_menus::slider(
-        &mut child,
-        gain,
-        VOICE_MAX,
-        track.width(),
-        crate::i18n::tr("Volume"),
+    let changed = crate::i18n::hover_text(
+        call_menus::slider(
+            &mut child,
+            gain,
+            VOICE_MAX,
+            track.width(),
+            crate::i18n::tr("Volume"),
+        ),
+        crate::i18n::tr(VOLUME_HINT),
     )
-    .on_hover_text(crate::i18n::display_body(ui, crate::i18n::tr(VOLUME_HINT)))
     .changed();
     ui.painter().text(
         pos2(percent_x, percent.center().y),

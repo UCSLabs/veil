@@ -153,19 +153,20 @@ fn step(
             let open =
                 super::sheet::show(ctx, "share-sheet", crate::i18n::tr("Share screen"), |ui| {
                     // Android's own prompt asks what to share; its limits stay in the tooltip.
-                    ui.add_enabled_ui(why.is_none(), |ui| {
-                        let detail = crate::i18n::tr(
-                            why.unwrap_or("Send what other apps play. Call sound is left out."),
-                        );
-                        setting(
-                            ui,
-                            &mut with_sound,
-                            crate::i18n::tr("Include phone sound"),
-                            detail,
-                        );
-                    })
-                    .response
-                    .on_hover_text(crate::i18n::display_body(ui, crate::i18n::tr(NOT_CAPTURED)));
+                    let share_resp = ui
+                        .add_enabled_ui(why.is_none(), |ui| {
+                            let detail = crate::i18n::tr(
+                                why.unwrap_or("Send what other apps play. Call sound is left out."),
+                            );
+                            setting(
+                                ui,
+                                &mut with_sound,
+                                crate::i18n::tr("Include phone sound"),
+                                detail,
+                            );
+                        })
+                        .response;
+                    crate::i18n::hover_text(share_resp, crate::i18n::tr(NOT_CAPTURED));
                     ui.add_space(16.0);
                     next = Some(Sheet::Asking { with_sound });
                     if action(
@@ -201,7 +202,7 @@ fn sound_strip(ui: &mut egui::Ui, sound: &SoundState) {
         "Sending phone sound"
     });
     w::label(ui, text, 13.0, false, theme::MUTED);
-    ui.with_layout(crate::i18n::row_layout(eframe::egui::Align::Center), |ui| {
+    crate::i18n::row(ui, eframe::egui::Align::Center, |ui| {
         let button = crate::i18n::tr(if muted { "Unmute" } else { "Mute" });
         if w::action(ui, Some(Icon::Volume), button, Tone::Quiet, 120.0).clicked() {
             sound.set_muted(!muted);

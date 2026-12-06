@@ -27,9 +27,11 @@ pub(super) fn show(view: &mut CallView, playback: &Playback, ui: &mut egui::Ui, 
         header(ui, crate::i18n::tr("Invite"));
         group(ui, |ui| {
             let life = invite::lifetime_text(&view.call, invite::now_unix());
-            if w::menu_item(ui, Some(Icon::People), crate::i18n::tr("Add people"), false)
-                .on_hover_text(crate::i18n::display_body(ui, &life))
-                .clicked()
+            if crate::i18n::hover_text(
+                w::menu_item(ui, Some(Icon::People), crate::i18n::tr("Add people"), false),
+                &life,
+            )
+            .clicked()
             {
                 view.mobile_invite = true;
             }
@@ -50,19 +52,18 @@ pub(super) fn show(view: &mut CallView, playback: &Playback, ui: &mut egui::Ui, 
                 view.call.outbox.push(Action::InviteUntilEnd(until_end));
             }
             let mut lobby = view.call.lobby_on;
-            if super::setting(
-                ui,
-                &mut lobby,
-                crate::i18n::tr("Lobby"),
-                crate::i18n::tr("Guests wait until you admit them."),
-            )
-            .on_hover_text(crate::i18n::display_body(
-                ui,
+            if crate::i18n::hover_text(
+                super::setting(
+                    ui,
+                    &mut lobby,
+                    crate::i18n::tr("Lobby"),
+                    crate::i18n::tr("Guests wait until you admit them."),
+                ),
                 crate::i18n::tr(
                     "Off: anyone with a valid invite link joins straight away. Each link still \
                      works once, and you can still remove people.",
                 ),
-            ))
+            )
             .changed()
             {
                 crate::lobby_gate::moved(view, lobby);
@@ -70,12 +71,11 @@ pub(super) fn show(view: &mut CallView, playback: &Playback, ui: &mut egui::Ui, 
         });
         lobby_warning(view, ui.ctx());
         panels::host_status(view, ui);
-    } else if w::link(ui, Some(Icon::Copy), crate::i18n::tr("Copy invite link"))
-        .on_hover_text(crate::i18n::display_body(
-            ui,
-            crate::i18n::tr("A new link is made after each use."),
-        ))
-        .clicked()
+    } else if crate::i18n::hover_text(
+        w::link(ui, Some(Icon::Copy), crate::i18n::tr("Copy invite link")),
+        crate::i18n::tr("A new link is made after each use."),
+    )
+    .clicked()
     {
         view.copy_invite(ui.ctx());
     }
@@ -112,17 +112,21 @@ pub(super) fn show(view: &mut CallView, playback: &Playback, ui: &mut egui::Ui, 
                         &[("safety", &waiting.safety)],
                     )
                 };
-                row(ui, &waiting.name, &sub, |ui| {
-                    if w::action(ui, None, crate::i18n::tr("Admit"), Tone::Primary, 80.0).clicked()
-                    {
-                        admit = Some(waiting.id);
-                    }
-                    if w::action(ui, None, crate::i18n::tr("Decline"), Tone::Quiet, 88.0).clicked()
-                    {
-                        decline = Some(waiting.id);
-                    }
-                })
-                .on_hover_text(crate::i18n::display_body(ui, &tip));
+                crate::i18n::hover_text(
+                    row(ui, &waiting.name, &sub, |ui| {
+                        if w::action(ui, None, crate::i18n::tr("Admit"), Tone::Primary, 80.0)
+                            .clicked()
+                        {
+                            admit = Some(waiting.id);
+                        }
+                        if w::action(ui, None, crate::i18n::tr("Decline"), Tone::Quiet, 88.0)
+                            .clicked()
+                        {
+                            decline = Some(waiting.id);
+                        }
+                    }),
+                    &tip,
+                );
             }
         });
     }
@@ -178,36 +182,33 @@ fn lobby_warning(view: &mut CallView, ctx: &egui::Context) {
         "lobby-off-sheet",
         crate::i18n::tr("Turn off the lobby?"),
         |ui| {
-            w::label(
-                ui,
-                crate::i18n::tr(crate::lobby_gate::WARNING),
-                15.0,
-                false,
-                theme::TEXT,
-            )
-            .on_hover_text(crate::i18n::display_body(
-                ui,
+            crate::i18n::hover_text(
+                w::label(
+                    ui,
+                    crate::i18n::tr(crate::lobby_gate::WARNING),
+                    15.0,
+                    false,
+                    theme::TEXT,
+                ),
                 crate::i18n::tr(crate::lobby_gate::WARNING_DETAIL),
-            ));
+            );
             ui.add_space(16.0);
             let half = ((ui.available_width() - 8.0) / 2.0).max(1.0);
-            ui.with_layout(crate::i18n::row_layout(Align::Center), |ui| {
+            crate::i18n::row(ui, Align::Center, |ui| {
                 ui.spacing_mut().item_spacing.x = 8.0;
-                if w::action(ui, None, crate::i18n::tr("Cancel"), Tone::Quiet, half)
-                    .on_hover_text(crate::i18n::display_body(
-                        ui,
-                        crate::i18n::tr("Keeps the lobby on."),
-                    ))
-                    .clicked()
+                if crate::i18n::hover_text(
+                    w::action(ui, None, crate::i18n::tr("Cancel"), Tone::Quiet, half),
+                    crate::i18n::tr("Keeps the lobby on."),
+                )
+                .clicked()
                 {
                     answer = Some(false);
                 }
-                if w::action(ui, None, crate::i18n::tr("Turn off"), Tone::Primary, half)
-                    .on_hover_text(crate::i18n::display_body(
-                        ui,
-                        crate::i18n::tr("Lets guests with a valid link join straight away."),
-                    ))
-                    .clicked()
+                if crate::i18n::hover_text(
+                    w::action(ui, None, crate::i18n::tr("Turn off"), Tone::Primary, half),
+                    crate::i18n::tr("Lets guests with a valid link join straight away."),
+                )
+                .clicked()
                 {
                     answer = Some(true);
                 }

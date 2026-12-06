@@ -63,10 +63,10 @@ pub fn overlay(ui: &egui::Ui, area: Rect, shown: &Shown<'_>) {
 
 fn table(ui: &mut egui::Ui, shown: &Shown<'_>) {
     let text = |ui: &mut egui::Ui, s: String| {
-        crate::i18n::ui_label(ui, &s, |rt| rt.monospace().size(11.5).color(Color32::WHITE));
+        crate::i18n::ui_nowrap_label(ui, &s, |rt| rt.monospace().size(11.5).color(Color32::WHITE));
     };
     let head = |ui: &mut egui::Ui, s: &str| {
-        crate::i18n::ui_label(ui, crate::i18n::tr(s), |rt| {
+        crate::i18n::ui_nowrap_label(ui, crate::i18n::tr(s), |rt| {
             rt.monospace().size(11.5).color(MUTED)
         });
     };

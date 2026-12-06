@@ -7,15 +7,14 @@ use windows::Win32::Globalization::{
 };
 use windows::core::PWSTR;
 
-/// Returns the signed-in user's preferred BCP-47 language tags, most preferred first.
+/// Returns the signed-in user's preferred BCP-47 UI language tags, most preferred first.
+/// Falls back to the system default locale name only when the UI language list is empty.
 pub fn preferred_languages() -> Vec<String> {
-    let mut tags = preferred_ui_languages();
-    if let Some(default_tag) = default_locale_name()
-        && !tags.iter().any(|t| t.eq_ignore_ascii_case(&default_tag))
-    {
-        tags.push(default_tag);
+    let tags = preferred_ui_languages();
+    if !tags.is_empty() {
+        return tags;
     }
-    tags
+    default_locale_name().into_iter().collect()
 }
 
 fn preferred_ui_languages() -> Vec<String> {

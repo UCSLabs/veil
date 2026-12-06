@@ -21,7 +21,7 @@ use crate::widgets::Tone;
 
 /// A titled row with a button that opens a menu of `draw`.
 fn menu_row(ui: &mut egui::Ui, title: &str, value: &str, draw: impl FnOnce(&mut egui::Ui)) {
-    ui.with_layout(crate::i18n::row_layout(Align::Center), |ui| {
+    crate::i18n::row(ui, Align::Center, |ui| {
         let width = (ui.available_width() - 188.0).max(1.0);
         ui.allocate_ui_with_layout(
             vec2(width, 48.0),

@@ -46,13 +46,13 @@ pub fn row(view: &mut CallView, ui: &mut egui::Ui) {
         return;
     }
     let mut wanted = view.call.lobby_on;
-    switch_row(ui, &mut wanted, crate::i18n::tr("Lobby")).on_hover_text(crate::i18n::display_body(
-        ui,
+    crate::i18n::hover_text(
+        switch_row(ui, &mut wanted, crate::i18n::tr("Lobby")),
         crate::i18n::tr(
             "On: guests wait until you admit them. Off: anyone with a valid invite link joins \
                  straight away. Each link still works once, and you can still remove people.",
         ),
-    ));
+    );
     moved(view, wanted);
 }
 
@@ -109,8 +109,9 @@ pub fn show(view: &mut CallView, ctx: &egui::Context) {
         crate::i18n::tr("Turn off the lobby?"),
         width,
         |ui| {
-            crate::i18n::ui_plain_label(ui, crate::i18n::tr(WARNING)).on_hover_text(
-                crate::i18n::display_body(ui, crate::i18n::tr(WARNING_DETAIL)),
+            crate::i18n::hover_text(
+                crate::i18n::ui_plain_label(ui, crate::i18n::tr(WARNING)),
+                crate::i18n::tr(WARNING_DETAIL),
             );
             let (cancel, off) = dialog::pair(
                 ui,

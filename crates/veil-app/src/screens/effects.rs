@@ -121,7 +121,7 @@ pub fn strength(ui: &mut Ui, id: &str, percent: u8, hint: &str) -> Option<u8> {
     let label_text = crate::i18n::tr("Strength");
     let hint_text = crate::i18n::tr(hint);
     ui.push_id(id, |ui| {
-        ui.with_layout(crate::i18n::row_layout(egui::Align::Center), |ui| {
+        crate::i18n::row(ui, egui::Align::Center, |ui| {
             ui.spacing_mut().item_spacing.x = 8.0;
             let (label, _) = ui.allocate_exact_size(vec2(58.0, 24.0), Sense::hover());
             crate::i18n::paint_visual_text(
@@ -142,9 +142,11 @@ pub fn strength(ui: &mut Ui, id: &str, percent: u8, hint: &str) -> Option<u8> {
             );
             let mut value = f32::from(percent) / 100.0;
             let width = (ui.available_width() - 44.0).max(40.0);
-            let moved = call_menus::slider(ui, &mut value, 1.0, width, label_text)
-                .on_hover_text(crate::i18n::display_body(ui, hint_text))
-                .changed();
+            let moved = crate::i18n::hover_text(
+                call_menus::slider(ui, &mut value, 1.0, width, label_text),
+                hint_text,
+            )
+            .changed();
             if moved {
                 changed = Some((value * 100.0).round().clamp(0.0, f32::from(FULL)) as u8);
             }
@@ -203,10 +205,7 @@ pub fn look_menu(app: &VeilApp, ui: &mut Ui) {
     }
     ui.add_space(4.0);
     let import = call_menus::toggle_button(ui, Icon::Folder, crate::i18n::tr("Import LUT…"), false);
-    if import
-        .on_hover_text(crate::i18n::display_body(ui, crate::i18n::tr(IMPORT_HINT)))
-        .clicked()
-    {
+    if crate::i18n::hover_text(import, crate::i18n::tr(IMPORT_HINT)).clicked() {
         start_import(&app.luts);
     }
     notice(ui, &app.luts);

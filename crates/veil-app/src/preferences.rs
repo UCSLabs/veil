@@ -173,10 +173,9 @@ impl Store {
         {
             Some(Ok(Some(mut prefs))) => {
                 let prefs: &mut Prefs = &mut prefs;
-                prefs.language = prefs
-                    .language
-                    .take()
-                    .and_then(|tag| crate::i18n::Lang::from_tag(&tag).map(|l| l.code().to_owned()));
+                prefs.language = prefs.language.take().map(|tag| {
+                    crate::i18n::Lang::from_tag(&tag).map_or(tag, |l| l.code().to_owned())
+                });
                 prefs.clone()
             }
             Some(Err(why)) => {
@@ -426,12 +425,15 @@ mod tests {
     }
 
     #[test]
-    fn legacy_iw_language_preference_normalizes_to_he() {
+    fn legacy_iw_language_preference_normalizes_to_he_and_unknown_tags_survive() {
         let dir = temp_dir("lang");
         fs::create_dir_all(&dir).unwrap();
         fs::write(dir.join(FILE), br#"{"language":"iw-IL"}"#).unwrap();
         let saved = Store::open(Some(dir.clone())).saved.clone();
         assert_eq!(saved.language.as_deref(), Some("he"));
+        fs::write(dir.join(FILE), br#"{"language":"fr-FR"}"#).unwrap();
+        let future = Store::open(Some(dir.clone())).saved.clone();
+        assert_eq!(future.language.as_deref(), Some("fr-FR"));
         let _ = fs::remove_dir_all(&dir);
     }
 }

@@ -20,6 +20,22 @@ pub fn row_layout(align: Align) -> Layout {
     }
 }
 
+/// Allocates a single-row horizontal container bounded vertically like `ui.horizontal` (instead of
+/// consuming the full available height via `ui.with_layout`) while mirroring left/right in RTL.
+pub fn row<R>(
+    ui: &mut Ui,
+    align: Align,
+    add_contents: impl FnOnce(&mut Ui) -> R,
+) -> egui::InnerResponse<R> {
+    let height = if align == Align::Center {
+        ui.spacing().interact_size.y
+    } else {
+        0.0
+    };
+    let size = vec2(ui.available_size_before_wrap().x, height);
+    ui.allocate_ui_with_layout(size, row_layout(align), add_contents)
+}
+
 /// Opposite-edge horizontal layout (`right_to_left` in LTR, `left_to_right` in RTL).
 pub fn end_layout(align: Align) -> Layout {
     if is_rtl() {
@@ -27,6 +43,23 @@ pub fn end_layout(align: Align) -> Layout {
     } else {
         Layout::right_to_left(align)
     }
+}
+
+/// Opposite-edge horizontal container bounded to the current row height.
+pub fn end_row<R>(
+    ui: &mut Ui,
+    align: Align,
+    add_contents: impl FnOnce(&mut Ui) -> R,
+) -> egui::InnerResponse<R> {
+    let height = if align == Align::Center {
+        ui.available_size_before_wrap()
+            .y
+            .min(ui.spacing().interact_size.y)
+    } else {
+        0.0
+    };
+    let size = vec2(ui.available_size_before_wrap().x, height);
+    ui.allocate_ui_with_layout(size, end_layout(align), add_contents)
 }
 
 /// Text alignment matching the active UI direction.
@@ -259,15 +292,39 @@ pub fn wrapped_logical_lines(ui: &Ui, text: &str, font: &FontId, max_width: f32)
         }
         let mut current = String::new();
         for word in para.split_inclusive(char::is_whitespace) {
+            let trimmed = word.trim_end_matches(char::is_whitespace);
             let candidate = if current.is_empty() {
-                word.trim_end_matches(char::is_whitespace).to_owned()
+                trimmed.to_owned()
             } else {
-                format!("{}{}", current, word.trim_end_matches(char::is_whitespace))
+                format!("{current}{trimmed}")
             };
             if !current.is_empty() && measure(&candidate) > max_width {
                 lines.push(current.trim_end().to_owned());
                 current.clear();
-                current.push_str(word);
+            }
+            if current.is_empty() && measure(trimmed) > max_width {
+                // Split an oversized token (such as a long URL or ID) at grapheme boundaries
+                // before visual reordering, guaranteeing forward progress each iteration.
+                let mut rest = trimmed;
+                let trailing_ws = &word[trimmed.len()..];
+                while !rest.is_empty() {
+                    if measure(rest) <= max_width {
+                        current.push_str(rest);
+                        current.push_str(trailing_ws);
+                        break;
+                    }
+                    let mut split_at = 0usize;
+                    for (idx, g) in rest.grapheme_indices(true) {
+                        let next_end = idx + g.len();
+                        if split_at == 0 || measure(&rest[..next_end]) <= max_width {
+                            split_at = next_end;
+                        } else {
+                            break;
+                        }
+                    }
+                    lines.push(rest[..split_at].to_owned());
+                    rest = &rest[split_at..];
+                }
             } else {
                 current.push_str(word);
             }
@@ -284,32 +341,28 @@ pub fn wrapped_logical_lines(ui: &Ui, text: &str, font: &FontId, max_width: f32)
 
 /// Draws a single-line or wrapping label keeping AccessKit's accessible name in logical order.
 pub fn rich_label(ui: &mut Ui, text: &str, font: FontId, colour: Color32) -> Response {
+    if !is_rtl() {
+        return ui.label(egui::RichText::new(text).font(font).color(colour));
+    }
     let lines = wrapped_logical_lines(ui, text, &font, ui.available_width());
     let line_height = ui.fonts_mut(|f| f.row_height(&font)).max(14.0);
     let total_height = (lines.len() as f32) * line_height;
-    let width = if is_rtl() {
-        ui.available_width()
-    } else {
-        lines
-            .iter()
-            .map(|l| {
-                visual_galley(ui.painter(), l, font.clone(), colour)
-                    .size()
-                    .x
-            })
-            .fold(0.0f32, f32::max)
-    };
+    let width = ui.available_width();
     let (rect, response) =
         ui.allocate_exact_size(vec2(width.max(1.0), total_height), Sense::hover());
     response.widget_info(|| WidgetInfo::labeled(Role::Label, true, text));
     if ui.is_rect_visible(rect) {
-        let rtl = is_rtl();
-        let align = if rtl {
-            egui::Align2::RIGHT_TOP
+        let centered = ui.layout().horizontal_align() == Align::Center;
+        let align = if centered {
+            egui::Align2::CENTER_TOP
         } else {
-            egui::Align2::LEFT_TOP
+            egui::Align2::RIGHT_TOP
         };
-        let x = if rtl { rect.right() } else { rect.left() };
+        let x = if centered {
+            rect.center().x
+        } else {
+            rect.right()
+        };
         let painter = ui.painter();
         for (idx, line) in lines.iter().enumerate() {
             paint_visual_text(
@@ -339,9 +392,32 @@ pub fn ui_label(
     logical: &str,
     style: impl FnOnce(egui::RichText) -> egui::RichText,
 ) -> Response {
+    ui_label_inner(ui, logical, style, true)
+}
+
+/// Renders a non-wrapping label (for `egui::Grid` cells and table headings so columns measure the
+/// full line width) while preserving `logical` as its AccessKit label.
+pub fn ui_nowrap_label(
+    ui: &mut Ui,
+    logical: &str,
+    style: impl FnOnce(egui::RichText) -> egui::RichText,
+) -> Response {
+    ui_label_inner(ui, logical, style, false)
+}
+
+fn ui_label_inner(
+    ui: &mut Ui,
+    logical: &str,
+    style: impl FnOnce(egui::RichText) -> egui::RichText,
+    wrap: bool,
+) -> Response {
     let rtl = is_rtl();
     if !rtl {
-        return ui.label(style(egui::RichText::new(logical)));
+        let mut label = egui::Label::new(style(egui::RichText::new(logical)));
+        if !wrap {
+            label = label.extend();
+        }
+        return ui.add(label);
     }
     let mut template = egui::text::LayoutJob::default();
     style(egui::RichText::new(" ")).append_to(
@@ -355,15 +431,32 @@ pub fn ui_label(
         .first()
         .map(|s| s.format.clone())
         .unwrap_or_default();
-    let lines = wrapped_logical_lines(ui, logical, &format.font_id, ui.available_width());
+    let lines = if wrap {
+        wrapped_logical_lines(ui, logical, &format.font_id, ui.available_width())
+    } else {
+        logical.split('\n').map(str::to_owned).collect()
+    };
     let line_refs: Vec<&str> = lines.iter().map(String::as_str).collect();
     let mut job = visual_layout_job(&line_refs, format);
     if line_refs.len() > 1 {
         job.halign = text_align();
     }
-    let resp = ui.add(egui::Label::new(job).selectable(false));
+    let mut label = egui::Label::new(job).selectable(false);
+    if !wrap {
+        label = label.extend();
+    }
+    let resp = ui.add(label);
     resp.widget_info(|| WidgetInfo::labeled(Role::Label, ui.is_enabled(), logical));
     resp
+}
+
+/// Sets a logical AccessKit placeholder on a `TextEdit` response when RTL is active.
+pub fn set_text_edit_hint(ui: &Ui, resp: &Response, logical_hint: &str) {
+    if is_rtl() && ui.ctx().has_accesskit_node(resp.id) {
+        ui.ctx().accesskit_node_builder(resp.id, |builder| {
+            builder.set_placeholder(logical_hint);
+        });
+    }
 }
 
 /// Renders a plain standard egui label with visually reordered RTL display text while keeping

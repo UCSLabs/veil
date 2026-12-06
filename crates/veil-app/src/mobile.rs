@@ -82,7 +82,7 @@ pub fn app_bar(
         // No hairline under the bar: the page colour already separates it.
         .show_separator_line(false)
         .show(ui, |ui| {
-            ui.with_layout(crate::i18n::row_layout(Align::Center), |ui| {
+            crate::i18n::row(ui, Align::Center, |ui| {
                 if back {
                     result.0 = w::back(ui).clicked();
                 } else {
@@ -208,7 +208,7 @@ pub fn call(view: &mut CallView, app: &mut VeilApp, ui: &mut egui::Ui) -> bool {
             bottom: 8,
         }))
         .show(ui, |ui| {
-            ui.with_layout(crate::i18n::row_layout(Align::Center), |ui| {
+            crate::i18n::row(ui, Align::Center, |ui| {
                 let width = (ui.available_width() - 168.0).max(1.0);
                 ui.allocate_ui_with_layout(
                     vec2(width, 48.0),
@@ -304,31 +304,29 @@ pub fn call(view: &mut CallView, app: &mut VeilApp, ui: &mut egui::Ui) -> bool {
                         ui.close();
                     }
                     let mirrored = app.media.mirror();
-                    if w::menu_item(
-                        ui,
-                        Some(Icon::Mirror),
-                        crate::i18n::tr("Mirror my camera"),
-                        mirrored,
-                    )
-                    .on_hover_text(crate::i18n::display_body(
-                        ui,
+                    if crate::i18n::hover_text(
+                        w::menu_item(
+                            ui,
+                            Some(Icon::Mirror),
+                            crate::i18n::tr("Mirror my camera"),
+                            mirrored,
+                        ),
                         crate::i18n::tr(controls::MIRROR_HINT),
-                    ))
+                    )
                     .clicked()
                     {
                         app.media.set_mirror(!mirrored);
                     }
                     let framing = app.framing.enabled();
-                    if w::menu_item(
-                        ui,
-                        Some(Icon::People),
-                        crate::i18n::tr("Face framing"),
-                        framing,
-                    )
-                    .on_hover_text(crate::i18n::display_body(
-                        ui,
+                    if crate::i18n::hover_text(
+                        w::menu_item(
+                            ui,
+                            Some(Icon::People),
+                            crate::i18n::tr("Face framing"),
+                            framing,
+                        ),
                         crate::i18n::tr(controls::FRAMING_HINT),
-                    ))
+                    )
                     .clicked()
                     {
                         app.framing.set_enabled(!framing);
@@ -440,7 +438,7 @@ pub fn call(view: &mut CallView, app: &mut VeilApp, ui: &mut egui::Ui) -> bool {
 
 fn invitation(view: &mut CallView, ui: &mut egui::Ui) {
     if view.call.invite_full.is_empty() {
-        ui.with_layout(crate::i18n::row_layout(Align::Center), |ui| {
+        crate::i18n::row(ui, Align::Center, |ui| {
             ui.spinner();
             crate::i18n::ui_plain_label(ui, crate::i18n::tr("Preparing your invitation…"));
         });

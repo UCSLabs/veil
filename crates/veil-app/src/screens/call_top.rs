@@ -54,13 +54,12 @@ pub fn show(view: &mut CallView, app: &mut crate::app::VeilApp, ui: &mut Ui, now
                     let hint = crate::i18n::tr(
                         "End-to-end encrypted. Show safety numbers and how each person is connected.",
                     );
-                    if chip(ui, Some(Icon::Lock), crate::i18n::tr("Encrypted"), green)
-                        .on_hover_text(crate::i18n::display_body(ui, hint))
+                    if crate::i18n::hover_text(chip(ui, Some(Icon::Lock), crate::i18n::tr("Encrypted"), green), hint)
                         .clicked()
                     {
                         view.panel = toggle(view.panel, Panel::Security);
                     }
-                    ui.with_layout(crate::i18n::end_layout(Align::Center), |ui| {
+                    crate::i18n::end_row(ui, Align::Center, |ui| {
                         right_side(view, app, ui);
                     });
                 },
@@ -107,13 +106,15 @@ fn right_side(view: &mut CallView, app: &mut crate::app::VeilApp, ui: &mut Ui) {
             "Copy the invite link. {lifetime}",
             &[("lifetime", &lifetime)],
         );
-        let invite = chip(
-            ui,
-            Some(Icon::Link),
-            crate::i18n::tr("Invite"),
-            Look::quiet(false),
-        )
-        .on_hover_text(crate::i18n::display_body(ui, &tip));
+        let invite = crate::i18n::hover_text(
+            chip(
+                ui,
+                Some(Icon::Link),
+                crate::i18n::tr("Invite"),
+                Look::quiet(false),
+            ),
+            &tip,
+        );
         if invite.clicked() {
             view.copy_invite(ui.ctx());
         }
@@ -121,13 +122,15 @@ fn right_side(view: &mut CallView, app: &mut crate::app::VeilApp, ui: &mut Ui) {
     let count = view.call.participants.len();
     let open = view.panel == Some(Panel::People);
     let people = people_text(count);
-    if chip(
-        ui,
-        Some(Icon::People),
-        &count.to_string(),
-        Look::quiet(open),
+    if crate::i18n::hover_text(
+        chip(
+            ui,
+            Some(Icon::People),
+            &count.to_string(),
+            Look::quiet(open),
+        ),
+        &people,
     )
-    .on_hover_text(crate::i18n::display_body(ui, &people))
     .clicked()
     {
         view.panel = toggle(view.panel, Panel::People);

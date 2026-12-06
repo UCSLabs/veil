@@ -103,13 +103,12 @@ impl Review {
         }
         let Some(snapshot) = self.frozen.as_ref() else {
             ui.add_space(12.0);
-            crate::i18n::ui_label(ui, crate::i18n::tr("Nothing recorded yet"), |rt| {
-                rt.font(theme::bold(17.0))
-            })
-            .on_hover_text(crate::i18n::display_body(
-                ui,
+            crate::i18n::hover_text(
+                crate::i18n::ui_label(ui, crate::i18n::tr("Nothing recorded yet"), |rt| {
+                    rt.font(theme::bold(17.0))
+                }),
                 crate::i18n::tr(SENDS_NOTHING),
-            ));
+            );
             crate::i18n::ui_label(
                 ui,
                 crate::i18n::tr("Start a call or test your connection."),
@@ -122,7 +121,7 @@ impl Review {
             let gutter = theme::GAP * 2.0;
             let left = ((width - gutter) * 0.45).floor();
             let right = width - gutter - left;
-            ui.with_layout(crate::i18n::row_layout(Align::Min), |ui| {
+            crate::i18n::row(ui, Align::Min, |ui| {
                 ui.spacing_mut().item_spacing.x = gutter;
                 ui.vertical(|ui| {
                     ui.set_width(left);
@@ -142,36 +141,33 @@ impl Review {
     }
     /// What to include, the exact text, and the actions.
     fn share(&mut self, ui: &mut egui::Ui, width: f32, preview_height: f32) {
-        crate::i18n::ui_label(ui, crate::i18n::tr("Include"), |rt| {
-            rt.font(theme::bold(15.0))
-        })
-        .on_hover_text(crate::i18n::display_body(
-            ui,
+        crate::i18n::hover_text(
+            crate::i18n::ui_label(ui, crate::i18n::tr("Include"), |rt| {
+                rt.font(theme::bold(15.0))
+            }),
             crate::i18n::tr(
                 "Both start off. Raw logs, names, chat, invitations and private keys are never included.",
             ),
-        ));
-        let mut changed = toggle_row(
-            ui,
-            &mut self.include.addresses,
-            crate::i18n::tr("IP addresses and ports"),
-            "",
-        )
-        .on_hover_text(crate::i18n::display_body(
-            ui,
+        );
+        let mut changed = crate::i18n::hover_text(
+            toggle_row(
+                ui,
+                &mut self.include.addresses,
+                crate::i18n::tr("IP addresses and ports"),
+                "",
+            ),
             crate::i18n::tr("The candidate addresses and ports this device tried."),
-        ))
-        .changed();
-        changed |= toggle_row(
-            ui,
-            &mut self.include.device_keys,
-            crate::i18n::tr("Device public keys"),
-            "",
         )
-        .on_hover_text(crate::i18n::display_body(
-            ui,
+        .changed();
+        changed |= crate::i18n::hover_text(
+            toggle_row(
+                ui,
+                &mut self.include.device_keys,
+                crate::i18n::tr("Device public keys"),
+                "",
+            ),
             crate::i18n::tr("Public keys identify devices. They cannot be used to sign in."),
-        ))
+        )
         .changed();
         if changed {
             self.rebuild();
@@ -190,20 +186,16 @@ impl Review {
                     .show(ui, |ui| {
                         let mut shown = self.preview.as_str();
                         let mut layouter = preview_layouter;
-                        ui.add(
+                        crate::i18n::hover_text(ui.add(
                             egui::TextEdit::multiline(&mut shown)
                                 .font(egui::TextStyle::Monospace)
                                 .frame(egui::Frame::NONE)
                                 .desired_width(ui.available_width())
                                 .desired_rows(rows)
                                 .layouter(&mut layouter),
-                        )
-                        .on_hover_text(crate::i18n::display_body(
-                            ui,
-                            crate::i18n::tr(
+                        ), crate::i18n::tr(
                                 "Exactly what Copy puts on the clipboard. A snapshot: it does not retest the network.",
-                            ),
-                        ));
+                            ),);
                     });
             });
         let copy_label = if self.copied {
@@ -312,20 +304,20 @@ fn peer_media(audio: bool, video: bool) -> &'static str {
 /// The heading, then the call's scope and any problem on one muted line.
 fn header(ui: &mut egui::Ui, snapshot: &Snapshot) {
     ui.spacing_mut().item_spacing.y = 2.0;
-    crate::i18n::ui_label(ui, heading(snapshot), |rt| rt.font(theme::bold(20.0))).on_hover_text(
-        crate::i18n::display_body(ui, crate::i18n::tr(SENDS_NOTHING)),
+    crate::i18n::hover_text(
+        crate::i18n::ui_label(ui, heading(snapshot), |rt| rt.font(theme::bold(20.0))),
+        crate::i18n::tr(SENDS_NOTHING),
     );
-    ui.with_layout(crate::i18n::row_layout(Align::Center), |ui| {
+    crate::i18n::row(ui, Align::Center, |ui| {
         crate::i18n::ui_label(ui, scope_label(snapshot), |rt| rt.color(theme::MUTED));
         if let Some(problem) = snapshot.problem() {
             ui.label(RichText::new("·").color(theme::MUTED));
-            crate::i18n::ui_label(ui, crate::i18n::tr(problem.label()), |rt| {
-                rt.color(theme::WARN)
-            })
-            .on_hover_text(crate::i18n::display_body(
-                ui,
+            crate::i18n::hover_text(
+                crate::i18n::ui_label(ui, crate::i18n::tr(problem.label()), |rt| {
+                    rt.color(theme::WARN)
+                }),
                 crate::i18n::tr(problem.action()),
-            ));
+            );
         }
     });
     ui.spacing_mut().item_spacing.y = theme::GAP;
@@ -333,50 +325,48 @@ fn header(ui: &mut egui::Ui, snapshot: &Snapshot) {
 
 /// The connection steps and the media seen, as two titled panels `width` wide.
 fn evidence(ui: &mut egui::Ui, snapshot: &Snapshot, width: f32) {
-    section(ui, width, crate::i18n::tr("Connection"), |ui| {
-        for step in Step::ALL {
-            let state = snapshot.report.steps[step as usize];
-            row(
-                ui,
-                crate::i18n::tr(step.label()),
-                crate::i18n::tr(state.label()),
-                state_colour(state),
-            );
-        }
-    })
-    .on_hover_text(crate::i18n::display_body(
-        ui,
+    crate::i18n::hover_text(
+        section(ui, width, crate::i18n::tr("Connection"), |ui| {
+            for step in Step::ALL {
+                let state = snapshot.report.steps[step as usize];
+                row(
+                    ui,
+                    crate::i18n::tr(step.label()),
+                    crate::i18n::tr(state.label()),
+                    state_colour(state),
+                );
+            }
+        }),
         crate::i18n::tr(
             "A helper answering does not prove hosting permission, admission or media delivery.",
         ),
-    ));
-    section(ui, width, crate::i18n::tr(snapshot.media_label()), |ui| {
-        for peer in snapshot.peers.iter().take(super::MAX_PEERS) {
-            let route = crate::i18n::tr(peer.route.label());
-            let who = crate::i18n::trf(
-                "Participant {id} · {route}",
-                &[("id", &peer.id.to_string()), ("route", route)],
+    );
+    crate::i18n::hover_text(
+        section(ui, width, crate::i18n::tr(snapshot.media_label()), |ui| {
+            for peer in snapshot.peers.iter().take(super::MAX_PEERS) {
+                let route = crate::i18n::tr(peer.route.label());
+                let who = crate::i18n::trf(
+                    "Participant {id} · {route}",
+                    &[("id", &peer.id.to_string()), ("route", route)],
+                );
+                let media = peer_media(peer.audio_recent, peer.video_recent);
+                row(ui, &who, media, theme::MUTED);
+            }
+            row(
+                ui,
+                crate::i18n::tr("Camera"),
+                capture_label(snapshot.camera),
+                theme::MUTED,
             );
-            let media = peer_media(peer.audio_recent, peer.video_recent);
-            row(ui, &who, media, theme::MUTED);
-        }
-        row(
-            ui,
-            crate::i18n::tr("Camera"),
-            capture_label(snapshot.camera),
-            theme::MUTED,
-        );
-        row(
-            ui,
-            crate::i18n::tr("Microphone"),
-            capture_label(snapshot.microphone),
-            theme::MUTED,
-        );
-    })
-    .on_hover_text(crate::i18n::display_body(
-        ui,
+            row(
+                ui,
+                crate::i18n::tr("Microphone"),
+                capture_label(snapshot.microphone),
+                theme::MUTED,
+            );
+        }),
         crate::i18n::tr(snapshot.media_action()),
-    ));
+    );
 }
 
 const ROW_FONT: f32 = 13.5;
@@ -391,9 +381,9 @@ fn row(ui: &mut egui::Ui, name: &str, value: &str, colour: egui::Color32) {
             .x
     };
     if measure(name) + measure(value) + 16.0 <= ui.available_width() {
-        ui.with_layout(crate::i18n::row_layout(Align::Center), |ui| {
+        crate::i18n::row(ui, Align::Center, |ui| {
             crate::i18n::ui_label(ui, name, |rt| rt.font(font.clone()).color(theme::TEXT));
-            ui.with_layout(crate::i18n::end_layout(Align::Center), |ui| {
+            crate::i18n::end_row(ui, Align::Center, |ui| {
                 crate::i18n::ui_label(ui, value, |rt| rt.font(font.clone()).color(colour));
             });
         });

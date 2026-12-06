@@ -83,13 +83,9 @@ fn yours(ui: &mut egui::Ui, sound: &SoundState) {
     } else {
         ("Sending sound", ACCENT)
     };
-    crate::i18n::ui_label(ui, crate::i18n::tr(label), |rt| rt.small().color(colour)).on_hover_text(
-        crate::i18n::display_body(
-            ui,
-            crate::i18n::tr(
-                "Your computer's sound goes out with your share. Call sound is left out.",
-            ),
-        ),
+    crate::i18n::hover_text(
+        crate::i18n::ui_label(ui, crate::i18n::tr(label), |rt| rt.small().color(colour)),
+        crate::i18n::tr("Your computer's sound goes out with your share. Call sound is left out."),
     );
     let button = crate::i18n::tr(if muted { "Unmute" } else { "Mute" });
     let hint = crate::i18n::tr(if muted {
@@ -97,9 +93,11 @@ fn yours(ui: &mut egui::Ui, sound: &SoundState) {
     } else {
         "Stop sending your computer's sound. Your screen stays shared."
     });
-    if pill(ui, Some(Icon::Volume), button, Tone::Quiet, 92.0)
-        .on_hover_text(crate::i18n::display_body(ui, hint))
-        .clicked()
+    if crate::i18n::hover_text(
+        pill(ui, Some(Icon::Volume), button, Tone::Quiet, 92.0),
+        hint,
+    )
+    .clicked()
     {
         sound.set_muted(!muted);
     }
@@ -120,20 +118,18 @@ fn yours(ui: &mut egui::Ui, sound: &SoundState) {
 fn theirs(ui: &mut egui::Ui, app: &VeilApp, id: u32) {
     let playback = app.media.playback();
     let level = playback.share_level(id);
-    crate::i18n::ui_label(ui, crate::i18n::tr("Shared sound"), |rt| {
-        rt.small().color(TEXT)
-    })
-    .on_hover_text(crate::i18n::display_body(
-        ui,
+    crate::i18n::hover_text(
+        crate::i18n::ui_label(ui, crate::i18n::tr("Shared sound"), |rt| {
+            rt.small().color(TEXT)
+        }),
         crate::i18n::tr("Sound from this share. Your settings change only what you hear."),
-    ));
+    );
     let button = crate::i18n::tr(if level.muted { "Unmute" } else { "Mute" });
-    if pill(ui, Some(Icon::Volume), button, Tone::Quiet, 92.0)
-        .on_hover_text(crate::i18n::display_body(
-            ui,
-            crate::i18n::tr("Only for you"),
-        ))
-        .clicked()
+    if crate::i18n::hover_text(
+        pill(ui, Some(Icon::Volume), button, Tone::Quiet, 92.0),
+        crate::i18n::tr("Only for you"),
+    )
+    .clicked()
     {
         playback.set_share_level(
             id,

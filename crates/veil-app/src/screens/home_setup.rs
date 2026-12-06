@@ -70,10 +70,7 @@ pub(super) fn summary(
             .response;
         track_help(&selector, HomeHelp::SetupSelector, help);
         if show_tooltips {
-            selector.on_hover_text(crate::i18n::display_body(
-                ui,
-                HomeHelp::SetupSelector.text().1,
-            ));
+            crate::i18n::hover_text(selector, HomeHelp::SetupSelector.text().1);
         }
         if selected != store.active_id() {
             action = Some(Action::Activate(selected));
@@ -239,7 +236,7 @@ fn setup_row(
     let response = status_row(ui, label, value, colour);
     track_help(&response, topic, help);
     if show_tooltips {
-        response.on_hover_text(crate::i18n::display_body(ui, topic.text().1));
+        crate::i18n::hover_text(response, topic.text().1);
     }
 }
 

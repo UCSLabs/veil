@@ -6,13 +6,15 @@
 //!
 //! ## UAX #9 scope
 //! - **Covered:** single-paragraph RTL base level (`1`) when RTL text is active, implicit
-//!   embedded LTR/numeric runs (`level 2`), cohesive LTR token glue (paths, URLs, versions,
-//!   signed numbers), paired bracket resolution (N0 subset), neutral resolution (N1/N2), L2 run
-//!   reversal, and symmetric glyph mirroring for RTL-level brackets/guillemets.
+//!   embedded LTR/numeric runs (`level 2`), weak-type European terminator resolution (W5, e.g.
+//!   `75%`, `$100`, `20°`), cohesive LTR token glue (paths, URLs, versions, signed numbers),
+//!   paired bracket resolution (N0 subset), neutral resolution (N1/N2, treating `En` as `L` so
+//!   inline punctuation between numbers/Latin stays LTR), L2 run reversal, and symmetric glyph
+//!   mirroring for RTL-level brackets/guillemets.
 //! - **Omitted:** explicit directional embeddings, overrides, and isolates (`LRE`/`RLE`/`LRO`/
-//!   `RLO`/`PDF`/`LRI`/`RLI`/`FSI`/`PDI`), full weak-type (`AN`/`ET`/`ES`/`CS`) state
-//!   transitions outside cohesive LTR spans, and per-paragraph base-direction auto-detection
-//!   (callers wrap logically per line before calling [`visual_sections`]).
+//!   `RLO`/`PDF`/`LRI`/`RLI`/`FSI`/`PDI`), full stateful `AN`/`ES`/`CS` transitions outside
+//!   cohesive LTR spans, and per-paragraph base-direction auto-detection (callers wrap logically
+//!   per line before calling [`visual_sections`]).
 
 use std::borrow::Cow;
 
@@ -28,9 +30,14 @@ enum Class {
 }
 
 /// Returns `true` when `c` is an RTL letter (Hebrew, Arabic, Syriac, Thaana, N'Ko, Adlam).
+/// Excludes Arabic-Indic and Extended Arabic-Indic digits (`U+0660..=U+0669`, `U+06F0..=U+06F9`).
 pub fn is_rtl_char(c: char) -> bool {
+    let cp = c as u32;
+    if matches!(cp, 0x0660..=0x0669 | 0x06F0..=0x06F9) {
+        return false;
+    }
     matches!(
-        c as u32,
+        cp,
         0x0590..=0x05FF
             | 0x0600..=0x06FF
             | 0x0700..=0x074F
@@ -66,11 +73,11 @@ fn is_bidi_format(g: &str) -> bool {
 
 fn classify_grapheme(g: &str) -> Class {
     for c in g.chars() {
-        if is_rtl_char(c) {
-            return Class::R;
-        }
         if c.is_ascii_digit() || matches!(c as u32, 0x0660..=0x0669 | 0x06F0..=0x06F9) {
             return Class::En;
+        }
+        if is_rtl_char(c) {
+            return Class::R;
         }
         if is_ltr_letter(c) {
             return Class::L;
@@ -141,6 +148,10 @@ fn is_numeric_separator(g: &str) -> bool {
     matches!(g, "." | "," | ":" | "/" | "-" | "–" | "−")
 }
 
+fn is_european_terminator(g: &str) -> bool {
+    matches!(g, "%" | "°" | "$" | "€" | "£" | "¥" | "₪" | "‰" | "‱" | "#")
+}
+
 fn is_token_glue(g: &str) -> bool {
     matches!(
         g,
@@ -207,6 +218,27 @@ fn visual_items(line: &str) -> Vec<(Cow<'_, str>, u8, bool)> {
             && matches!(next, Some(Class::L | Class::En))
         {
             classes[i] = Class::L;
+        }
+    }
+
+    // UAX #9 W5: European terminators (`%`, `°`, currency signs, `#`, `‰`) adjacent to `En`
+    // become `En` so `75%` or `$50` stay in logical digit+terminator order inside RTL lines.
+    for i in 0..graphemes.len() {
+        if classes[i] == Class::N
+            && is_european_terminator(graphemes[i])
+            && i > 0
+            && classes[i - 1] == Class::En
+        {
+            classes[i] = Class::En;
+        }
+    }
+    for i in (0..graphemes.len()).rev() {
+        if classes[i] == Class::N
+            && is_european_terminator(graphemes[i])
+            && i + 1 < graphemes.len()
+            && classes[i + 1] == Class::En
+        {
+            classes[i] = Class::En;
         }
     }
 

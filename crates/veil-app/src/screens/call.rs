@@ -162,14 +162,18 @@ impl CallView {
             self.notify(crate::i18n::tr("The invite link is not ready yet."));
         } else {
             ctx.copy_text(self.call.invite.clone());
-            self.notify(crate::i18n::tr("Invite link copied"));
+            self.notify(crate::i18n::tr(
+                "Invite link copied. It lets one person in.",
+            ));
         }
     }
 
     /// Puts the full invite link on the clipboard, for a guest the short one cannot reach.
     pub fn copy_full_invite(&mut self, ctx: &egui::Context) {
         ctx.copy_text(self.call.invite_full.clone());
-        self.notify(crate::i18n::tr("Full invite link copied"));
+        self.notify(crate::i18n::tr(
+            "Full invite link copied. It lets one person in.",
+        ));
     }
 
     /// The host is alone in a real call: show the invite where it cannot be missed.
@@ -230,6 +234,11 @@ impl CallView {
         if let Some(why) = app.share.sound.take_error() {
             self.notify(crate::i18n::tr(&why));
         }
+        // Each link lets one person in, so the host learns when one was used.
+        if self.call.invites_used > self.call.invites_told {
+            self.call.invites_told = self.call.invites_used;
+            self.notify(super::invite::USED);
+        }
         // The host or a moderator asked you to mute. You can unmute again.
         if let Some(by) = self.call.mute_asked.take() {
             if app.media.mic_on() {
@@ -240,8 +249,11 @@ impl CallView {
             self.notify(&msg);
         }
         self.sync_you(app);
+        // Asking to verify, on both desktop and phone (`verify_ask.rs`).
+        let verify_stay =
+            super::verify_ask::show(self, ui.ctx()) || crate::handover_ui::leave_clicked(self);
         if cfg!(target_os = "android") {
-            let stay = crate::mobile::call(self, app, ui);
+            let stay = crate::mobile::call(self, app, ui) && verify_stay;
             if self.call.is_host && !self.call.demo {
                 crate::invite_qr::show(ui.ctx(), &self.call.invite_full);
             }
@@ -252,7 +264,7 @@ impl CallView {
         }
         self.shortcuts(app, ui);
         call_top::show(self, app, ui, now);
-        let stay = control_bar(self, app, ui);
+        let stay = control_bar(self, app, ui) && verify_stay;
         self.lobby_alerts = app.lobby_alerts;
         if let Some(panel) = self.panel {
             panels::show(self, &app.media.playback(), ui, panel, now);
@@ -434,13 +446,13 @@ fn control_bar(view: &mut CallView, app: &mut VeilApp, ui: &mut egui::Ui) -> boo
             let controls_w =
                 buttons as f32 * 68.0 + controls::MENUS as f32 * controls::MENU_W + gaps * 6.0;
             let start = ((ui.available_width() - controls_w) / 2.0).max(0.0);
-            ui.with_layout(crate::i18n::row_layout(Align::Center), |ui| {
+            crate::i18n::row(ui, Align::Center, |ui| {
                 ui.spacing_mut().item_spacing.x = 6.0;
                 ui.add_space(start);
                 controls::show(view, app, ui);
                 ui.add_space(4.0);
                 panel_controls(view, ui);
-                ui.with_layout(crate::i18n::end_layout(Align::Center), |ui| {
+                crate::i18n::end_row(ui, Align::Center, |ui| {
                     if pill(
                         ui,
                         Some(Icon::Leave),

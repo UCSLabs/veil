@@ -14,7 +14,7 @@ pub(super) fn controls(
     ui.columns(2, |columns| {
         columns[0].with_layout(Layout::top_down(Align::Center), |ui| {
             crate::i18n::ui_label(ui, crate::i18n::tr("Saved setup"), |rt| rt.color(MUTED));
-            let response = ui
+            let inner = ui
                 .add_enabled_ui(!edited, |ui| {
                     egui::ComboBox::from_id_salt("connection-setup")
                         .truncate()
@@ -44,25 +44,27 @@ pub(super) fn controls(
                         })
                         .response
                 })
-                .inner
-                .on_disabled_hover_text(crate::i18n::display_body(
-                    ui,
-                    crate::i18n::tr("Save or discard edits before loading another setup."),
-                ));
+                .inner;
+            let response = crate::i18n::disabled_hover_text(
+                inner,
+                crate::i18n::tr("Save or discard edits before loading another setup."),
+            );
             track_setup_help(&response, help, show_tooltips);
         });
         columns[1].with_layout(Layout::top_down(Align::Center), |ui| {
             let label =
                 crate::i18n::ui_label(ui, crate::i18n::tr("Setup name"), |rt| rt.color(MUTED));
+            let setup_hint = crate::i18n::tr("Work VPS");
             let response = ui
                 .add(
                     TextEdit::singleline(&mut form.setup_name)
                         .align(egui::Align2::CENTER_CENTER)
-                        .hint_text(crate::i18n::display_body(ui, crate::i18n::tr("Work VPS")))
+                        .hint_text(crate::i18n::display_body(ui, setup_hint))
                         .char_limit(crate::connection::MAX_SETUP_NAME)
                         .desired_width(ui.available_width().min(FORM_CONTROL_WIDTH)),
                 )
                 .labelled_by(label.id);
+            crate::i18n::set_text_edit_hint(ui, &response, setup_hint);
             if response.changed() {
                 form.saved = false;
                 form.save_error = None;

@@ -207,9 +207,7 @@ fn one(ui: &mut Ui, area: Rect, i: usize, cell: &Swatch) -> Option<Action> {
 
 /// A small labelled button over a cell's corner; the caller paints it.
 fn corner_button(ui: &mut Ui, rect: Rect, id: egui::Id, label: &str, hint: &str) -> Response {
-    let response = ui
-        .interact(rect, id, Sense::click())
-        .on_hover_text(crate::i18n::display_body(ui, hint));
+    let response = crate::i18n::hover_text(ui.interact(rect, id, Sense::click()), hint);
     response.widget_info(|| WidgetInfo::labeled(Role::Button, true, label));
     if response.has_focus() {
         ui.painter()

@@ -96,7 +96,7 @@ pub fn show(view: &mut CallView, ctx: &egui::Context, now: Instant) {
                     "Safety number: {safety}\nCompare it with them before letting them in.",
                     &[("safety", &safety)],
                 );
-                line.on_hover_text(crate::i18n::display_body(ui, &safety_tip));
+                crate::i18n::hover_text(line, &safety_tip);
             }
             let (decline, admit) = dialog::pair(
                 ui,

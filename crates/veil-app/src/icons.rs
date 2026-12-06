@@ -194,10 +194,14 @@ impl Icon {
                 ),
                 Shape::closed_line(vec![p(0.13, -0.3), p(0.13, 0.3), p(0.45, 0.3)], stroke),
             ],
-            Self::Back => vec![
-                poly(&[(-0.4, 0.0), (0.4, 0.0)]),
-                poly(&[(-0.08, -0.32), (-0.4, 0.0), (-0.08, 0.32)]),
-            ],
+            Self::Back => {
+                // Points towards the start edge: left in LTR, right in RTL.
+                let dir = if crate::i18n::is_rtl() { -1.0 } else { 1.0 };
+                vec![
+                    poly(&[(-0.4 * dir, 0.0), (0.4 * dir, 0.0)]),
+                    poly(&[(-0.08 * dir, -0.32), (-0.4 * dir, 0.0), (-0.08 * dir, 0.32)]),
+                ]
+            }
             _ => Vec::new(),
         }
     }

@@ -101,14 +101,16 @@ pub fn show(ctx: &egui::Context, text: &str) {
                     .max_rect(slot)
                     .layout(egui::Layout::top_down(egui::Align::Center)),
             );
-            if crate::mobile::widgets::call_control(
-                &mut slot,
-                crate::icons::Icon::Copy,
-                crate::i18n::tr("Copy invite"),
-                false,
-                false,
+            if crate::i18n::hover_text(
+                crate::mobile::widgets::call_control(
+                    &mut slot,
+                    crate::icons::Icon::Copy,
+                    crate::i18n::tr("Copy invite"),
+                    false,
+                    false,
+                ),
+                crate::i18n::tr(COPY_HINT),
             )
-            .on_hover_text(crate::i18n::display_body(ui, crate::i18n::tr(COPY_HINT)))
             .clicked()
             {
                 ctx.copy_text(text.to_string());
@@ -130,12 +132,14 @@ pub fn show(ctx: &egui::Context, text: &str) {
                 let (card, _) = ui.allocate_exact_size(vec2(width, width), egui::Sense::hover());
                 ui.painter().rect_filled(card, 16.0, Color32::WHITE);
                 paint(ui, code, card, true);
-                ui.interact(
-                    card,
-                    ui.scope_id().with("invite-qr-code"),
-                    egui::Sense::hover(),
-                )
-                .on_hover_text(crate::i18n::display_body(ui, crate::i18n::tr(SCAN_HINT)));
+                crate::i18n::hover_text(
+                    ui.interact(
+                        card,
+                        ui.scope_id().with("invite-qr-code"),
+                        egui::Sense::hover(),
+                    ),
+                    crate::i18n::tr(SCAN_HINT),
+                );
             }
             Err(problem) => {
                 crate::i18n::ui_label(ui, crate::i18n::tr(problem), |rt| {
@@ -144,14 +148,16 @@ pub fn show(ctx: &egui::Context, text: &str) {
             }
         }
         ui.add_space(4.0);
-        let copy = pill(
-            ui,
-            Some(Icon::Copy),
-            crate::i18n::tr("Copy invite"),
-            Tone::Primary,
-            width,
-        )
-        .on_hover_text(crate::i18n::display_body(ui, crate::i18n::tr(COPY_HINT)));
+        let copy = crate::i18n::hover_text(
+            pill(
+                ui,
+                Some(Icon::Copy),
+                crate::i18n::tr("Copy invite"),
+                Tone::Primary,
+                width,
+            ),
+            crate::i18n::tr(COPY_HINT),
+        );
         if copy.clicked() {
             ctx.copy_text(text.to_string());
         }

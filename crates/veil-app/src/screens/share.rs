@@ -311,7 +311,7 @@ impl SharePicker {
             .auto_shrink([false, false])
             .show(ui, |ui| {
                 for row in shown.chunks(columns) {
-                    ui.with_layout(crate::i18n::row_layout(egui::Align::TOP), |ui| {
+                    crate::i18n::row(ui, egui::Align::TOP, |ui| {
                         ui.spacing_mut().item_spacing.x = CELL_GAP;
                         for choice in row {
                             self.cell(ui, choice, vec2(cell_w, thumb_h), clicked);

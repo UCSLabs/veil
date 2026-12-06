@@ -35,7 +35,11 @@ pub fn label(
     let raw = text.into();
     let widget =
         crate::i18n::rich_widget(ui, &raw, |rt| rt.font(font(ui, size, bold)).color(color));
-    let resp = ui.label(widget);
+    let mut label = egui::Label::new(widget);
+    if crate::i18n::is_rtl() {
+        label = label.selectable(false);
+    }
+    let resp = ui.add(label);
     if crate::i18n::is_rtl() {
         resp.widget_info(|| WidgetInfo::labeled(Role::Label, ui.is_enabled(), &raw));
     }
@@ -167,7 +171,7 @@ pub fn go(ui: &mut egui::Ui) -> Response {
     ui.painter()
         .line_segment([c + vec2(8.0 * dir, 0.0), c + vec2(1.0 * dir, 7.0)], stroke);
     focus(ui, &response, rect, 24);
-    response.on_hover_text(crate::i18n::display_body(ui, join))
+    crate::i18n::hover_text(response, join)
 }
 
 /// A quiet text button for a secondary choice. It keeps a 48 point touch height.
@@ -239,7 +243,7 @@ fn glyph(
     }
     focus(ui, &response, rect, 24);
     paint(ui.painter(), rect, ink);
-    response.on_hover_text(crate::i18n::display_body(ui, text))
+    crate::i18n::hover_text(response, text)
 }
 
 pub fn badge(ui: &egui::Ui, response: &Response, count: usize) {
@@ -353,7 +357,7 @@ pub fn chip(ui: &mut egui::Ui, icon: Icon, text: &str, hint: &str) -> Response {
         .line_segment([c + vec2(-4.0, -2.0), c + vec2(0.0, 2.0)], stroke);
     ui.painter()
         .line_segment([c + vec2(0.0, 2.0), c + vec2(4.0, -2.0)], stroke);
-    response.on_hover_text(crate::i18n::display_body(ui, hint))
+    crate::i18n::hover_text(response, hint)
 }
 
 /// Width of a phone pop-up menu. Menus hug their content rather than spanning the screen.

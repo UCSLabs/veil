@@ -143,21 +143,22 @@ fn is_c_locale(val: &str) -> bool {
 }
 
 /// Resolves the preferred language from POSIX locale environment variables (giving `LANGUAGE`
-/// priority over `LC_ALL`/`LANG` unless the effective locale is `C`/`POSIX`, per gettext rules)
-/// and then OS-native preferred language tags, falling back to English.
+/// priority over `LC_ALL`/`LC_MESSAGES`/`LANG` unless the effective locale is `C`/`POSIX`, per
+/// gettext rules) and then OS-native preferred language tags, falling back to English.
 pub(crate) fn system_language_from(
     get_env: impl Fn(&str) -> Option<String>,
     os_langs: impl FnOnce() -> Vec<String>,
 ) -> Lang {
     let non_empty = |key: &str| get_env(key).filter(|v| !v.trim().is_empty());
     let lc_all = non_empty("LC_ALL");
+    let lc_messages = non_empty("LC_MESSAGES");
     let lang_var = non_empty("LANG");
-    let c_override = lc_all
+    let effective = lc_all
         .as_deref()
-        .map(is_c_locale)
-        .unwrap_or_else(|| lang_var.as_deref().is_some_and(is_c_locale));
+        .or(lc_messages.as_deref())
+        .or(lang_var.as_deref());
 
-    if c_override {
+    if effective.is_some_and(is_c_locale) {
         return Lang::En;
     }
     if let Some(list) = non_empty("LANGUAGE") {
@@ -167,12 +168,8 @@ pub(crate) fn system_language_from(
             }
         }
     }
-    if let Some(val) = [lc_all, non_empty("LC_MESSAGES"), lang_var]
-        .into_iter()
-        .flatten()
-        .next()
-    {
-        return Lang::from_tag(&val).unwrap_or(Lang::En);
+    if let Some(val) = effective {
+        return Lang::from_tag(val).unwrap_or(Lang::En);
     }
     for tag in os_langs() {
         if let Some(lang) = Lang::from_tag(&tag) {

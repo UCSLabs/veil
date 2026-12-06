@@ -84,6 +84,8 @@ impl Status {
 /// What the person did in the open section.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Step {
+    /// Ask them to verify in the call (`verify_ask.rs`).
+    Ask,
     Copied,
     Confirmed,
     Forgot,
@@ -203,6 +205,15 @@ pub fn show(view: &mut CallView, ui: &mut Ui) {
     }
     match done {
         Some((_, _, Step::Copied)) => view.notify(crate::i18n::tr("Your code is copied")),
+        Some((id, name, Step::Ask)) => {
+            let opened = view.call.ask_verify(id);
+            view.verifying = None;
+            if opened && !view.call.demo {
+                let msg =
+                    crate::i18n::trf("Asked {name} to verify", &[("name", first_name(&name))]);
+                view.notify(&msg);
+            }
+        }
         Some((id, name, Step::Confirmed)) => {
             view.call.set_verified(id, true);
             view.verifying = None;
@@ -229,10 +240,12 @@ fn header(ui: &mut Ui, epoch: u64, demo: bool, verified: usize, total: usize) {
             let (rect, _) = ui.allocate_exact_size(vec2(48.0, 48.0), Sense::hover());
             Icon::Shield.paint(ui.painter(), rect.center(), 36.0, theme::SPEAKING);
             ui.add_space(8.0);
-            crate::i18n::ui_label(ui, crate::i18n::tr("Encrypted"), |rt| {
-                rt.size(20.0).strong().color(TEXT)
-            })
-            .on_hover_text(crate::i18n::display_body(ui, &tip));
+            crate::i18n::hover_text(
+                crate::i18n::ui_label(ui, crate::i18n::tr("Encrypted"), |rt| {
+                    rt.size(20.0).strong().color(TEXT)
+                }),
+                &tip,
+            );
             ui.add_space(4.0);
             let mut line = summary(verified, total);
             if demo {
@@ -243,7 +256,7 @@ fn header(ui: &mut Ui, epoch: u64, demo: bool, verified: usize, total: usize) {
         });
         return;
     }
-    ui.with_layout(crate::i18n::row_layout(egui::Align::Center), |ui| {
+    crate::i18n::row(ui, egui::Align::Center, |ui| {
         let (rect, _) = ui.allocate_exact_size(vec2(26.0, 36.0), Sense::hover());
         Icon::Shield.paint(ui.painter(), rect.center(), 20.0, theme::SPEAKING);
         ui.with_layout(egui::Layout::top_down(crate::i18n::text_align()), |ui| {
@@ -252,31 +265,23 @@ fn header(ui: &mut Ui, epoch: u64, demo: bool, verified: usize, total: usize) {
                 "Encrypted on each device. Relays and forwarders cannot open it.\nKey {epoch}: a new key starts whenever someone joins or leaves.",
                 &[("epoch", &epoch.to_string())],
             );
-            crate::i18n::ui_label(ui, crate::i18n::tr("Encrypted"), |rt| {
+            crate::i18n::hover_text(crate::i18n::ui_label(ui, crate::i18n::tr("Encrypted"), |rt| {
                 rt.color(theme::SPEAKING)
-            })
-            .on_hover_text(crate::i18n::display_body(ui, &tip));
-            ui.with_layout(crate::i18n::row_layout(egui::Align::Center), |ui| {
+            }), &tip);
+            crate::i18n::row(ui, egui::Align::Center, |ui| {
                 crate::i18n::ui_label(ui, &summary(verified, total), |rt| {
                     rt.small().color(MUTED)
                 });
                 if demo {
-                    crate::i18n::ui_label(ui, crate::i18n::tr("demo"), |rt| {
+                    crate::i18n::hover_text(crate::i18n::ui_label(ui, crate::i18n::tr("demo"), |rt| {
                         rt.small().color(theme::WARN)
-                    })
-                    .on_hover_text(crate::i18n::display_body(
-                        ui,
-                        crate::i18n::tr("These codes are made up for the demo call."),
-                    ));
+                    }), crate::i18n::tr("These codes are made up for the demo call."),);
                 }
                 let (rect, info) = ui.allocate_exact_size(vec2(16.0, 16.0), Sense::hover());
                 Icon::Info.paint(ui.painter(), rect.center(), 12.0, MUTED);
-                info.on_hover_text(crate::i18n::display_body(
-                    ui,
-                    crate::i18n::tr(
+                crate::i18n::hover_text(info, crate::i18n::tr(
                         "Verifying is optional. It proves nobody is secretly between you and this person.",
-                    ),
-                ));
+                    ),);
             });
         });
     });
@@ -297,7 +302,7 @@ fn row(ui: &mut Ui, person: &Participant, open: bool) -> Response {
     response.widget_info(|| WidgetInfo::labeled(Role::Button, can_open, &label));
     let hint = connection_hint(person.path);
     if !ui.is_rect_visible(rect) {
-        return response.on_hover_text(crate::i18n::display_body(ui, hint));
+        return crate::i18n::hover_text(response, hint);
     }
 
     let painter = ui.painter();
@@ -392,9 +397,9 @@ fn row(ui: &mut Ui, person: &Participant, open: bool) -> Response {
     };
     if elided {
         let full = format!("{}\n{hint}", person.name);
-        response.on_hover_text(crate::i18n::display_body(ui, &full))
+        crate::i18n::hover_text(response, &full)
     } else {
-        response.on_hover_text(crate::i18n::display_body(ui, hint))
+        crate::i18n::hover_text(response, hint)
     }
 }
 
@@ -417,13 +422,24 @@ fn details(
         .show(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 6.0;
             if person.verified {
-                let forget = wide(ui, None, crate::i18n::tr("Forget"), Tone::Quiet).on_hover_text(
-                    crate::i18n::display_body(
-                        ui,
-                        crate::i18n::tr("Stop treating this device as verified."),
-                    ),
+                let forget = crate::i18n::hover_text(
+                    wide(ui, None, crate::i18n::tr("Forget"), Tone::Quiet),
+                    crate::i18n::tr("Stop treating this device as verified."),
                 );
                 return forget.clicked().then_some(Step::Forgot);
+            }
+            let ask = crate::i18n::trf(
+                "Ask {name} to verify",
+                &[("name", first_name(&person.name))],
+            );
+            if !state.by_hand
+                && crate::i18n::hover_text(
+                    wide(ui, Some(Icon::Shield), &ask, Tone::Primary),
+                    crate::i18n::tr("You both read one number aloud, and each confirms it."),
+                )
+                .clicked()
+            {
+                return Some(Step::Ask);
             }
             if state.by_hand {
                 by_hand(ui, person, state)
@@ -452,15 +468,14 @@ fn by_paste(
     let name = first_name(&person.name);
     let swap = crate::i18n::trf("Swap codes with {name}", &[("name", name)]);
     crate::i18n::ui_label(ui, &swap, |rt| rt.strong());
-    crate::i18n::ui_label(
-        ui,
-        crate::i18n::tr("Use an app you already trust, not this call's chat."),
-        |rt| rt.small().color(MUTED),
-    )
-    .on_hover_text(crate::i18n::display_body(
-        ui,
+    crate::i18n::hover_text(
+        crate::i18n::ui_label(
+            ui,
+            crate::i18n::tr("Use an app you already trust, not this call's chat."),
+            |rt| rt.small().color(MUTED),
+        ),
         crate::i18n::tr("Someone between you could change a code sent through this call."),
-    ));
+    );
     ui.add_space(2.0);
     let width = ui.available_width();
     if wide(
@@ -477,7 +492,7 @@ fn by_paste(
         step = Some(Step::Copied);
     }
     let hint = crate::i18n::trf("Paste {name}'s message", &[("name", name)]);
-    ui.add_sized(
+    let paste_resp = ui.add_sized(
         [width, if PHONE { 48.0 } else { 20.0 }],
         TextEdit::singleline(&mut state.pasted)
             .hint_text(crate::i18n::display_body(ui, &hint))
@@ -485,33 +500,34 @@ fn by_paste(
             .char_limit(PASTE_LIMIT)
             .desired_width(width),
     );
+    crate::i18n::set_text_edit_hint(ui, &paste_resp, &hint);
     if !state.pasted.trim().is_empty() {
         let check = check_code(&person.safety, person.side, &state.pasted);
         if check == CodeCheck::Match {
             step = Some(Step::Confirmed);
         }
         if let Some((text, tip, colour)) = paste_message(check) {
-            crate::i18n::ui_label(ui, text, |rt| rt.small().color(colour))
-                .on_hover_text(crate::i18n::display_body(ui, tip));
+            crate::i18n::hover_text(
+                crate::i18n::ui_label(ui, text, |rt| rt.small().color(colour)),
+                tip,
+            );
         }
     }
-    ui.with_layout(crate::i18n::row_layout(egui::Align::Center), |ui| {
-        if quiet_link(ui, crate::i18n::tr("Compare by hand"), MUTED)
-            .on_hover_text(crate::i18n::display_body(
-                ui,
-                crate::i18n::tr("Read the full number together, in person or by phone."),
-            ))
-            .clicked()
+    crate::i18n::row(ui, egui::Align::Center, |ui| {
+        if crate::i18n::hover_text(
+            quiet_link(ui, crate::i18n::tr("Compare by hand"), MUTED),
+            crate::i18n::tr("Read the full number together, in person or by phone."),
+        )
+        .clicked()
         {
             state.by_hand = true;
         }
         if demo
-            && quiet_link(ui, crate::i18n::tr("Fill demo code"), theme::WARN)
-                .on_hover_text(crate::i18n::display_body(
-                    ui,
-                    crate::i18n::tr("Pretends the other person sent you their code."),
-                ))
-                .clicked()
+            && crate::i18n::hover_text(
+                quiet_link(ui, crate::i18n::tr("Fill demo code"), theme::WARN),
+                crate::i18n::tr("Pretends the other person sent you their code."),
+            )
+            .clicked()
         {
             state.pasted = share_code(&person.safety, person.side.other());
         }
@@ -535,11 +551,9 @@ fn by_hand(ui: &mut Ui, person: &Participant, state: &mut Verifying) -> Option<S
         );
     }
     ui.add_space(2.0);
-    let matched = wide(ui, None, crate::i18n::tr("They match"), Tone::Quiet).on_hover_text(
-        crate::i18n::display_body(
-            ui,
-            crate::i18n::tr("Remembers this device for future calls."),
-        ),
+    let matched = crate::i18n::hover_text(
+        wide(ui, None, crate::i18n::tr("They match"), Tone::Quiet),
+        crate::i18n::tr("Remembers this device for future calls."),
     );
     if quiet_link(ui, crate::i18n::tr("Swap codes instead"), MUTED).clicked() {
         state.by_hand = false;

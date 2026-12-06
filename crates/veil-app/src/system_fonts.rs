@@ -111,7 +111,9 @@ fn walk(
     left: &mut usize,
     found: &mut Vec<(usize, PathBuf)>,
 ) {
-    let Ok(entries) = fs::read_dir(dir) else { return };
+    let Ok(entries) = fs::read_dir(dir) else {
+        return;
+    };
     for entry in entries.flatten() {
         if *left == 0 {
             return;
@@ -217,8 +219,9 @@ fn cmap_glyph_id(sub: &[u8], cp: u32) -> Option<u16> {
                     if range == 0 {
                         return Some(c.wrapping_add(delta));
                     }
-                    let glyph_off =
-                        (id_range_off + i * 2) + usize::from(range) + usize::from(c - start_code) * 2;
+                    let glyph_off = (id_range_off + i * 2)
+                        + usize::from(range)
+                        + usize::from(c - start_code) * 2;
                     let gid = be_u16(sub, glyph_off)?;
                     return Some(if gid == 0 { 0 } else { gid.wrapping_add(delta) });
                 }
@@ -233,7 +236,9 @@ fn cmap_glyph_id(sub: &[u8], cp: u32) -> Option<u16> {
                 let end_char = be_u32(sub, g + 4)?;
                 if cp >= start_char && cp <= end_char {
                     let start_gid = be_u32(sub, g + 8)?;
-                    return u16::try_from(start_gid + (cp - start_char)).ok();
+                    return start_gid
+                        .checked_add(cp - start_char)
+                        .and_then(|gid| u16::try_from(gid).ok());
                 }
             }
             Some(0)
@@ -269,7 +274,10 @@ mod tests {
         put(&noto, FONT);
         put(&dejavu, FONT);
         put(&dir.join("other").join("Unknown.ttf"), FONT);
-        assert_eq!(candidates(std::slice::from_ref(&dir), UI_FONT_FILES), vec![dejavu, noto]);
+        assert_eq!(
+            candidates(std::slice::from_ref(&dir), UI_FONT_FILES),
+            vec![dejavu, noto]
+        );
         let _ = fs::remove_dir_all(&dir);
     }
 
@@ -301,7 +309,11 @@ mod tests {
     #[test]
     fn roots_put_the_system_first_and_ignore_relative_paths() {
         let dirs = std::env::join_paths(["/opt/share", "relative", "/usr/share"]).unwrap();
-        let roots = font_roots(Some(dirs), Some("also-relative".into()), Some("/home/a".into()));
+        let roots = font_roots(
+            Some(dirs),
+            Some("also-relative".into()),
+            Some("/home/a".into()),
+        );
         let expected: Vec<PathBuf> = [
             Path::new("/opt/share/fonts").to_path_buf(),
             Path::new("/usr/share/fonts").to_path_buf(),
@@ -312,7 +324,10 @@ mod tests {
         .into_iter()
         .map(|path| path.components().collect())
         .collect();
-        let roots: Vec<PathBuf> = roots.iter().map(|path| path.components().collect()).collect();
+        let roots: Vec<PathBuf> = roots
+            .iter()
+            .map(|path| path.components().collect())
+            .collect();
         assert_eq!(roots, expected);
     }
 

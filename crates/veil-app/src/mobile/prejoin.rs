@@ -107,17 +107,16 @@ pub fn prejoin(app: &mut VeilApp, ui: &mut egui::Ui, host: bool) {
 fn controls_row(app: &mut VeilApp, ui: &mut egui::Ui) {
     ui.columns(4, |columns| {
         let mic = app.media.mic_on();
-        let mute = w::call_control(
-            &mut columns[0],
-            Icon::Mic,
-            crate::i18n::tr(if mic { "Mute" } else { "Unmute" }),
-            !mic,
-            false,
-        )
-        .on_hover_text(crate::i18n::display_body(
-            &columns[0],
+        let mute = crate::i18n::hover_text(
+            w::call_control(
+                &mut columns[0],
+                Icon::Mic,
+                crate::i18n::tr(if mic { "Mute" } else { "Unmute" }),
+                !mic,
+                false,
+            ),
             crate::i18n::tr("The ring shows your microphone level"),
-        ));
+        );
         if mic {
             w::level_ring(&columns[0], &mute, app.level);
         }
@@ -137,32 +136,30 @@ fn controls_row(app: &mut VeilApp, ui: &mut egui::Ui) {
             controls::toggle_camera(app);
         }
         let mirrored = app.media.mirror();
-        if w::call_control(
-            &mut columns[2],
-            Icon::Mirror,
-            crate::i18n::tr(if mirrored { "Mirrored" } else { "Mirror" }),
-            false,
-            false,
-        )
-        .on_hover_text(crate::i18n::display_body(
-            &columns[2],
+        if crate::i18n::hover_text(
+            w::call_control(
+                &mut columns[2],
+                Icon::Mirror,
+                crate::i18n::tr(if mirrored { "Mirrored" } else { "Mirror" }),
+                false,
+                false,
+            ),
             crate::i18n::tr(controls::MIRROR_HINT),
-        ))
+        )
         .clicked()
         {
             app.media.set_mirror(!mirrored);
         }
-        let data = w::call_control(
-            &mut columns[3],
-            Icon::Signal,
-            crate::i18n::tr(data_label(app.data_use.get())),
-            false,
-            false,
-        )
-        .on_hover_text(crate::i18n::display_body(
-            &columns[3],
+        let data = crate::i18n::hover_text(
+            w::call_control(
+                &mut columns[3],
+                Icon::Signal,
+                crate::i18n::tr(data_label(app.data_use.get())),
+                false,
+                false,
+            ),
             crate::i18n::tr("Data use"),
-        ));
+        );
         data_menu(app, &data);
     });
     // shortcut: the effects rows (main's FX-01) keep their form layout; restyle them as

@@ -48,9 +48,9 @@ pub fn show(
                 Panel::Chat => crate::i18n::tr("Chat"),
                 Panel::Security => crate::i18n::tr("Security"),
             };
-            ui.with_layout(crate::i18n::row_layout(Align::Center), |ui| {
+            crate::i18n::row(ui, Align::Center, |ui| {
                 crate::i18n::ui_label(ui, title, |rt| rt.font(theme::bold(17.0)));
-                ui.with_layout(crate::i18n::end_layout(Align::Center), |ui| {
+                crate::i18n::end_row(ui, Align::Center, |ui| {
                     if widgets::icon_button(ui, Icon::Close, crate::i18n::tr("Close panel"))
                         .clicked()
                     {
@@ -236,7 +236,7 @@ fn people(view: &mut CallView, playback: &Playback, ui: &mut egui::Ui, now: Inst
         let hdr = crate::i18n::trf("Waiting in the lobby ({n})", &[("n", &count)]);
         section(ui, Icon::Hand, &hdr);
         for waiting in &view.call.lobby {
-            ui.with_layout(crate::i18n::row_layout(Align::Center), |ui| {
+            crate::i18n::row(ui, Align::Center, |ui| {
                 person_avatar(ui, &waiting.name);
                 ui.with_layout(Layout::top_down(crate::i18n::text_align()), |ui| {
                     ui.spacing_mut().item_spacing.y = 0.0;
@@ -246,36 +246,29 @@ fn people(view: &mut CallView, playback: &Playback, ui: &mut egui::Ui, now: Inst
                             "Safety number: {safety}\nCompare it with them before letting them in.",
                             &[("safety", &waiting.safety)],
                         );
-                        name.on_hover_text(crate::i18n::display_body(ui, &tip));
+                        crate::i18n::hover_text(name, &tip);
                     }
                     let waited = clock(now.saturating_duration_since(waiting.since));
-                    ui.with_layout(crate::i18n::row_layout(Align::Center), |ui| {
+                    crate::i18n::row(ui, Align::Center, |ui| {
                         let wait_lbl = crate::i18n::trf("Waiting {time}", &[("time", &waited)]);
                         crate::i18n::ui_label(ui, &wait_lbl, |rt| rt.small().color(MUTED));
                         if view.call.handover.removed_earlier.contains(&waiting.id) {
                             crate::handover_ui::removed_tag(ui);
                         } else if waiting.verified {
-                            verified_tag(ui).on_hover_text(crate::i18n::display_body(
-                                ui,
-                                crate::i18n::tr(
+                            crate::i18n::hover_text(verified_tag(ui), crate::i18n::tr(
                                     "You verified this device in an earlier call. You still decide whether to let them in.",
-                                ),
-                            ));
+                                ),);
                         } else if !waiting.safety.is_empty() {
-                            crate::i18n::ui_label(ui, crate::i18n::tr("New device"), |rt| {
+                            crate::i18n::hover_text(crate::i18n::ui_label(ui, crate::i18n::tr("New device"), |rt| {
                                 rt.small().color(theme::WARN)
-                            })
-                            .on_hover_text(crate::i18n::display_body(
-                                ui,
-                                crate::i18n::tr(
+                            }), crate::i18n::tr(
                                     "You have not verified this device. Compare the safety number before letting them in.",
-                                ),
-                            ));
+                                ),);
                         }
                     });
                 });
             });
-            ui.with_layout(crate::i18n::row_layout(Align::Center), |ui| {
+            crate::i18n::row(ui, Align::Center, |ui| {
                 ui.add_space(40.0);
                 if pill(ui, None, crate::i18n::tr("Admit"), Tone::Primary, 96.0).clicked() {
                     admit = Some(waiting.id);
@@ -294,7 +287,7 @@ fn people(view: &mut CallView, playback: &Playback, ui: &mut egui::Ui, now: Inst
         .auto_shrink([false, false])
         .show(ui, |ui| {
             for person in &view.call.participants {
-                let row = ui.with_layout(crate::i18n::row_layout(Align::Center), |ui| {
+                let row = crate::i18n::row(ui, Align::Center, |ui| {
                     person_avatar(ui, &person.name);
                     ui.with_layout(Layout::top_down(crate::i18n::text_align()), |ui| {
                         ui.spacing_mut().item_spacing.y = 0.0;
@@ -303,13 +296,13 @@ fn people(view: &mut CallView, playback: &Playback, ui: &mut egui::Ui, now: Inst
                         } else {
                             person.name.clone()
                         };
-                        ui.with_layout(crate::i18n::row_layout(Align::Center), |ui| {
+                        crate::i18n::row(ui, Align::Center, |ui| {
                             crate::i18n::ui_plain_label(ui, &line);
                             if person.verified {
-                                verified_tag(ui).on_hover_text(crate::i18n::display_body(
-                                    ui,
+                                crate::i18n::hover_text(
+                                    verified_tag(ui),
                                     crate::i18n::tr("You verified this device."),
-                                ));
+                                );
                             }
                         });
                         if person.is_host {
@@ -322,7 +315,7 @@ fn people(view: &mut CallView, playback: &Playback, ui: &mut egui::Ui, now: Inst
                             });
                         }
                     });
-                    ui.with_layout(crate::i18n::end_layout(Align::Center), |ui| {
+                    crate::i18n::end_row(ui, Align::Center, |ui| {
                         if view.call.can_moderate()
                             && !person.is_you
                             && !person.is_host
@@ -383,7 +376,7 @@ fn status_icons(ui: &mut egui::Ui, person: &Participant) {
 
 /// A small green "Verified" label with a shield.
 fn verified_tag(ui: &mut egui::Ui) -> egui::Response {
-    ui.with_layout(crate::i18n::row_layout(Align::Center), |ui| {
+    crate::i18n::row(ui, Align::Center, |ui| {
         ui.spacing_mut().item_spacing.x = 2.0;
         let (rect, _) = ui.allocate_exact_size(vec2(12.0, 12.0), Sense::hover());
         Icon::Shield.paint(ui.painter(), rect.center(), 11.0, theme::SPEAKING);
