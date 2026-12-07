@@ -78,3 +78,9 @@ Use `ended` only when that session is deliberately closed. Do not leave the page
 active work after yielding. The preview may remain running locally so the user can inspect it.
 Use `python tools/roadmap.py status` to inspect state and `python tools/roadmap.py render`
 to regenerate a saved offline snapshot. Verify relevant changes before claiming completion.
+
+## UI work
+
+Read `docs/design/UI_GUIDELINES.md` before changing or adding any screen. Its rules are strict;
+cite rule IDs (for example `PRI-02`) in commits and reviews. Colours come from
+`crates/veil-app/src/theme.rs` token names only.
