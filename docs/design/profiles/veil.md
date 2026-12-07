@@ -26,7 +26,8 @@ Drawings: [`../ui-concept/`](../ui-concept/) and its [slide show](../ui-concept/
 | Home | Start (LAY-01) | New call |
 | Pre-join | Start, with the preview as the content | Join now |
 | Call | Workspace (LAY-03) | none: Leave is the danger action |
-| People, Chat, Security, Effects | Side panel (LAY-04) | Admit, Send, none, none |
+| People, Chat, Security | Side panel (LAY-04) | Admit, Send, none |
+| Effects, audio, video, More | Menus (MEN-01) | none |
 | Settings, Connection, Connection check | Page (LAY-02) | none |
 | Leave the call, Update, Nearby code | Dialog (LAY-05) | Hand over and leave, Update, Join |
 | Call ended, Removed, Not let in | Start, two choices (STA-02) | Rejoin or Home |
@@ -101,6 +102,10 @@ Where `veil-app` does not yet match the core and this profile:
 - Type and sizes: `TextStyle::Body` is 14 and `TextStyle::Small` 12 (core: 15 and 13);
   `interact_size.y` is 34 (core: inputs 44 to 52, rows 52); `FORM_WIDTH` is 512 (core start
   column: 320).
+- Demo calls draw a full-width banner (`screens/call.rs`), not the Demo chip (VEIL-08).
+- The call header also holds the connection report, the group and focus switch, stats, Invite
+  and People (`screens/call_top.rs`). VEIL-04 and LAY-03 allow only title, lock, timer and the
+  Demo chip.
 - Dark only. `theme.rs` has no light values, no `on-fill` token, and no System · Light · Dark
   setting (COL-06). The logo is fixed white (`LOGO`), so it would vanish in light (COL-07).
 - The concept drawings in `ui-concept/` are dark only. Draw light versions of the key screens
