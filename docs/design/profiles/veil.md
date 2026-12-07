@@ -1,6 +1,7 @@
 # Veil profile
 
-Core: [`../UI_GUIDELINES.md`](../UI_GUIDELINES.md). This file adds to it; it never overrides.
+Core: the shared UI guidelines, kept in `brand-identity/ui-guidelines/` in the private `UCSLabs/keystone-business` repository (ask a maintainer for access). This file adds to
+them; it never overrides.
 Drawings: [`../ui-concept/`](../ui-concept/) and its [slide show](../ui-concept/slideshow/index.html).
 
 ## Values set

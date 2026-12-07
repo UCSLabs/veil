@@ -81,6 +81,6 @@ to regenerate a saved offline snapshot. Verify relevant changes before claiming 
 
 ## UI work
 
-Read `docs/design/UI_GUIDELINES.md` (the shared core) and `docs/design/profiles/veil.md`
+Read the shared core UI guidelines (`brand-identity/ui-guidelines/` in the private `UCSLabs/keystone-business` repository) and `docs/design/profiles/veil.md`
 (Veil's additions) before changing or adding any screen. Rules are strict; cite rule IDs (for
 example `PRI-02`, `VEIL-04`) in commits and reviews. Colours come from token names only.
