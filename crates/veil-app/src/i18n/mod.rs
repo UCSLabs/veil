@@ -26,7 +26,7 @@ pub use ui::{
     paint_visual_text, rich_label, rich_widget, row, row_layout, set_button_name, set_label_name,
     set_link_name, set_text_edit_hint, text_align, truncated_galley, ui_label, ui_nowrap_label,
     ui_plain_label, ui_radio_value, ui_selectable_value, visual_galley, visual_layout_job,
-    wrapped_logical_lines,
+    wrapped_logical_lines, wrapped_row,
 };
 
 #[cfg(test)]

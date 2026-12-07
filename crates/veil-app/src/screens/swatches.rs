@@ -146,7 +146,8 @@ fn one(ui: &mut Ui, area: Rect, i: usize, cell: &Swatch) -> Option<Action> {
         FontId::proportional(11.5),
         colour,
         area.width() - 6.0,
-    );
+    )
+    .galley;
     let label_at = pos2(area.center().x, area.bottom() - 11.0) - label.size() / 2.0;
     painter.galley(label_at, label, colour);
     let mut action = (response.clicked() && !cell.chosen).then_some(Action::Choose(i));

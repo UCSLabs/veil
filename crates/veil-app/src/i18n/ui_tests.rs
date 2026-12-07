@@ -43,6 +43,35 @@ fn system_language_respects_gettext_precedence_and_os_fallback() {
         ),
         Lang::En
     );
+    // Explicit `LANGUAGE` entries stop at `C`/`POSIX` and fall back to English when exhausted.
+    assert_eq!(
+        locale::system_language_from(
+            get(&[("LANG", "he_IL.UTF-8"), ("LANGUAGE", "C:he")]),
+            Vec::new
+        ),
+        Lang::En
+    );
+    assert_eq!(
+        locale::system_language_from(
+            get(&[("LANG", "he_IL.UTF-8"), ("LANGUAGE", "POSIX:he")]),
+            Vec::new
+        ),
+        Lang::En
+    );
+    assert_eq!(
+        locale::system_language_from(
+            get(&[("LANG", "he_IL.UTF-8"), ("LANGUAGE", "he:C")]),
+            Vec::new
+        ),
+        Lang::He
+    );
+    assert_eq!(
+        locale::system_language_from(
+            get(&[("LANG", "he_IL.UTF-8"), ("LANGUAGE", "fr")]),
+            || vec![String::from("he-IL")]
+        ),
+        Lang::En
+    );
     // Windows / macOS OS preferred language tags are used when POSIX env vars are absent.
     assert_eq!(
         locale::system_language_from(get(&[]), || vec![String::from("he-IL")]),
@@ -83,15 +112,20 @@ fn single_line_visual_galley_starts_at_left_origin_and_truncates_from_logical_en
             let trunc = truncated_galley(
                 ui.painter(),
                 "דנה כהן אברהמי לוינסון",
-                font,
+                font.clone(),
                 egui::Color32::WHITE,
                 70.0,
             );
-            if let Some(row) = trunc.rows.first() {
+            let was_elided = trunc.elided;
+            if let Some(row) = trunc.galley.rows.first() {
                 let mut glyphs: Vec<_> = row.glyphs.iter().filter(|g| g.size().x > 0.0).collect();
                 glyphs.sort_by(|a, b| a.pos.x.total_cmp(&b.pos.x));
                 truncated_visual = glyphs.iter().map(|g| g.chr).collect();
             }
+            let fit = truncated_galley(ui.painter(), "דנה כהן", font, egui::Color32::WHITE, 200.0);
+            let fit_elided = fit.elided;
+            assert!(was_elided, "shortened RTL galley must set elided = true");
+            assert!(!fit_elided, "fitting RTL galley must set elided = false");
         },
     );
     output.textures_delta.clear();
@@ -291,6 +325,64 @@ fn nowrap_grid_label_keeps_multiword_cell_on_one_line() {
     assert!(
         cell_h < 22.0,
         "expected single-line cell height, got {cell_h}"
+    );
+    set_current(Lang::En);
+}
+
+#[test]
+fn mobile_label_and_wrapped_row_wrap_before_visual_order() {
+    let _guard = lock_lang_for_test();
+    set_current(Lang::He);
+    let ctx = egui::Context::default();
+    let _ = crate::theme::load_fonts(&ctx);
+    crate::theme::apply(&ctx);
+
+    let mut mobile_h = 0.0_f32;
+    let mut wrapped_h = 0.0_f32;
+    let mut wide_h = 0.0_f32;
+    let mut output = ctx.run_ui(
+        egui::RawInput {
+            screen_rect: Some(egui::Rect::from_min_size(
+                egui::Pos2::ZERO,
+                egui::vec2(260.0, 400.0),
+            )),
+            ..Default::default()
+        },
+        |ui| {
+            ui.allocate_ui(egui::vec2(170.0, 200.0), |ui| {
+                let resp = crate::mobile::widgets::label(
+                    ui,
+                    "מישהו ממתין בחדר ההמתנה לפני האישור",
+                    14.0,
+                    false,
+                    egui::Color32::WHITE,
+                );
+                mobile_h = resp.rect.height();
+            });
+            ui.allocate_ui(egui::vec2(170.0, 120.0), |ui| {
+                let resp = wrapped_row(ui, egui::Align::Center, |ui| {
+                    ui_nowrap_label(ui, "הסתרת הכתובת שלי", |rt| rt);
+                    ui_nowrap_label(ui, "הגישה לרשת נדחתה", |rt| rt);
+                });
+                wrapped_h = resp.response.rect.height();
+            });
+            ui.allocate_ui(egui::vec2(600.0, 120.0), |ui| {
+                let resp = wrapped_row(ui, egui::Align::Center, |ui| {
+                    ui_nowrap_label(ui, "הסתרת הכתובת", |rt| rt);
+                    ui_nowrap_label(ui, "תקלה", |rt| rt);
+                });
+                wide_h = resp.response.rect.height();
+            });
+        },
+    );
+    output.textures_delta.clear();
+    assert!(
+        mobile_h > 25.0,
+        "expected wrapped mobile label height > 25, got {mobile_h}"
+    );
+    assert!(
+        wrapped_h > wide_h + 6.0,
+        "expected wrapped_row to wrap onto 2 lines when narrow ({wrapped_h} vs {wide_h})"
     );
     set_current(Lang::En);
 }

@@ -103,7 +103,13 @@ impl Icon {
             Self::Folder => '\u{E8B7}',
             Self::Play => '\u{E768}',
             Self::Refresh => '\u{E72C}',
-            Self::Back => '\u{E72B}',
+            Self::Back => {
+                if crate::i18n::is_rtl() {
+                    '\u{E72A}' // Segoe Forward (points towards the RTL start edge)
+                } else {
+                    '\u{E72B}'
+                }
+            }
             Self::Mirror | Self::SpeakerView => return None,
         };
         Some(glyph)
@@ -317,5 +323,17 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn back_icon_mirrors_segoe_glyph_and_shapes_in_rtl() {
+        let _guard = crate::i18n::lock_lang_for_test();
+        crate::i18n::set_current(crate::i18n::Lang::En);
+        let ltr_glyph = Icon::Back.segoe();
+        crate::i18n::set_current(crate::i18n::Lang::He);
+        let rtl_glyph = Icon::Back.segoe();
+        crate::i18n::set_current(crate::i18n::Lang::En);
+        assert_eq!(ltr_glyph, Some('\u{E72B}'));
+        assert_eq!(rtl_glyph, Some('\u{E72A}'));
     }
 }

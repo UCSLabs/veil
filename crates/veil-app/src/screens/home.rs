@@ -457,8 +457,8 @@ fn update_banner(app: &mut VeilApp, ui: &mut egui::Ui, width: f32) {
                             }
                         }
                         Install::Working(step) => {
-                            let msg = crate::i18n::tr(step.as_str());
-                            crate::i18n::ui_label(ui, msg, |rt| rt.color(MUTED));
+                            let msg = translate_install_step(step);
+                            crate::i18n::ui_label(ui, &msg, |rt| rt.color(MUTED));
                         }
                         Install::Started => {
                             ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
@@ -573,9 +573,24 @@ fn top_space(available: f32, content: f32) -> f32 {
     ((available - content) * 0.45).max(24.0)
 }
 
+/// Translates an updater step string, separating dynamic `"Downloading <amount>"` suffixes so
+/// progress percentages and megabytes use a translated template.
+fn translate_install_step(step: &str) -> String {
+    if let Some(amount) = step.strip_prefix("Downloading ") {
+        return crate::i18n::trf("Downloading {amount}", &[("amount", amount)]);
+    }
+    match step {
+        "Starting" => crate::i18n::tr("Starting").to_owned(),
+        "Checking the release" => crate::i18n::tr("Checking the release").to_owned(),
+        "Installing" => crate::i18n::tr("Installing").to_owned(),
+        _ => crate::i18n::tr(step).to_owned(),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::top_space;
+    use super::translate_install_step;
     use super::{HomeHelp, HomeHelpState, track_help};
     use eframe::egui;
 
@@ -644,5 +659,22 @@ mod tests {
     #[test]
     fn a_tall_column_keeps_a_small_margin() {
         assert_eq!(top_space(500.0, 900.0), 24.0);
+    }
+
+    #[test]
+    fn install_step_translates_dynamic_download_progress() {
+        let _guard = crate::i18n::lock_lang_for_test();
+        crate::i18n::set_current(crate::i18n::Lang::En);
+        assert_eq!(translate_install_step("Downloading 50%"), "Downloading 50%");
+        assert_eq!(
+            translate_install_step("Downloading 12 MB"),
+            "Downloading 12 MB"
+        );
+        crate::i18n::set_current(crate::i18n::Lang::He);
+        assert_eq!(translate_install_step("Starting"), "התחלה");
+        assert_eq!(translate_install_step("Downloading 50%"), "הורדה 50%");
+        assert_eq!(translate_install_step("Downloading 12 MB"), "הורדה 12 MB");
+        assert_eq!(translate_install_step("Installing"), "התקנה");
+        crate::i18n::set_current(crate::i18n::Lang::En);
     }
 }

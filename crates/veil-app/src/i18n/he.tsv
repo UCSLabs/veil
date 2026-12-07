@@ -196,6 +196,7 @@
 	Discoverable nearby	זמינות לגילוי בקרבת מקום
 	Done	סיום
 	Down	הורדה
+	Downloading {amount}	הורדה {amount}
 	Downloads it from GitHub, checks Veil's release signature, then installs it. Veil restarts to finish.	הורדה מ-GitHub, אימות חתימת הגרסה של Veil, והתקנה. Veil תופעל מחדש לסיום.
 	Drag on the picture	גרירה על גבי התמונה
 	Earlier invite links no longer work.	קישורי הזמנה קודמים אינם תקפים עוד.
@@ -555,6 +556,7 @@
 	Start a call or test your connection.	התחלת שיחה או בדיקת החיבור.
 	Start call	התחלת שיחה
 	Start video	הפעלת וידאו
+	Starting	התחלה
 	Starting cameraâ€¦	הפעלת המצלמה…
 	Starting the call…	התחלת השיחה…
 	Stats need a real call; this one is simulated.	נתונים סטטיסטיים זמינים בשיחה אמתית בלבד; שיחה זו מדומה.

@@ -36,6 +36,21 @@ pub fn row<R>(
     ui.allocate_ui_with_layout(size, row_layout(align), add_contents)
 }
 
+/// Allocates a direction-aware wrapping horizontal container (left-to-right in LTR, right-to-left
+/// in RTL) so narrow rows wrap onto subsequent lines instead of clipping past the panel width.
+pub fn wrapped_row<R>(
+    ui: &mut Ui,
+    align: Align,
+    add_contents: impl FnOnce(&mut Ui) -> R,
+) -> egui::InnerResponse<R> {
+    let layout = row_layout(align).with_main_wrap(true);
+    ui.allocate_ui_with_layout(
+        vec2(ui.available_size_before_wrap().x, 0.0),
+        layout,
+        add_contents,
+    )
+}
+
 /// Opposite-edge horizontal layout (`right_to_left` in LTR, `left_to_right` in RTL).
 pub fn end_layout(align: Align) -> Layout {
     if is_rtl() {
@@ -120,6 +135,13 @@ pub fn visual_galley(
     }
 }
 
+/// Result of [`truncated_galley`], carrying an explicit `elided` flag so manually shortened RTL
+/// text reports truncation identically to `epaint`'s native elision.
+pub struct TruncatedGalley {
+    pub galley: std::sync::Arc<egui::Galley>,
+    pub elided: bool,
+}
+
 /// Lays out single-line `logical` text truncated with an ellipsis at `max_width`.
 ///
 /// For RTL strings containing Hebrew, fits the longest logical prefix + `"…"` so the ellipsis
@@ -130,15 +152,20 @@ pub fn truncated_galley(
     font: FontId,
     colour: Color32,
     max_width: f32,
-) -> std::sync::Arc<egui::Galley> {
+) -> TruncatedGalley {
     if !(is_rtl() && bidi::contains_rtl(logical)) {
         let mut job = visual_layout_job(&[logical], egui::TextFormat::simple(font, colour));
         job.wrap = egui::text::TextWrapping::truncate_at_width(max_width);
-        return painter.layout_job(job);
+        let galley = painter.layout_job(job);
+        let elided = galley.elided;
+        return TruncatedGalley { galley, elided };
     }
     let full = visual_galley(painter, logical, font.clone(), colour);
     if full.size().x <= max_width {
-        return full;
+        return TruncatedGalley {
+            galley: full,
+            elided: false,
+        };
     }
     let ends: Vec<usize> = logical
         .grapheme_indices(true)
@@ -159,7 +186,11 @@ pub fn truncated_galley(
             hi = mid - 1;
         }
     }
-    best.unwrap_or_else(|| visual_galley(painter, "…", font, colour))
+    let galley = best.unwrap_or_else(|| visual_galley(painter, "…", font, colour));
+    TruncatedGalley {
+        galley,
+        elided: true,
+    }
 }
 
 /// Paints `logical` text anchored at `pos` with `align`, keeping Hebrew runs shaped once.

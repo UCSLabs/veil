@@ -349,17 +349,20 @@ fn row(ui: &mut Ui, person: &Participant, open: bool) -> Response {
             name_left += 16.0;
         }
         let name_right = rect.right() - NAME_LEFT;
-        let galley = crate::i18n::truncated_galley(
+        let truncated = crate::i18n::truncated_galley(
             painter,
             &person.name,
             FontId::proportional(NAME_SIZE),
             TEXT,
             (name_right - name_left).max(1.0),
         );
-        let elided = galley.elided;
+        let elided = truncated.elided;
         painter.galley(
-            pos2(name_right - galley.size().x, y - galley.size().y / 2.0),
-            galley,
+            pos2(
+                name_right - truncated.galley.size().x,
+                y - truncated.galley.size().y / 2.0,
+            ),
+            truncated.galley,
             TEXT,
         );
         elided
@@ -384,15 +387,19 @@ fn row(ui: &mut Ui, person: &Participant, open: bool) -> Response {
             name_right -= 16.0;
         }
         let name_left = rect.left() + NAME_LEFT;
-        let galley = crate::i18n::truncated_galley(
+        let truncated = crate::i18n::truncated_galley(
             painter,
             &person.name,
             FontId::proportional(NAME_SIZE),
             TEXT,
             (name_right - name_left).max(1.0),
         );
-        let elided = galley.elided;
-        painter.galley(pos2(name_left, y - galley.size().y / 2.0), galley, TEXT);
+        let elided = truncated.elided;
+        painter.galley(
+            pos2(name_left, y - truncated.galley.size().y / 2.0),
+            truncated.galley,
+            TEXT,
+        );
         elided
     };
     if elided {

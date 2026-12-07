@@ -162,10 +162,22 @@ pub(crate) fn system_language_from(
         return Lang::En;
     }
     if let Some(list) = non_empty("LANGUAGE") {
+        let mut has_entry = false;
         for item in list.split(':') {
-            if let Some(lang) = Lang::from_tag(item) {
+            let trimmed = item.trim();
+            if trimmed.is_empty() {
+                continue;
+            }
+            has_entry = true;
+            if is_c_locale(trimmed) {
+                return Lang::En;
+            }
+            if let Some(lang) = Lang::from_tag(trimmed) {
                 return lang;
             }
+        }
+        if has_entry {
+            return Lang::En;
         }
     }
     if let Some(val) = effective {

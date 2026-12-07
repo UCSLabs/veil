@@ -100,7 +100,7 @@ pub struct VeilApp {
 }
 
 impl VeilApp {
-    pub fn new(ctx: &egui::Context) -> Self {
+    pub fn new(ctx: &egui::Context, fonts_loaded: bool) -> Self {
         let connection = crate::connection::Store::open(keystore::default_dir());
         let updates = crate::update::Updates::start_with_network(
             keystore::default_dir(),
@@ -111,13 +111,6 @@ impl VeilApp {
         let prefs = crate::preferences::Store::open(keystore::default_dir());
         let language = prefs.saved.language.clone();
         crate::i18n::init_from_preference(language.as_deref());
-        let fonts_loaded = match crate::theme::load_fonts(ctx) {
-            Ok(_) => true,
-            Err(why) => {
-                crate::note!("fonts not loaded: {why}");
-                false
-            }
-        };
         let lobby_alerts = prefs.saved.lobby_alerts.unwrap_or(true);
         let mut framing = crate::framing::Framing::new(ctx.clone());
         framing.set_enabled(prefs.saved.face_framing.unwrap_or(true));

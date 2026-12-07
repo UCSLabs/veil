@@ -33,17 +33,8 @@ pub fn label(
     color: Color32,
 ) -> Response {
     let raw = text.into();
-    let widget =
-        crate::i18n::rich_widget(ui, &raw, |rt| rt.font(font(ui, size, bold)).color(color));
-    let mut label = egui::Label::new(widget);
-    if crate::i18n::is_rtl() {
-        label = label.selectable(false);
-    }
-    let resp = ui.add(label);
-    if crate::i18n::is_rtl() {
-        resp.widget_info(|| WidgetInfo::labeled(Role::Label, ui.is_enabled(), &raw));
-    }
-    resp
+    let label_font = font(ui, size, bold);
+    crate::i18n::ui_label(ui, &raw, |rt| rt.font(label_font).color(color))
 }
 
 pub fn action(

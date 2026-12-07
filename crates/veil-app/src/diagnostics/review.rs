@@ -308,18 +308,46 @@ fn header(ui: &mut egui::Ui, snapshot: &Snapshot) {
         crate::i18n::ui_label(ui, heading(snapshot), |rt| rt.font(theme::bold(20.0))),
         crate::i18n::tr(SENDS_NOTHING),
     );
-    crate::i18n::row(ui, Align::Center, |ui| {
-        crate::i18n::ui_label(ui, scope_label(snapshot), |rt| rt.color(theme::MUTED));
-        if let Some(problem) = snapshot.problem() {
-            ui.label(RichText::new("·").color(theme::MUTED));
+    let scope = scope_label(snapshot);
+    if !crate::i18n::is_rtl() {
+        ui.horizontal_wrapped(|ui| {
+            ui.label(RichText::new(scope).color(theme::MUTED));
+            if let Some(problem) = snapshot.problem() {
+                ui.label(RichText::new("·").color(theme::MUTED));
+                ui.label(RichText::new(crate::i18n::tr(problem.label())).color(theme::WARN))
+                    .on_hover_text(crate::i18n::tr(problem.action()));
+            }
+        });
+    } else if let Some(problem) = snapshot.problem() {
+        let problem_text = crate::i18n::tr(problem.label());
+        let font = egui::TextStyle::Body.resolve(ui.style());
+        let measure = |text: &str| {
+            crate::i18n::visual_galley(ui.painter(), text, font.clone(), theme::TEXT)
+                .size()
+                .x
+        };
+        let avail = ui.available_width();
+        let scope_w = measure(scope);
+        let problem_w = measure(problem_text);
+        if scope_w <= avail && problem_w <= avail {
+            crate::i18n::wrapped_row(ui, Align::Center, |ui| {
+                crate::i18n::ui_nowrap_label(ui, scope, |rt| rt.color(theme::MUTED));
+                ui.label(RichText::new("·").color(theme::MUTED));
+                crate::i18n::hover_text(
+                    crate::i18n::ui_nowrap_label(ui, problem_text, |rt| rt.color(theme::WARN)),
+                    crate::i18n::tr(problem.action()),
+                );
+            });
+        } else {
+            crate::i18n::ui_label(ui, scope, |rt| rt.color(theme::MUTED));
             crate::i18n::hover_text(
-                crate::i18n::ui_label(ui, crate::i18n::tr(problem.label()), |rt| {
-                    rt.color(theme::WARN)
-                }),
+                crate::i18n::ui_label(ui, problem_text, |rt| rt.color(theme::WARN)),
                 crate::i18n::tr(problem.action()),
             );
         }
-    });
+    } else {
+        crate::i18n::ui_label(ui, scope, |rt| rt.color(theme::MUTED));
+    }
     ui.spacing_mut().item_spacing.y = theme::GAP;
 }
 

@@ -232,15 +232,15 @@ pub fn choice(ui: &mut Ui, label: &str, chosen: bool) -> Response {
         }
         let text_right = rect.right() - 28.0;
         let max_w = (text_right - (rect.left() + 8.0)).max(1.0);
-        let galley =
+        let truncated =
             crate::i18n::truncated_galley(painter, label, FontId::proportional(13.5), TEXT, max_w);
-        let elided = galley.elided;
+        let elided = truncated.elided;
         painter.galley(
             pos2(
-                text_right - galley.size().x,
-                rect.center().y - galley.size().y / 2.0,
+                text_right - truncated.galley.size().x,
+                rect.center().y - truncated.galley.size().y / 2.0,
             ),
-            galley,
+            truncated.galley,
             TEXT,
         );
         if elided {
@@ -252,17 +252,17 @@ pub fn choice(ui: &mut Ui, label: &str, chosen: bool) -> Response {
         tick(painter, pos2(rect.left() + 13.0, rect.center().y), ACCENT);
     }
     let text_left = rect.left() + 28.0;
-    let galley = crate::i18n::truncated_galley(
+    let truncated = crate::i18n::truncated_galley(
         painter,
         label,
         FontId::proportional(13.5),
         TEXT,
         rect.right() - 8.0 - text_left,
     );
-    let elided = galley.elided;
+    let elided = truncated.elided;
     painter.galley(
-        pos2(text_left, rect.center().y - galley.size().y / 2.0),
-        galley,
+        pos2(text_left, rect.center().y - truncated.galley.size().y / 2.0),
+        truncated.galley,
         TEXT,
     );
     if elided {
