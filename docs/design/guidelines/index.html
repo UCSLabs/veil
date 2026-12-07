@@ -65,7 +65,7 @@
 <section id="colour">
 <h2>Colour <span class="tbd">Palette TBD</span></h2>
 <p class="lead">Two themes, one set of names. Use the theme switch at the top left to see this whole page in light or dark. Use token names, never hex. Source: <code>tokens.json</code>. Apps may set <code>accent</code>, <code>accent-hover</code> and <code>accent-pressed</code> only.</p>
-<h3>Surfaces, darkest to lightest</h3>
+<h3>Surfaces, by layer</h3>
 <div class="ramp">
   <div style="background:var(--page)">page<br>#17161C · light #F4F4F7</div>
   <div style="background:var(--surface)">surface<br>#222129 · light #FFFFFF</div>
@@ -91,7 +91,7 @@
   <div class="rule"><code>COL-06</code>Every app ships light and dark. Default follows the system; Settings offers System · Light · Dark.</div>
   <div class="rule"><code>COL-07</code>No colour baked into images, icons or logos. One-colour assets take <code>text</code>.</div>
   <div class="rule"><code>COL-09</code>Light: inputs and secondary buttons on white get a 1 px line.</div>
-  <div class="rule"><code>Contrast</code>Every text pair passes 4.5:1 in both themes, hover included. Red text and glyphs use <code>danger-text</code>; <code>danger</code> is a fill.</div>
+  <div class="rule"><code>Contrast</code>Every body and small text pair passes 4.5:1 in both themes, hover and pressed included. Red text and glyphs use <code>danger-text</code>; <code>danger</code> is a fill.</div>
 </div>
 </section>
 
@@ -348,7 +348,7 @@
 <ul class="check" style="margin-top:16px">
   <li><span class="tick" aria-hidden="true">✓</span>No more than one accent button on the screen.</li>
   <li><span class="tick" aria-hidden="true">✓</span>No new permanent chrome on the start screen or workspace.</li>
-  <li><span class="tick" aria-hidden="true">✓</span>Only tokens, type roles, spacing and radii from the core.</li>
+  <li><span class="tick" aria-hidden="true">✓</span>Only tokens, type roles, spacing, radii and sizes from the core.</li>
   <li><span class="tick" aria-hidden="true">✓</span>Buttons are verbs, labels 1 to 3 words, no em dashes, no jargon.</li>
   <li><span class="tick" aria-hidden="true">✓</span>Errors say what happened and what to do, next to the cause.</li>
   <li><span class="tick" aria-hidden="true">✓</span>All states: hover, pressed, focus, disabled, loading, empty, error.</li>

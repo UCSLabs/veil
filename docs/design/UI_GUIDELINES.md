@@ -74,9 +74,9 @@ use the name, and the theme picks the value. An app's code maps them once (Veil:
 
 | Token | Dark | Light | Means | Never use for |
 |---|---|---|---|---|
-| `accent` | `#5B57E0` | `#5853E0` | The one main action, selected state, ticks, switch on, unread dot. *App may set.* | Decoration, headings, second buttons. |
-| `accent-hover` | `#4A46C4` | `#4842C8` | Hovered accent: darker, so `on-fill` keeps 4.5:1. Follows `accent`. | |
-| `accent-pressed` | `#403CB0` | `#3B36B0` | Pressed accent. Follows `accent`. | |
+| `accent` | `#5B57E0` | `#5853E0` | The one main action, selected state, ticks, switch on, unread dot. *App may set (COL-05).* | Decoration, headings, second buttons. |
+| `accent-hover` | `#4A46C4` | `#4842C8` | Hovered accent: darker, so `on-fill` keeps 4.5:1. *App may set with `accent`.* | |
+| `accent-pressed` | `#403CB0` | `#3B36B0` | Pressed accent. *App may set with `accent`.* | |
 | `danger` | `#C02A2E` | `#C4262A` | Fill for the action that ends or removes. Text on it is `on-fill`. | Text and glyphs (use `danger-text`), warnings. |
 | `danger-hover` | `#A82226` | `#A61F23` | Hovered danger: darker, so `on-fill` keeps 4.5:1. | |
 | `danger-pressed` | `#921C20` | `#8E1A1E` | Pressed danger. | |
@@ -100,15 +100,17 @@ use the name, and the theme picks the value. An app's code maps them once (Veil:
 | COL-02 | Never use colour alone to carry meaning. Pair it with an icon, shape or word. |
 | COL-03 | At most one accent-filled button per screen (PRI-02). Accent text links do not count. |
 | COL-04 | Red: it ends, removes or failed. Amber: look at this. Green: good. Nothing else uses them. |
-| COL-05 | An app may set `accent`, `accent-hover` and `accent-pressed` only, one pair per theme. Both must pass A11Y-03 with `on-fill` on them. Surfaces, text and meaning colours are shared. |
+| COL-05 | An app may set `accent`, `accent-hover` and `accent-pressed` only, one set per theme. All three must pass A11Y-03 with `on-fill` on them. Surfaces, text and meaning colours are shared. |
 | COL-06 | Every app ships both themes. The default follows the system setting; Settings offers **System · Light · Dark** as a segmented control. |
 | COL-07 | Never assume a theme. No colour baked into images, icons or logos: a one-colour logo or glyph takes `text`, so it flips with the theme. |
 | COL-08 | Design and check every screen in both themes. A screen is not done until both pass the checklist. |
 | COL-09 | Light theme: inputs and secondary buttons that sit on `surface` get a 1 px `line` border, since `raised` on white is faint. |
 
-**Contrast.** Every text pairing passes 4.5:1 in both themes, hover states included, and
+**Contrast.** Every body and small text pairing passes 4.5:1 in both themes, hover and pressed
+states included, and
 `danger-text` on `danger-tint` passes 3:1 for glyphs. A palette change must keep that: check
-each pairing again, never rely on a larger text size to pass.
+each pairing again. Only text that is truly large (24 px, or 18.7 px semibold) may use
+A11Y-03's 3:1 allowance.
 
 ---
 
