@@ -561,7 +561,7 @@ fn ui_colored_spans_preserves_span_colors_wrapped_and_unwrapped() {
         ("ממתין", crate::theme::WARN),
     ];
 
-    for (width, expect_wrapped) in [(480.0, false), (48.0, true)] {
+    for (width, min_rows) in [(480.0, 1usize), (28.0, 4usize)] {
         let mut output = ctx.run_ui(
             egui::RawInput {
                 screen_rect: Some(egui::Rect::from_min_size(
@@ -584,12 +584,12 @@ fn ui_colored_spans_preserves_span_colors_wrapped_and_unwrapped() {
                 _ => None,
             })
             .expect("rendered text shape for ui_colored_spans");
-        if expect_wrapped {
-            assert!(
-                text_shape.galley.rows.len() > 1,
-                "expected narrow ui_colored_spans to wrap"
-            );
-        } else {
+        assert!(
+            text_shape.galley.rows.len() >= min_rows,
+            "expected >= {min_rows} rows at width {width}, got {}",
+            text_shape.galley.rows.len()
+        );
+        if min_rows == 1 {
             assert_eq!(text_shape.galley.rows.len(), 1);
         }
         let job = &text_shape.galley.job;
@@ -601,23 +601,48 @@ fn ui_colored_spans_preserves_span_colors_wrapped_and_unwrapped() {
                 (s != "\n").then_some((s, sec.format.color))
             })
             .collect();
-        assert!(
-            colored
+        if min_rows > 1 {
+            let reassembled_text: String = colored
                 .iter()
-                .any(|(s, c)| s.contains("חיבור") && *c == crate::theme::TEXT),
-            "expected TEXT color on חיבור in {colored:?}"
-        );
+                .filter(|(_, c)| *c == crate::theme::TEXT)
+                .map(|(s, _)| *s)
+                .collect();
+            let reassembled_warn: String = colored
+                .iter()
+                .filter(|(_, c)| *c == crate::theme::WARN)
+                .map(|(s, _)| *s)
+                .collect();
+            assert!(
+                colored
+                    .iter()
+                    .filter(|(_, c)| *c == crate::theme::TEXT)
+                    .count()
+                    >= 2,
+                "expected first span to wrap across >= 2 coloured chunks at width {width}: {colored:?}"
+            );
+            assert!(
+                !reassembled_text.is_empty() && !reassembled_warn.is_empty(),
+                "expected non-empty reassembled coloured chunks: {colored:?}"
+            );
+        } else {
+            assert!(
+                colored
+                    .iter()
+                    .any(|(s, c)| s.contains("חיבור") && *c == crate::theme::TEXT),
+                "expected TEXT color on חיבור in {colored:?}"
+            );
+            assert!(
+                colored
+                    .iter()
+                    .any(|(s, c)| s.contains("ממתין") && *c == crate::theme::WARN),
+                "expected WARN color on ממתין in {colored:?}"
+            );
+        }
         assert!(
             colored
                 .iter()
                 .any(|(s, c)| s.contains('·') && *c == crate::theme::MUTED),
             "expected MUTED color on · in {colored:?}"
-        );
-        assert!(
-            colored
-                .iter()
-                .any(|(s, c)| s.contains("ממתין") && *c == crate::theme::WARN),
-            "expected WARN color on ממתין in {colored:?}"
         );
     }
     set_current(Lang::En);

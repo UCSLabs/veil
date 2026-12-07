@@ -117,12 +117,11 @@ fn hebrew_catalog_parses_cleanly_without_duplicates_or_bidi_controls() {
                 !src.contains("â€") && !src.contains("Ã"),
                 "mojibake in source key {src:?}"
             );
-            if src.ends_with('…') {
-                assert!(
-                    tgt.ends_with('…'),
-                    "missing ellipsis in Hebrew target for {src:?} => {tgt:?}"
-                );
-            }
+            assert_eq!(
+                tgt.ends_with('…'),
+                src.ends_with('…'),
+                "ellipsis mismatch in {src:?} => {tgt:?}"
+            );
             let src_sents = sentence_count(src);
             if src_sents > 1 {
                 let tgt_sents = sentence_count(tgt);
@@ -193,9 +192,7 @@ fn every_source_i18n_key_exists_in_hebrew_catalog() {
         }
     }
 
-    let mut sources = Vec::new();
-    collect_rs_files(&manifest, &mut sources);
-    sources.sort();
+    let sources = collect_rs_files(&manifest);
     let mut const_strs: HashMap<String, Vec<(String, String)>> = HashMap::new();
     for file in &sources {
         let raw = std::fs::read_to_string(file).expect("read rust source");
@@ -328,6 +325,50 @@ fn every_source_i18n_key_exists_in_hebrew_catalog() {
         let lbl = crate::screens::effects::blur_label(b);
         if !plain.contains_key(lbl) {
             missing.push(format!("Blur label: {lbl}"));
+        }
+    }
+    let conflict_cfg = crate::engine::plan::NetConfig {
+        local_only: true,
+        relay_only: true,
+        ..Default::default()
+    };
+    if let Some(conflict_msg) = conflict_cfg.conflict()
+        && !plain.contains_key(conflict_msg)
+    {
+        missing.push(format!("NetConfig::conflict: {conflict_msg}"));
+    }
+    let mut store = crate::connection::Store::open(None);
+    for bad in [
+        store.save_setup(None, "", crate::connection::Settings::default()),
+        store.save_setup(
+            None,
+            "Custom",
+            crate::connection::Settings {
+                local_only: true,
+                hide_address: true,
+                ..Default::default()
+            },
+        ),
+        store.save_setup(
+            Some(crate::connection::DEFAULT_SETUP),
+            "Renamed",
+            crate::connection::Settings::default(),
+        ),
+        store.save_setup(
+            Some(999_999),
+            "Missing",
+            crate::connection::Settings::default(),
+        ),
+    ] {
+        let msg = match &bad {
+            Err(crate::connection::SaveError::Conflict(s)) => Some(*s),
+            Err(crate::connection::SaveError::Setup(s)) => Some(s.as_str()),
+            _ => None,
+        };
+        if let Some(msg) = msg
+            && !plain.contains_key(msg)
+        {
+            missing.push(format!("SaveError: {msg}"));
         }
     }
 
@@ -605,17 +646,23 @@ fn placeholders(s: &str) -> HashSet<String> {
     out
 }
 
-fn collect_rs_files(dir: &Path, out: &mut Vec<std::path::PathBuf>) {
-    if let Ok(entries) = std::fs::read_dir(dir) {
-        for entry in entries.flatten() {
-            let path = entry.path();
-            if path.is_dir() {
-                collect_rs_files(&path, out);
-            } else if path.extension().is_some_and(|e| e == "rs") {
-                out.push(path);
+fn collect_rs_files(dir: &Path) -> Vec<std::path::PathBuf> {
+    fn walk(dir: &Path, out: &mut Vec<std::path::PathBuf>) {
+        if let Ok(entries) = std::fs::read_dir(dir) {
+            for entry in entries.flatten() {
+                let path = entry.path();
+                if path.is_dir() {
+                    walk(&path, out);
+                } else if path.extension().is_some_and(|e| e == "rs") {
+                    out.push(path);
+                }
             }
         }
     }
+    let mut out = Vec::new();
+    walk(dir, &mut out);
+    out.sort();
+    out
 }
 
 fn sentence_count(s: &str) -> usize {
@@ -932,4 +979,71 @@ fn take_string_literal(after_opening_quote: &str) -> Option<String> {
         }
     }
     None
+}
+
+#[test]
+fn strip_comments_and_collect_const_strs_handle_urls_comments_and_lifetimes() {
+    let sample = r#"
+        // tr("Commented out")
+        /* tr("Block /* nested */ comment") */
+        const QUOTE: char = '"';
+        const URL_MSG: &'static str = "Open https://example.com /* keep */";
+        const PLAIN: &str = "Plain key";
+        tr("Open https://example.com");
+    "#;
+    let cleaned = strip_comments_and_char_literals(sample);
+    assert!(!cleaned.contains("Commented out"), "{cleaned}");
+    assert!(!cleaned.contains("Block"), "{cleaned}");
+    assert!(
+        cleaned.contains("Open https://example.com /* keep */"),
+        "{cleaned}"
+    );
+    assert!(cleaned.contains("Open https://example.com"), "{cleaned}");
+
+    let mut consts = HashMap::new();
+    collect_const_strs(&cleaned, "sample::mod", &mut consts);
+    assert_eq!(
+        consts.get("URL_MSG").map(Vec::as_slice),
+        Some(
+            [(
+                String::from("sample::mod"),
+                String::from("Open https://example.com /* keep */")
+            )]
+            .as_slice()
+        )
+    );
+    assert_eq!(
+        consts.get("PLAIN").map(Vec::as_slice),
+        Some([(String::from("sample::mod"), String::from("Plain key"))].as_slice())
+    );
+}
+
+#[test]
+fn split_button_control_and_menu_arrow_mirror_corners_and_divider_in_rtl() {
+    let _guard = lock_lang_for_test();
+    let rect = egui::Rect::from_min_size(egui::pos2(10.0, 20.0), egui::vec2(20.0, 58.0));
+
+    set_current(Lang::En);
+    let ctrl_ltr = crate::widgets::control_corners(true);
+    let (menu_ltr, div_ltr) = crate::screens::controls::menu_button_geometry(rect);
+    assert_eq!(ctrl_ltr.ne, 0);
+    assert_eq!(ctrl_ltr.se, 0);
+    assert!(ctrl_ltr.nw > 0 && ctrl_ltr.sw > 0);
+    assert_eq!(menu_ltr.nw, 0);
+    assert_eq!(menu_ltr.sw, 0);
+    assert!(menu_ltr.ne > 0 && menu_ltr.se > 0);
+    assert_eq!(div_ltr, rect.left());
+
+    set_current(Lang::He);
+    let ctrl_rtl = crate::widgets::control_corners(true);
+    let (menu_rtl, div_rtl) = crate::screens::controls::menu_button_geometry(rect);
+    assert_eq!(ctrl_rtl.nw, 0);
+    assert_eq!(ctrl_rtl.sw, 0);
+    assert!(ctrl_rtl.ne > 0 && ctrl_rtl.se > 0);
+    assert_eq!(menu_rtl.ne, 0);
+    assert_eq!(menu_rtl.se, 0);
+    assert!(menu_rtl.nw > 0 && menu_rtl.sw > 0);
+    assert_eq!(div_rtl, rect.right());
+
+    set_current(Lang::En);
 }

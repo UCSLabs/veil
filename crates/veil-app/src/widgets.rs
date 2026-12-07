@@ -47,7 +47,7 @@ pub struct ControlState {
     pub selected: bool,
     /// A count to show in a badge, such as people waiting.
     pub badge: usize,
-    /// The left half of a split button: square right corners and no gap after it, so the
+    /// The leading half of a split button: square trailing corners and no gap after it, so the
     /// menu arrow drawn next joins on.
     pub split: bool,
 }

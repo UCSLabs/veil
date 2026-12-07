@@ -349,7 +349,7 @@ fn effects_menu(app: &mut VeilApp, ui: &mut egui::Ui) {
     }
 }
 
-/// The arrow beside a control that opens its device menu: the right half of a split
+/// The arrow beside a control that opens its device menu: the trailing half of a split
 /// button, joined to the control just drawn (`ControlState::split` leaves no gap after it).
 fn menu_button(ui: &mut egui::Ui, label: &str, hint: &str) -> egui::Response {
     let (rect, response) = ui.allocate_exact_size(vec2(MENU_W, 58.0), Sense::click());
@@ -362,17 +362,12 @@ fn menu_button(ui: &mut egui::Ui, label: &str, hint: &str) -> egui::Response {
         } else {
             RAISED
         };
-        let corners = CornerRadius {
-            nw: 0,
-            sw: 0,
-            ne: theme::RADIUS,
-            se: theme::RADIUS,
-        };
+        let (corners, divider_x) = menu_button_geometry(rect);
         painter.rect_filled(rect, corners, fill);
         painter.line_segment(
             [
-                pos2(rect.left(), rect.top() + 14.0),
-                pos2(rect.left(), rect.bottom() - 14.0),
+                pos2(divider_x, rect.top() + 14.0),
+                pos2(divider_x, rect.bottom() - 14.0),
             ],
             Stroke::new(1.0, theme::LINE),
         );
@@ -384,6 +379,30 @@ fn menu_button(ui: &mut egui::Ui, label: &str, hint: &str) -> egui::Response {
         chevron(painter, rect.center(), true, theme::MUTED);
     }
     response
+}
+
+pub(crate) fn menu_button_geometry(rect: egui::Rect) -> (CornerRadius, f32) {
+    if crate::i18n::is_rtl() {
+        (
+            CornerRadius {
+                nw: theme::RADIUS,
+                sw: theme::RADIUS,
+                ne: 0,
+                se: 0,
+            },
+            rect.right(),
+        )
+    } else {
+        (
+            CornerRadius {
+                nw: 0,
+                sw: 0,
+                ne: theme::RADIUS,
+                se: theme::RADIUS,
+            },
+            rect.left(),
+        )
+    }
 }
 
 pub fn toggle_mic(app: &mut VeilApp) {

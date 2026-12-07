@@ -63,19 +63,12 @@ pub fn overlay(ui: &egui::Ui, area: Rect, shown: &Shown<'_>) {
 
 fn table(ui: &mut egui::Ui, shown: &Shown<'_>) {
     let rtl = crate::i18n::is_rtl();
-    let cell_layout = egui::Layout::top_down(crate::i18n::text_align());
     let text = |ui: &mut egui::Ui, s: &str| {
-        ui.with_layout(cell_layout, |ui| {
-            crate::i18n::ui_nowrap_label(ui, s, |rt| {
-                rt.monospace().size(11.5).color(Color32::WHITE)
-            });
-        });
+        crate::i18n::ui_nowrap_label(ui, s, |rt| rt.monospace().size(11.5).color(Color32::WHITE));
     };
     let head = |ui: &mut egui::Ui, s: &str| {
-        ui.with_layout(cell_layout, |ui| {
-            crate::i18n::ui_nowrap_label(ui, crate::i18n::tr(s), |rt| {
-                rt.monospace().size(11.5).color(MUTED)
-            });
+        crate::i18n::ui_nowrap_label(ui, crate::i18n::tr(s), |rt| {
+            rt.monospace().size(11.5).color(MUTED)
         });
     };
     if shown.call.demo {
