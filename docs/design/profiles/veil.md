@@ -14,7 +14,8 @@ Drawings: [`../ui-concept/`](../ui-concept/) and its [slide show](../ui-concept/
 | `page`, `surface`, `raised`, `raised-hover`, `line` | `PAGE`, `SURFACE`, `RAISED`, `RAISED_HOVER`, `LINE` |
 | `inset` | `TILE` |
 | `text`, `muted` | `TEXT`, `MUTED` |
-| `link`, `accent-hover` | `ACCENT_HOVER` (no separate `LINK` yet) |
+| `link` | `ACCENT_HOVER` today (no separate `LINK` yet) |
+| `accent-hover` | none yet: `ACCENT_HOVER` is lighter, the core's is darker |
 | `accent`, `danger`, `danger-hover`, `warn` | `ACCENT`, `DANGER`, `DANGER_HOVER`, `WARN` |
 | `success` | `SPEAKING` |
 
@@ -39,7 +40,7 @@ Groups, left to right: **media** (microphone, camera, share screen, reactions) Â
 
 | ID | Rule |
 |---|---|
-| VEIL-01 | Microphone off: `danger-tint` fill with the crossed microphone in `danger`. |
+| VEIL-01 | Microphone off: `danger-tint` fill with the crossed microphone in `danger-text`. |
 | VEIL-02 | Chat unread: `accent` dot. Someone in the lobby: `warn` dot on People. |
 | VEIL-03 | Effects and data use live in the camera and More menus, not on the bar. |
 
@@ -91,8 +92,10 @@ Groups, left to right: **media** (microphone, camera, share screen, reactions) Â
 Where `veil-app` does not yet match the core and this profile:
 
 - `theme.rs` has one `RADIUS` of 8. The core uses 6, 10, 12, 14 and 16 by shape.
-- No `LINK`, `danger-tint`, `warn-tint`, `scrim` or `overlay-label` tokens in `theme.rs` yet;
-  they live only in the concept scripts.
+- No `LINK`, `danger-text`, `danger-tint`, `warn-tint`, `scrim` or `overlay-label` tokens in
+  `theme.rs` yet; `ACCENT`, `ACCENT_HOVER`, `DANGER` and `DANGER_HOVER` still hold the older
+  values that fail contrast;
+  the new ones live only in the core.
 - Focus ring, pressed state and motion timings are new in the core; the app does not match yet.
 - Dark only. `theme.rs` has no light values, no `on-fill` token, and no System Â· Light Â· Dark
   setting (COL-06). The logo is fixed white (`LOGO`), so it would vanish in light (COL-07).

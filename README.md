@@ -185,7 +185,7 @@ UDP ports, IPv6 and the difference between listening and public addresses.
 
 - [Roadmap](docs/roadmap.html) ([Markdown](docs/ROADMAP.md)): outcomes, proposed version milestones and completion criteria.
 - [ARCHITECTURE.md](docs/ARCHITECTURE.md): the design, including the planned parts.
-- [UI guidelines](docs/design/guidelines/index.html) ([Markdown](docs/design/UI_GUIDELINES.md)): the shared design system, with [Veil's profile](docs/design/profiles/veil.md).
+- [UI guidelines](docs/design/guidelines/index.html) ([Markdown](docs/design/UI_GUIDELINES.md)): the shared design system, with [Veil's profile](docs/design/profiles/veil.md). Open the HTML file locally in a browser; GitHub shows its source.
 - [GETTING_STARTED.md](docs/GETTING_STARTED.md): make a first call and resolve common problems.
 - [SELF_HOSTING.md](docs/SELF_HOSTING.md): run a node for chosen hosts.
 - [RELEASING.md](docs/RELEASING.md): versioning, packages and release verification.

@@ -67,15 +67,16 @@ use the name, and the theme picks the value. An app's code maps them once (Veil:
 | `muted` | `#A7A5B4` | `#5E5C6A` | Secondary text, values, section headings, idle icons. |
 | `link` | `#8683F5` | `#4B46D6` | Text links and link icons. |
 | `on-fill` | `#F3F2F7` | `#FFFFFF` | Text and glyphs on `accent`, `danger` and `overlay-label`. |
+| `danger-text` | `#F26B6E` | `#C4262A` | Red text and glyphs: error lines, danger links, a crossed microphone. |
 
 ### Meaning
 
 | Token | Dark | Light | Means | Never use for |
 |---|---|---|---|---|
-| `accent` | `#6E6AF0` | `#5853E0` | The one main action, selected state, ticks, switch on, unread dot. *App may set.* | Decoration, headings, second buttons. |
-| `accent-hover` | `#8683F5` | `#4842C8` | Hovered accent. Follows `accent`. | |
-| `danger` | `#D13438` | `#C4262A` | Ends, removes, failed, off-and-it-matters (a muted mic). | Warnings that are not destructive. |
-| `danger-hover` | `#E04A4E` | `#A61F23` | Hovered danger. | |
+| `accent` | `#5B57E0` | `#5853E0` | The one main action, selected state, ticks, switch on, unread dot. *App may set.* | Decoration, headings, second buttons. |
+| `accent-hover` | `#4A46C4` | `#4842C8` | Hovered accent: darker, so `on-fill` keeps 4.5:1. Follows `accent`. | |
+| `danger` | `#C02A2E` | `#C4262A` | Fill for the action that ends or removes. Text on it is `on-fill`. | Text and glyphs (use `danger-text`), warnings. |
+| `danger-hover` | `#A82226` | `#A61F23` | Hovered danger: darker, so `on-fill` keeps 4.5:1. | |
 | `success` | `#4CC38A` | `#1A7F50` | Good, ready, secure, live activity. | Buttons. |
 | `warn` | `#E8B34B` | `#8F5B00` | Look at this: test mode, degraded, waiting. | Errors. |
 
@@ -83,10 +84,10 @@ use the name, and the theme picks the value. An app's code maps them once (Veil:
 
 | Token | Dark | Light | Use |
 |---|---|---|---|
-| `danger-tint` | `#4A2A30` | `#FBE4E5` | A toggle that is off and matters (icon in `danger`). |
+| `danger-tint` | `#4A2A30` | `#FBE4E5` | A toggle that is off and matters (glyph in `danger-text`). |
 | `warn-tint` | `#3A3222` | `#FBEFD7` | Warning chip background (text in `warn`). |
 | `scrim` | black 55 % | black 35 % | Behind dialogs and sheets. |
-| `overlay-label` | black 45 % | black 45 % | Labels over media, text in `on-fill`. Media looks the same in both themes. |
+| `overlay-label` | black 70 % | black 70 % | Labels over media, text in `on-fill`. Dark enough for 4.5:1 over white media. |
 
 ### Colour rules
 
@@ -102,10 +103,9 @@ use the name, and the theme picks the value. An app's code maps them once (Veil:
 | COL-08 | Design and check every screen in both themes. A screen is not done until both pass the checklist. |
 | COL-09 | Light theme: inputs and secondary buttons that sit on `surface` get a 1 px `line` border, since `raised` on white is faint. |
 
-**Contrast.** Light passes 4.5:1 for every text pairing. Dark has two gaps to fix when the
-palette is final: `on-fill` on `accent` is 3.8:1 and `danger` text on `surface` is 3.2:1.
-Until then, in dark, labels on accent and danger buttons must be 14 px semibold or larger,
-and red text links 14 px or larger.
+**Contrast.** Every text pairing passes 4.5:1 in both themes, hover states included, and
+`danger-text` on `danger-tint` passes 3:1 for glyphs. A palette change must keep that: check
+each pairing again, never rely on a larger text size to pass.
 
 ---
 
@@ -225,7 +225,7 @@ Each part has one look in every app.
 | Secondary | `raised` | `text`, 600 | Cancel, second choices. |
 | Danger | `danger` | `on-fill`, 600 | The one action that ends the session (Veil: Leave). At most one per screen. |
 | Link | none | `link`, 400 | Low-weight actions: Options, Calendar. |
-| Danger link | none | `danger`, 400 | Rare destructive actions: delete, replace a key. |
+| Danger link | none | `danger-text`, 400 | Rare destructive actions: delete, replace a key. |
 | Icon | `raised` | `text` or `muted` glyph | Toggles and tools. Must have a tooltip and a name. |
 
 - BTN-01: In a pair, both buttons have the same width. The main one is on the **right**.
@@ -237,7 +237,7 @@ Each part has one look in every app.
 
 The floating bar in a workspace (LAY-03).
 
-- BAR-01: Sized by its buttons, centred, floating 20 px above the bottom edge. `surface`, `line` border, `radius-lg`, 9 px padding, 8 px gaps.
+- BAR-01: Sized by its buttons, centred, floating 20 px above the bottom edge. `surface`, `line` border, `radius-lg`, 8 px padding, 8 px gaps.
 - BAR-02: Buttons in groups by purpose, groups split by a 1 px `line` divider. The session-ending action sits last, apart, as a danger button with a label.
 - BAR-03: Status on a button is an 8 px dot (`accent` unread, `warn` needs attention). Never a number badge.
 - BAR-04: At most 8 buttons. Never add one for a new feature: it goes in **More**.
@@ -256,7 +256,7 @@ For people, video, files or anything shown as a large card.
 
 - `raised`, `radius-sm`, 44 to 52 high, 16 px inner padding, placeholder in `muted`.
 - An action that submits the input sits inside it on the right, so it needs no separate button.
-- Errors: one line under the field in `danger`, saying what happened and what to do.
+- Errors: one line under the field in `danger-text`, saying what happened and what to do.
 
 ### Grouped list
 
@@ -355,7 +355,7 @@ Every interactive part defines: **idle, hover, pressed, focused, disabled, loadi
 | Disabled | Prefer hiding the action, or say why in a tooltip. If shown: `muted` text, no hover. |
 | Loading | Keep the layout. Swap the label for a spinner and `…` text. Never block the whole screen. |
 | Empty | One quiet line and the next action. No illustrations. |
-| Error | Inline, next to its cause, in `danger`. A full screen only when the task cannot go on. |
+| Error | Inline, next to its cause, in `danger-text`. A full screen only when the task cannot go on. |
 
 - STA-01: Every action shows feedback within 100 ms.
 - STA-02: A screen that ends a session offers exactly two choices (go back in, go home).

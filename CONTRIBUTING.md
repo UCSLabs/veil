@@ -57,7 +57,8 @@ layouts and simulated joins. Both variables are development features, ignored by
 
 UI changes follow the shared [UI guidelines](docs/design/UI_GUIDELINES.md) and
 [Veil's profile](docs/design/profiles/veil.md) (visual version:
-[docs/design/guidelines/index.html](docs/design/guidelines/index.html)). Cite rule IDs in reviews.
+[docs/design/guidelines/index.html](docs/design/guidelines/index.html), opened locally in a browser).
+Cite rule IDs in reviews.
 
 CI runs the full workspace tests on Windows, Clippy on all three operating systems, and
 debug builds on Linux/macOS. The release workflow builds and packages optimised binaries.
