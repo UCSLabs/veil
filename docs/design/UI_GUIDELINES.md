@@ -301,7 +301,8 @@ For people, video, files or anything shown as a large card.
 ### Avatars
 
 - Circle, initials in `on-fill` 600 at 36 % of the diameter. The fill is one of `person-1` to
-  `person-5`, picked from a stable hash of the person's ID so it never changes between calls.
+  `person-5`, picked by FNV-1a (32-bit) over the UTF-8 bytes of the person's ID, modulo 5, plus 1, so every
+  app gives the same person the same colour in every call.
   Each gives `on-fill` 4.5:1 in both themes; a new person colour must too.
 - Sizes: 112, 84, 64, 36.
 
