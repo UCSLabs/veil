@@ -933,8 +933,8 @@ within the camera's frame budget on the tested devices.
 one primary action per screen, short labels, and no permanent rails, badges or banners.
 **Status:** Requested 07/12/2026. The redesign is drawn for every screen, desktop beside phone,
 in [docs/design/ui-concept/](design/ui-concept/) with a slide show at
-`docs/design/ui-concept/slideshow/index.html`. The app still uses the previous look. Tracked as
-an epic on GitHub, one issue per flow. **Target:** 0.2.0. **Depends on:** AND-02.
+`docs/design/ui-concept/slideshow/index.html`. The app still uses the previous look. Tracked in
+epic [#183](https://github.com/UCSLabs/veil/issues/183), one issue per flow. **Target:** 0.2.0. **Depends on:** AND-02.
 
 - Build one shared set of parts first: colours, type sizes, corner radii, buttons, switches,
   menus, notices and panels. Desktop and Android use the same parts, so each flow changes once.
