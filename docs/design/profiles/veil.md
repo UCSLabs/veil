@@ -58,7 +58,9 @@ Groups, left to right: **media** (microphone, camera, share screen, reactions) Â
 ## Extra parts
 
 - **Lobby card** (People panel): the waiting person, "Waiting Â· 0:22" in `warn`, Decline
-  (secondary) then Admit (primary, on the right, BTN-01). Lobby cards come first in the panel.
+  (secondary) then Admit (on the right, BTN-01). Lobby cards come first in the panel, longest
+  wait at the top. Only that top card's Admit is primary; every other Admit is secondary, so the
+  screen keeps one accent button (PRI-02, COL-03).
 - **Verify row** (Security): person, state on the right ("Not verified"), expands to code
   swapping. One person expands at a time.
 - **Signal bars**: three bars in `success`, `warn` or `danger` for connection quality, always

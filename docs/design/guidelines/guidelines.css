@@ -3,8 +3,8 @@
 :root{
   color-scheme:dark;--on-fill:#F3F2F7;--overlay-label:rgba(0,0,0,.7);
   --page:#17161C;--surface:#222129;--inset:#292831;--raised:#2E2D37;--raised-hover:#3A3945;--line:#3D3B47;
-  --text:#F3F2F7;--muted:#A7A5B4;--link:#9693F7;
-  --accent:#5B57E0;--accent-hover:#4A46C4;--danger:#C02A2E;--danger-hover:#A82226;--raised-pressed:#27262F;--accent-pressed:#403CB0;--danger-pressed:#921C20;--danger-text:#F26B6E;--success:#4CC38A;--warn:#E8B34B;
+  --text:#F3F2F7;--muted:#A7A5B4;--link:#A3A0F8;
+  --accent:#5B57E0;--accent-hover:#4A46C4;--danger:#C02A2E;--danger-hover:#A82226;--raised-pressed:#27262F;--accent-pressed:#403CB0;--danger-pressed:#921C20;--danger-text:#F58A8C;--success:#4CC38A;--warn:#E8B34B;
   --danger-tint:#4A2A30;--warn-tint:#3A3222;--switch-off:#3D3B47;
   --person-1:#A83E6C;--person-2:#276AA0;--person-3:#4A7423;--person-4:#8A5A12;--person-5:#7A4FBF;
   --r6:6px;--r10:10px;--r12:12px;--r14:14px;--r16:16px;--scrim:rgba(0,0,0,.55);
@@ -15,7 +15,7 @@
   color-scheme:light;--on-fill:#FFFFFF;
   --page:#F4F4F7;--surface:#FFFFFF;--inset:#EDECF2;--raised:#E8E7EE;--raised-hover:#DCDBE4;--line:#D6D5DE;
   --text:#1B1A21;--muted:#5E5C6A;--link:#4B46D6;
-  --accent:#5853E0;--accent-hover:#4842C8;--danger:#C4262A;--danger-hover:#A61F23;--raised-pressed:#D8D7E0;--accent-pressed:#3B36B0;--danger-pressed:#8E1A1E;--danger-text:#C4262A;--success:#17714A;--warn:#8F5B00;
+  --accent:#5853E0;--accent-hover:#4842C8;--danger:#C4262A;--danger-hover:#A61F23;--raised-pressed:#D8D7E0;--accent-pressed:#3B36B0;--danger-pressed:#8E1A1E;--danger-text:#B01F23;--success:#17714A;--warn:#8F5B00;
   --danger-tint:#FBE4E5;--warn-tint:#FBEFD7;--switch-off:#8A8896;--scrim:rgba(0,0,0,.35);
 }
 :root[data-theme=light] .field,:root[data-theme=light] .btn.s{box-shadow:inset 0 0 0 1px var(--line)}
@@ -77,14 +77,15 @@ p.lead{color:var(--muted);margin:6px 0 0;max-width:70ch}
 .btn{height:44px;padding:0 22px;border-radius:var(--r10);border:0;font:inherit;font-size:14px;font-weight:600;color:var(--on-fill);display:inline-flex;align-items:center;gap:8px;cursor:pointer}
 .btn.lg{height:52px;width:320px;justify-content:center}
 .btn.p{background:var(--accent)}.btn.p:hover{background:var(--accent-hover)}
-.btn.s{background:var(--raised);color:var(--text)}.btn.s:active{background:var(--raised-pressed)}.btn.p:active{background:var(--accent-pressed)}.btn.d:active{background:var(--danger-pressed)}.btn.s:hover{background:var(--raised-hover)}
-.ib:active{background:var(--raised-pressed)}
+.btn.s{background:var(--raised);color:var(--text)}.btn.s:hover{background:var(--raised-hover)}
 .btn.d{background:var(--danger)}.btn.d:hover{background:var(--danger-hover)}
 .btn:focus-visible,.ib:focus-visible,.lnk:focus-visible,.x:focus-visible{outline:2px solid var(--link);outline-offset:2px}
 .lnk{color:var(--link);font-size:14px;background:none;border:0;font-family:inherit;cursor:pointer}
 .lnk.d{color:var(--danger-text)}
 .ib{width:46px;height:46px;border-radius:var(--r10);border:0;background:var(--raised);color:var(--text);font-size:17px;display:inline-grid;place-items:center;position:relative;cursor:pointer}
 .ib:hover{background:var(--raised-hover)}
+/* Pressed after hover, so a press wins while the pointer is over the control. */
+.btn.s:active,.ib:active{background:var(--raised-pressed)}.btn.p:active{background:var(--accent-pressed)}.btn.d:active{background:var(--danger-pressed)}
 .ib.muted{background:var(--danger-tint);color:var(--danger-text)}
 .dot{position:absolute;top:8px;right:8px;width:8px;height:8px;border-radius:50%}
 .bar{display:inline-flex;align-items:center;gap:8px;padding:8px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r14)}

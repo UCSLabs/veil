@@ -66,9 +66,9 @@ use the name, and the theme picks the value. An app's code maps them once (Veil:
 |---|---|---|---|
 | `text` | `#F3F2F7` | `#1B1A21` | Titles, body, labels. |
 | `muted` | `#A7A5B4` | `#5E5C6A` | Secondary text, values, section headings, idle icons. |
-| `link` | `#9693F7` | `#4B46D6` | Text links, link icons, and small marks: ticks, unread dots, spinners (3:1 on every surface in both themes; `accent` is not, in dark). |
+| `link` | `#A3A0F8` | `#4B46D6` | Text links, link icons, and small marks: ticks, unread dots, spinners (3:1 on every surface in both themes; `accent` is not, in dark). |
 | `on-fill` | `#F3F2F7` | `#FFFFFF` | Text and glyphs on `accent`, `danger`, `overlay-label` and person colours. Switch knobs. |
-| `danger-text` | `#F26B6E` | `#C4262A` | Red text and glyphs: error lines, danger links, a crossed microphone. |
+| `danger-text` | `#F58A8C` | `#B01F23` | Red text and glyphs: error lines, danger links, a crossed microphone. |
 
 ### Meaning
 
