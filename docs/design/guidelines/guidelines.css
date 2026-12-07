@@ -87,6 +87,7 @@ p.lead{color:var(--muted);margin:6px 0 0;max-width:70ch}
 /* Pressed after hover, so a press wins while the pointer is over the control. */
 .btn.s:active,.ib:active{background:var(--raised-pressed)}.btn.p:active{background:var(--accent-pressed)}.btn.d:active{background:var(--danger-pressed)}
 .ib.muted{background:var(--danger-tint);color:var(--danger-text)}
+.ib.muted:hover{background:color-mix(in srgb,var(--danger-tint),var(--danger) 15%)}.ib.muted:active{background:color-mix(in srgb,var(--danger-tint),var(--danger) 25%)}
 .dot{position:absolute;top:8px;right:8px;width:8px;height:8px;border-radius:50%}
 .bar{display:inline-flex;align-items:center;gap:8px;padding:8px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r14)}
 .bar .div{width:1px;height:32px;background:var(--line)}

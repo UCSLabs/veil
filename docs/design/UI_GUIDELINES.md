@@ -87,7 +87,7 @@ use the name, and the theme picks the value. An app's code maps them once (Veil:
 
 | Token | Dark | Light | Use |
 |---|---|---|---|
-| `danger-tint` | `#4A2A30` | `#FBE4E5` | A toggle that is off and matters (glyph in `danger-text`). |
+| `danger-tint` | `#4A2A30` | `#FBE4E5` | A toggle that is off and matters (glyph in `danger-text`). Hover mixes in 15 % `danger`, pressed 25 %; the glyph keeps 3:1. |
 | `warn-tint` | `#3A3222` | `#FBEFD7` | Warning chip background (text in `warn`). |
 | `person-1` to `person-5` | `#A83E6C` `#276AA0` `#4A7423` `#8A5A12` `#7A4FBF` | same as dark | Avatar fills, initials in `on-fill`. |
 | `switch-off` | `#3D3B47` | `#8A8896` | Track of a switch that is off. The `on-fill` knob keeps 3:1 on it. |
