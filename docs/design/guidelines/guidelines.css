@@ -137,7 +137,7 @@ p.lead{color:var(--muted);margin:6px 0 0;max-width:70ch}
 .wait{background:var(--inset);border-radius:var(--r10);padding:12px 16px}
 .wait small{color:var(--warn)}
 .phone{width:240px;height:520px;background:var(--page);border:1px solid var(--line);border-radius:28px;position:relative;overflow:hidden} /* a drawing of the phone itself, not a UI shape */
-.phone .sheet{position:absolute;left:0;right:0;bottom:0;top:120px;background:var(--surface);border-radius:16px 16px 0 0;padding:10px 14px}
+.phone .sheet{position:absolute;left:0;right:0;bottom:0;top:120px;background:var(--surface);border-radius:var(--r16) var(--r16) 0 0;padding:10px 14px}
 .phone .grab{width:36px;height:5px;border-radius:999px;background:var(--line);margin:0 auto 12px}
 .phone .sh{display:grid;grid-template-columns:1fr auto 1fr;font-size:14px;font-weight:600}
 .phone .sh span:last-child{text-align:right;color:var(--link);font-weight:400}
@@ -153,7 +153,7 @@ p.lead{color:var(--muted);margin:6px 0 0;max-width:70ch}
 .dd .do .tag{color:var(--success)}.dd .dont .tag{color:var(--danger-text)}
 .dd .dont{border-color:color-mix(in srgb,var(--danger) 45%,transparent)}
 .dd .q{font-size:15px}
-.banner{width:100%;background:var(--warn);color:var(--page);padding:8px 16px;border-radius:6px;font-weight:600;font-size:13px}
+.banner{width:100%;background:var(--warn);color:var(--page);padding:8px 16px;border-radius:var(--r6);font-weight:600;font-size:13px}
 .badge{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;border-radius:10px;background:var(--danger);color:var(--on-fill);font-size:12px;display:grid;place-items:center;font-weight:600}
 .shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
 .shots figure{margin:0}
