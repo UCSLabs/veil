@@ -21,10 +21,18 @@ pub enum Outcome {
     Note,
 }
 
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Detail {
+    Text,
+    ReachedMs(u128),
+    Issue(crate::diagnostics::Problem),
+}
+
 #[derive(Debug)]
 pub struct Row {
     pub label: &'static str,
     pub detail: String,
+    pub detail_kind: Detail,
     pub outcome: Outcome,
     pub issue: Option<crate::diagnostics::Problem>,
     pub endpoint: Option<veil_net::NodeAddr>,
@@ -203,6 +211,7 @@ fn row(label: &'static str, outcome: Outcome, detail: impl Into<String>) -> Row 
     Row {
         label,
         detail: detail.into(),
+        detail_kind: Detail::Text,
         outcome,
         issue: (outcome == Outcome::Failed).then_some(crate::diagnostics::Problem::Other),
         endpoint: None,
@@ -297,20 +306,23 @@ async fn check_server(node: &Node, label: &'static str, server: NodeName) -> Row
     })
     .await;
     let mut result = match answer {
-        Ok(Ok(())) => row(
-            label,
-            Outcome::Passed,
-            format!(
-                "Reached with verified key in {} ms",
-                started.elapsed().as_millis()
-            ),
-        ),
+        Ok(Ok(())) => {
+            let elapsed_ms = started.elapsed().as_millis();
+            let mut row = row(
+                label,
+                Outcome::Passed,
+                format!("Reached with verified key in {elapsed_ms} ms"),
+            );
+            row.detail_kind = Detail::ReachedMs(elapsed_ms);
+            row
+        }
         Ok(Err((problem, _))) => {
             let mut row = row(
                 label,
                 Outcome::Failed,
                 format!("{}. {}", problem.label(), problem.action()),
             );
+            row.detail_kind = Detail::Issue(problem);
             row.issue = Some(problem);
             row
         }
@@ -324,6 +336,7 @@ async fn check_server(node: &Node, label: &'static str, server: NodeName) -> Row
                     Problem::NoUdpReply.action()
                 ),
             );
+            row.detail_kind = Detail::Issue(Problem::NoUdpReply);
             row.issue = Some(Problem::NoUdpReply);
             row
         }
@@ -341,7 +354,11 @@ mod tests {
     async fn silent_udp_endpoint_reports_uncertain_no_reply_evidence() {
         let silent = std::net::UdpSocket::bind("127.0.0.1:0").expect("silent UDP endpoint");
         let node = Node::bind_any(&Identity::generate(), 0).expect("client");
-        let server = format!("{}@{}", veil_net::node_addr::key_text(&Identity::generate().public()), silent.local_addr().expect("address"));
+        let server = format!(
+            "{}@{}",
+            veil_net::node_addr::key_text(&Identity::generate().public()),
+            silent.local_addr().expect("address")
+        );
         let row = check_server(&node, "Rendezvous", server.parse().expect("server name")).await;
         assert_eq!(row.issue, Some(crate::diagnostics::Problem::NoUdpReply));
         assert!(row.detail.contains("does not prove"));
@@ -353,7 +370,10 @@ mod tests {
         use crate::diagnostics::{State, Step};
         let mut checker = Checker::default();
         checker.result = Some(vec![row("Rendezvous", Outcome::Passed, "verified")]);
-        checker.config = Some(NetConfig { local_only: true, ..Default::default() });
+        checker.config = Some(NetConfig {
+            local_only: true,
+            ..Default::default()
+        });
         let snapshot = checker.snapshot().expect("completed check");
         assert!(snapshot.report.scope.local_only);
         assert_eq!(snapshot.report.steps[Step::Helper as usize], State::Passed);

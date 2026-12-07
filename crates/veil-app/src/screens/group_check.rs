@@ -282,6 +282,8 @@ mod tests {
 
     #[test]
     fn a_match_verifies_only_its_sender() {
+        let _guard = crate::i18n::lock_lang_for_test();
+        let _lang = crate::i18n::LangGuard::set(crate::i18n::Lang::En);
         let out = outcome(&[GroupCheck::Match("11111".into())], &group());
         assert_eq!(out.verify, vec![1]);
         assert_eq!(out.lines[0].0, "Matches Jimmy.");
@@ -289,6 +291,8 @@ mod tests {
 
     #[test]
     fn someone_already_verified_is_not_verified_again() {
+        let _guard = crate::i18n::lock_lang_for_test();
+        let _lang = crate::i18n::LangGuard::set(crate::i18n::Lang::En);
         let checks = [
             GroupCheck::Match("22222".into()),
             GroupCheck::Match("33333".into()),
@@ -300,6 +304,8 @@ mod tests {
 
     #[test]
     fn a_mismatch_names_the_sender_and_warns() {
+        let _guard = crate::i18n::lock_lang_for_test();
+        let _lang = crate::i18n::LangGuard::set(crate::i18n::Lang::En);
         let out = outcome(&[GroupCheck::Different("33333".into())], &group());
         assert!(out.verify.is_empty());
         assert!(out.lines[0].0.starts_with("Sam does not match."));
@@ -308,6 +314,8 @@ mod tests {
 
     #[test]
     fn own_and_old_codes_verify_nobody() {
+        let _guard = crate::i18n::lock_lang_for_test();
+        let _lang = crate::i18n::LangGuard::set(crate::i18n::Lang::En);
         for check in [GroupCheck::OwnCode, GroupCheck::Old] {
             let out = outcome(&[check], &group());
             assert!(out.verify.is_empty());
@@ -319,12 +327,16 @@ mod tests {
 
     #[test]
     fn an_unknown_tag_verifies_nobody() {
+        let _guard = crate::i18n::lock_lang_for_test();
+        let _lang = crate::i18n::LangGuard::set(crate::i18n::Lang::En);
         let out = outcome(&[GroupCheck::Match("99999".into())], &group());
         assert!(out.verify.is_empty());
     }
 
     #[test]
     fn a_shared_short_tag_never_verifies_the_first_person_with_that_tag() {
+        let _guard = crate::i18n::lock_lang_for_test();
+        let _lang = crate::i18n::LangGuard::set(crate::i18n::Lang::En);
         let members = [
             member(1, "Jo", "11111", false),
             member(2, "Sam", "11111", false),

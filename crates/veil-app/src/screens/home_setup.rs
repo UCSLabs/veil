@@ -159,12 +159,7 @@ pub(super) fn summary(
         crate::i18n::set_link_name(ui, &manage, manage_label);
         track_help(&manage, HomeHelp::SetupManage, help);
         let manage = if show_tooltips {
-            let tip = store
-                .problem
-                .as_deref()
-                .map(crate::i18n::tr)
-                .unwrap_or(HomeHelp::SetupManage.text().1);
-            crate::i18n::hover_text(manage, tip)
+            crate::i18n::hover_text(manage, HomeHelp::SetupManage.text().1)
         } else {
             manage
         };
@@ -462,7 +457,7 @@ mod tests {
     #[allow(clippy::expect_used)]
     fn setup_selector_preserves_untranslated_user_setup_names_under_hebrew() {
         let _guard = crate::i18n::lock_lang_for_test();
-        crate::i18n::set_current(crate::i18n::Lang::He);
+        let _lang = crate::i18n::LangGuard::set(crate::i18n::Lang::He);
         let ctx = egui::Context::default();
         let _ = theme::load_fonts(&ctx);
         theme::apply(&ctx);
@@ -523,6 +518,5 @@ mod tests {
             combo_ok,
             "expected ComboBox with localized label and logical value 'Calls'"
         );
-        crate::i18n::set_current(crate::i18n::Lang::En);
     }
 }

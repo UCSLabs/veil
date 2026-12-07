@@ -315,10 +315,10 @@
 	Join with an invite	הצטרפות עם הזמנה
 	Joining	הצטרפות
 	Keep a named setup for each network or VPS. Load one to edit it; Save changes makes it active for your next call. New setup copies the current fields. Default keeps blank servers: to save servers from it, give them a new name. Discard edits before loading another setup.	ניתן לשמור תצורה בעלת שם לכל רשת או VPS. יש לטעון תצורה לעריכתה; שמירת השינויים הופכת אותה לפעילה בשיחה הבאה. תצורה חדשה מעתיקה את השדות הנוכחיים. ברירת המחדל שומרת על שרתים ריקים: כדי לשמור מתוכה שרתים, יש להגדיר שם חדש. יש לבטל עריכות לפני טעינת תצורה אחרת.
-	Keep up to 16 saved setups. Remove one first.	ניתן לשמור עד 16 תצורות. יש להסיר אחת תחילה.
 	Keep links working	שמירה על תוקף הקישורים
 	Keep setup	שמירת התצורה
 	Keep until the call ends	תקף עד סיום השיחה
+	Keep up to 16 saved setups. Remove one first.	ניתן לשמור עד 16 תצורות. יש להסיר אחת תחילה.
 	Keeps calls on connected local networks. Internet helpers, update checks and router port opening are disabled. Use a full invitation. Restart Veil for a clean local-only session; a request already in flight may finish.	שמירת השיחות ברשתות מקומיות מחוברות בלבד. עזרי אינטרנט, בדיקות עדכון ופתיחת פורטים בנתב מושבתים. יש להשתמש בהזמנה מלאה. בקשה שכבר יצאה עשויה להסתיים; להפעלה מקומית נקייה יש להפעיל מחדש את Veil.
 	Keeps faces in view when a tile crops a picture to fill it.      Faces are found on this device and nothing is sent. Off keeps every crop centred.	שמירת הפנים במסגרת בעת חיתוך תמונה למילוי אריח. זיהוי הפנים מתבצע מקומית במכשיר ואינו נשלח. במצב כבוי כל חיתוך נשאר ממורכז.
 	Keeps the lobby on.	השארת הלובי פעיל.
@@ -346,8 +346,8 @@
 	Local networks, nearby discovery, your own servers and a fixed port.	רשתות מקומיות, גילוי בקרבת מקום, שרתים פרטיים ופורט קבוע.
 	Local only	מקומי בלבד
 	Logs	יומנים
-	Looks for calls on the same Wi-Fi or hotspot for 20 seconds. Hosts turn on nearby discovery in Connection.	חיפוש שיחות באותה רשת Wi-Fi או נקודה חמה למשך 20 שניות. מארחים מפעילים גילוי בקרבת מקום בהגדרות החיבור.
 	Looking…	חיפוש…
+	Looks for calls on the same Wi-Fi or hotspot for 20 seconds. Hosts turn on nearby discovery in Connection.	חיפוש שיחות באותה רשת Wi-Fi או נקודה חמה למשך 20 שניות. מארחים מפעילים גילוי בקרבת מקום בהגדרות החיבור.
 	Loss	אובדן מנות
 	Lower	הורדת יד
 	MSI updates are Windows only	עדכוני MSI זמינים ב-Windows בלבד
@@ -412,7 +412,6 @@
 	One person per link, until the call ends.	אדם אחד לקישור, עד סיום השיחה.
 	One person per link.	אדם אחד לקישור.
 	One person per link. Expires in under a minute.	אדם אחד לקישור. יפוג תוך פחות מדקה.
-	One person per link. Expires in {min} min.	אדם אחד לקישור. יפוג בעוד {min} דקות.
 	Online	מקוון
 	Only for you	השתקה מקומית בלבד
 	Only tap Same number once you have heard every group.	יש להקיש על «אותו מספר» רק לאחר שנשמעו כל הקבוצות.
@@ -622,16 +621,17 @@
 	The host removed this device	המארח הסיר מכשיר זה
 	The host will decide when to let you in.	המארח יחליט מתי לאשר את הכניסה.
 	The invite link is not ready yet.	קישור ההזמנה עדיין אינו מוכן.
-	The log folder opener is still running. Check your file manager, or click Logs to try again.	פותח תיקיית היומנים עדיין פועל. יש לבדוק את מנהל הקבצים, או ללחוץ על יומנים כדי לנסות שוב.
-	The log folder opener stopped before reporting a result.	פותח תיקיית היומנים נעצר לפני שדיווח על תוצאה.
 	The last Test these settings in Connection.	תוצאת בדיקת ההגדרות האחרונה בחיבור.
 	The last or current call.	השיחה האחרונה או הנוכחית.
+	The log folder opener is still running. Check your file manager, or click Logs to try again.	פותח תיקיית היומנים עדיין פועל. יש לבדוק את מנהל הקבצים, או ללחוץ על יומנים כדי לנסות שוב.
+	The log folder opener stopped before reporting a result.	פותח תיקיית היומנים נעצר לפני שדיווח על תוצאה.
 	The nearby code on the host's screen. Without it the host sends nothing.	הקוד המקומי על מסך המארח. בלעדיו המארח אינו שולח דבר.
 	The relay hides your IP from participants when joining. The relay still sees it. Hosting is unaffected.	שרת הממסר מסתיר את כתובת ה-IP מפני המשתתפים בעת הצטרפות. השרת עצמו עדיין רואה אותה. אירוח אינו מושפע.
 	The rendezvous server is not answering. Guests on your network can still join, but guests on the internet may not reach you. Veil keeps trying.	שרת הניווט אינו מגיב. אורחים ברשת המקומית עדיין יכולים להצטרף, אך ייתכן שאורחים מהאינטרנט לא יגיעו. Veil ממשיכה לנסות.
 	The ring shows your microphone level	הטבעת מציגה את עוצמת המיקרופון
 	These codes are made up for the demo call.	קודים אלה מדומים לצורך שיחת ההדגמה.
 	These numbers don't match	המספרים אינם תואמים
+	They	הם
 	They match	קיימת התאמה
 	This code does not name one person in this call. Check their pair codes instead.	קוד זה אינו מזהה משתתף יחיד בשיחה. יש להשוות קודים זוגיים במקום זאת.
 	This device is not allowed to host	למכשיר זה אין הרשאה לארח
@@ -666,11 +666,11 @@
 	Until the call ends. Each link still lets one person in.	עד סיום השיחה. כל קישור עדיין מאפשר כניסה למשתתף אחד.
 	Unverified host	מארח לא מאומת
 	Up	העלאה
-	Update failed: {why}	העדכון נכשל: {why}
+	Update failed.	העדכון נכשל.
 	Use a different setup name.	יש לבחור שם תצורה אחר.
-	Use a setup name from 1 to 40 characters.	יש להזין שם תצורה באורך של 1 עד 40 תווים.
 	Use a reachable full invitation on the local network or a chosen relay that permits this call. Keep your privacy policy enabled.	יש להשתמש בהזמנה מלאה נגישה ברשת המקומית או בשרת ממסר נבחר המתיר שיחה זו. יש לשמור על מדיניות הפרטיות מופעלת.
 	Use a relay when joining. Turn off Local only first.	שימוש בממסר בעת הצטרפות. יש לכבות מצב מקומי בלבד תחילה.
+	Use a setup name from 1 to 40 characters.	יש להזין שם תצורה באורך של 1 עד 40 תווים.
 	Use an app you already trust, not this call's chat.	יש להשתמש ביישום אמין חיצוני, לא בצ׳אט של שיחה זו.
 	Use the same Wi-Fi or hotspot. No internet helpers.	שימוש באותה רשת Wi-Fi או נקודה חמה. ללא עזרי אינטרנט.
 	Valid	תקין
@@ -742,22 +742,55 @@
 	Your relay changes to {name}'s computer. {name} will be able to see your IP address. Stay in the call?	הממסר מתחלף למחשב של {name}. המשתמש {name} יוכל לראות את כתובת ה-IP של מכשיר זה. להישאר בשיחה?
 	Your screen	המסך שלי
 	Your setup	הגדרות תצורה
+	address	כתובת
 	audio and video	שמע ווידאו
 	audio only	שמע בלבד
+	base64	base64
+	cannot start the download	לא ניתן להתחיל את ההורדה
 	could not read the firewall rules	קריאת כללי חומת האש נכשלה
+	decryption failed	הפענוח נכשל
 	demo	הדגמה
+	encryption failed	ההצפנה נכשלה
+	frame counter exhausted, rekey required	מונה הפריימים מוצה, נדרשת החלפת מפתח
+	frame uses an unknown key	הפריים משתמש במפתח לא מוכר
+	frame was replayed or is too old	הפריים שודר שוב או ישן מדי
 	frames observed	התקבלו פריימים
+	input is too large	הקלט גדול מדי
+	invalid release URL	כתובת שחרור לא תקינה
+	invite has expired	תוקף ההזמנה פג
+	key is not valid	המפתח אינו תקין
+	length	אורך
+	malformed input: {part}	קלט שגוי: {part}
 	muted	מושתק
+	no servers	אין שרתים
 	nothing yet	טרם התקבל מידע
 	off	כבוי
 	permission not granted	לא ניתנה הרשאה
+	port	פורט
+	prefix	קידומת
 	quiet	שקט
+	secret	סוד
+	server count	מספר שרתים
+	signature did not verify	החתימה לא אומתה
+	text	טקסט
+	the checksum list is not text	רשימת בדיקות הסיכום אינה טקסט
+	the download timed out	זמן ההורדה פג
+	the redirect has no valid location	להפניה אין יעד תקין
+	the release URL must use HTTPS	כתובת השחרור חייבת להשתמש ב-HTTPS
+	the release does not have this file	קובץ זה אינו קיים בגרסה
+	the release key is not valid	מפתח השחרור אינו תקין
+	the release signature does not match Veil's release key	חתימת השחרור אינה תואמת למפתח השחרור של Veil
+	the release signature is the wrong size	חתימת השחרור בגודל שגוי
 	the source stopped	המקור נעצר
+	this copy of Veil is updated by hand	עותק זה של Veil מתעדכן ידנית
+	too many release redirects	יותר מדי הפניות שחרור
 	unavailable	לא זמין
 	up to date	עדכני
+	update stopped: Local only is enabled	העדכון נעצר: מצב מקומי בלבד מופעל
 	video only	וידאו בלבד
 	waiting for frames	המתנה לפריימים
 	{by} muted you. Unmute when you are ready.	{by} השתיק את המיקרופון. ניתן לבטל את ההשתקה בכל עת.
+	{db} dB	{db} דציבל
 	{names} does not match. Check it came from them. If it did, someone may be listening: leave the call.	הקוד של {names} אינו תואם. יש לוודא שהקוד הגיע מהם. אם כן, ייתכן שגורם נוסף מאזין: מומלץ לצאת מהשיחה.
 	{name} (You)	{name} (אני)
 	{name} and 1 other want to join	{name} ועוד משתתף אחד מבקשים להצטרף
@@ -775,10 +808,16 @@
 	{name} · Active	{name} · פעיל
 	{name}'s Veil shows a different number, so someone may be in the middle. Nobody was marked verified.	אצל {name} מוצג מספר שונה ב-Veil, כך שייתכן גורם מתערב בתווך. אף משתתף לא סומן כמאומת.
 	{name}'s Veil shows the same number	אצל {name} מוצג אותו מספר ב-Veil
+	{n} Mbit/s	{n} מסל״ש
+	{n} kbit/s	{n} קסל״ש
+	{n} ms	{n} מ״ש
+	{path}, IPv6	{path}, IPv6
 	{rest} and {last}	{rest} וגם {last}
 	{v} of {t} people verified	{v} מתוך {t} משתתפים אומתו
 	{why}. Veil could not tell which kind of network this is. In Windows Defender Firewall, allow inbound UDP for Veil on the network type shown in Windows Settings > Network.	{why}. Veil לא הצליחה לזהות את סוג הרשת. בחומת האש של Windows Defender, יש להתיר תעבורת UDP נכנסת עבור Veil בסוג הרשת המופיע בהגדרות הרשת של Windows.
+	{w}x{h} {fps} fps	{w}x{h} {fps} פר׳/ש׳
 @plural	1 person in the call|{n} people in the call	משתתף אחד בשיחה|2 משתתפים בשיחה|{n} משתתפים בשיחה
 @plural	1 person verified|{n} people verified	משתתף אחד אומת|{n} משתתפים אומתו|{n} משתתפים אומתו
+@plural	One person per link. Expires in {n} min.|One person per link. Expires in {n} min.	אדם אחד לקישור. יפוג בעוד דקה.|אדם אחד לקישור. יפוג בעוד 2 דקות.|אדם אחד לקישור. יפוג בעוד {n} דקות.
 @plural	{n} issue found|{n} issues found	נמצאה בעיה אחת|נמצאו {n} בעיות|נמצאו {n} בעיות
 @plural	{n} waiting|{n} waiting	מבקש אחד בהמתנה|{n} בהמתנה|{n} בהמתנה

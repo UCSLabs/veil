@@ -22,6 +22,28 @@ mod setups;
 
 const CONNECTION_FORM_WIDTH: f32 = 560.0;
 
+#[derive(Clone, Debug, PartialEq, Eq)]
+enum SaveProblem {
+    Fields,
+    Conflict(&'static str),
+    Setup(String),
+}
+
+impl SaveProblem {
+    fn localized(&self) -> String {
+        match self {
+            Self::Fields => {
+                crate::i18n::tr("Changes not saved. Fix the highlighted fields.").into()
+            }
+            Self::Conflict(problem) => crate::i18n::trf(
+                "Changes not saved: {problem}",
+                &[("problem", crate::i18n::tr(problem))],
+            ),
+            Self::Setup(problem) => crate::i18n::tr(problem).into(),
+        }
+    }
+}
+
 /// The fields being edited and the outcome of the last Save.
 pub struct Form {
     draft: Settings,
@@ -30,7 +52,7 @@ pub struct Form {
     check: check::Checker,
     results_open: bool,
     baseline: Settings,
-    save_error: Option<String>,
+    save_error: Option<SaveProblem>,
     setup_id: Option<u64>,
     active_baseline: u64,
     setup_name: String,
@@ -103,21 +125,17 @@ impl Form {
             }
             Err(SaveError::Fields(problems)) => {
                 self.problems = problems;
-                self.save_error =
-                    Some(crate::i18n::tr("Changes not saved. Fix the highlighted fields.").into());
+                self.save_error = Some(SaveProblem::Fields);
                 self.saved = false;
                 false
             }
             Err(SaveError::Conflict(problem)) => {
-                self.save_error = Some(crate::i18n::trf(
-                    "Changes not saved: {problem}",
-                    &[("problem", crate::i18n::tr(problem))],
-                ));
+                self.save_error = Some(SaveProblem::Conflict(problem));
                 self.saved = false;
                 false
             }
             Err(SaveError::Setup(problem)) => {
-                self.save_error = Some(crate::i18n::tr(&problem).to_owned());
+                self.save_error = Some(SaveProblem::Setup(problem));
                 self.saved = false;
                 false
             }
@@ -343,7 +361,7 @@ pub fn show(app: &mut VeilApp, ui: &mut egui::Ui, form: &mut Form) -> bool {
                                 },
                             );
                             if let Some(problem) = &form.save_error {
-                                crate::i18n::ui_label(ui, crate::i18n::tr(problem), |rt| {
+                                crate::i18n::ui_label(ui, &problem.localized(), |rt| {
                                     rt.small().color(theme::DANGER_HOVER)
                                 });
                             } else if form.dirty() {
@@ -471,7 +489,7 @@ fn mobile_show(app: &mut VeilApp, ui: &mut egui::Ui, form: &mut Form) -> bool {
         )
         .show(ui, |ui| {
             if let Some(error) = &form.save_error {
-                w::label(ui, crate::i18n::tr(error), 13.0, false, theme::WARN);
+                w::label(ui, error.localized(), 13.0, false, theme::WARN);
             }
             if form.saved && !form.dirty() {
                 w::label(
@@ -620,23 +638,18 @@ fn mobile_show(app: &mut VeilApp, ui: &mut egui::Ui, form: &mut Form) -> bool {
 }
 
 fn check_row_detail(row: &check::Row) -> String {
-    if let Some(problem) = row.issue
-        && row.detail == format!("{}. {}", problem.label(), problem.action())
-    {
-        return format!(
+    match row.detail_kind {
+        check::Detail::Issue(problem) => format!(
             "{}. {}",
             crate::i18n::tr(problem.label()),
             crate::i18n::tr(problem.action())
-        );
+        ),
+        check::Detail::ReachedMs(ms) => crate::i18n::trf(
+            "Reached with verified key in {ms} ms",
+            &[("ms", &ms.to_string())],
+        ),
+        check::Detail::Text => crate::i18n::tr(&row.detail).to_owned(),
     }
-    if let Some(ms) = row
-        .detail
-        .strip_prefix("Reached with verified key in ")
-        .and_then(|s| s.strip_suffix(" ms"))
-    {
-        return crate::i18n::trf("Reached with verified key in {ms} ms", &[("ms", ms)]);
-    }
-    crate::i18n::tr(&row.detail).to_owned()
 }
 
 fn connection_helper(
@@ -778,14 +791,20 @@ fn settings(
             ui.scope(|ui| {
                 ui.spacing_mut().item_spacing.x = 24.0;
                 ui.columns(2, |columns| {
+                    let (left, right) = columns.split_at_mut(1);
+                    let (local_col, nearby_col) = if crate::i18n::is_rtl() {
+                        (&mut right[0], &mut left[0])
+                    } else {
+                        (&mut left[0], &mut right[0])
+                    };
                     let local = toggle_row(
-                        &mut columns[0],
+                        local_col,
                         &mut form.draft.local_only,
                         crate::i18n::tr("Local only"),
                         "",
                     );
                     help.track(&local, Help::LocalOnly);
-                    let nearby = columns[1]
+                    let nearby = nearby_col
                         .add_enabled_ui(form.draft.local_only, |ui| {
                             toggle_row(
                                 ui,
@@ -812,7 +831,13 @@ fn settings(
             ui.scope(|ui| {
                 ui.spacing_mut().item_spacing.x = 24.0;
                 ui.columns(2, |columns| {
-                    let router = columns[0]
+                    let (left, right) = columns.split_at_mut(1);
+                    let (hosting_col, joining_col) = if crate::i18n::is_rtl() {
+                        (&mut right[0], &mut left[0])
+                    } else {
+                        (&mut left[0], &mut right[0])
+                    };
+                    let router = hosting_col
                         .with_layout(Layout::top_down(Align::Center), |ui| {
                             crate::i18n::ui_label(ui, crate::i18n::tr("When hosting"), |rt| {
                                 rt.small().color(MUTED)
@@ -832,7 +857,7 @@ fn settings(
                     if router.changed() {
                         form.draft.asked_open_port = true;
                     }
-                    let hide = columns[1]
+                    let hide = joining_col
                         .with_layout(Layout::top_down(Align::Center), |ui| {
                             crate::i18n::ui_label(ui, crate::i18n::tr("When joining"), |rt| {
                                 rt.small().color(MUTED)

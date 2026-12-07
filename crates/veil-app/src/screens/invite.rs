@@ -34,9 +34,9 @@ pub fn lifetime_text(call: &Call, now_unix: u64) -> String {
     }
     match call.invite_expires.saturating_sub(now_unix) {
         0..60 => crate::i18n::tr("One person per link. Expires in under a minute.").to_owned(),
-        left => crate::i18n::trf(
-            "One person per link. Expires in {min} min.",
-            &[("min", &left.div_ceil(60).to_string())],
+        left => crate::i18n::plural(
+            "One person per link. Expires in {n} min.|One person per link. Expires in {n} min.",
+            left.div_ceil(60) as usize,
         ),
     }
 }
@@ -222,6 +222,8 @@ mod tests {
 
     #[test]
     fn the_time_left_rounds_up_to_whole_minutes() {
+        let _guard = crate::i18n::lock_lang_for_test();
+        let _lang = crate::i18n::LangGuard::set(crate::i18n::Lang::En);
         assert_eq!(
             lifetime_text(&call(4_600, false), 1_000),
             "One person per link. Expires in 60 min."
@@ -243,6 +245,8 @@ mod tests {
 
     #[test]
     fn until_the_call_ends_shows_no_countdown() {
+        let _guard = crate::i18n::lock_lang_for_test();
+        let _lang = crate::i18n::LangGuard::set(crate::i18n::Lang::En);
         assert_eq!(
             lifetime_text(&call(9_999_999, true), 1_000),
             "One person per link, until the call ends."
@@ -265,5 +269,23 @@ mod tests {
     fn the_prompt_is_centred_but_never_above_the_stage() {
         assert_eq!(card_top(0.0, 1000.0, 300.0), 350.0);
         assert_eq!(card_top(100.0, 400.0, 300.0), 100.0 + theme::GAP);
+    }
+
+    #[test]
+    fn hebrew_lifetime_text_uses_singular_for_one_minute() {
+        let _guard = crate::i18n::lock_lang_for_test();
+        let _lang = crate::i18n::LangGuard::set(crate::i18n::Lang::He);
+        assert_eq!(
+            lifetime_text(&call(4_600, false), 4_540),
+            "אדם אחד לקישור. יפוג בעוד דקה."
+        );
+        assert_eq!(
+            lifetime_text(&call(4_600, false), 4_480),
+            "אדם אחד לקישור. יפוג בעוד 2 דקות."
+        );
+        assert_eq!(
+            lifetime_text(&call(4_600, false), 4_300),
+            "אדם אחד לקישור. יפוג בעוד 5 דקות."
+        );
     }
 }

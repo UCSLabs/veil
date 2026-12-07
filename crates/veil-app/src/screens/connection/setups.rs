@@ -12,7 +12,13 @@ pub(super) fn controls(
     let edited = form.edited();
     let mut selected = form.setup_id;
     ui.columns(2, |columns| {
-        columns[0].with_layout(Layout::top_down(Align::Center), |ui| {
+        let (left, right) = columns.split_at_mut(1);
+        let (saved_col, name_col) = if crate::i18n::is_rtl() {
+            (&mut right[0], &mut left[0])
+        } else {
+            (&mut left[0], &mut right[0])
+        };
+        saved_col.with_layout(Layout::top_down(Align::Center), |ui| {
             crate::i18n::ui_label(ui, crate::i18n::tr("Saved setup"), |rt| rt.color(MUTED));
             let inner = ui
                 .add_enabled_ui(!edited, |ui| {
@@ -51,7 +57,7 @@ pub(super) fn controls(
             );
             track_setup_help(&response, help, show_tooltips);
         });
-        columns[1].with_layout(Layout::top_down(Align::Center), |ui| {
+        name_col.with_layout(Layout::top_down(Align::Center), |ui| {
             let label =
                 crate::i18n::ui_label(ui, crate::i18n::tr("Setup name"), |rt| rt.color(MUTED));
             let setup_hint = crate::i18n::tr("Work VPS");
@@ -100,9 +106,7 @@ pub(super) fn controls(
                 {
                     match store.remove_setup(id) {
                         Ok(()) => form.load_setup(store, store.active_id()),
-                        Err(problem) => {
-                            form.save_error = Some(crate::i18n::tr(&problem).to_owned())
-                        }
+                        Err(problem) => form.save_error = Some(SaveProblem::Setup(problem)),
                     }
                 }
                 let keep_lbl = crate::i18n::tr("Keep setup");

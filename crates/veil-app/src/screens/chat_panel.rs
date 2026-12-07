@@ -102,11 +102,16 @@ pub fn show(view: &mut CallView, ui: &mut egui::Ui, now: Instant) {
         };
         let mut layouter = draft_layouter;
         let hint_logical = crate::i18n::tr("Type a message");
+        let input_align = if crate::i18n::is_rtl() {
+            egui::Align2::RIGHT_CENTER
+        } else {
+            egui::Align2::LEFT_CENTER
+        };
         let mut edit = TextEdit::singleline(&mut view.draft)
             .hint_text(crate::i18n::display_body(ui, hint_logical))
             .font(theme::chat_font(ui))
             .layouter(&mut layouter)
-            .align(egui::Align2::LEFT_CENTER)
+            .align(input_align)
             .char_limit(veil_call::app_msg::MAX_CHAT_CHARS)
             .desired_width(input_width);
         if PHONE {
@@ -174,7 +179,7 @@ fn round(ui: &mut egui::Ui, icon: Icon, text: &str, fill: Option<egui::Color32>)
         None => MUTED,
     };
     icon.paint(ui.painter(), centre, 20.0, ink);
-    response.on_hover_text(text)
+    crate::i18n::hover_text(response, text)
 }
 
 /// One message with its reactions. Returns the reaction you chose, if any.
@@ -327,17 +332,17 @@ fn chip(ui: &mut egui::Ui, reaction: &Reaction) -> egui::Response {
         .iter()
         .map(|(who, name)| {
             if *who == Reactor::You {
-                "You"
+                crate::i18n::tr("You")
             } else {
                 name.as_str()
             }
         })
         .collect();
     let tip = names.join(", ");
-    ui.add(
+    let response = ui.add(
         Button::new(text)
             .selected(reaction.includes_you())
             .corner_radius(egui::CornerRadius::same(10)),
-    )
-    .on_hover_text(tip)
+    );
+    crate::i18n::hover_text(response, &tip)
 }

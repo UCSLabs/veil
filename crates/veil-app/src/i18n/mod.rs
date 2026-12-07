@@ -38,6 +38,24 @@ pub(crate) fn lock_lang_for_test() -> std::sync::MutexGuard<'static, ()> {
 }
 
 #[cfg(test)]
+pub(crate) struct LangGuard;
+
+#[cfg(test)]
+impl LangGuard {
+    pub(crate) fn set(lang: Lang) -> Self {
+        set_current(lang);
+        Self
+    }
+}
+
+#[cfg(test)]
+impl Drop for LangGuard {
+    fn drop(&mut self) {
+        set_current(Lang::En);
+    }
+}
+
+#[cfg(test)]
 mod tests;
 #[cfg(test)]
 mod ui_tests;

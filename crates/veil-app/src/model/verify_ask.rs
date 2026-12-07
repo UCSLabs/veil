@@ -99,7 +99,7 @@ impl Call {
             .name
             .split_whitespace()
             .next()
-            .unwrap_or("They")
+            .unwrap_or(crate::i18n::tr("They"))
             .to_owned();
         if matches && same {
             self.set_verified(ask.id, true);
@@ -390,5 +390,17 @@ mod tests {
             "Kenji said not now"
         );
         assert!(call.verify_ask.is_none());
+    }
+
+    #[test]
+    fn empty_name_uses_localized_fallback_on_confirm() {
+        let _guard = crate::i18n::lock_lang_for_test();
+        let _lang = crate::i18n::LangGuard::set(crate::i18n::Lang::He);
+        let mut c = call();
+        c.participants[1].name.clear();
+        c.verify_received(4, "", Received::Ask, true);
+        c.answer_verify(true);
+        let note = c.confirm_verify(true).unwrap();
+        assert_eq!(note, "הם אומת");
     }
 }

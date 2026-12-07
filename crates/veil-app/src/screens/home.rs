@@ -8,7 +8,7 @@
 
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use eframe::egui::{self, Align, Layout, RichText, TextEdit};
+use eframe::egui::{self, Align, Layout, TextEdit};
 use veil_security::short_invite::InviteLink;
 
 use crate::app::VeilApp;
@@ -477,8 +477,11 @@ fn update_banner(app: &mut VeilApp, ui: &mut egui::Ui, width: f32) {
                 });
             });
             if let Install::Failed(why) = &install {
-                let msg = crate::i18n::trf("Update failed: {why}", &[("why", why)]);
-                crate::i18n::ui_label(ui, &msg, |rt| rt.small().color(theme::WARN));
+                crate::i18n::ui_label(ui, crate::i18n::tr("Update failed."), |rt| {
+                    rt.small().color(theme::WARN)
+                });
+                let detail = translate_install_failure(why);
+                crate::i18n::ui_label(ui, detail, |rt| rt.small().color(MUTED));
             }
         });
     ui.add_space(12.0);
@@ -494,11 +497,33 @@ fn check_invite(text: &str) -> Result<InviteLink, String> {
         .duration_since(UNIX_EPOCH)
         .map_or(0, |d| d.as_secs());
     InviteLink::parse(text, now).map_err(|e| {
+        let reason = invite_error_reason(&e);
         crate::i18n::trf(
             "This invite link does not work: {error}",
-            &[("error", &e.to_string())],
+            &[("error", &reason)],
         )
     })
+}
+
+fn invite_error_reason(err: &veil_security::SecurityError) -> String {
+    use veil_security::SecurityError;
+    match err {
+        SecurityError::BadSignature => crate::i18n::tr("signature did not verify").to_owned(),
+        SecurityError::BadKey => crate::i18n::tr("key is not valid").to_owned(),
+        SecurityError::Malformed(part) => {
+            let part_tr = crate::i18n::tr(part);
+            crate::i18n::trf("malformed input: {part}", &[("part", part_tr)])
+        }
+        SecurityError::Expired => crate::i18n::tr("invite has expired").to_owned(),
+        SecurityError::TooLarge => crate::i18n::tr("input is too large").to_owned(),
+        SecurityError::UnknownKey => crate::i18n::tr("frame uses an unknown key").to_owned(),
+        SecurityError::Replay => crate::i18n::tr("frame was replayed or is too old").to_owned(),
+        SecurityError::Decrypt => crate::i18n::tr("decryption failed").to_owned(),
+        SecurityError::Encrypt => crate::i18n::tr("encryption failed").to_owned(),
+        SecurityError::CounterExhausted => {
+            crate::i18n::tr("frame counter exhausted, rekey required").to_owned()
+        }
+    }
 }
 
 pub(crate) fn start(app: &mut VeilApp, host: bool) {
@@ -525,7 +550,8 @@ pub fn ended(app: &mut VeilApp, ui: &mut egui::Ui) {
     page(ui, "ended", |ui| {
         let shown_reason = crate::i18n::tr(&reason);
         crate::i18n::ui_label(ui, shown_reason, |rt| rt.font(theme::bold(28.0)));
-        ui.label(RichText::new(format!("{title} · {}", clock(lasted))).color(MUTED));
+        let meta = format!("{title} · {}", clock(lasted));
+        crate::i18n::ui_label(ui, &meta, |rt| rt.color(MUTED));
         ui.add_space(20.0);
         if pill(
             ui,
@@ -589,6 +615,25 @@ fn translate_install_step(step: &str) -> String {
         "Checking the release" => crate::i18n::tr("Checking the release").to_owned(),
         "Installing" => crate::i18n::tr("Installing").to_owned(),
         _ => crate::i18n::tr(step).to_owned(),
+    }
+}
+
+fn translate_install_failure(why: &str) -> &str {
+    match why {
+        "this copy of Veil is updated by hand"
+        | "cannot start the download"
+        | "update stopped: Local only is enabled"
+        | "the download timed out"
+        | "invalid release URL"
+        | "the release URL must use HTTPS"
+        | "the redirect has no valid location"
+        | "too many release redirects"
+        | "the release does not have this file"
+        | "the release key is not valid"
+        | "the release signature is the wrong size"
+        | "the release signature does not match Veil's release key"
+        | "the checksum list is not text" => crate::i18n::tr(why),
+        _ => why,
     }
 }
 

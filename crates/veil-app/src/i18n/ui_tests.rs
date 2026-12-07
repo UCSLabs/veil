@@ -647,3 +647,38 @@ fn ui_colored_spans_preserves_span_colors_wrapped_and_unwrapped() {
     }
     set_current(Lang::En);
 }
+
+#[test]
+#[allow(clippy::expect_used)]
+fn set_link_name_preserves_link_role_in_rtl() {
+    let _guard = lock_lang_for_test();
+    let _lang = LangGuard::set(Lang::He);
+    let ctx = egui::Context::default();
+    let _ = crate::theme::load_fonts(&ctx);
+    crate::theme::apply(&ctx);
+    ctx.enable_accesskit();
+
+    let mut output = ctx.run_ui(
+        egui::RawInput {
+            screen_rect: Some(egui::Rect::from_min_size(
+                egui::Pos2::ZERO,
+                egui::vec2(320.0, 120.0),
+            )),
+            ..Default::default()
+        },
+        |ui| {
+            let lbl = tr("Connection report");
+            let resp = ui.link(display_body(ui, lbl));
+            set_link_name(ui, &resp, lbl);
+        },
+    );
+    output.textures_delta.clear();
+    let update = output.platform_output.accesskit_update.expect("accesskit");
+    let link_ok = update.nodes.iter().any(|(_, node)| {
+        node.role() == egui::accesskit::Role::Link && node.label() == Some("דוח חיבור")
+    });
+    assert!(
+        link_ok,
+        "expected Role::Link with logical label 'דוח חיבור'"
+    );
+}

@@ -20,8 +20,7 @@ use std::collections::HashMap;
 
 use eframe::egui::{
     self, Align2, Color32, CornerRadius, FontId, Modal, Pos2, Rect, ScrollArea, Sense, Stroke,
-    TextureFilter, TextureHandle, TextureId, TextureOptions, Ui, pos2, text::LayoutJob,
-    text::TextWrapping, vec2,
+    TextureFilter, TextureHandle, TextureId, TextureOptions, Ui, pos2, vec2,
 };
 use veil_media::screen::{self, Crop, ScreenChoice, ScreenSource};
 
@@ -376,18 +375,21 @@ impl SharePicker {
             painter.rect_stroke(picture, radius, ring, egui::StrokeKind::Inside);
         }
         let colour = if on || lit { TEXT } else { MUTED };
-        let mut job =
-            LayoutJob::simple_singleline(label.to_string(), FontId::proportional(13.0), colour);
-        job.wrap = TextWrapping {
-            max_width: rect.width() - 4.0,
-            max_rows: 1,
-            break_anywhere: true,
-            overflow_character: Some('…'),
+        let galley = crate::i18n::truncated_galley(
+            painter,
+            label,
+            FontId::proportional(13.0),
+            colour,
+            rect.width() - 4.0,
+        )
+        .galley;
+        let at = if crate::i18n::is_rtl() {
+            pos2(rect.right() - 2.0 - galley.size().x, picture.bottom() + 7.0)
+        } else {
+            pos2(rect.left() + 2.0, picture.bottom() + 7.0)
         };
-        let galley = painter.layout_job(job);
-        let at = pos2(rect.left() + 2.0, picture.bottom() + 7.0);
         painter.galley(at, galley, colour);
-        let response = response.on_hover_text(label);
+        let response = crate::i18n::hover_text(response, label);
         if response.clicked() {
             clicked.pick = Some(choice.source);
         }
