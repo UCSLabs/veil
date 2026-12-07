@@ -113,8 +113,8 @@ passes 4.5:1 in both themes, hover and pressed
 states included, and
 `danger-text` on `danger-tint` passes 3:1 for glyphs. UI shapes pass 3:1: `link` marks on
 every surface, and a switch knob on its track in both states. A palette change must keep that:
-check each pairing again. Only text of 24 px or more may use A11Y-03's 3:1 allowance (the core
-has no bold weight, so no smaller text counts as large).
+check each pairing again. Only text of 24 px or more may use A11Y-03's 3:1 allowance (the heaviest core weight is
+600, under the 700 that WCAG needs for 18.66 px large text).
 
 ---
 
@@ -248,7 +248,7 @@ The floating bar in a workspace (LAY-03).
 
 - BAR-01: Sized by its buttons, centred, floating 20 px above the bottom edge. `surface`, `line` border, `radius-lg`, 8 px padding, 8 px gaps.
 - BAR-02: Buttons in groups by purpose, groups split by a 1 px `line` divider. The session-ending action sits last, apart, as a danger button with a label.
-- BAR-03: Status on a button is an 8 px dot (`link` unread, `warn` needs attention). Never a number badge.
+- BAR-03: Status on a button is an 8 px dot (`link` unread, `warn` needs attention). Never a number badge. The state is also in the button's name and tooltip ("Chat, unread"), so colour never carries it alone (COL-02).
 - BAR-04: At most 8 buttons. Never add one for a new feature: it goes in **More**.
 - BAR-05: Phone: one row in thumb reach, 48 px buttons, the ending action last.
 
@@ -363,7 +363,7 @@ Every interactive part defines: **idle, hover, pressed, focus, disabled, loading
 | Hover | `raised` → `raised-hover`, `accent` → `accent-hover`, `danger` → `danger-hover`. No size change. |
 | Pressed | `raised-pressed`, `accent-pressed`, `danger-pressed`, for the press only. |
 | Focus | 2 px `link` ring outside the shape, for keyboard focus only. Never removed. |
-| Disabled | Prefer hiding the action, or say why in a tooltip. If shown: `raised` fill and `muted` text for every kind, no hover or press. |
+| Disabled | Prefer hiding the action. If shown, say why in text beside it: a disabled control takes no hover or focus, so a tooltip on it never appears. If shown: `raised` fill and `muted` text for every kind, no hover or press. |
 | Loading | Keep the layout. Swap the label for a spinner and `…` text. Never block the whole screen. |
 | Empty | One quiet line and the next action. No illustrations. |
 | Error | Inline, next to its cause, in `danger-text`. A full screen only when the task cannot go on. |

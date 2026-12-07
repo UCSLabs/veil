@@ -82,6 +82,7 @@ p.lead{color:var(--muted);margin:6px 0 0;max-width:70ch}
 .btn:focus-visible,.ib:focus-visible,.lnk:focus-visible,.x:focus-visible{outline:2px solid var(--link);outline-offset:2px}
 .lnk{color:var(--link);font-size:14px;background:none;border:0;font-family:inherit;cursor:pointer}
 .lnk.d{color:var(--danger-text)}
+.lnk:hover{text-decoration:underline}.lnk:active{text-decoration:underline;text-decoration-thickness:2px}
 .ib{width:46px;height:46px;border-radius:var(--r10);border:0;background:var(--raised);color:var(--text);font-size:17px;display:inline-grid;place-items:center;position:relative;cursor:pointer}
 .ib:hover{background:var(--raised-hover)}
 /* Pressed after hover, so a press wins while the pointer is over the control. */
@@ -97,7 +98,7 @@ p.lead{color:var(--muted);margin:6px 0 0;max-width:70ch}
 .av{width:84px;height:84px;border-radius:50%;display:grid;place-items:center;font-weight:600;font-size:30px;color:var(--on-fill)}
 .av.s{width:36px;height:36px;font-size:13px}
 .label{position:absolute;left:10px;bottom:10px;background:var(--overlay-label);color:var(--on-fill);border-radius:var(--r6);padding:3px 10px;font-size:13px;display:flex;gap:6px;align-items:center}
-.label .i{color:var(--on-fill);font-size:11px}
+.label .i{color:var(--on-fill);font-size:13px}
 .field{width:320px;height:52px;background:var(--raised);border-radius:var(--r10);display:flex;align-items:center;padding:0 8px 0 16px;color:var(--muted)}
 .field .go{margin-left:auto;width:36px;height:36px;border-radius:var(--r10);background:var(--accent);color:var(--on-fill);display:grid;place-items:center;font-size:14px}
 .err{color:var(--danger-text);font-size:13px;margin-top:8px;width:320px;max-width:100%;text-align:center}
@@ -137,7 +138,7 @@ p.lead{color:var(--muted);margin:6px 0 0;max-width:70ch}
 .person .i{margin-left:auto;color:var(--muted);font-size:14px}
 .person .i.m{color:var(--danger-text)}
 .wait{background:var(--inset);border-radius:var(--r10);padding:12px 16px}
-.wait small{color:var(--warn)}
+.wait small{color:var(--warn);font-size:13px}
 .phone{width:240px;height:520px;background:var(--page);border:1px solid var(--line);border-radius:28px;position:relative;overflow:hidden} /* a drawing of the phone itself, not a UI shape */
 .phone .sheet{position:absolute;left:0;right:0;bottom:0;top:120px;background:var(--surface);border-radius:var(--r16) var(--r16) 0 0;padding:10px 14px}
 .phone .grab{width:36px;height:5px;border-radius:999px;background:var(--line);margin:0 auto 12px}
@@ -165,12 +166,12 @@ p.lead{color:var(--muted);margin:6px 0 0;max-width:70ch}
 .check li{display:flex;gap:12px;background:var(--surface);border-radius:var(--r10);padding:12px 16px}
 .check li .tick{color:var(--link);font-weight:600}
 /* Examples fit narrow screens; wide desktop previews scroll inside their stage. */
-.stage{overflow-x:auto}.scroll{align-self:stretch;max-width:100%;overflow-x:auto}.scroll>.row{width:max-content;margin:0 auto}.pair,.field,.seg,.tile,.dialog,.panel,.menu,.group{max-width:100%}
-@media (max-width:820px){.wrap{grid-template-columns:1fr}nav{position:static;height:auto;border:0;padding:16px 20px 0;background:none}nav>:not(.theme){display:none}nav .theme{max-width:260px}.dd{grid-template-columns:1fr}.type-row{grid-template-columns:1fr}}
+.stage{overflow-x:auto}.scroll{align-self:stretch;max-width:100%;overflow-x:auto;padding:4px}.scroll>.row{width:max-content;margin:0 auto}.pair,.field,.seg,.tile,.dialog,.panel,.menu,.group{max-width:100%}
+@media (max-width:820px){.wrap{grid-template-columns:1fr}nav{position:static;height:auto;border:0;padding:16px 20px 0;background:none}nav>:not(.theme){display:none}nav .theme{max-width:260px}.theme button{min-height:44px}.dd{grid-template-columns:1fr}.type-row{grid-template-columns:1fr}}
 .spin{display:inline-block;width:14px;height:14px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--link);vertical-align:-2px;margin-right:8px;animation:spin 1s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.spin{animation:none}}
 /* Disabled: raised fill and muted text for every kind, no hover or press (STA table). */
-.btn:disabled{pointer-events:none;cursor:default;background:var(--raised);color:var(--muted)}
+.btn:disabled,.ib:disabled{pointer-events:none;cursor:default;background:var(--raised);color:var(--muted)}.lnk:disabled{pointer-events:none;cursor:default;color:var(--muted)}
 .x{border:0;cursor:pointer}.x:hover{background:var(--raised-hover);color:var(--text)}.x:active{background:var(--raised-pressed)}
 .x:focus-visible{outline:2px solid var(--link);outline-offset:2px}

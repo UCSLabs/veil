@@ -50,7 +50,7 @@ Groups, left to right: **media** (microphone, camera, share screen, reactions) Â
 | ID | Rule |
 |---|---|
 | VEIL-04 | Header: call title, lock (`success` when encrypted, opens Security), timer, and the Demo chip in demo calls. Nothing else. |
-| VEIL-05 | Each person is a media card: avatar when the camera is off, name label with the crossed microphone when muted. "(You)" after your own name. |
+| VEIL-05 | Each person is a media card: avatar when the camera is off, name label with the crossed microphone when muted, named "Muted" for screen readers. "(You)" after your own name. |
 | VEIL-06 | Whoever is speaking gets the 2 px `success` ring. Never more than the active speakers. |
 | VEIL-07 | Tiles are never taller than 4:3. |
 | VEIL-08 | Demo calls always show the Demo chip (`warn-tint`, "Demo"). Never a banner. |
@@ -104,6 +104,10 @@ Where `veil-app` does not yet match the core and this profile:
 - Type and sizes: `TextStyle::Body` is 14 and `TextStyle::Small` 12 (core: 15 and 13);
   `interact_size.y` is 34 (core: inputs 44 to 52, rows 52); `FORM_WIDTH` is 512 (core start
   column: 320).
+- Avatars: `avatar_colour` in `theme.rs` hashes the display name into eight colours of its own.
+  The core hashes the person's ID into `person-1` to `person-5`.
+- The phone UI has a private palette in `mobile/widgets.rs` (`PRIMARY`, `SELECTED`,
+  `ON_SELECTED`, `LINK`) that maps to no core token and bypasses `theme.rs`.
 - Demo calls draw a full-width banner (`screens/call.rs`), not the Demo chip (VEIL-08).
 - The call header also holds the connection report, the group and focus switch, stats, Invite
   and People (`screens/call_top.rs`). VEIL-04 and LAY-03 allow only title, lock, timer and the
