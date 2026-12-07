@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "revision": 43,
-  "updated_at": "2026-11-27T14:44:54+00:00",
+  "revision": 44,
+  "updated_at": "2026-12-07T10:23:21+00:00",
   "next_step": {
     "capability": "SHARE-01",
     "title": "Share computer sound with a screen",
@@ -268,6 +268,12 @@
       "note": "Added 27/11/2026 from the Signal comparison; full acceptance gate open.",
       "evidence": [],
       "updated_at": "2026-11-27T16:29:26+00:00"
+    },
+    "UI-01": {
+      "status": "planned",
+      "note": "Requested 7 December 2026; redesign drawn for every screen in docs/design/ui-concept, app not yet moved. Full acceptance gate open.",
+      "evidence": [],
+      "updated_at": "2026-12-07T10:23:21+00:00"
     }
   },
   "sessions": {
@@ -308,6 +314,11 @@
     }
   },
   "activity": [
+    {
+      "at": "2026-12-07T10:23:21+00:00",
+      "session": null,
+      "note": "Added UI-01: bring the whole app to the new design"
+    },
     {
       "at": "2026-11-27T14:44:54+00:00",
       "session": "host-01-handover-s2",

@@ -260,7 +260,7 @@ capacity and continuity**. Security review, test evidence and diagnostics accomp
 
 | Priority | Work | Reason |
 |---|---|---|
-| Now | SHARE-01, FX-01, SHARE-02, then LOCAL-01 and immediate TRUST-01 design (AND-02, SDK-01, TRUST-02 and DIAG-01 are done) | Jeremy asked on 25 November 2026 for the sharing and camera features first; then prove the offline premise |
+| Now | SHARE-01, FX-01, SHARE-02, UI-01, then LOCAL-01 and immediate TRUST-01 design (AND-02, SDK-01, TRUST-02 and DIAG-01 are done) | Jeremy asked on 25 November 2026 for the sharing and camera features first, and on 7 December 2026 for the new design across the app; then prove the offline premise |
 | Next | MOB-01, MOB-02, INVITE-01, DIST-01, HARD-01, SUPPLY-01 | Turn a successful connection into a usable repeatable phone/local experience, and harden the inputs that experience exposes |
 | Then | SDK-02, NET-01, NET-02, NET-03, DATA-01, CC-01, OPS-01 | Expose the shared engine, widen permitted reach and match WebRTC-class call quality on poor links |
 | Alongside platform work | DESK-01, ID-01, TEST-01, BIND-01, EMBED-01 | Stable identities, a cross-language boundary and a reference host prove shared use |
@@ -348,7 +348,7 @@ or reordered when testing exposes a dependency.
 | Target | User outcome | Required capabilities | Exit evidence |
 |---|---|---|---|
 | 0.1.14 | The preview is reproducible and the provider boundary is designed | AND-02, SDK-01 | Reviewed Android integration, clean-checkout build, green desktop CI and an agreed headless engine/provider design |
-| 0.2.0 | I can make a safe everyday call, including without internet | LOCAL-01, TRUST-02, MOB-01, MOB-02, INVITE-01, DIAG-01, DIST-01, TEST-01, SHARE-01, SHARE-02, FX-01, HARD-01, SUPPLY-01 | WAN/DNS-off hardware call, admission/revocation checks, sustained mobile calls, usable audio, signed upgradeable preview, screen sharing with sound from desktop and Android, LUT effects with strength, fuzzed parsers and dependency checks in CI |
+| 0.2.0 | I can make a safe everyday call, including without internet | LOCAL-01, TRUST-02, MOB-01, MOB-02, INVITE-01, DIAG-01, DIST-01, TEST-01, SHARE-01, SHARE-02, FX-01, UI-01, HARD-01, SUPPLY-01 | WAN/DNS-off hardware call, admission/revocation checks, sustained mobile calls, usable audio, signed upgradeable preview, screen sharing with sound from desktop and Android, LUT effects with strength, every screen in the new design on each platform, fuzzed parsers and dependency checks in CI |
 | 0.3.0 | Apps share a headless engine and calls find more permitted paths | SDK-02, NET-01, NET-02, NET-03, DATA-01, CC-01, OPS-01 | Non-GUI SDK sample, full joining over TCP fallback, independent-helper failure tests, measured receive/data controls and delay-based adaptation beating the current Auto |
 | 0.4.0 | Other apps can provide Veil calls while identity stays locally controlled | DESK-01, ID-01, BIND-01, EMBED-01 | Stable desktop identity/settings, scoped host storage, local IPC contract and standalone/reference-host interoperability |
 | 0.5.0 | Group calls preserve attribution, reachability and usable media | GROUP-01, TRUST-01, MEDIA-01, PQ-01, SPEAK-01 | Adversarial sender tests, measured five-person calls, visible partial failures, safe forwarding/recovery, hybrid post-quantum keys and private speaker promotion |
@@ -927,6 +927,35 @@ Invalid and oversized files are rejected with tests. Strength 0% leaves the pict
 and 100% equals the full effect, with tests for each effect type. Measured frame cost stays
 within the camera's frame budget on the tested devices.
 
+### UI-01 Bring the whole app to the new design
+
+**Outcome:** Every Veil screen, on desktop and phone, looks and reads like the redesign: quiet,
+one primary action per screen, short labels, and no permanent rails, badges or banners.
+**Status:** Requested 07/12/2026. The redesign is drawn for every screen, desktop beside phone,
+in [docs/design/ui-concept/](design/ui-concept/) with a slide show at
+`docs/design/ui-concept/slideshow/index.html`. The app still uses the previous look. Tracked as
+an epic on GitHub, one issue per flow. **Target:** 0.2.0. **Depends on:** AND-02.
+
+- Build one shared set of parts first: colours, type sizes, corner radii, buttons, switches,
+  menus, notices and panels. Desktop and Android use the same parts, so each flow changes once.
+- Then move each flow of the slide show to the new design, one reviewable PR per flow: Start
+  and Home, Settings and Connection, Nearby calls, Calendar, Pre-join, Joining and invite
+  links, the call, the side panels, the bar menus, Sharing, and Leaving.
+- Change how screens look and read, not what they do. A flow that needs new behaviour (the
+  calendar, sound with a share) gets it from its own capability; this work only draws it.
+- Keep every security state visible: the lobby, removal, verification, relay changes and
+  "not verified" nearby calls must never be hidden to make a screen quieter.
+- Keyboard focus, screen reader names, text contrast and touch target sizes are part of each
+  flow's PR, not a later pass.
+- The concept is a guide, not a pixel contract. When building shows a better choice, update
+  the concept script so the drawings and the app agree.
+
+**Complete when:** Each screen in the slide show exists in the app on Windows, macOS, Linux
+and Android, with a screenshot recorded beside its concept frame. Existing UI and engine tests
+still pass, and the new parts have their own tests. Keyboard-only use works on desktop and
+TalkBack reads every control on Android. No security state from the list above is missing or
+weaker than today. User-reported checks are recorded separately from automated ones.
+
 ### NET-02 Fail over between genuinely independent chosen helpers
 
 **Outcome:** One helper failing does not make a reachable call depend on that machine forever.
@@ -1180,7 +1209,7 @@ evidence; it does not silently close storage, revocation, lifecycle or integrati
 | Target | Required deliverables | Explicit release blocker |
 |---|---|---|
 | 0.1.14 | Android integration reviews, pinned build instructions/CI, existing desktop checks, engine/provider ADR and API inventory | Unexplained native lifetime ownership, unreproducible build or accidental desktop regression |
-| 0.2.0 | Offline hardware report, integrated convenience-path review, mobile/audio scenarios, QR/manual join checks, redacted diagnostics, signed preview/upgrade record, fuzz run record and `cargo-deny` in CI | Removed-member recovery, weakened pinning/privacy, capture left running after leave, core offline call depending on WAN, an open fuzz crash or a known vulnerable shipped dependency |
+| 0.2.0 | Offline hardware report, integrated convenience-path review, mobile/audio scenarios, QR/manual join checks, redacted diagnostics, signed preview/upgrade record, fuzz run record `cargo-deny` in CI and a screenshot of each redesigned screen per platform | Removed-member recovery, weakened pinning/privacy, capture left running after leave, core offline call depending on WAN, an open fuzz crash, a known vulnerable shipped dependency or a redesigned screen that hides a security state |
 | 0.3.0 | Consumable headless Rust sample, desktop/Android engine migration, full TCP joining path, independent helper tests, measured receive controls, node load limits and a congestion-control comparison | GUI dependency in the SDK, UDP-only joining on the TCP path, unbounded retry/queue behaviour, privacy-leaking route upgrade or adaptation that starves audio |
 | 0.4.0 | Native persistence matrix, host-scoped identity design, versioned authorised local bridge, reference embedded app and standalone interop report | Silent identity regeneration, unauthorised local IPC, plugin unload leaving capture alive or required central host data upload |
 | 0.5.0 | Sender-attribution/replay review, measured group media, forwarding partial-failure decision, active-node outage results, hybrid post-quantum capture and speaker-detection capture | Another member accepted as a different media sender, hidden participants without media, unbounded group resource use, silent classical-only fallback or a speech signal visible to the forwarder |
