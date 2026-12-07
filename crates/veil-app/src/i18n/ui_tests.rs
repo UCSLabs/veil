@@ -464,3 +464,161 @@ fn rich_label_respects_disabled_state_and_ui_label_allows_ltr_selection_in_hebre
     );
     set_current(Lang::En);
 }
+
+#[test]
+fn wrapped_ascii_label_in_hebrew_mode_copies_logical_text_without_line_break() {
+    let _guard = lock_lang_for_test();
+    set_current(Lang::He);
+    let ctx = egui::Context::default();
+    let _ = crate::theme::load_fonts(&ctx);
+    crate::theme::apply(&ctx);
+
+    let mut label_rect = egui::Rect::NOTHING;
+    let mut wrapped_rows = 0usize;
+    let frame = egui::RawInput {
+        screen_rect: Some(egui::Rect::from_min_size(
+            egui::Pos2::ZERO,
+            egui::vec2(64.0, 120.0),
+        )),
+        ..Default::default()
+    };
+    let mut first = ctx.run_ui(frame.clone(), |ui| {
+        ui.set_max_width(42.0);
+        label_rect = ui_plain_label(ui, "VEIL-1234").rect;
+    });
+    for shape in &first.shapes {
+        if let egui::epaint::ClippedShape {
+            shape: egui::epaint::Shape::Text(text),
+            ..
+        } = shape
+            && text.galley.text() == "VEIL-1234"
+        {
+            wrapped_rows = text.galley.rows.len();
+        }
+    }
+    first.textures_delta.clear();
+    assert!(
+        wrapped_rows > 1,
+        "expected narrow ASCII label to wrap across multiple rows, got {wrapped_rows}"
+    );
+
+    let drag_start = egui::pos2(label_rect.left() + 1.0, label_rect.top() + 4.0);
+    let drag_end = egui::pos2(label_rect.right() - 1.0, label_rect.bottom() - 4.0);
+    let mut select = ctx.run_ui(
+        egui::RawInput {
+            screen_rect: frame.screen_rect,
+            events: vec![
+                egui::Event::PointerMoved(drag_start),
+                egui::Event::PointerButton {
+                    pos: drag_start,
+                    button: egui::PointerButton::Primary,
+                    pressed: true,
+                    modifiers: egui::Modifiers::NONE,
+                },
+                egui::Event::PointerMoved(drag_end),
+                egui::Event::PointerButton {
+                    pos: drag_end,
+                    button: egui::PointerButton::Primary,
+                    pressed: false,
+                    modifiers: egui::Modifiers::NONE,
+                },
+                egui::Event::Copy,
+            ],
+            ..Default::default()
+        },
+        |ui| {
+            ui.set_max_width(42.0);
+            let _ = ui_plain_label(ui, "VEIL-1234");
+        },
+    );
+    select.textures_delta.clear();
+    let copied = select.platform_output.commands.iter().find_map(|cmd| {
+        if let egui::OutputCommand::CopyText(text) = cmd {
+            Some(text.as_str())
+        } else {
+            None
+        }
+    });
+    assert_eq!(
+        copied,
+        Some("VEIL-1234"),
+        "copying wrapped ASCII label in Hebrew mode must return logical text without inserted newlines"
+    );
+    set_current(Lang::En);
+}
+
+#[test]
+fn ui_colored_spans_preserves_span_colors_wrapped_and_unwrapped() {
+    let _guard = lock_lang_for_test();
+    set_current(Lang::He);
+    let ctx = egui::Context::default();
+    let _ = crate::theme::load_fonts(&ctx);
+    crate::theme::apply(&ctx);
+
+    let spans = [
+        ("חיבור", crate::theme::TEXT),
+        (" · ", crate::theme::MUTED),
+        ("ממתין", crate::theme::WARN),
+    ];
+
+    for (width, expect_wrapped) in [(480.0, false), (48.0, true)] {
+        let mut output = ctx.run_ui(
+            egui::RawInput {
+                screen_rect: Some(egui::Rect::from_min_size(
+                    egui::Pos2::ZERO,
+                    egui::vec2(width + 16.0, 240.0),
+                )),
+                ..Default::default()
+            },
+            |ui| {
+                ui.set_max_width(width);
+                ui_colored_spans(ui, &spans, egui::FontId::proportional(13.5));
+            },
+        );
+        output.textures_delta.clear();
+        let text_shape = output
+            .shapes
+            .iter()
+            .find_map(|cs| match &cs.shape {
+                egui::epaint::Shape::Text(ts) => Some(ts),
+                _ => None,
+            })
+            .expect("rendered text shape for ui_colored_spans");
+        if expect_wrapped {
+            assert!(
+                text_shape.galley.rows.len() > 1,
+                "expected narrow ui_colored_spans to wrap"
+            );
+        } else {
+            assert_eq!(text_shape.galley.rows.len(), 1);
+        }
+        let job = &text_shape.galley.job;
+        let colored: Vec<(&str, egui::Color32)> = job
+            .sections
+            .iter()
+            .filter_map(|sec| {
+                let s = &job.text[sec.byte_range.start.0..sec.byte_range.end.0];
+                (s != "\n").then_some((s, sec.format.color))
+            })
+            .collect();
+        assert!(
+            colored
+                .iter()
+                .any(|(s, c)| s.contains("חיבור") && *c == crate::theme::TEXT),
+            "expected TEXT color on חיבור in {colored:?}"
+        );
+        assert!(
+            colored
+                .iter()
+                .any(|(s, c)| s.contains('·') && *c == crate::theme::MUTED),
+            "expected MUTED color on · in {colored:?}"
+        );
+        assert!(
+            colored
+                .iter()
+                .any(|(s, c)| s.contains("ממתין") && *c == crate::theme::WARN),
+            "expected WARN color on ממתין in {colored:?}"
+        );
+    }
+    set_current(Lang::En);
+}

@@ -161,7 +161,7 @@ fn logs(app: &mut VeilApp, ui: &mut Ui, width: f32, help: &mut HomeHelpState) {
     if response.clicked() {
         match app.log_opener.start(ui.ctx()) {
             Ok(()) => app.clear_home_error(),
-            Err(problem) => app.set_home_error(problem),
+            Err(problem) => app.set_localized_home_error(problem.localized()),
         }
     }
 }

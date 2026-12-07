@@ -36,34 +36,33 @@ pub fn show(view: &mut CallView, app: &mut crate::app::VeilApp, ui: &mut Ui, now
                 .inner_margin(egui::Margin::symmetric(16, 8)),
         )
         .show(ui, |ui| {
-            ui.allocate_ui_with_layout(
-                vec2(ui.available_width(), ui.available_height()),
-                crate::i18n::row_layout(Align::Center),
-                |ui| {
-                    ui.spacing_mut().item_spacing.x = 10.0;
-                    crate::i18n::ui_label(ui, &view.call.title, |rt| rt.font(theme::bold(15.0)));
-                    divider(ui);
-                    time(ui, &clock(view.call.elapsed(now)));
-                    let open = view.panel == Some(Panel::Security);
-                    let green = Look {
-                        fg: SPEAKING,
-                        fill: SPEAKING.gamma_multiply(0.14),
-                        hover: SPEAKING.gamma_multiply(0.24),
-                        ring: open,
-                    };
-                    let hint = crate::i18n::tr(
-                        "End-to-end encrypted. Show safety numbers and how each person is connected.",
-                    );
-                    if crate::i18n::hover_text(chip(ui, Some(Icon::Lock), crate::i18n::tr("Encrypted"), green), hint)
-                        .clicked()
-                    {
-                        view.panel = toggle(view.panel, Panel::Security);
-                    }
-                    crate::i18n::end_row(ui, Align::Center, |ui| {
-                        right_side(view, app, ui);
-                    });
-                },
-            );
+            crate::i18n::row(ui, Align::Center, |ui| {
+                ui.spacing_mut().item_spacing.x = 10.0;
+                crate::i18n::ui_label(ui, &view.call.title, |rt| rt.font(theme::bold(15.0)));
+                divider(ui);
+                time(ui, &clock(view.call.elapsed(now)));
+                let open = view.panel == Some(Panel::Security);
+                let green = Look {
+                    fg: SPEAKING,
+                    fill: SPEAKING.gamma_multiply(0.14),
+                    hover: SPEAKING.gamma_multiply(0.24),
+                    ring: open,
+                };
+                let hint = crate::i18n::tr(
+                    "End-to-end encrypted. Show safety numbers and how each person is connected.",
+                );
+                if crate::i18n::hover_text(
+                    chip(ui, Some(Icon::Lock), crate::i18n::tr("Encrypted"), green),
+                    hint,
+                )
+                .clicked()
+                {
+                    view.panel = toggle(view.panel, Panel::Security);
+                }
+                crate::i18n::end_row(ui, Align::Center, |ui| {
+                    right_side(view, app, ui);
+                });
+            });
         });
 }
 
@@ -157,8 +156,12 @@ fn time(ui: &mut Ui, text: &str) {
     let (rect, response) = ui.allocate_exact_size(vec2(w + 2.0, CHIP_H), Sense::hover());
     let a11y = crate::i18n::trf("Call time {text}", &[("text", text)]);
     response.widget_info(|| WidgetInfo::labeled(Role::Label, true, a11y.clone()));
-    ui.painter()
-        .text(rect.left_center(), Align2::LEFT_CENTER, text, font, MUTED);
+    let (pos, align) = if crate::i18n::is_rtl() {
+        (rect.right_center(), Align2::RIGHT_CENTER)
+    } else {
+        (rect.left_center(), Align2::LEFT_CENTER)
+    };
+    ui.painter().text(pos, align, text, font, MUTED);
 }
 
 /// A short upright line between groups.

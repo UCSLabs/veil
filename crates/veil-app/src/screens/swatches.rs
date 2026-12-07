@@ -154,7 +154,17 @@ fn one(ui: &mut Ui, area: Rect, i: usize, cell: &Swatch) -> Option<Action> {
         return action;
     }
     let shown = over || response.has_focus();
-    let star_rect = Rect::from_min_size(area.left_top() + vec2(2.0, 2.0), vec2(CORNER, CORNER));
+    let rtl = crate::i18n::is_rtl();
+    let left_corner = Rect::from_min_size(area.left_top() + vec2(2.0, 2.0), vec2(CORNER, CORNER));
+    let right_corner = Rect::from_min_size(
+        pos2(area.right() - CORNER - 2.0, area.top() + 2.0),
+        vec2(CORNER, CORNER),
+    );
+    let (star_rect, x) = if rtl {
+        (right_corner, left_corner)
+    } else {
+        (left_corner, right_corner)
+    };
     let label = if cell.favourite {
         crate::i18n::trf("Unstar {name}", &[("name", &cell.full)])
     } else {
@@ -185,10 +195,6 @@ fn one(ui: &mut Ui, area: Rect, i: usize, cell: &Swatch) -> Option<Action> {
     if star_button.clicked() {
         action = Some(Action::Favourite(i));
     }
-    let x = Rect::from_min_size(
-        pos2(area.right() - CORNER - 2.0, area.top() + 2.0),
-        vec2(CORNER, CORNER),
-    );
     let name = crate::i18n::trf("Remove {name}", &[("name", &cell.full)]);
     let remove = corner_button(ui, x, id.with("remove"), &name, &name);
     if shown || remove.has_focus() {

@@ -342,6 +342,20 @@ mod tests {
     }
 
     #[test]
+    fn hebrew_fixed_linux_filenames_are_covered_by_xdg_search() {
+        for path in HEBREW_FONTS {
+            if path.starts_with("/usr/share/fonts/")
+                && let Some(file) = path.rsplit('/').next()
+            {
+                assert!(
+                    system_fonts::HEBREW_FONT_FILES.contains(&file),
+                    "Linux fixed Hebrew font {file} missing from system_fonts::HEBREW_FONT_FILES"
+                );
+            }
+        }
+    }
+
+    #[test]
     fn build_fonts_attaches_hebrew_fallback_when_available() {
         let Ok((fonts, _)) = build_fonts() else {
             return;

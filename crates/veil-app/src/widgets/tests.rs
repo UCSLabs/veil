@@ -43,11 +43,19 @@ fn switch_titles_and_details_are_painted_on_the_row_centre_line() {
                 for shape in &output.shapes {
                     if let egui::Shape::Text(text) = &shape.shape {
                         let line_text = text.galley.job.text.as_str();
-                        let is_title = (text.galley.job.sections.first().is_some_and(|s| s.format.font_id == theme::bold(14.0)))
+                        let is_title = (text
+                            .galley
+                            .job
+                            .sections
+                            .first()
+                            .is_some_and(|s| s.format.font_id == theme::bold(14.0)))
                             && label.contains(line_text);
-                        let is_detail = !detail.is_empty()
-                            && text.galley.job.sections.first().is_some_and(|s| s.format.font_id == FontId::proportional(13.0))
-                            && detail.contains(line_text);
+                        let is_detail =
+                            !detail.is_empty()
+                                && text.galley.job.sections.first().is_some_and(|s| {
+                                    s.format.font_id == FontId::proportional(13.0)
+                                })
+                                && detail.contains(line_text);
                         if is_title || is_detail {
                             if is_title {
                                 painted_title_lines.push(line_text.to_owned());
@@ -69,7 +77,8 @@ fn switch_titles_and_details_are_painted_on_the_row_centre_line() {
                                     let last = glyphs.next_back().unwrap_or(first);
                                     let centre = text.pos.x
                                         + line.pos.x
-                                        + (first.logical_rect().left() + last.logical_rect().right())
+                                        + (first.logical_rect().left()
+                                            + last.logical_rect().right())
                                             / 2.0;
                                     assert!(
                                         (centre - row.center().x).abs() < 1.0,
@@ -81,12 +90,18 @@ fn switch_titles_and_details_are_painted_on_the_row_centre_line() {
                         }
                     }
                 }
-                assert!(!painted_title_lines.is_empty(), "missing painted title lines for {label:?} at width={width}");
+                assert!(
+                    !painted_title_lines.is_empty(),
+                    "missing painted title lines for {label:?} at width={width}"
+                );
                 assert_eq!(painted_title_lines.join(" "), label);
                 if detail.is_empty() {
                     assert!(painted_detail_lines.is_empty());
                 } else {
-                    assert!(!painted_detail_lines.is_empty(), "missing painted detail lines for {detail:?} at width={width}");
+                    assert!(
+                        !painted_detail_lines.is_empty(),
+                        "missing painted detail lines for {detail:?} at width={width}"
+                    );
                     assert_eq!(painted_detail_lines.join(" "), detail);
                 }
             }

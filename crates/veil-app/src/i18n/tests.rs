@@ -79,6 +79,10 @@ fn hebrew_catalog_parses_cleanly_without_duplicates_or_bidi_controls() {
                 .any(|c| matches!(c, '\u{200E}' | '\u{200F}' | '\u{202A}'..='\u{202E}' | '\u{2066}'..='\u{2069}')),
             "unexpected BiDi control character in {src:?} => {tgt:?}"
         );
+        assert!(
+            !tgt.contains('\u{FFFD}') && !tgt.contains("â€") && !tgt.contains("Ã"),
+            "mojibake in target for {src:?} => {tgt:?}"
+        );
         if *ctx == "@plural" {
             let forms: Vec<_> = tgt.split('|').collect();
             assert!(
@@ -92,6 +96,11 @@ fn hebrew_catalog_parses_cleanly_without_duplicates_or_bidi_controls() {
                     assert!(
                         form_ph.is_subset(&src_ph),
                         "unexpected placeholder in plural form {src:?} => {form:?}"
+                    );
+                    let dropped: Vec<_> = src_ph.difference(&form_ph).collect();
+                    assert!(
+                        dropped.iter().all(|p| p.as_str() == "n"),
+                        "plural form {src:?} => {form:?} drops non-count placeholders {dropped:?}"
                     );
                 } else {
                     assert_eq!(
@@ -114,11 +123,11 @@ fn hebrew_catalog_parses_cleanly_without_duplicates_or_bidi_controls() {
                     "missing ellipsis in Hebrew target for {src:?} => {tgt:?}"
                 );
             }
-            if src.len() >= 120 {
-                let src_sents = sentence_count(src);
+            let src_sents = sentence_count(src);
+            if src_sents > 1 {
                 let tgt_sents = sentence_count(tgt);
                 assert!(
-                    tgt_sents + 1 >= src_sents,
+                    tgt_sents >= src_sents,
                     "possible dropped sentence in {src:?} ({src_sents} vs {tgt_sents}): {tgt:?}"
                 );
             }
@@ -147,12 +156,13 @@ fn hebrew_plural_follows_cldr_forms_including_many() {
         "20 משתתפים אומתו"
     );
 
-    // 4-form CLDR Hebrew selection picks `many` for 10, 20, 100 and falls back to `other` on 3-form.
+    // 4-form CLDR Hebrew selection picks `many` for > 10 multiples of 10 (20, 100), not 10,
+    // and falls back to `other` on 3-form catalogs.
     let four = ["שנה אחת", "שנתיים", "{n} שנים", "{n} שנה"];
     assert_eq!(catalog::select_hebrew_plural_form(&four, 1), "שנה אחת");
     assert_eq!(catalog::select_hebrew_plural_form(&four, 2), "שנתיים");
     assert_eq!(catalog::select_hebrew_plural_form(&four, 5), "{n} שנים");
-    assert_eq!(catalog::select_hebrew_plural_form(&four, 10), "{n} שנה");
+    assert_eq!(catalog::select_hebrew_plural_form(&four, 10), "{n} שנים");
     assert_eq!(catalog::select_hebrew_plural_form(&four, 20), "{n} שנה");
     assert_eq!(catalog::select_hebrew_plural_form(&four, 100), "{n} שנה");
 
@@ -185,21 +195,31 @@ fn every_source_i18n_key_exists_in_hebrew_catalog() {
 
     let mut sources = Vec::new();
     collect_rs_files(&manifest, &mut sources);
-    let mut const_strs: HashMap<String, String> = HashMap::new();
+    sources.sort();
+    let mut const_strs: HashMap<String, Vec<(String, String)>> = HashMap::new();
     for file in &sources {
-        let text = std::fs::read_to_string(file).expect("read rust source");
-        collect_const_strs(&text, &mut const_strs);
+        let raw = std::fs::read_to_string(file).expect("read rust source");
+        let cleaned = strip_comments_and_char_literals(&raw);
+        let mod_path = module_path_for_file(&manifest, file);
+        collect_const_strs(&cleaned, &mod_path, &mut const_strs);
     }
 
     let mut missing = Vec::new();
     for file in &sources {
-        if file.components().any(|c| c.as_os_str() == "i18n") {
+        let rel = file.strip_prefix(&manifest).unwrap_or(file);
+        if rel
+            .components()
+            .next()
+            .is_some_and(|c| c.as_os_str() == "i18n")
+        {
             continue;
         }
-        let text = std::fs::read_to_string(file).expect("read rust source");
+        let raw = std::fs::read_to_string(file).expect("read rust source");
+        let text = strip_comments_and_char_literals(&raw);
+        let mod_path = module_path_for_file(&manifest, file);
         for kind in ["tr(", "trf("] {
             for expr in extract_call_first_args(&text, kind) {
-                for key in resolve_keys_in_expr(&expr, &const_strs) {
+                for key in resolve_keys_in_expr(&expr, &mod_path, &const_strs) {
                     if !plain.contains_key(key.as_str()) {
                         missing.push(format!("{}: {key}", file.display()));
                     }
@@ -207,7 +227,7 @@ fn every_source_i18n_key_exists_in_hebrew_catalog() {
             }
         }
         for expr in extract_call_first_args(&text, "plural(") {
-            for key in resolve_keys_in_expr(&expr, &const_strs) {
+            for key in resolve_keys_in_expr(&expr, &mod_path, &const_strs) {
                 if !plurals.contains(key.as_str()) {
                     missing.push(format!("{} (plural): {key}", file.display()));
                 }
@@ -231,14 +251,14 @@ fn every_source_i18n_key_exists_in_hebrew_catalog() {
             missing.push(format!("State::label: {}", state.label()));
         }
     }
-    for problem in crate::diagnostics::Problem::ALL {
+    crate::diagnostics::Problem::each(|problem| {
         if !plain.contains_key(problem.label()) {
             missing.push(format!("Problem::label: {}", problem.label()));
         }
         if !plain.contains_key(problem.action()) {
             missing.push(format!("Problem::action: {}", problem.action()));
         }
-    }
+    });
     for route in [
         crate::model::LinkPath::Direct,
         crate::model::LinkPath::Punched,
@@ -267,11 +287,32 @@ fn every_source_i18n_key_exists_in_hebrew_catalog() {
             missing.push(format!("DataUse::help: {}", choice.help()));
         }
     }
+    let snapshot_empty = crate::diagnostics::Snapshot::default();
+    let snapshot_silent = crate::diagnostics::Snapshot {
+        peers: vec![crate::diagnostics::Peer {
+            id: 1,
+            device: veil_security::Identity::generate().public(),
+            route: crate::model::LinkPath::Direct,
+            audio_recent: false,
+            video_recent: false,
+        }],
+        ..Default::default()
+    };
+    let snapshot_active = crate::diagnostics::Snapshot {
+        peers: vec![crate::diagnostics::Peer {
+            id: 1,
+            device: veil_security::Identity::generate().public(),
+            route: crate::model::LinkPath::Direct,
+            audio_recent: true,
+            video_recent: false,
+        }],
+        ..Default::default()
+    };
     for label in [
-        "No other admitted participants",
-        "Recent decoded media received",
-        "No recent decoded media observed",
-        "Ask the other participants whether they are sending audio or video. A media link or shared keys alone do not prove delivery; silent or disabled capture may be intentional. This report cannot prove what another device receives.",
+        snapshot_empty.media_label(),
+        snapshot_silent.media_label(),
+        snapshot_active.media_label(),
+        snapshot_empty.media_action(),
     ] {
         if !plain.contains_key(label) {
             missing.push(format!("Snapshot media: {label}"));
@@ -578,13 +619,145 @@ fn collect_rs_files(dir: &Path, out: &mut Vec<std::path::PathBuf>) {
 }
 
 fn sentence_count(s: &str) -> usize {
-    s.replace(['?', '!'], ".")
-        .split('.')
-        .filter(|part| !part.trim().is_empty())
+    let bytes = s.as_bytes();
+    bytes
+        .iter()
+        .enumerate()
+        .filter(|&(i, b)| {
+            matches!(b, b'.' | b'?' | b'!')
+                && (i + 1 == bytes.len() || bytes[i + 1].is_ascii_whitespace())
+        })
         .count()
 }
 
-fn collect_const_strs(src: &str, out: &mut HashMap<String, String>) {
+fn module_path_for_file(manifest: &Path, file: &Path) -> String {
+    let rel = file.strip_prefix(manifest).unwrap_or(file);
+    let mut parts: Vec<String> = rel
+        .components()
+        .filter_map(|c| c.as_os_str().to_str().map(str::to_owned))
+        .collect();
+    if let Some(last) = parts.last_mut()
+        && let Some(stem) = last.strip_suffix(".rs")
+    {
+        *last = stem.to_owned();
+    }
+    if parts.last().is_some_and(|p| p == "mod" || p == "lib") {
+        parts.pop();
+    }
+    parts.join("::")
+}
+
+/// Strips `//` line comments, nested `/* */` block comments, and char literals (`'x'`, `'"'`)
+/// while keeping string literals (`"..."`, `r#"..."#`) and lifetime tokens (`'static`) intact.
+fn strip_comments_and_char_literals(src: &str) -> String {
+    let bytes = src.as_bytes();
+    let mut out = String::with_capacity(src.len());
+    let mut i = 0usize;
+    while i < bytes.len() {
+        if bytes[i] == b'/' && bytes.get(i + 1) == Some(&b'/') {
+            i += 2;
+            while i < bytes.len() && bytes[i] != b'\n' {
+                i += 1;
+            }
+            continue;
+        }
+        if bytes[i] == b'/' && bytes.get(i + 1) == Some(&b'*') {
+            let mut depth = 1usize;
+            i += 2;
+            while i < bytes.len() && depth > 0 {
+                if bytes[i] == b'/' && bytes.get(i + 1) == Some(&b'*') {
+                    depth += 1;
+                    i += 2;
+                } else if bytes[i] == b'*' && bytes.get(i + 1) == Some(&b'/') {
+                    depth -= 1;
+                    i += 2;
+                } else {
+                    if bytes[i] == b'\n' {
+                        out.push('\n');
+                    }
+                    i += 1;
+                }
+            }
+            continue;
+        }
+        if bytes[i] == b'r'
+            && let Some(hashes) = raw_string_hashes(&bytes[i + 1..])
+        {
+            let start = i;
+            i += 1 + hashes + 1;
+            while i < bytes.len() {
+                if bytes[i] == b'"' && bytes[i + 1..].starts_with(&vec![b'#'; hashes]) {
+                    i += 1 + hashes;
+                    break;
+                }
+                i += 1;
+            }
+            out.push_str(&src[start..i]);
+            continue;
+        }
+        if bytes[i] == b'"' {
+            let start = i;
+            i += 1;
+            let mut escaped = false;
+            while i < bytes.len() {
+                if escaped {
+                    escaped = false;
+                } else if bytes[i] == b'\\' {
+                    escaped = true;
+                } else if bytes[i] == b'"' {
+                    i += 1;
+                    break;
+                }
+                i += 1;
+            }
+            out.push_str(&src[start..i]);
+            continue;
+        }
+        if bytes[i] == b'\''
+            && let Some(end) = char_literal_end(&src[i..])
+        {
+            out.push(' ');
+            i += end;
+            continue;
+        }
+        let ch = src[i..].chars().next().unwrap_or(' ');
+        out.push(ch);
+        i += ch.len_utf8();
+    }
+    out
+}
+
+fn raw_string_hashes(rest: &[u8]) -> Option<usize> {
+    let mut hashes = 0usize;
+    while rest.get(hashes) == Some(&b'#') {
+        hashes += 1;
+    }
+    (rest.get(hashes) == Some(&b'"')).then_some(hashes)
+}
+
+fn char_literal_end(rest: &str) -> Option<usize> {
+    let after = rest.strip_prefix('\'')?;
+    let mut chars = after.char_indices();
+    let (_, first) = chars.next()?;
+    if first == '\\' {
+        for (idx, ch) in chars {
+            if ch == '\n' {
+                return None;
+            }
+            if ch == '\'' {
+                return Some(1 + idx + 1);
+            }
+        }
+        None
+    } else if first != '\'' && first != '\n' {
+        let (idx, second) = chars.next()?;
+        (second == '\'').then_some(1 + idx + 1)
+    } else {
+        None
+    }
+}
+
+fn collect_const_strs(src: &str, mod_path: &str, out: &mut HashMap<String, Vec<(String, String)>>) {
     let mut idx = 0;
     while let Some(pos) = src[idx..].find("const ") {
         let after = &src[idx + pos + "const ".len()..];
@@ -594,15 +767,29 @@ fn collect_const_strs(src: &str, out: &mut HashMap<String, String>) {
         };
         let name = after[..colon].trim();
         let rest = after[colon + 1..].trim_start();
-        if let Some(after_ty) = rest.strip_prefix("&str") {
+        let ty = if let Some(after_lt) = rest.strip_prefix("&'") {
+            after_lt
+                .split_once(char::is_whitespace)
+                .map_or(rest, |(_, t)| t.trim_start())
+        } else {
+            rest
+        };
+        let after_ty = ty
+            .strip_prefix("str")
+            .filter(|_| rest.starts_with("&'"))
+            .or_else(|| ty.strip_prefix("&str"));
+        if let Some(after_ty) = after_ty {
             let rhs = after_ty.trim_start();
             if let Some(after_eq) = rhs.strip_prefix('=') {
                 let val = after_eq.trim_start();
                 if let Some(after_quote) = val.strip_prefix('"')
                     && let Some(lit) = take_string_literal(after_quote)
+                    && !name.is_empty()
                     && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
                 {
-                    out.insert(name.to_owned(), lit);
+                    out.entry(name.to_owned())
+                        .or_default()
+                        .push((mod_path.to_owned(), lit));
                 }
             }
         }
@@ -664,7 +851,11 @@ fn extract_call_first_args(src: &str, kind: &str) -> Vec<String> {
     out
 }
 
-fn resolve_keys_in_expr(expr: &str, const_strs: &HashMap<String, String>) -> Vec<String> {
+fn resolve_keys_in_expr(
+    expr: &str,
+    caller_mod: &str,
+    const_strs: &HashMap<String, Vec<(String, String)>>,
+) -> Vec<String> {
     let mut keys = Vec::new();
     let trimmed = expr.trim();
     let mut rest = trimmed;
@@ -690,9 +881,27 @@ fn resolve_keys_in_expr(expr: &str, const_strs: &HashMap<String, String>) -> Vec
         }
     }
     if keys.is_empty() {
-        let ident = trimmed.rsplit("::").next().unwrap_or(trimmed).trim();
-        if let Some(val) = const_strs.get(ident) {
-            keys.push(val.clone());
+        let path_expr = trimmed.trim();
+        let (mod_hint, ident) = match path_expr.rsplit_once("::") {
+            Some((prefix, name)) => (
+                Some(prefix.trim().trim_start_matches("crate::")),
+                name.trim(),
+            ),
+            None => (None, path_expr),
+        };
+        if let Some(candidates) = const_strs.get(ident) {
+            if let Some(hint) = mod_hint {
+                if let Some((_, val)) = candidates
+                    .iter()
+                    .find(|(m, _)| m == hint || m.ends_with(&format!("::{hint}")))
+                {
+                    keys.push(val.clone());
+                }
+            } else if let Some((_, val)) = candidates.iter().find(|(m, _)| m == caller_mod) {
+                keys.push(val.clone());
+            } else if candidates.len() == 1 {
+                keys.push(candidates[0].1.clone());
+            }
         }
     }
     keys

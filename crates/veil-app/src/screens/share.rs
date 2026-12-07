@@ -291,10 +291,14 @@ impl SharePicker {
     ) {
         let height = size.y - 34.0;
         let Some(choices) = choices else {
-            ui.allocate_ui(vec2(size.x, height), |ui| {
-                ui.set_min_size(vec2(size.x, height));
-                crate::i18n::ui_label(ui, crate::i18n::tr("Looking…"), |rt| rt.color(MUTED));
-            });
+            ui.allocate_ui_with_layout(
+                vec2(size.x, height),
+                egui::Layout::top_down(egui::Align::Center),
+                |ui| {
+                    ui.set_min_size(vec2(size.x, height));
+                    crate::i18n::ui_label(ui, crate::i18n::tr("Looking…"), |rt| rt.color(MUTED));
+                },
+            );
             return;
         };
         let shown: Vec<&ScreenChoice> = choices

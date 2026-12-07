@@ -62,12 +62,20 @@ pub fn overlay(ui: &egui::Ui, area: Rect, shown: &Shown<'_>) {
 }
 
 fn table(ui: &mut egui::Ui, shown: &Shown<'_>) {
-    let text = |ui: &mut egui::Ui, s: String| {
-        crate::i18n::ui_nowrap_label(ui, &s, |rt| rt.monospace().size(11.5).color(Color32::WHITE));
+    let rtl = crate::i18n::is_rtl();
+    let cell_layout = egui::Layout::top_down(crate::i18n::text_align());
+    let text = |ui: &mut egui::Ui, s: &str| {
+        ui.with_layout(cell_layout, |ui| {
+            crate::i18n::ui_nowrap_label(ui, s, |rt| {
+                rt.monospace().size(11.5).color(Color32::WHITE)
+            });
+        });
     };
     let head = |ui: &mut egui::Ui, s: &str| {
-        crate::i18n::ui_nowrap_label(ui, crate::i18n::tr(s), |rt| {
-            rt.monospace().size(11.5).color(MUTED)
+        ui.with_layout(cell_layout, |ui| {
+            crate::i18n::ui_nowrap_label(ui, crate::i18n::tr(s), |rt| {
+                rt.monospace().size(11.5).color(MUTED)
+            });
         });
     };
     if shown.call.demo {
@@ -77,8 +85,15 @@ fn table(ui: &mut egui::Ui, shown: &Shown<'_>) {
     egui::Grid::new("call_stats_grid")
         .spacing(vec2(14.0, 3.0))
         .show(ui, |ui| {
-            for h in ["", "Path", "RTT", "Loss", "Down", "Up", "Video", "Sound"] {
-                head(ui, h);
+            let headers = ["", "Path", "RTT", "Loss", "Down", "Up", "Video", "Sound"];
+            if rtl {
+                for h in headers.iter().rev() {
+                    head(ui, h);
+                }
+            } else {
+                for h in headers {
+                    head(ui, h);
+                }
             }
             ui.end_row();
             let up: Option<u32> = shown
@@ -100,17 +115,11 @@ fn table(ui: &mut egui::Ui, shown: &Shown<'_>) {
                     |v| crate::i18n::tr(&level(v)).to_owned(),
                 ),
             ];
-            for cell in you {
-                text(ui, cell);
-            }
-            ui.end_row();
+            emit_cells(ui, &you, rtl, text);
             if let Some(out) = shown.stats.screen_out.filter(|_| shown.sharing) {
                 let mut cells = screen_cells(crate::i18n::tr("Your screen"), Some(&out.video));
                 cells[5] = rate(out.kbps);
-                for cell in cells {
-                    text(ui, cell);
-                }
-                ui.end_row();
+                emit_cells(ui, &cells, rtl, text);
             }
             for person in shown.call.participants.iter().filter(|p| !p.is_you) {
                 let link = shown.stats.links.iter().find(|l| l.id == Some(person.id));
@@ -124,17 +133,12 @@ fn table(ui: &mut egui::Ui, shown: &Shown<'_>) {
                         .copied()
                         .map_or_else(dash, |v| crate::i18n::tr(&level(v)).to_owned()),
                 );
-                for cell in cells {
-                    text(ui, cell);
-                }
-                ui.end_row();
+                emit_cells(ui, &cells, rtl, text);
                 if let Some(screen) = shown.stats.video.get(&screen_key(person.id)) {
                     let short = short_name(&person.name);
                     let name = crate::i18n::trf("{name} screen", &[("name", &short)]);
-                    for cell in screen_cells(&name, Some(screen)) {
-                        text(ui, cell);
-                    }
-                    ui.end_row();
+                    let cells = screen_cells(&name, Some(screen));
+                    emit_cells(ui, &cells, rtl, text);
                 }
             }
             for link in shown.stats.links.iter().filter(|l| l.id.is_none()) {
@@ -144,12 +148,27 @@ fn table(ui: &mut egui::Ui, shown: &Shown<'_>) {
                     Some(link),
                 );
                 cells.extend([dash(), dash()]);
-                for cell in cells {
-                    text(ui, cell);
-                }
-                ui.end_row();
+                emit_cells(ui, &cells, rtl, text);
             }
         });
+}
+
+fn emit_cells(
+    ui: &mut egui::Ui,
+    cells: &[String],
+    rtl: bool,
+    render: impl Fn(&mut egui::Ui, &str),
+) {
+    if rtl {
+        for cell in cells.iter().rev() {
+            render(ui, cell);
+        }
+    } else {
+        for cell in cells {
+            render(ui, cell);
+        }
+    }
+    ui.end_row();
 }
 
 /// Name, path (with ", IPv6" for a link over IPv6), RTT, loss, down and up for one row.

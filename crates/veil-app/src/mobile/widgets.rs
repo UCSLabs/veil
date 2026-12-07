@@ -300,7 +300,10 @@ pub fn call_control(
     }
     focus(ui, &response, circle, 24);
     ui.painter().galley_with_override_text_color(
-        pos2(rect.center().x, circle.bottom() + 6.0),
+        pos2(
+            rect.center().x - text_galley.size().x * 0.5,
+            circle.bottom() + 6.0,
+        ) - vec2(text_galley.rect.min.x, 0.0),
         text_galley,
         ink,
     );
@@ -327,7 +330,7 @@ pub fn chip(ui: &mut egui::Ui, icon: Icon, text: &str, hint: &str) -> Response {
     let (icon_x, text_x, chev_x) = if rtl {
         let chev_x = pill.left() + 21.0;
         let icon_x = pill.right() - 26.0;
-        let text_x = pill.left() + 34.0;
+        let text_x = icon_x - 18.0 - galley.size().x;
         (icon_x, text_x, chev_x)
     } else {
         let icon_x = pill.left() + 26.0;

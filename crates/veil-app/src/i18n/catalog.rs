@@ -153,7 +153,7 @@ pub fn format_args(template: &str, args: &[(&str, &str)]) -> String {
 
 /// Formats a CLDR pluralized string for `count` (`@plural` entry keyed by `"one|other"`).
 ///
-/// Uses Hebrew's CLDR split (`one` for `1`, `two` for `2`, `many` for `count >= 10 && count % 10 == 0`
+/// Uses Hebrew's CLDR split (`one` for `1`, `two` for `2`, `many` for `count > 10 && count % 10 == 0`
 /// using the optional 4th form or falling back to `other`, and `other` otherwise) when Hebrew is
 /// active, or the two-form English source template otherwise.
 pub fn plural(key: &str, count: usize) -> String {
@@ -184,7 +184,7 @@ pub(crate) fn select_hebrew_plural_form<'a>(forms: &[&'a str; 4], count: usize) 
         forms[0]
     } else if count == 2 {
         forms[1]
-    } else if count >= 10 && count.is_multiple_of(10) {
+    } else if count > 10 && count.is_multiple_of(10) {
         forms[3]
     } else {
         forms[2]

@@ -85,10 +85,16 @@ pub fn prejoin(app: &mut VeilApp, ui: &mut egui::Ui, host: bool) {
                 is_you: true,
             };
             let rect = preview_card(ui, &tile);
-            let mut overlay =
-                ui.new_child(UiBuilder::new().id_salt("mobile-camera-flip").max_rect(
-                    Rect::from_min_size(rect.right_top() + vec2(-56.0, 8.0), vec2(48.0, 48.0)),
-                ));
+            let flip_pos = if crate::i18n::is_rtl() {
+                rect.left_top() + vec2(8.0, 8.0)
+            } else {
+                rect.right_top() + vec2(-56.0, 8.0)
+            };
+            let mut overlay = ui.new_child(
+                UiBuilder::new()
+                    .id_salt("mobile-camera-flip")
+                    .max_rect(Rect::from_min_size(flip_pos, vec2(48.0, 48.0))),
+            );
             if w::icon(
                 &mut overlay,
                 Icon::Refresh,
@@ -105,11 +111,16 @@ pub fn prejoin(app: &mut VeilApp, ui: &mut egui::Ui, host: bool) {
 
 /// Mute (ringed by the microphone level), video, mirror and data use, then any errors.
 fn controls_row(app: &mut VeilApp, ui: &mut egui::Ui) {
+    let (c_mic, c_cam, c_mirror, c_data) = if crate::i18n::is_rtl() {
+        (3, 2, 1, 0)
+    } else {
+        (0, 1, 2, 3)
+    };
     ui.columns(4, |columns| {
         let mic = app.media.mic_on();
         let mute = crate::i18n::hover_text(
             w::call_control(
-                &mut columns[0],
+                &mut columns[c_mic],
                 Icon::Mic,
                 crate::i18n::tr(if mic { "Mute" } else { "Unmute" }),
                 !mic,
@@ -118,14 +129,14 @@ fn controls_row(app: &mut VeilApp, ui: &mut egui::Ui) {
             crate::i18n::tr("The ring shows your microphone level"),
         );
         if mic {
-            w::level_ring(&columns[0], &mute, app.level);
+            w::level_ring(&columns[c_mic], &mute, app.level);
         }
         if mute.clicked() {
             controls::toggle_mic(app);
         }
         let camera = app.media.camera_on();
         if w::call_control(
-            &mut columns[1],
+            &mut columns[c_cam],
             Icon::Video,
             crate::i18n::tr(if camera { "Stop video" } else { "Start video" }),
             !camera,
@@ -138,7 +149,7 @@ fn controls_row(app: &mut VeilApp, ui: &mut egui::Ui) {
         let mirrored = app.media.mirror();
         if crate::i18n::hover_text(
             w::call_control(
-                &mut columns[2],
+                &mut columns[c_mirror],
                 Icon::Mirror,
                 crate::i18n::tr(if mirrored { "Mirrored" } else { "Mirror" }),
                 false,
@@ -152,7 +163,7 @@ fn controls_row(app: &mut VeilApp, ui: &mut egui::Ui) {
         }
         let data = crate::i18n::hover_text(
             w::call_control(
-                &mut columns[3],
+                &mut columns[c_data],
                 Icon::Signal,
                 crate::i18n::tr(data_label(app.data_use.get())),
                 false,

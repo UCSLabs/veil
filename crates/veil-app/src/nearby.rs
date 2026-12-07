@@ -401,8 +401,13 @@ impl Nearby {
             );
             let enter = field.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
             let mut get = false;
+            let (c_primary, c_cancel) = if crate::i18n::is_rtl() {
+                (1, 0)
+            } else {
+                (0, 1)
+            };
             ui.columns(2, |columns| {
-                get = columns[0]
+                get = columns[c_primary]
                     .add_enabled_ui(code.is_some() && !self.fetching, |ui| {
                         crate::mobile::action(
                             ui,
@@ -413,7 +418,7 @@ impl Nearby {
                     })
                     .inner;
                 if crate::mobile::action(
-                    &mut columns[1],
+                    &mut columns[c_cancel],
                     None,
                     crate::i18n::tr("Cancel"),
                     Tone::Quiet,
@@ -492,9 +497,14 @@ impl Nearby {
                 )
             };
             crate::i18n::ui_label(ui, crate::i18n::tr(text), |rt| rt.small().color(colour));
+            let (c_primary, c_cancel) = if crate::i18n::is_rtl() {
+                (1, 0)
+            } else {
+                (0, 1)
+            };
             ui.columns(2, |columns| {
                 if crate::mobile::action(
-                    &mut columns[0],
+                    &mut columns[c_primary],
                     None,
                     crate::i18n::tr("Continue"),
                     Tone::Primary,
@@ -502,7 +512,7 @@ impl Nearby {
                     chosen = Some(InviteLink::Full(invite.clone()));
                 }
                 if crate::mobile::action(
-                    &mut columns[1],
+                    &mut columns[c_cancel],
                     None,
                     crate::i18n::tr("Cancel"),
                     Tone::Quiet,

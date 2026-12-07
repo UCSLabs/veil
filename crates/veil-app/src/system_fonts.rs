@@ -34,9 +34,11 @@ pub const EMOJI_FONT_FILES: &[&str] = &[
     "NotoEmoji-Regular.ttf",
     "NotoEmoji[wght].ttf",
 ];
-/// Hebrew UI fallback fonts, best first (installed only when an RTL interface language is active).
+/// Hebrew UI fallback fonts, best first (probed on Linux XDG folders when fixed OS paths miss).
 pub const HEBREW_FONT_FILES: &[&str] = &[
     "NotoSansHebrew-Regular.ttf",
+    "NotoSansHebrew-Bold.ttf",
+    "NotoSansHebrew[wdth,wght].ttf",
     "NotoSansHebrew[wght].ttf",
     "NotoSerifHebrew-Regular.ttf",
     "FreeSans.ttf",

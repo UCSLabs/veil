@@ -303,8 +303,14 @@ pub fn display(text: &str) -> Cow<'_, str> {
     }
 }
 
-/// Wraps logical `text` to `max_width` *before* visual reordering, returning logical lines.
-pub fn wrapped_logical_lines(ui: &Ui, text: &str, font: &FontId, max_width: f32) -> Vec<String> {
+/// Wraps logical `text` to `max_width` *before* visual reordering, returning each line together
+/// with its byte range inside `text`.
+pub fn wrapped_logical_lines_with_ranges(
+    ui: &Ui,
+    text: &str,
+    font: &FontId,
+    max_width: f32,
+) -> Vec<(String, std::ops::Range<usize>)> {
     let painter = ui.painter();
     let measure = |s: &str| {
         visual_galley(painter, s, font.clone(), Color32::WHITE)
@@ -312,17 +318,24 @@ pub fn wrapped_logical_lines(ui: &Ui, text: &str, font: &FontId, max_width: f32)
             .x
     };
     let mut lines = Vec::new();
+    let mut para_start = 0usize;
     for para in text.split('\n') {
+        let para_end = para_start + para.len();
         if para.is_empty() {
-            lines.push(String::new());
+            lines.push((String::new(), para_start..para_start));
+            para_start = para_end + 1;
             continue;
         }
         if max_width <= 0.0 || measure(para) <= max_width {
-            lines.push(para.to_owned());
+            lines.push((para.to_owned(), para_start..para_end));
+            para_start = para_end + 1;
             continue;
         }
         let mut current = String::new();
+        let mut current_start = para_start;
+        let mut word_offset = para_start;
         for word in para.split_inclusive(char::is_whitespace) {
+            let word_len = word.len();
             let trimmed = word.trim_end_matches(char::is_whitespace);
             let candidate = if current.is_empty() {
                 trimmed.to_owned()
@@ -330,16 +343,23 @@ pub fn wrapped_logical_lines(ui: &Ui, text: &str, font: &FontId, max_width: f32)
                 format!("{current}{trimmed}")
             };
             if !current.is_empty() && measure(&candidate) > max_width {
-                lines.push(current.trim_end().to_owned());
+                let flushed = current.trim_end();
+                lines.push((
+                    flushed.to_owned(),
+                    current_start..(current_start + flushed.len()),
+                ));
                 current.clear();
+                current_start = word_offset;
             }
             if current.is_empty() && measure(trimmed) > max_width {
                 // Split an oversized token (such as a long URL or ID) at grapheme boundaries
                 // before visual reordering, guaranteeing forward progress each iteration.
                 let mut rest = trimmed;
+                let mut rest_offset = word_offset;
                 let trailing_ws = &word[trimmed.len()..];
                 while !rest.is_empty() {
                     if measure(rest) <= max_width {
+                        current_start = rest_offset;
                         current.push_str(rest);
                         current.push_str(trailing_ws);
                         break;
@@ -353,21 +373,43 @@ pub fn wrapped_logical_lines(ui: &Ui, text: &str, font: &FontId, max_width: f32)
                             break;
                         }
                     }
-                    lines.push(rest[..split_at].to_owned());
+                    lines.push((
+                        rest[..split_at].to_owned(),
+                        rest_offset..(rest_offset + split_at),
+                    ));
                     rest = &rest[split_at..];
+                    rest_offset += split_at;
+                    current_start = rest_offset;
                 }
             } else {
+                if current.is_empty() {
+                    current_start = word_offset;
+                }
                 current.push_str(word);
             }
+            word_offset += word_len;
         }
         if !current.is_empty() {
-            lines.push(current.trim_end().to_owned());
+            let flushed = current.trim_end();
+            lines.push((
+                flushed.to_owned(),
+                current_start..(current_start + flushed.len()),
+            ));
         }
+        para_start = para_end + 1;
     }
     if lines.is_empty() {
-        lines.push(String::new());
+        lines.push((String::new(), 0..0));
     }
     lines
+}
+
+/// Wraps logical `text` to `max_width` *before* visual reordering, returning logical lines.
+pub fn wrapped_logical_lines(ui: &Ui, text: &str, font: &FontId, max_width: f32) -> Vec<String> {
+    wrapped_logical_lines_with_ranges(ui, text, font, max_width)
+        .into_iter()
+        .map(|(line, _)| line)
+        .collect()
 }
 
 /// Draws a single-line or wrapping label keeping AccessKit's accessible name in logical order.
@@ -442,8 +484,7 @@ fn ui_label_inner(
     style: impl FnOnce(egui::RichText) -> egui::RichText,
     wrap: bool,
 ) -> Response {
-    let rtl = is_rtl();
-    if !rtl {
+    if !is_rtl() || !bidi::contains_rtl(logical) {
         let mut label = egui::Label::new(style(egui::RichText::new(logical)));
         if !wrap {
             label = label.extend();
@@ -472,7 +513,7 @@ fn ui_label_inner(
     if line_refs.len() > 1 {
         job.halign = text_align();
     }
-    let mut label = egui::Label::new(job).selectable(!bidi::contains_rtl(logical));
+    let mut label = egui::Label::new(job).selectable(false);
     if !wrap {
         label = label.extend();
     }
@@ -500,7 +541,7 @@ pub fn ui_plain_label(ui: &mut Ui, logical: &str) -> Response {
 /// the logical joined string as its AccessKit label when RTL is active.
 pub fn ui_colored_spans(ui: &mut Ui, spans: &[(&str, Color32)], font: FontId) -> Response {
     let logical: String = spans.iter().map(|(text, _)| *text).collect();
-    if !is_rtl() {
+    if !is_rtl() || !bidi::contains_rtl(&logical) {
         let mut job = egui::text::LayoutJob::default();
         for &(text, colour) in spans {
             if !text.is_empty() {
@@ -513,7 +554,7 @@ pub fn ui_colored_spans(ui: &mut Ui, spans: &[(&str, Color32)], font: FontId) ->
         }
         return ui.label(job);
     }
-    let lines = wrapped_logical_lines(ui, &logical, &font, ui.available_width());
+    let lines = wrapped_logical_lines_with_ranges(ui, &logical, &font, ui.available_width());
     let mut span_ranges = Vec::with_capacity(spans.len());
     let mut offset = 0usize;
     for &(text, colour) in spans {
@@ -523,8 +564,7 @@ pub fn ui_colored_spans(ui: &mut Ui, spans: &[(&str, Color32)], font: FontId) ->
     }
 
     let mut job = egui::text::LayoutJob::default();
-    let mut cursor = 0usize;
-    for (line_idx, line) in lines.iter().enumerate() {
+    for (line_idx, (_, line_range)) in lines.iter().enumerate() {
         if line_idx > 0 {
             push_section(
                 &mut job,
@@ -532,17 +572,10 @@ pub fn ui_colored_spans(ui: &mut Ui, spans: &[(&str, Color32)], font: FontId) ->
                 egui::TextFormat::simple(font.clone(), ui.visuals().text_color()),
             );
         }
-        while cursor < logical.len() && !logical[cursor..].starts_with(line.as_str()) {
-            let next = logical[cursor..].chars().next().map_or(1, char::len_utf8);
-            cursor += next;
-        }
-        let line_start = cursor;
-        let line_end = line_start + line.len();
-        cursor = line_end;
         let mut line_spans = Vec::new();
         for (tag_idx, (range, _)) in span_ranges.iter().enumerate() {
-            let s = range.start.max(line_start);
-            let e = range.end.min(line_end);
+            let s = range.start.max(line_range.start);
+            let e = range.end.min(line_range.end);
             if s < e {
                 line_spans.push((&logical[s..e], tag_idx));
             }
@@ -558,7 +591,7 @@ pub fn ui_colored_spans(ui: &mut Ui, spans: &[(&str, Color32)], font: FontId) ->
     if lines.len() > 1 {
         job.halign = text_align();
     }
-    let resp = ui.add(egui::Label::new(job).selectable(!bidi::contains_rtl(&logical)));
+    let resp = ui.add(egui::Label::new(job).selectable(false));
     resp.widget_info(|| WidgetInfo::labeled(Role::Label, ui.is_enabled(), &logical));
     resp
 }

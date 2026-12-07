@@ -52,14 +52,24 @@ pub struct ControlState {
     pub split: bool,
 }
 
-/// The corners of a call-bar button, square on the right when it is split.
+/// The corners of a call-bar button, square on the trailing edge (right in LTR, left in RTL)
+/// when it is split.
 pub fn control_corners(split: bool) -> CornerRadius {
     if split {
-        CornerRadius {
-            nw: RADIUS,
-            sw: RADIUS,
-            ne: 0,
-            se: 0,
+        if crate::i18n::is_rtl() {
+            CornerRadius {
+                nw: 0,
+                sw: 0,
+                ne: RADIUS,
+                se: RADIUS,
+            }
+        } else {
+            CornerRadius {
+                nw: RADIUS,
+                sw: RADIUS,
+                ne: 0,
+                se: 0,
+            }
         }
     } else {
         CornerRadius::same(RADIUS)
@@ -111,11 +121,12 @@ pub fn control(ui: &mut Ui, icon: Icon, label: &str, hint: &str, state: ControlS
             painter.rect_filled(bar, CornerRadius::same(2), ACCENT);
         }
         if state.badge > 0 {
-            badge(
-                painter,
-                pos2(rect.right() - 14.0, rect.top() + 10.0),
-                state.badge,
-            );
+            let badge_x = if crate::i18n::is_rtl() {
+                rect.left() + 14.0
+            } else {
+                rect.right() - 14.0
+            };
+            badge(painter, pos2(badge_x, rect.top() + 10.0), state.badge);
         }
     }
     response
@@ -452,7 +463,8 @@ pub fn card_marks(painter: &egui::Painter, card: Rect, tile: &Tile<'_>, ring: bo
     }
 }
 
-/// The name tag in the bottom-left corner of `rect`, with a mute mark when muted.
+/// The name tag in the bottom-left corner (bottom-right in RTL) of `rect`, with a mute mark
+/// when muted.
 pub fn name_tag(painter: &egui::Painter, rect: Rect, tile: &Tile<'_>) {
     let small = rect.height() < 120.0;
     let label = if tile.is_you {
@@ -467,28 +479,40 @@ pub fn name_tag(painter: &egui::Painter, rect: Rect, tile: &Tile<'_>) {
         tag_w += 20.0;
     }
     let tag_w = tag_w.min(rect.width() - 16.0);
-    let tag_x = if crate::i18n::is_rtl() {
+    let rtl = crate::i18n::is_rtl();
+    let tag_x = if rtl {
         rect.right() - 8.0 - tag_w
     } else {
         rect.left() + 8.0
     };
     let tag = Rect::from_min_size(pos2(tag_x, rect.bottom() - 8.0 - 24.0), vec2(tag_w, 24.0));
     painter.rect_filled(tag, CornerRadius::same(6), Color32::from_black_alpha(160));
-    let mut x = tag.left() + 8.0;
-    if tile.muted {
-        Icon::MicOff.paint(
-            painter,
-            pos2(x + 7.0, tag.center().y),
-            12.0,
-            theme::DANGER_HOVER,
-        );
-        x += 20.0;
+    let text_y = tag.center().y - galley.size().y / 2.0;
+    if rtl {
+        let mut right_edge = tag.right() - 8.0;
+        if tile.muted {
+            Icon::MicOff.paint(
+                painter,
+                pos2(right_edge - 7.0, tag.center().y),
+                12.0,
+                theme::DANGER_HOVER,
+            );
+            right_edge -= 20.0;
+        }
+        painter.galley(pos2(right_edge - galley.size().x, text_y), galley, TEXT);
+    } else {
+        let mut x = tag.left() + 8.0;
+        if tile.muted {
+            Icon::MicOff.paint(
+                painter,
+                pos2(x + 7.0, tag.center().y),
+                12.0,
+                theme::DANGER_HOVER,
+            );
+            x += 20.0;
+        }
+        painter.galley(pos2(x, text_y), galley, TEXT);
     }
-    painter.galley(
-        pos2(x, tag.center().y - galley.size().y / 2.0),
-        galley,
-        TEXT,
-    );
 }
 
 /// A row of segments lighting up with the microphone level, 0 to 1.

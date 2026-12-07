@@ -54,13 +54,12 @@ pub fn row(view: &mut CallView, ui: &mut egui::Ui) {
     let mut on = handover.available && !hidden;
     let before = on;
     ui.add_enabled_ui(!hidden, |ui| {
-        crate::i18n::disabled_hover_text(
-            crate::i18n::hover_text(
-                switch_row(ui, &mut on, crate::i18n::tr("Available to host")),
-                crate::i18n::tr(AVAILABLE_TIP),
-            ),
-            crate::i18n::tr(HIDDEN_TIP),
-        );
+        let resp = switch_row(ui, &mut on, crate::i18n::tr("Available to host"));
+        if hidden {
+            crate::i18n::disabled_hover_text(resp, crate::i18n::tr(HIDDEN_TIP));
+        } else {
+            crate::i18n::hover_text(resp, crate::i18n::tr(AVAILABLE_TIP));
+        }
     });
     if on != before {
         view.call.set_available(on);

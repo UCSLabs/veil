@@ -332,6 +332,8 @@ mod tests {
 
     #[test]
     fn a_cancel_crossing_your_accept_closes_the_comparison() {
+        let _guard = crate::i18n::lock_lang_for_test();
+        crate::i18n::set_current(crate::i18n::Lang::En);
         let mut call = call();
         call.verify_received(4, "Kenji", Received::Ask, true);
         call.answer_verify(true);

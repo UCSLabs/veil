@@ -4,7 +4,7 @@
 	A fixed UDP port for hosting. Use 1 to 65535, or leave blank to choose a free port. Needed for manual router port forwarding.	פורט UDP קבוע לאירוח. יש להזין ערך מ-1 עד 65535, או להשאיר ריק לבחירת פורט פנוי. נדרש להפניית פורטים ידנית בנתב.
 	A fixed UDP port for the calls you host. Needed if you forward a port on your router. Blank: any free port.	פורט UDP קבוע לשיחות באירוח מכשיר זה. נדרש בעת הפניית פורט בנתב. ריק: כל פורט פנוי.
 	A helper answering does not prove hosting permission, admission or media delivery.	תגובה של שרת עזר אינה מוכיחה הרשאת אירוח, אישור כניסה או העברת מדיה.
-	A moderator can admit, decline, remove and mute people, as you can. Not you.	אחראי יכול לאשר כניסה, לדחות, להסיר ולהשתיק משתתפים, בדומה למארח — למעט המארח עצמו.
+	A moderator can admit, decline, remove and mute people, as you can. Not you.	אחראי יכול לאשר כניסה, לדחות, להסיר ולהשתיק משתתפים, בדומה למארח. למעט המארח עצמו.
 	A new key means people who verified you see a new device. Use it if you think your key was copied. The first click asks for confirmation; the second replaces the key.	מפתח חדש אומר שמשתתפים שאמתו את זהות המכשיר יראו מכשיר חדש. מומלץ להחליף אם יש חשש שהמפתח הועתק. לחיצה ראשונה מבקשת אישור; לחיצה שנייה מחליפה את המפתח.
 	A new link is made after each use.	קישור חדש נוצר לאחר כל שימוש.
 	A saved connection setting is not valid, so Veil uses its defaults until you fix it and save.	אחת מהגדרות החיבור השמורות אינה תקינה, לכן Veil משתמשת בברירות המחדל עד לתיקון ושמירה.
@@ -93,7 +93,13 @@
 	Cancel echo	ביטול הד
 	Cannot capture this. Check that Veil may record the screen.	לא ניתן ללכוד מקור זה. יש לבדוק של-Veil יש הרשאת הקלטת מסך.
 	Cannot create another setup.	לא ניתן ליצור תצורה נוספת.
+	Cannot create log folder {dir}: {why}	לא ניתן ליצור את תיקיית היומנים {dir}: {why}
+	Cannot find this device's log folder.	לא ניתן לאתר את תיקיית היומנים של מכשיר זה.
+	Cannot open log folder {dir}: file manager exited with {status}.	לא ניתן לפתוח את תיקיית היומנים {dir}: מנהל הקבצים הסתיים עם {status}.
+	Cannot open log folder {dir}: {why}	לא ניתן לפתוח את תיקיית היומנים {dir}: {why}
+	Cannot start log folder opener: {why}	לא ניתן להפעיל את פותח תיקיית היומנים: {why}
 	Cannot use this setup: {problem}	לא ניתן להשתמש בתצורה זו: {problem}
+	Cannot wait for log folder opener {dir}: {why}	לא ניתן להמתין לפותח תיקיית היומנים {dir}: {why}
 	Capture device unavailable	התקן הלכידה אינו זמין
 	Capture permission denied	הרשאת הלכידה נדחתה
 	Carries larger calls without increasing your upload for every participant. Use KEY@HOST:PORT from veil-node. Leave blank to use your own, which participants must be able to reach.	מעביר שיחות מרובות משתתפים מבלי להגדיל את רוחב הפס היוצא לכל משתתף. יש להזין KEY@HOST:PORT מתוך veil-node. ריק: שימוש בשרת מקומי שאליו המשתתפים חייבים להיות מסוגלים להתחבר.
@@ -190,7 +196,7 @@
 	Demo: other people are simulated.	הדגמה: שאר המשתתפים מדומים.
 	Device public keys	מפתחות ציבוריים של מכשירים
 	Direct	ישיר
-	Direct (hole punched)	ישיר (ניקוב חורים)
+	Direct (hole punched)	ישיר (ניקוב NAT)
 	Direct allowed	חיבור ישיר מותר
 	Direct connections are allowed when joining. Other participants may see your IP address.	חיבורים ישירים מותרים בעת הצטרפות. משתתפים אחרים עשויים לראות את כתובת ה-IP.
 	Direct joining	הצטרפות ישירה
@@ -207,7 +213,7 @@
 	Emoji	אמוג׳י
 	Encrypted	מוצפן
 	Encrypted on each device. Relays and forwarders cannot open it.\nKey {epoch}: a new key starts whenever someone joins or leaves.	מוצפן בכל מכשיר. שרתי ממסר והעברה אינם יכולים לפענח.\nמפתח {epoch}: מפתח חדש נוצר בכל הצטרפות או עזיבה.
-	Encrypted on each device. Relays and forwarders cannot open it.\nKey {epoch}: a new key starts whenever someone joins or leaves.\nVerifying is optional. It proves nobody is secretly between you and each person.	מוצפן בכל מכשיר. שרתי ממסר והעברה אינם יכולים לפענח.\nמפתח {epoch}: מפתח חדש נוצר בכל הצטרפות או עזיבה.\nהאימות הוא רשות, ומוכיח שאין גורם מתווך סמוי בערוץ מול משתתף זה.
+	Encrypted on each device. Relays and forwarders cannot open it.\nKey {epoch}: a new key starts whenever someone joins or leaves.\nVerifying is optional. It proves nobody is secretly between you and each person.	מוצפן בכל מכשיר. שרתי ממסר והעברה אינם יכולים לפענח.\nמפתח {epoch}: מפתח חדש נוצר בכל הצטרפות או עזיבה.\nהאימות הוא רשות. הוא מוכיח שאין גורם מתווך סמוי בערוץ מול כל משתתף.
 	End call	סיום שיחה
 	End-to-end encrypted. Show safety numbers and how each person is connected.	הצפנה מקצה לקצה. הצגת מספרי אבטחה ואופן החיבור של כל משתתף.
 	Ends the call for everyone.	סיום השיחה עבור כולם.
@@ -241,7 +247,7 @@
 	Group: see everyone at once	קבוצה: צפייה בכולם יחד
 	Guests may not see each other	ייתכן שהאורחים לא יראו זה את זה
 	Guests on the internet can reach you at {addr}, but your router did not open the second port they use to reach each other. To fix this, add a public veil-node under Settings > Connection > Rendezvous and relay.	אורחים באינטרנט יכולים להתחבר ל-{addr}, אך הנתב לא פתח את הפורט השני שדרכו הם מתקשרים זה עם זה. לתיקון, יש להוסיף veil-node ציבורי תחת הגדרות > חיבור > ניווט וממסר.
-	Guests on the internet can reach you at {addr}. The invite link includes it. Closed when the call ends.	אורחים באינטרנט יכולים להתחבר ל-{addr}. הכתובת כלולה בקישור ההזמנה ונסגרת עם תום השיחה.
+	Guests on the internet can reach you at {addr}. The invite link includes it. Closed when the call ends.	אורחים באינטרנט יכולים להתחבר ל-{addr}. הכתובת כלולה בקישור ההזמנה. הגישה נסגרת עם תום השיחה.
 	Guests wait until you admit them.	אורחים ממתינים עד לאישור הכניסה.
 	Guests who find this call nearby type this code to get the invite. Tell it only to people you want to invite.	אורחים שמאתרים שיחה זו בקרבת מקום מזינים קוד זה לקבלת ההזמנה. יש למסור אותו רק למוזמנים.
 	Guests with an invite link will join without waiting.	אורחים שבידם קישור הזמנה יצטרפו מיד ללא המתנה.
@@ -254,6 +260,7 @@
 	Helps guests find you and relays encrypted traffic when direct links fail. Use KEY@HOST:PORT from veil-node. Leave blank to run this on your computer for calls you host.	מסייע לאורחים לאתר את המארח וממסר תעבורה מוצפנת כשחיבור ישיר נכשל. יש להזין KEY@HOST:PORT מתוך veil-node. ריק: הפעלה מקומית לשיחות באירוח.
 	Hide	הסתרה
 	Hide my address	הסתרת כתובת
+	Hide my address needs a relay, and Local only uses none. Turn one of them off in Settings > Connection.	הסתרת כתובת דורשת שרת ממסר, ומצב מקומי בלבד אינו משתמש בשרת כזה. יש לכבות אחת מהאפשרויות בהגדרות > חיבור.
 	Hide my address · relay only	הסתרת כתובת · ממסר בלבד
 	Hide servers and ports	הסתרת שרתים ופורטים
 	Hide this bar. You keep sharing; change or stop it from the call window.	הסתרת סרגל זה. השיתוף נמשך; ניתן לשנות או להפסיק אותו מחלון השיחה.
@@ -308,6 +315,7 @@
 	Join with an invite	הצטרפות עם הזמנה
 	Joining	הצטרפות
 	Keep a named setup for each network or VPS. Load one to edit it; Save changes makes it active for your next call. New setup copies the current fields. Default keeps blank servers: to save servers from it, give them a new name. Discard edits before loading another setup.	ניתן לשמור תצורה בעלת שם לכל רשת או VPS. יש לטעון תצורה לעריכתה; שמירת השינויים הופכת אותה לפעילה בשיחה הבאה. תצורה חדשה מעתיקה את השדות הנוכחיים. ברירת המחדל שומרת על שרתים ריקים: כדי לשמור מתוכה שרתים, יש להגדיר שם חדש. יש לבטל עריכות לפני טעינת תצורה אחרת.
+	Keep up to 16 saved setups. Remove one first.	ניתן לשמור עד 16 תצורות. יש להסיר אחת תחילה.
 	Keep links working	שמירה על תוקף הקישורים
 	Keep setup	שמירת התצורה
 	Keep until the call ends	תקף עד סיום השיחה
@@ -408,7 +416,7 @@
 	Online	מקוון
 	Only for you	השתקה מקומית בלבד
 	Only tap Same number once you have heard every group.	יש להקיש על «אותו מספר» רק לאחר שנשמעו כל הקבוצות.
-	Only you see this bar. It is kept out of what you share, and hiding it does not stop the share.	סרגל זה מוצג למארח השיתוף בלבד, אינו נקלט בשיתוף, והסתרתו אינה מפסיקה את השיתוף.
+	Only you see this bar. It is kept out of what you share, and hiding it does not stop the share.	סרגל זה מוצג למארח השיתוף בלבד. הוא אינו נקלט בשיתוף, והסתרתו אינה מפסיקה את השיתוף.
 	Open Veil to let them in.	יש לפתוח את Veil לאישור הכניסה.
 	Open a port on my router	פתיחת פורט בנתב
 	Open a port on your router?	האם לפתוח פורט בנתב?
@@ -448,7 +456,7 @@
 	Privacy	פרטיות
 	Public IP:PORT addresses guests can dial directly. Separate multiple addresses with commas. They appear first in your invitation.	כתובות IP:PORT ציבוריות שאליהן אורחים יכולים להתחבר ישירות. יש להפריד כתובות בפסיקים. הכתובות יופיעו ראשונות בהזמנה.
 	Public addresses	כתובות ציבוריות
-	Public keys identify devices. They cannot be used to sign in.	מפתחות ציבוריים מזהים מכשירים ואינם יכולים לשמש להתחברות.
+	Public keys identify devices. They cannot be used to sign in.	מפתחות ציבוריים מזהים מכשירים. הם אינם יכולים לשמש להתחברות.
 	Puts this device's key on the clipboard. Send it to someone who runs a veil-node, so they can let you host calls through it. It is public: it identifies this device, and cannot be used to sign in as you.	העתקת מפתח מכשיר זה ללוח. יש לשלוח אותו למפעיל veil-node כדי שיאפשר אירוח שיחות דרכו. זהו מפתח ציבורי המזהה את המכשיר ואינו משמש להתחברות.
 	QR code	קוד QR
 	RTT	זמן הלוך-חזור
@@ -529,7 +537,7 @@
 	Send your computer's sound again	המשך שידור שמע המחשב
 	Sending phone sound	שידור שמע הטלפון
 	Sending sound	שידור שמע
-	Sent to everyone in the call, encrypted on your device. Relays and forwarders cannot read it. Not kept after the call.	נשלח לכלל משתתפי השיחה, מוצפן במכשיר זה. שרתי ממסר והעברה אינם יכולים לקרוא זאת, וההודעות אינן נשמרות לאחר השיחה.
+	Sent to everyone in the call, encrypted on your device. Relays and forwarders cannot read it. Not kept after the call.	נשלח לכלל משתתפי השיחה, מוצפן במכשיר זה. שרתי ממסר והעברה אינם יכולים לקרוא זאת. ההודעות אינן נשמרות לאחר השיחה.
 	Server not answering	השרת אינו מגיב
 	Servers	שרתים
 	Servers and ports	שרתים ופורטים
@@ -548,7 +556,7 @@
 	Sharing	שיתוף פעיל
 	Sharing sound is not available here.	שיתוף שמע אינו זמין כאן.
 	Show the whole invitation as a QR code. No server is needed to read it.	הצגת ההזמנה המלאה כקוד QR. אין צורך בשרת לקריאתו.
-	Silences this person for you only. They are not told.	השתקת משתתף זה בהשמעה מקומית בלבד, ללא ידיעתו.
+	Silences this person for you only. They are not told.	השתקת משתתף זה בהשמעה מקומית בלבד. המשתתף אינו מקבל על כך הודעה.
 	Skipped in Local only	דילוג במצב מקומי בלבד
 	Someone	מישהו
 	Someone between you could change a code sent through this call.	גורם מתווך עלול לשנות קוד שנשלח דרך השיחה עצמה.
@@ -614,6 +622,8 @@
 	The host removed this device	המארח הסיר מכשיר זה
 	The host will decide when to let you in.	המארח יחליט מתי לאשר את הכניסה.
 	The invite link is not ready yet.	קישור ההזמנה עדיין אינו מוכן.
+	The log folder opener is still running. Check your file manager, or click Logs to try again.	פותח תיקיית היומנים עדיין פועל. יש לבדוק את מנהל הקבצים, או ללחוץ על יומנים כדי לנסות שוב.
+	The log folder opener stopped before reporting a result.	פותח תיקיית היומנים נעצר לפני שדיווח על תוצאה.
 	The last Test these settings in Connection.	תוצאת בדיקת ההגדרות האחרונה בחיבור.
 	The last or current call.	השיחה האחרונה או הנוכחית.
 	The nearby code on the host's screen. Without it the host sends nothing.	הקוד המקומי על מסך המארח. בלעדיו המארח אינו שולח דבר.
@@ -658,10 +668,11 @@
 	Up	העלאה
 	Update failed: {why}	העדכון נכשל: {why}
 	Use a different setup name.	יש לבחור שם תצורה אחר.
-	Use a reachable full invitation on the local network or a chosen relay that permits this call. Keep your privacy policy enabled.	יש להשתמש בהזמנה מלאה נגישה ברשת המקומית או בשרת ממסר נבחר המתיר שיחה זו, תוך שמירה על הגדרות הפרטיות.
+	Use a setup name from 1 to 40 characters.	יש להזין שם תצורה באורך של 1 עד 40 תווים.
+	Use a reachable full invitation on the local network or a chosen relay that permits this call. Keep your privacy policy enabled.	יש להשתמש בהזמנה מלאה נגישה ברשת המקומית או בשרת ממסר נבחר המתיר שיחה זו. יש לשמור על מדיניות הפרטיות מופעלת.
 	Use a relay when joining. Turn off Local only first.	שימוש בממסר בעת הצטרפות. יש לכבות מצב מקומי בלבד תחילה.
 	Use an app you already trust, not this call's chat.	יש להשתמש ביישום אמין חיצוני, לא בצ׳אט של שיחה זו.
-	Use the same Wi-Fi or hotspot. No internet helpers.	שימוש באותה רשת Wi-Fi או נקודה חמה, ללא עזרי אינטרנט.
+	Use the same Wi-Fi or hotspot. No internet helpers.	שימוש באותה רשת Wi-Fi או נקודה חמה. ללא עזרי אינטרנט.
 	Valid	תקין
 	Veil call	שיחת Veil
 	Veil group code from {name}. Paste everyone's codes into Veil to check.\n{code}	קוד קבוצתי של Veil מאת {name}. יש להדביק את הקודים של כל המשתתפים אל Veil לאימות.\n{code}
@@ -674,7 +685,7 @@
 	Verified	מאומת
 	Verified host	מארח מאומת
 	Verify {name}	אימות {name}
-	Verifying is optional. It proves nobody is secretly between you and this person.	האימות הוא רשות, ומוכיח שאין גורם מתווך סמוי בערוץ מול משתתף זה.
+	Verifying is optional. It proves nobody is secretly between you and this person.	האימות הוא רשות. הוא מוכיח שאין גורם מתווך סמוי בערוץ מול משתתף זה.
 	Video	וידאו
 	Video calls, screen sharing and chat, with no accounts or telemetry. Your device creates the keys, and the people in your call hold them.	שיחות וידאו, שיתוף מסך וצ׳אט, ללא חשבונות וללא טלמטריה. המכשיר יוצר את המפתחות ומשתתפי השיחה מחזיקים בהם.
 	Video settings	הגדרות וידאו
@@ -728,7 +739,7 @@
 	Your name	שם לתצוגה
 	Your next call	השיחה הבאה
 	Your relay changes	שרת הממסר מתחלף
-	Your relay changes to {name}'s computer. {name} will be able to see your IP address. Stay in the call?	הממסר מתחלף למחשב של {name}, שיוכל לראות את כתובת ה-IP של מכשיר זה. להישאר בשיחה?
+	Your relay changes to {name}'s computer. {name} will be able to see your IP address. Stay in the call?	הממסר מתחלף למחשב של {name}. המשתמש {name} יוכל לראות את כתובת ה-IP של מכשיר זה. להישאר בשיחה?
 	Your screen	המסך שלי
 	Your setup	הגדרות תצורה
 	audio and video	שמע ווידאו

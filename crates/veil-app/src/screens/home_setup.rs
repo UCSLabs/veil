@@ -56,10 +56,12 @@ pub(super) fn summary(
             rt.font(theme::bold(16.0))
         });
         let mut selected = store.active_id();
+        let active_name = store.active_name().to_owned();
+        let setup_label = crate::i18n::tr("Your setup");
         let selector = egui::ComboBox::from_id_salt("home-active-setup")
             .truncate()
             .width(ui.available_width().min(theme::FORM_CONTROL_WIDTH))
-            .selected_text(crate::i18n::display_button(ui, store.active_name()))
+            .selected_text(crate::i18n::display_button(ui, &active_name))
             .show_ui(ui, |ui| {
                 for setup in store.setups() {
                     let option =
@@ -68,6 +70,11 @@ pub(super) fn summary(
                 }
             })
             .response;
+        selector.widget_info(|| {
+            let mut info = egui::WidgetInfo::labeled(egui::Role::ComboBox, true, setup_label);
+            info.current_text_value = Some(active_name.clone());
+            info
+        });
         track_help(&selector, HomeHelp::SetupSelector, help);
         if show_tooltips {
             crate::i18n::hover_text(selector, HomeHelp::SetupSelector.text().1);
@@ -274,10 +281,16 @@ pub(super) fn apply(app: &mut crate::app::VeilApp, action: Action) {
                 }
             }
             Err(problem) => {
-                let why = problem.to_string();
+                let cause = match &problem {
+                    crate::connection::SaveError::Fields(_) => crate::i18n::tr(
+                        "This setup has invalid fields. Open Connection to fix them.",
+                    ),
+                    crate::connection::SaveError::Conflict(why) => crate::i18n::tr(why),
+                    crate::connection::SaveError::Setup(why) => crate::i18n::tr(why),
+                };
                 app.set_localized_home_error(crate::i18n::trf(
                     "Cannot use this setup: {problem}",
-                    &[("problem", crate::i18n::tr(&why))],
+                    &[("problem", cause)],
                 ));
             }
         },
@@ -492,14 +505,23 @@ mod tests {
             .platform_output
             .accesskit_update
             .expect("accesskit tree");
-        let labels: Vec<&str> = update
+        let values: Vec<&str> = update
             .nodes
             .iter()
-            .filter_map(|(_, node)| node.label().or_else(|| node.value()))
+            .flat_map(|(_, node)| [node.label(), node.value()].into_iter().flatten())
             .collect();
         assert!(
-            labels.contains(&"Calls"),
-            "expected untranslated AccessKit label 'Calls' in {labels:?}"
+            values.contains(&"Calls"),
+            "expected untranslated AccessKit label/value 'Calls' in {values:?}"
+        );
+        let combo_ok = update.nodes.iter().any(|(_, node)| {
+            node.role() == egui::accesskit::Role::ComboBox
+                && node.label() == Some("הגדרות תצורה")
+                && node.value() == Some("Calls")
+        });
+        assert!(
+            combo_ok,
+            "expected ComboBox with localized label and logical value 'Calls'"
         );
         crate::i18n::set_current(crate::i18n::Lang::En);
     }
