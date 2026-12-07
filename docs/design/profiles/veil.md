@@ -42,7 +42,7 @@ Groups, left to right: **media** (microphone, camera, share screen, reactions) Â
 | ID | Rule |
 |---|---|
 | VEIL-01 | Microphone off: `danger-tint` fill with the crossed microphone in `danger-text`. |
-| VEIL-02 | Chat unread: `accent` dot. Someone in the lobby: `warn` dot on People. |
+| VEIL-02 | Chat unread: `link` dot. Someone in the lobby: `warn` dot on People. |
 | VEIL-03 | Effects and data use live in the camera and More menus, not on the bar. |
 
 ## Call view
@@ -93,7 +93,7 @@ Groups, left to right: **media** (microphone, camera, share screen, reactions) Â
 Where `veil-app` does not yet match the core and this profile:
 
 - `theme.rs` has one `RADIUS` of 8. The core uses 6, 10, 12, 14 and 16 by shape.
-- No `LINK`, `danger-text`, `danger-tint`, `warn-tint`, `scrim` or `overlay-label` tokens in
+- No `LINK`, `danger-text`, `danger-tint`, `warn-tint`, `switch-off`, `person-*`, `scrim` or `overlay-label` tokens in
   `theme.rs` yet; `ACCENT`, `ACCENT_HOVER`, `DANGER` and `DANGER_HOVER` still hold the older
   values that fail contrast;
   the new ones live only in the core.

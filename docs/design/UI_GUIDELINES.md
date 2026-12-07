@@ -57,7 +57,7 @@ use the name, and the theme picks the value. An app's code maps them once (Veil:
 | `inset` | `#292831` | `#EDECF2` | Content placeholders (empty media), list groups on a sheet, segmented tracks. |
 | `raised` | `#2E2D37` | `#E8E7EE` | Inputs, secondary buttons, toasts, cards on a surface. |
 | `raised-hover` | `#3A3945` | `#DCDBE4` | Hovered raised items. |
-| `raised-pressed` | `#27262F` | `#D2D1DB` | Pressed raised items. |
+| `raised-pressed` | `#27262F` | `#D8D7E0` | Pressed raised items. |
 | `line` | `#3D3B47` | `#D6D5DE` | 1 px borders and separators. Never a fill for content. |
 
 ### Text
@@ -66,15 +66,15 @@ use the name, and the theme picks the value. An app's code maps them once (Veil:
 |---|---|---|---|
 | `text` | `#F3F2F7` | `#1B1A21` | Titles, body, labels. |
 | `muted` | `#A7A5B4` | `#5E5C6A` | Secondary text, values, section headings, idle icons. |
-| `link` | `#9693F7` | `#4B46D6` | Text links and link icons. |
-| `on-fill` | `#F3F2F7` | `#FFFFFF` | Text and glyphs on `accent`, `danger` and `overlay-label`. |
+| `link` | `#9693F7` | `#4B46D6` | Text links, link icons, and small marks: ticks, unread dots, spinners (3:1 on every surface in both themes; `accent` is not, in dark). |
+| `on-fill` | `#F3F2F7` | `#FFFFFF` | Text and glyphs on `accent`, `danger`, `overlay-label` and person colours. Switch knobs. |
 | `danger-text` | `#F26B6E` | `#C4262A` | Red text and glyphs: error lines, danger links, a crossed microphone. |
 
 ### Meaning
 
 | Token | Dark | Light | Means | Never use for |
 |---|---|---|---|---|
-| `accent` | `#5B57E0` | `#5853E0` | The one main action, selected state, ticks, switch on, unread dot. *App may set (COL-05).* | Decoration, headings, second buttons. |
+| `accent` | `#5B57E0` | `#5853E0` | The one main action, selected state, switch on. *App may set (COL-05).* | Decoration, headings, second buttons, small marks (use `link`). |
 | `accent-hover` | `#4A46C4` | `#4842C8` | Hovered accent: darker, so `on-fill` keeps 4.5:1. *App may set with `accent`.* | |
 | `accent-pressed` | `#403CB0` | `#3B36B0` | Pressed accent. *App may set with `accent`.* | |
 | `danger` | `#C02A2E` | `#C4262A` | Fill for the action that ends or removes. Text on it is `on-fill`. | Text and glyphs (use `danger-text`), warnings. |
@@ -89,8 +89,10 @@ use the name, and the theme picks the value. An app's code maps them once (Veil:
 |---|---|---|---|
 | `danger-tint` | `#4A2A30` | `#FBE4E5` | A toggle that is off and matters (glyph in `danger-text`). |
 | `warn-tint` | `#3A3222` | `#FBEFD7` | Warning chip background (text in `warn`). |
+| `person-1` to `person-5` | `#A83E6C` `#276AA0` `#4A7423` `#8A5A12` `#7A4FBF` | same as dark | Avatar fills, initials in `on-fill`. |
+| `switch-off` | `#3D3B47` | `#8A8896` | Track of a switch that is off. The `on-fill` knob keeps 3:1 on it. |
 | `scrim` | black 55 % | black 35 % | Behind dialogs and sheets. |
-| `overlay-label` | black 70 % | black 70 % | Labels over media, text in `on-fill`. Dark enough for 4.5:1 over white media. |
+| `overlay-label` | black 70 % | black 70 % | Labels over media. Text and glyphs on it are `on-fill` only, a crossed microphone too. Dark enough for 4.5:1 over white media. |
 
 ### Colour rules
 
@@ -109,9 +111,10 @@ use the name, and the theme picks the value. An app's code maps them once (Veil:
 **Contrast.** Every body and small text pairing on `page`, `surface`, `inset` and `raised`
 passes 4.5:1 in both themes, hover and pressed
 states included, and
-`danger-text` on `danger-tint` passes 3:1 for glyphs. A palette change must keep that: check
-each pairing again. Only text that is truly large (24 px, or 18.7 px semibold) may use
-A11Y-03's 3:1 allowance.
+`danger-text` on `danger-tint` passes 3:1 for glyphs. UI shapes pass 3:1: `link` marks on
+every surface, and a switch knob on its track in both states. A palette change must keep that:
+check each pairing again. Only text of 24 px or more may use A11Y-03's 3:1 allowance (the core
+has no bold weight, so no smaller text counts as large).
 
 ---
 
@@ -245,7 +248,7 @@ The floating bar in a workspace (LAY-03).
 
 - BAR-01: Sized by its buttons, centred, floating 20 px above the bottom edge. `surface`, `line` border, `radius-lg`, 8 px padding, 8 px gaps.
 - BAR-02: Buttons in groups by purpose, groups split by a 1 px `line` divider. The session-ending action sits last, apart, as a danger button with a label.
-- BAR-03: Status on a button is an 8 px dot (`accent` unread, `warn` needs attention). Never a number badge.
+- BAR-03: Status on a button is an 8 px dot (`link` unread, `warn` needs attention). Never a number badge.
 - BAR-04: At most 8 buttons. Never add one for a new feature: it goes in **More**.
 - BAR-05: Phone: one row in thumb reach, 48 px buttons, the ending action last.
 
@@ -297,7 +300,9 @@ For people, video, files or anything shown as a large card.
 
 ### Avatars
 
-- Circle, initials in `on-fill` 600 at 36 % of the diameter. Colour comes from the person, and must give `on-fill` 4.5:1 in both themes.
+- Circle, initials in `on-fill` 600 at 36 % of the diameter. The fill is one of `person-1` to
+  `person-5`, picked from a stable hash of the person's ID so it never changes between calls.
+  Each gives `on-fill` 4.5:1 in both themes; a new person colour must too.
 - Sizes: 112, 84, 64, 36.
 
 ### Progress
@@ -358,7 +363,7 @@ Every interactive part defines: **idle, hover, pressed, focus, disabled, loading
 | Hover | `raised` → `raised-hover`, `accent` → `accent-hover`, `danger` → `danger-hover`. No size change. |
 | Pressed | `raised-pressed`, `accent-pressed`, `danger-pressed`, for the press only. |
 | Focus | 2 px `link` ring outside the shape, for keyboard focus only. Never removed. |
-| Disabled | Prefer hiding the action, or say why in a tooltip. If shown: `muted` text, no hover. |
+| Disabled | Prefer hiding the action, or say why in a tooltip. If shown: `raised` fill and `muted` text for every kind, no hover or press. |
 | Loading | Keep the layout. Swap the label for a spinner and `…` text. Never block the whole screen. |
 | Empty | One quiet line and the next action. No illustrations. |
 | Error | Inline, next to its cause, in `danger-text`. A full screen only when the task cannot go on. |
