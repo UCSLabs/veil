@@ -159,7 +159,11 @@ pub(super) fn summary(
         crate::i18n::set_link_name(ui, &manage, manage_label);
         track_help(&manage, HomeHelp::SetupManage, help);
         let manage = if show_tooltips {
-            crate::i18n::hover_text(manage, HomeHelp::SetupManage.text().1)
+            let tip = store
+                .problem
+                .as_deref()
+                .unwrap_or_else(|| HomeHelp::SetupManage.text().1);
+            crate::i18n::hover_text(manage, tip)
         } else {
             manage
         };

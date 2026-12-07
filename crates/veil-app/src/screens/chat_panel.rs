@@ -107,8 +107,13 @@ pub fn show(view: &mut CallView, ui: &mut egui::Ui, now: Instant) {
         } else {
             egui::Align2::LEFT_CENTER
         };
+        let mut hint_font = theme::chat_font(ui);
+        if PHONE {
+            hint_font.size = 16.0;
+        }
+        let hint = crate::i18n::rich_widget(ui, hint_logical, |rt| rt.font(hint_font));
         let mut edit = TextEdit::singleline(&mut view.draft)
-            .hint_text(crate::i18n::display_body(ui, hint_logical))
+            .hint_text(hint)
             .font(theme::chat_font(ui))
             .layouter(&mut layouter)
             .align(input_align)

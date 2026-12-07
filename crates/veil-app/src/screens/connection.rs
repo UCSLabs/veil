@@ -437,7 +437,7 @@ pub fn show(app: &mut VeilApp, ui: &mut egui::Ui, form: &mut Form) -> bool {
                         crate::i18n::ui_label(ui, crate::i18n::tr(row.label), |rt| {
                             rt.font(theme::bold(14.0))
                         });
-                        crate::i18n::ui_label(ui, &check_row_detail(row), |rt| rt.color(colour));
+                        crate::i18n::ui_label(ui, &row.detail(), |rt| rt.color(colour));
                         ui.add_space(4.0);
                     }
                 } else {
@@ -635,21 +635,6 @@ fn mobile_show(app: &mut VeilApp, ui: &mut egui::Ui, form: &mut Form) -> bool {
         }
     });
     true
-}
-
-fn check_row_detail(row: &check::Row) -> String {
-    match row.detail_kind {
-        check::Detail::Issue(problem) => format!(
-            "{}. {}",
-            crate::i18n::tr(problem.label()),
-            crate::i18n::tr(problem.action())
-        ),
-        check::Detail::ReachedMs(ms) => crate::i18n::trf(
-            "Reached with verified key in {ms} ms",
-            &[("ms", &ms.to_string())],
-        ),
-        check::Detail::Text => crate::i18n::tr(&row.detail).to_owned(),
-    }
 }
 
 fn connection_helper(

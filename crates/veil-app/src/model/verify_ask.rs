@@ -398,9 +398,10 @@ mod tests {
         let _lang = crate::i18n::LangGuard::set(crate::i18n::Lang::He);
         let mut c = call();
         c.participants[1].name.clear();
-        c.verify_received(4, "", Received::Ask, true);
+        let name = c.participants[1].name.clone();
+        c.verify_received(4, &name, Received::Ask, true);
         c.answer_verify(true);
         let note = c.confirm_verify(true).unwrap();
-        assert_eq!(note, "הם אומת");
+        assert_eq!(note, "המשתתף אומת");
     }
 }

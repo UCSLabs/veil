@@ -11,73 +11,94 @@ pub(super) fn controls(
 ) {
     let edited = form.edited();
     let mut selected = form.setup_id;
-    ui.columns(2, |columns| {
-        let (left, right) = columns.split_at_mut(1);
-        let (saved_col, name_col) = if crate::i18n::is_rtl() {
-            (&mut right[0], &mut left[0])
-        } else {
-            (&mut left[0], &mut right[0])
-        };
-        saved_col.with_layout(Layout::top_down(Align::Center), |ui| {
-            crate::i18n::ui_label(ui, crate::i18n::tr("Saved setup"), |rt| rt.color(MUTED));
-            let inner = ui
-                .add_enabled_ui(!edited, |ui| {
-                    egui::ComboBox::from_id_salt("connection-setup")
-                        .truncate()
-                        .width(ui.available_width().min(FORM_CONTROL_WIDTH))
-                        .selected_text(crate::i18n::display_button(
-                            ui,
-                            if form.setup_id.is_none() {
-                                crate::i18n::tr("New setup")
-                            } else {
-                                &form.baseline_name
-                            },
-                        ))
-                        .show_ui(ui, |ui| {
-                            for setup in store.setups() {
-                                let label = if setup.id == store.active_id() {
-                                    crate::i18n::trf("{name} · Active", &[("name", &setup.name)])
-                                } else {
-                                    setup.name.clone()
-                                };
-                                crate::i18n::ui_selectable_value(
+    let spacing = ui.spacing().item_spacing.x;
+    let total_width = ui.available_width();
+    let col_width = ((total_width - spacing) * 0.5).max(0.0);
+    // Keep each column's child Ui salted by role rather than column index so mirroring in RTL
+    // never changes the ComboBox or TextEdit widget IDs (which own popup, focus, and cursor state).
+    ui.allocate_ui_with_layout(
+        egui::vec2(total_width, 0.0),
+        crate::i18n::row_layout(Align::Min),
+        |ui| {
+            ui.scope_builder(
+                egui::UiBuilder::new()
+                    .id_salt("saved-setup")
+                    .layout(Layout::top_down(Align::Center)),
+                |ui| {
+                    ui.set_width(col_width);
+                    ui.set_max_width(col_width);
+                    crate::i18n::ui_label(ui, crate::i18n::tr("Saved setup"), |rt| rt.color(MUTED));
+                    let inner = ui
+                        .add_enabled_ui(!edited, |ui| {
+                            egui::ComboBox::from_id_salt("connection-setup")
+                                .truncate()
+                                .width(ui.available_width().min(FORM_CONTROL_WIDTH))
+                                .selected_text(crate::i18n::display_button(
                                     ui,
-                                    &mut selected,
-                                    Some(setup.id),
-                                    &label,
-                                );
-                            }
+                                    if form.setup_id.is_none() {
+                                        crate::i18n::tr("New setup")
+                                    } else {
+                                        &form.baseline_name
+                                    },
+                                ))
+                                .show_ui(ui, |ui| {
+                                    for setup in store.setups() {
+                                        let label = if setup.id == store.active_id() {
+                                            crate::i18n::trf(
+                                                "{name} · Active",
+                                                &[("name", &setup.name)],
+                                            )
+                                        } else {
+                                            setup.name.clone()
+                                        };
+                                        crate::i18n::ui_selectable_value(
+                                            ui,
+                                            &mut selected,
+                                            Some(setup.id),
+                                            &label,
+                                        );
+                                    }
+                                })
+                                .response
                         })
-                        .response
-                })
-                .inner;
-            let response = crate::i18n::disabled_hover_text(
-                inner,
-                crate::i18n::tr("Save or discard edits before loading another setup."),
+                        .inner;
+                    let response = crate::i18n::disabled_hover_text(
+                        inner,
+                        crate::i18n::tr("Save or discard edits before loading another setup."),
+                    );
+                    track_setup_help(&response, help, show_tooltips);
+                },
             );
-            track_setup_help(&response, help, show_tooltips);
-        });
-        name_col.with_layout(Layout::top_down(Align::Center), |ui| {
-            let label =
-                crate::i18n::ui_label(ui, crate::i18n::tr("Setup name"), |rt| rt.color(MUTED));
-            let setup_hint = crate::i18n::tr("Work VPS");
-            let response = ui
-                .add(
-                    TextEdit::singleline(&mut form.setup_name)
-                        .align(egui::Align2::CENTER_CENTER)
-                        .hint_text(crate::i18n::display_body(ui, setup_hint))
-                        .char_limit(crate::connection::MAX_SETUP_NAME)
-                        .desired_width(ui.available_width().min(FORM_CONTROL_WIDTH)),
-                )
-                .labelled_by(label.id);
-            crate::i18n::set_text_edit_hint(ui, &response, setup_hint);
-            if response.changed() {
-                form.saved = false;
-                form.save_error = None;
-            }
-            track_setup_help(&response, help, show_tooltips);
-        });
-    });
+            ui.scope_builder(
+                egui::UiBuilder::new()
+                    .id_salt("setup-name")
+                    .layout(Layout::top_down(Align::Center)),
+                |ui| {
+                    ui.set_width(col_width);
+                    ui.set_max_width(col_width);
+                    let label = crate::i18n::ui_label(ui, crate::i18n::tr("Setup name"), |rt| {
+                        rt.color(MUTED)
+                    });
+                    let setup_hint = crate::i18n::tr("Work VPS");
+                    let response = ui
+                        .add(
+                            TextEdit::singleline(&mut form.setup_name)
+                                .align(egui::Align2::CENTER_CENTER)
+                                .hint_text(crate::i18n::display_body(ui, setup_hint))
+                                .char_limit(crate::connection::MAX_SETUP_NAME)
+                                .desired_width(ui.available_width().min(FORM_CONTROL_WIDTH)),
+                        )
+                        .labelled_by(label.id);
+                    crate::i18n::set_text_edit_hint(ui, &response, setup_hint);
+                    if response.changed() {
+                        form.saved = false;
+                        form.save_error = None;
+                    }
+                    track_setup_help(&response, help, show_tooltips);
+                },
+            );
+        },
+    );
     if selected != form.setup_id
         && let Some(id) = selected
     {
@@ -181,5 +202,82 @@ fn track_setup_help(response: &egui::Response, help: &mut HelpState<Help>, show_
     help.track(response, Help::Setup);
     if show_tooltips {
         crate::i18n::hover_text(response.clone(), Help::Setup.text().1);
+    }
+}
+
+#[cfg(test)]
+#[allow(clippy::expect_used)]
+mod tests {
+    use super::*;
+
+    fn render_controls(
+        ctx: &egui::Context,
+    ) -> (egui::accesskit::NodeId, f64, egui::accesskit::NodeId, f64) {
+        let mut store = Store::open(None);
+        let mut form = Form::new(&store);
+        let mut help = HelpState::default();
+        let mut output = ctx.run_ui(
+            egui::RawInput {
+                screen_rect: Some(egui::Rect::from_min_size(
+                    egui::Pos2::ZERO,
+                    egui::vec2(560.0, 200.0),
+                )),
+                ..Default::default()
+            },
+            |ui| {
+                ui.set_width(520.0);
+                controls(ui, &mut form, &mut store, &mut help, false);
+            },
+        );
+        output.textures_delta.clear();
+        let update = output.platform_output.accesskit_update.expect("accesskit");
+        let combo = update
+            .nodes
+            .iter()
+            .find(|(_, n)| n.role() == egui::accesskit::Role::ComboBox)
+            .expect("combo box");
+        let edit = update
+            .nodes
+            .iter()
+            .find(|(_, n)| n.role() == egui::accesskit::Role::TextInput)
+            .expect("setup name input");
+        (
+            combo.0,
+            combo.1.bounds().expect("combo bounds").x0,
+            edit.0,
+            edit.1.bounds().expect("edit bounds").x0,
+        )
+    }
+
+    #[test]
+    fn setup_controls_mirror_in_rtl_without_changing_widget_ids() {
+        let _lock = crate::i18n::lock_lang_for_test();
+        let ctx = egui::Context::default();
+        let _ = crate::theme::load_fonts(&ctx);
+        crate::theme::apply(&ctx);
+        ctx.enable_accesskit();
+
+        let (combo_en, combo_x_en, edit_en, edit_x_en) = {
+            let _lang = crate::i18n::LangGuard::set(crate::i18n::Lang::En);
+            render_controls(&ctx)
+        };
+        let (combo_he, combo_x_he, edit_he, edit_x_he) = {
+            let _lang = crate::i18n::LangGuard::set(crate::i18n::Lang::He);
+            render_controls(&ctx)
+        };
+
+        assert_eq!(
+            combo_en, combo_he,
+            "ComboBox ID must survive language toggle"
+        );
+        assert_eq!(edit_en, edit_he, "TextEdit ID must survive language toggle");
+        assert!(
+            combo_x_en < edit_x_en,
+            "LTR: saved setup on left ({combo_x_en} < {edit_x_en})"
+        );
+        assert!(
+            combo_x_he > edit_x_he,
+            "RTL: saved setup on right ({combo_x_he} > {edit_x_he})"
+        );
     }
 }

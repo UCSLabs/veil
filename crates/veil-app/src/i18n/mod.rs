@@ -38,6 +38,7 @@ pub(crate) fn lock_lang_for_test() -> std::sync::MutexGuard<'static, ()> {
 }
 
 #[cfg(test)]
+#[must_use = "bind the guard to a variable; dropping it restores English"]
 pub(crate) struct LangGuard;
 
 #[cfg(test)]

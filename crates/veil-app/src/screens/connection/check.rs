@@ -23,7 +23,7 @@ pub enum Outcome {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Detail {
-    Text,
+    Text(String),
     ReachedMs(u128),
     Issue(crate::diagnostics::Problem),
 }
@@ -31,11 +31,30 @@ pub enum Detail {
 #[derive(Debug)]
 pub struct Row {
     pub label: &'static str,
-    pub detail: String,
     pub detail_kind: Detail,
     pub outcome: Outcome,
     pub issue: Option<crate::diagnostics::Problem>,
     pub endpoint: Option<veil_net::NodeAddr>,
+}
+
+impl Row {
+    /// Localized status detail rendered from [`Self::detail_kind`].
+    pub fn detail(&self) -> String {
+        match &self.detail_kind {
+            Detail::Text(text) => crate::i18n::tr(text).to_owned(),
+            Detail::ReachedMs(ms) => crate::i18n::trf(
+                "Reached with verified key in {ms} ms",
+                &[("ms", &ms.to_string())],
+            ),
+            Detail::Issue(problem) => crate::i18n::trf(
+                "{problem}. {action}",
+                &[
+                    ("problem", crate::i18n::tr(problem.label())),
+                    ("action", crate::i18n::tr(problem.action())),
+                ],
+            ),
+        }
+    }
 }
 
 #[derive(Default)]
@@ -210,8 +229,7 @@ impl Checker {
 fn row(label: &'static str, outcome: Outcome, detail: impl Into<String>) -> Row {
     Row {
         label,
-        detail: detail.into(),
-        detail_kind: Detail::Text,
+        detail_kind: Detail::Text(detail.into()),
         outcome,
         issue: (outcome == Outcome::Failed).then_some(crate::diagnostics::Problem::Other),
         endpoint: None,
@@ -305,44 +323,29 @@ async fn check_server(node: &Node, label: &'static str, server: NodeName) -> Row
         Ok::<_, (Problem, String)>(())
     })
     .await;
-    let mut result = match answer {
-        Ok(Ok(())) => {
-            let elapsed_ms = started.elapsed().as_millis();
-            let mut row = row(
-                label,
-                Outcome::Passed,
-                format!("Reached with verified key in {elapsed_ms} ms"),
-            );
-            row.detail_kind = Detail::ReachedMs(elapsed_ms);
-            row
-        }
-        Ok(Err((problem, _))) => {
-            let mut row = row(
-                label,
-                Outcome::Failed,
-                format!("{}. {}", problem.label(), problem.action()),
-            );
-            row.detail_kind = Detail::Issue(problem);
-            row.issue = Some(problem);
-            row
-        }
-        Err(_) => {
-            let mut row = row(
-                label,
-                Outcome::Failed,
-                format!(
-                    "{}. {}",
-                    Problem::NoUdpReply.label(),
-                    Problem::NoUdpReply.action()
-                ),
-            );
-            row.detail_kind = Detail::Issue(Problem::NoUdpReply);
-            row.issue = Some(Problem::NoUdpReply);
-            row
-        }
-    };
-    result.endpoint = endpoint;
-    result
+    match answer {
+        Ok(Ok(())) => Row {
+            label,
+            detail_kind: Detail::ReachedMs(started.elapsed().as_millis()),
+            outcome: Outcome::Passed,
+            issue: None,
+            endpoint,
+        },
+        Ok(Err((problem, _))) => Row {
+            label,
+            detail_kind: Detail::Issue(problem),
+            outcome: Outcome::Failed,
+            issue: Some(problem),
+            endpoint,
+        },
+        Err(_) => Row {
+            label,
+            detail_kind: Detail::Issue(Problem::NoUdpReply),
+            outcome: Outcome::Failed,
+            issue: Some(Problem::NoUdpReply),
+            endpoint,
+        },
+    }
 }
 
 #[cfg(test)]
@@ -361,7 +364,11 @@ mod tests {
         );
         let row = check_server(&node, "Rendezvous", server.parse().expect("server name")).await;
         assert_eq!(row.issue, Some(crate::diagnostics::Problem::NoUdpReply));
-        assert!(row.detail.contains("does not prove"));
+        assert_eq!(
+            row.detail_kind,
+            Detail::Issue(crate::diagnostics::Problem::NoUdpReply)
+        );
+        assert!(row.detail().contains("does not prove"));
         node.close();
     }
 
@@ -434,10 +441,13 @@ mod tests {
         .check()
         .expect("test settings");
         let rows = run(config).await;
+        let passed = rows
+            .iter()
+            .find(|row| row.label == "Rendezvous" && row.outcome == Outcome::Passed)
+            .expect("Rendezvous check should pass");
         assert!(
-            rows.iter()
-                .any(|row| row.label == "Rendezvous" && row.outcome == Outcome::Passed),
-            "{rows:?}",
+            matches!(passed.detail_kind, Detail::ReachedMs(_)),
+            "{passed:?}"
         );
         server.close();
     }
@@ -460,6 +470,10 @@ mod tests {
             check_server(&node, "Rendezvous", text.parse().expect("test server name")).await;
         assert_eq!(answer.outcome, Outcome::Failed);
         assert_eq!(answer.issue, Some(crate::diagnostics::Problem::Identity));
+        assert_eq!(
+            answer.detail_kind,
+            Detail::Issue(crate::diagnostics::Problem::Identity)
+        );
         server.close();
         node.close();
     }

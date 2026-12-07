@@ -658,6 +658,7 @@ fn set_link_name_preserves_link_role_in_rtl() {
     crate::theme::apply(&ctx);
     ctx.enable_accesskit();
 
+    let expected = tr("Connection report");
     let mut output = ctx.run_ui(
         egui::RawInput {
             screen_rect: Some(egui::Rect::from_min_size(
@@ -675,10 +676,10 @@ fn set_link_name_preserves_link_role_in_rtl() {
     output.textures_delta.clear();
     let update = output.platform_output.accesskit_update.expect("accesskit");
     let link_ok = update.nodes.iter().any(|(_, node)| {
-        node.role() == egui::accesskit::Role::Link && node.label() == Some("דוח חיבור")
+        node.role() == egui::accesskit::Role::Link && node.label() == Some(expected)
     });
     assert!(
         link_ok,
-        "expected Role::Link with logical label 'דוח חיבור'"
+        "expected Role::Link with logical label {expected:?}"
     );
 }

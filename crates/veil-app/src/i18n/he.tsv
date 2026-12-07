@@ -241,6 +241,7 @@
 	Get invite	קבלת הזמנה
 	Get the update	קבלת העדכון
 	Getting invite…	קבלת ההזמנה…
+	GitHub answered {code}	GitHub השיב בקוד {code}
 	Go to the pre-join screen for this call. The host still admits you.	מעבר למסך ההכנה לשיחה זו. המארח עדיין מאשר את הכניסה.
 	Good	טוב
 	Group	קבוצה
@@ -631,7 +632,7 @@
 	The ring shows your microphone level	הטבעת מציגה את עוצמת המיקרופון
 	These codes are made up for the demo call.	קודים אלה מדומים לצורך שיחת ההדגמה.
 	These numbers don't match	המספרים אינם תואמים
-	They	הם
+	They	המשתתף
 	They match	קיימת התאמה
 	This code does not name one person in this call. Check their pair codes instead.	קוד זה אינו מזהה משתתף יחיד בשיחה. יש להשוות קודים זוגיים במקום זאת.
 	This device is not allowed to host	למכשיר זה אין הרשאה לארח
@@ -743,11 +744,25 @@
 	Your screen	המסך שלי
 	Your setup	הגדרות תצורה
 	address	כתובת
+	an unexpected HTTP request was attempted	בוצעה בקשת HTTP בלתי צפויה
 	audio and video	שמע ווידאו
 	audio only	שמע בלבד
 	base64	base64
+	cannot find Veil ({detail})	לא ניתן לאתר את Veil ({detail})
+	cannot find Veil's folder	לא ניתן לאתר את תיקיית Veil
+	cannot find the AppImage's folder	לא ניתן לאתר את תיקיית ה-AppImage
+	cannot make a download folder ({detail})	לא ניתן ליצור תיקיית הורדות ({detail})
+	cannot mount the update ({detail})	לא ניתן לעגן את העדכון ({detail})
+	cannot prepare the install ({detail})	לא ניתן להכין את ההתקנה ({detail})
+	cannot replace Veil ({detail})	לא ניתן להחליף את Veil ({detail})
 	cannot start the download	לא ניתן להתחיל את ההורדה
+	cannot start the install ({detail})	לא ניתן להתחיל את ההתקנה ({detail})
+	cannot start {program} ({detail})	לא ניתן להפעיל את {program} ({detail})
+	cannot write to {folder} ({detail})	לא ניתן לכתוב אל {folder} ({detail})
+	could not keep the download ({detail})	לא ניתן היה לשמור את קובץ ההורדה ({detail})
+	could not reach GitHub ({detail})	לא ניתן היה ליצור קשר עם GitHub ({detail})
 	could not read the firewall rules	קריאת כללי חומת האש נכשלה
+	could not save ({detail})	לא ניתן היה לשמור ({detail})
 	decryption failed	הפענוח נכשל
 	demo	הדגמה
 	encryption failed	ההצפנה נכשלה
@@ -762,7 +777,11 @@
 	length	אורך
 	malformed input: {part}	קלט שגוי: {part}
 	muted	מושתק
+	no download folder	אין תיקיית הורדות
 	no servers	אין שרתים
+	not a Windows install	אינו התקנת Windows
+	not a macOS app	אינו יישום macOS
+	not an AppImage	אינו קובץ AppImage
 	nothing yet	טרם התקבל מידע
 	off	כבוי
 	permission not granted	לא ניתנה הרשאה
@@ -773,7 +792,10 @@
 	server count	מספר שרתים
 	signature did not verify	החתימה לא אומתה
 	text	טקסט
-	the checksum list is not text	רשימת בדיקות הסיכום אינה טקסט
+	the checksum list is not text	רשימת סכומי הבדיקה אינה טקסט
+	the checksum list names {name} twice	רשימת סכומי הבדיקה כוללת את {name} פעמיים
+	the download does not match the signed checksum, so it was deleted	ההורדה אינה תואמת לסכום הבדיקה החתום, ולכן נמחקה
+	the download failed ({detail})	ההורדה נכשלה ({detail})
 	the download timed out	זמן ההורדה פג
 	the redirect has no valid location	להפניה אין יעד תקין
 	the release URL must use HTTPS	כתובת השחרור חייבת להשתמש ב-HTTPS
@@ -781,6 +803,7 @@
 	the release key is not valid	מפתח השחרור אינו תקין
 	the release signature does not match Veil's release key	חתימת השחרור אינה תואמת למפתח השחרור של Veil
 	the release signature is the wrong size	חתימת השחרור בגודל שגוי
+	the signed checksum list does not name {name}	רשימת סכומי הבדיקה החתומה אינה כוללת את {name}
 	the source stopped	המקור נעצר
 	this copy of Veil is updated by hand	עותק זה של Veil מתעדכן ידנית
 	too many release redirects	יותר מדי הפניות שחרור
@@ -812,6 +835,8 @@
 	{n} kbit/s	{n} קסל״ש
 	{n} ms	{n} מ״ש
 	{path}, IPv6	{path}, IPv6
+	{problem}. {action}	{problem}. {action}
+	{program} failed ({status}): {why}	{program} נכשל ({status}): {why}
 	{rest} and {last}	{rest} וגם {last}
 	{v} of {t} people verified	{v} מתוך {t} משתתפים אומתו
 	{why}. Veil could not tell which kind of network this is. In Windows Defender Firewall, allow inbound UDP for Veil on the network type shown in Windows Settings > Network.	{why}. Veil לא הצליחה לזהות את סוג הרשת. בחומת האש של Windows Defender, יש להתיר תעבורת UDP נכנסת עבור Veil בסוג הרשת המופיע בהגדרות הרשת של Windows.

@@ -101,41 +101,35 @@ fn table(ui: &mut egui::Ui, shown: &Shown<'_>) {
                 dash(),
                 dash(),
                 dash(),
-                rate_for(up, true),
+                rate_for(up),
                 dash(),
-                shown.mic.map_or_else(
-                    || crate::i18n::tr("muted").to_owned(),
-                    |v| level_for(v, true),
-                ),
+                shown
+                    .mic
+                    .map_or_else(|| crate::i18n::tr("muted").to_owned(), level_for),
             ];
             emit_cells(ui, &you, rtl, text);
             if let Some(out) = shown.stats.screen_out.filter(|_| shown.sharing) {
-                let mut cells =
-                    screen_cells_for(crate::i18n::tr("Your screen"), Some(&out.video), true);
-                cells[5] = rate_for(out.kbps, true);
+                let mut cells = screen_cells_for(crate::i18n::tr("Your screen"), Some(&out.video));
+                cells[5] = rate_for(out.kbps);
                 emit_cells(ui, &cells, rtl, text);
             }
             for person in shown.call.participants.iter().filter(|p| !p.is_you) {
                 let link = shown.stats.links.iter().find(|l| l.id == Some(person.id));
-                let mut cells = link_cells_for(
-                    &person.name,
-                    crate::i18n::tr(person.path.label()),
-                    link,
-                    true,
-                );
-                cells.push(video_for(shown.stats.video.get(&person.id), true));
+                let mut cells =
+                    link_cells_for(&person.name, crate::i18n::tr(person.path.label()), link);
+                cells.push(video_for(shown.stats.video.get(&person.id)));
                 cells.push(
                     shown
                         .levels
                         .get(&person.id)
                         .copied()
-                        .map_or_else(dash, |v| level_for(v, true)),
+                        .map_or_else(dash, level_for),
                 );
                 emit_cells(ui, &cells, rtl, text);
                 if let Some(screen) = shown.stats.video.get(&screen_key(person.id)) {
                     let short = short_name(&person.name);
                     let name = crate::i18n::trf("{name} screen", &[("name", &short)]);
-                    let cells = screen_cells_for(&name, Some(screen), true);
+                    let cells = screen_cells_for(&name, Some(screen));
                     emit_cells(ui, &cells, rtl, text);
                 }
             }
@@ -144,7 +138,6 @@ fn table(ui: &mut egui::Ui, shown: &Shown<'_>) {
                     crate::i18n::tr("Forwarder"),
                     crate::i18n::tr(link.path.label()),
                     Some(link),
-                    true,
                 );
                 cells.extend([dash(), dash()]);
                 emit_cells(ui, &cells, rtl, text);
@@ -171,23 +164,19 @@ fn emit_cells(
 }
 
 /// Name, path (with ", IPv6" for a link over IPv6), RTT, loss, down and up for one row.
-fn link_cells_for(name: &str, path: &str, link: Option<&LinkRow>, localized: bool) -> Vec<String> {
+fn link_cells_for(name: &str, path: &str, link: Option<&LinkRow>) -> Vec<String> {
     let path = if link.is_some_and(|l| l.ipv6) {
-        if localized {
-            crate::i18n::trf("{path}, IPv6", &[("path", path)])
-        } else {
-            format!("{path}, IPv6")
-        }
+        crate::i18n::trf("{path}, IPv6", &[("path", path)])
     } else {
         path.to_string()
     };
     let mut cells = vec![short_name(name), path];
     match link {
         Some(l) => cells.extend([
-            ms_for(l.rtt, localized),
+            ms_for(l.rtt),
             loss(l.loss),
-            rate_for(l.down_kbps, localized),
-            rate_for(l.up_kbps, localized),
+            rate_for(l.down_kbps),
+            rate_for(l.up_kbps),
         ]),
         // Through a forwarder the numbers are on its row.
         None => cells.extend([dash(), dash(), dash(), dash()]),
@@ -196,10 +185,10 @@ fn link_cells_for(name: &str, path: &str, link: Option<&LinkRow>, localized: boo
 }
 
 /// A shared screen's row: its name and video; its link is on its sharer's row.
-fn screen_cells_for(name: &str, video_row: Option<&VideoRow>, localized: bool) -> Vec<String> {
+fn screen_cells_for(name: &str, video_row: Option<&VideoRow>) -> Vec<String> {
     let mut cells = vec![name.to_string()];
     cells.extend([dash(), dash(), dash(), dash(), dash()]);
-    cells.push(video_for(video_row, localized));
+    cells.push(video_for(video_row));
     cells.push(dash());
     cells
 }
@@ -218,46 +207,34 @@ pub fn short_name(name: &str) -> String {
     cut
 }
 
-fn ms_for(rtt: Duration, localized: bool) -> String {
+fn ms_for(rtt: Duration) -> String {
     let n = rtt.as_millis().to_string();
-    if localized {
-        crate::i18n::trf("{n} ms", &[("n", &n)])
-    } else {
-        format!("{n} ms")
-    }
+    crate::i18n::trf("{n} ms", &[("n", &n)])
 }
 
 pub fn loss(loss: Option<f32>) -> String {
     loss.map_or_else(dash, |l| format!("{l:.1}%"))
 }
 
-fn rate_for(kbps: Option<u32>, localized: bool) -> String {
+fn rate_for(kbps: Option<u32>) -> String {
     match kbps {
         None => dash(),
         Some(k) if k >= 1_000 => {
             let n = format!("{:.1}", f64::from(k) / 1_000.0);
-            if localized {
-                crate::i18n::trf("{n} Mbit/s", &[("n", &n)])
-            } else {
-                format!("{n} Mbit/s")
-            }
+            crate::i18n::trf("{n} Mbit/s", &[("n", &n)])
         }
         Some(k) => {
             let n = k.to_string();
-            if localized {
-                crate::i18n::trf("{n} kbit/s", &[("n", &n)])
-            } else {
-                format!("{n} kbit/s")
-            }
+            crate::i18n::trf("{n} kbit/s", &[("n", &n)])
         }
     }
 }
 
-fn video_for(row: Option<&VideoRow>, localized: bool) -> String {
+fn video_for(row: Option<&VideoRow>) -> String {
     match row {
         None => dash(),
         Some(v) => match v.fps {
-            Some(fps) if localized => crate::i18n::trf(
+            Some(fps) => crate::i18n::trf(
                 "{w}x{h} {fps} fps",
                 &[
                     ("w", &v.width.to_string()),
@@ -265,7 +242,6 @@ fn video_for(row: Option<&VideoRow>, localized: bool) -> String {
                     ("fps", &format!("{fps:.0}")),
                 ],
             ),
-            Some(fps) => format!("{}x{} {fps:.0} fps", v.width, v.height),
             None => format!("{}x{}", v.width, v.height),
         },
     }
@@ -274,46 +250,13 @@ fn video_for(row: Option<&VideoRow>, localized: bool) -> String {
 /// A meter level (0 to 1 on a 60 dB scale, `media::meter`) as dB below full scale.
 /// The meter stops at -60 dBFS, so anything that would read -60 or lower is "quiet": a
 /// quiet room, a pause, or a smoothed level still falling towards silence.
-fn level_for(level: f32, localized: bool) -> String {
+fn level_for(level: f32) -> String {
     let db = (level.min(1.0) * 60.0 - 60.0).round();
     if db <= -60.0 {
-        return if localized {
-            crate::i18n::tr("quiet").to_owned()
-        } else {
-            String::from("quiet")
-        };
+        return crate::i18n::tr("quiet").to_owned();
     }
     let db_str = format!("{db:.0}");
-    if localized {
-        crate::i18n::trf("{db} dB", &[("db", &db_str)])
-    } else {
-        format!("{db_str} dB")
-    }
-}
-
-#[cfg(test)]
-pub fn ms(rtt: Duration) -> String {
-    ms_for(rtt, false)
-}
-
-#[cfg(test)]
-pub fn rate(kbps: Option<u32>) -> String {
-    rate_for(kbps, false)
-}
-
-#[cfg(test)]
-pub fn video(row: Option<&VideoRow>) -> String {
-    video_for(row, false)
-}
-
-#[cfg(test)]
-pub fn level(v: f32) -> String {
-    level_for(v, false)
-}
-
-#[cfg(test)]
-fn screen_cells(name: &str, video_row: Option<&VideoRow>) -> Vec<String> {
-    screen_cells_for(name, video_row, false)
+    crate::i18n::trf("{db} dB", &[("db", &db_str)])
 }
 
 #[cfg(test)]
@@ -322,40 +265,71 @@ mod tests {
 
     #[test]
     fn numbers_read_plainly() {
-        assert_eq!(ms(Duration::from_micros(23_400)), "23 ms");
-        assert_eq!(loss(None), "-");
-        assert_eq!(loss(Some(0.54)), "0.5%");
-        assert_eq!(rate(None), "-");
-        assert_eq!(rate(Some(820)), "820 kbit/s");
-        assert_eq!(rate(Some(1_260)), "1.3 Mbit/s");
-        assert_eq!(level(0.0), "quiet");
-        assert_eq!(level(0.004), "quiet", "the meter's floor is not a reading");
-        assert_eq!(level(0.02), "-59 dB");
-        assert_eq!(level(1.0), "0 dB");
-        assert_eq!(level(0.5), "-30 dB");
+        let _lock = crate::i18n::lock_lang_for_test();
+        {
+            let _lang = crate::i18n::LangGuard::set(crate::i18n::Lang::En);
+            assert_eq!(ms_for(Duration::from_micros(23_400)), "23 ms");
+            assert_eq!(loss(None), "-");
+            assert_eq!(loss(Some(0.54)), "0.5%");
+            assert_eq!(rate_for(None), "-");
+            assert_eq!(rate_for(Some(820)), "820 kbit/s");
+            assert_eq!(rate_for(Some(1_260)), "1.3 Mbit/s");
+            assert_eq!(level_for(0.0), "quiet");
+            assert_eq!(
+                level_for(0.004),
+                "quiet",
+                "the meter's floor is not a reading"
+            );
+            assert_eq!(level_for(0.02), "-59 dB");
+            assert_eq!(level_for(1.0), "0 dB");
+            assert_eq!(level_for(0.5), "-30 dB");
+        }
+        {
+            let _lang = crate::i18n::LangGuard::set(crate::i18n::Lang::He);
+            assert_eq!(ms_for(Duration::from_micros(23_400)), "23 מ״ש");
+            assert_eq!(rate_for(Some(820)), "820 קסל״ש");
+            assert_eq!(rate_for(Some(1_260)), "1.3 מסל״ש");
+            assert_eq!(level_for(0.0), "שקט");
+            assert_eq!(level_for(0.5), "-30 דציבל");
+        }
     }
 
     #[test]
     fn video_shows_size_then_rate() {
-        assert_eq!(video(None), "-");
-        let mut row = VideoRow {
-            width: 1280,
-            height: 720,
-            fps: None,
-        };
-        assert_eq!(video(Some(&row)), "1280x720");
-        row.fps = Some(29.7);
-        assert_eq!(video(Some(&row)), "1280x720 30 fps");
+        let _lock = crate::i18n::lock_lang_for_test();
+        {
+            let _lang = crate::i18n::LangGuard::set(crate::i18n::Lang::En);
+            assert_eq!(video_for(None), "-");
+            let mut row = VideoRow {
+                width: 1280,
+                height: 720,
+                fps: None,
+            };
+            assert_eq!(video_for(Some(&row)), "1280x720");
+            row.fps = Some(29.7);
+            assert_eq!(video_for(Some(&row)), "1280x720 30 fps");
+        }
+        {
+            let _lang = crate::i18n::LangGuard::set(crate::i18n::Lang::He);
+            let row = VideoRow {
+                width: 1280,
+                height: 720,
+                fps: Some(29.7),
+            };
+            assert_eq!(video_for(Some(&row)), "1280x720 30 פר׳/ש׳");
+        }
     }
 
     #[test]
     fn a_screen_row_lines_up_with_the_headings() {
+        let _lock = crate::i18n::lock_lang_for_test();
+        let _lang = crate::i18n::LangGuard::set(crate::i18n::Lang::En);
         let row = VideoRow {
             width: 1920,
             height: 1080,
             fps: Some(15.0),
         };
-        let cells = screen_cells("Your screen", Some(&row));
+        let cells = screen_cells_for("Your screen", Some(&row));
         assert_eq!(cells.len(), 8, "one cell per heading");
         assert_eq!(cells[6], "1920x1080 15 fps");
     }
