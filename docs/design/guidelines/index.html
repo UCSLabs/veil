@@ -69,7 +69,7 @@
 <div class="ramp">
   <div style="background:var(--page)">page<br>#17161C · light #F4F4F7</div>
   <div style="background:var(--surface)">surface<br>#222129 · light #FFFFFF</div>
-  <div style="background:var(--tile)">inset<br>#292831 · light #EDECF2</div>
+  <div style="background:var(--inset)">inset<br>#292831 · light #EDECF2</div>
   <div style="background:var(--raised)">raised<br>#2E2D37 · light #E8E7EE</div>
   <div style="background:var(--raised-hover)">raised-hover<br>#3A3945 · light #DCDBE4</div>
   <div style="background:var(--line)">line<br>#3D3B47 · light #D6D5DE</div>
@@ -78,11 +78,11 @@
 <div class="grid g4">
   <div class="sw"><div style="background:var(--accent)"></div><p><b>accent</b>#5B57E0 · light #5853E0<br><span>The one main action · app may set</span></p></div>
   <div class="sw"><div style="background:var(--danger)"></div><p><b>danger</b>#C02A2E · light #C4262A<br><span>Ends, removes, failed</span></p></div>
-  <div class="sw"><div style="background:var(--speaking)"></div><p><b>success</b>#4CC38A · light #1A7F50<br><span>Good, ready, secure, live</span></p></div>
+  <div class="sw"><div style="background:var(--success)"></div><p><b>success</b>#4CC38A · light #17714A<br><span>Good, ready, secure, live</span></p></div>
   <div class="sw"><div style="background:var(--warn)"></div><p><b>warn</b>#E8B34B · light #8F5B00<br><span>Test mode, degraded, waiting</span></p></div>
   <div class="sw"><div style="background:var(--text)"></div><p><b>text</b>#F3F2F7 · light #1B1A21<br><span>Titles, body</span></p></div>
   <div class="sw"><div style="background:var(--muted)"></div><p><b>muted</b>#A7A5B4 · light #5E5C6A<br><span>Secondary, values</span></p></div>
-  <div class="sw"><div style="background:var(--link)"></div><p><b>link</b>#8683F5 · light #4B46D6<br><span>Text links</span></p></div>
+  <div class="sw"><div style="background:var(--link)"></div><p><b>link</b>#9693F7 · light #4B46D6<br><span>Text links</span></p></div>
   <div class="sw"><div style="background:var(--danger-tint)"></div><p><b>danger-tint</b>#4A2A30 · light #FBE4E5<br><span>A toggle that is off and matters</span></p></div>
 </div>
 <div class="rules">
@@ -189,7 +189,7 @@
 
 <h3>Workspace header and media cards (Veil call)</h3>
 <div class="stage">
-  <div class="row" style="gap:14px"><b style="font-size:16px">Weekly sync</b><span class="i" style="color:var(--speaking);font-size:13px">&#xE72E;</span><span style="color:var(--muted)">00:25</span><span class="demo">Demo</span></div>
+  <div class="row" style="gap:14px"><b style="font-size:16px">Weekly sync</b><span class="i" style="color:var(--success);font-size:13px">&#xE72E;</span><span style="color:var(--muted)">00:25</span><span class="demo">Demo</span></div>
   <div class="row">
     <div class="tile"><div class="av" style="background:#A83E6C">AM</div><div class="label"><span class="i">&#xEC54;</span>Alex Morgan (You)</div></div>
     <div class="tile spk"><div class="av" style="background:#A83E6C">AO</div><div class="label">Amara Okafor</div></div>
@@ -218,7 +218,7 @@
 <h3>Dialog, menu, panel</h3>
 <div class="row" style="align-items:flex-start;gap:20px">
   <div class="dialog">
-    <div class="top"><span class="x i">&#xE711;</span><h4>Leave the call</h4><span></span></div>
+    <div class="top"><button class="x i" aria-label="Close" title="Close">&#xE711;</button><h4>Leave the call</h4><span></span></div>
     <p>Pick who hosts next, so the call goes on.</p>
     <div class="pair"><button class="btn s">Cancel</button><button class="btn p">Hand over and leave</button></div>
     <div style="text-align:center;margin-top:16px"><button class="lnk d">End call for everyone</button></div>
@@ -232,12 +232,12 @@
     <div class="r"><span class="i">&#xE73E;</span>Headset</div>
   </div>
   <div class="panel">
-    <div class="top"><h4>People</h4><span class="ib i" style="width:34px;height:34px;font-size:12px;color:var(--muted)">&#xE711;</span></div>
-    <div class="wait"><div class="row"><div class="av s" style="background:#2E7BB8">PS</div><div><b>Priya Shah</b><br><small>Waiting · 0:22</small></div></div>
+    <div class="top"><h4>People</h4><button class="ib i" aria-label="Close" title="Close" style="width:34px;height:34px;font-size:12px;color:var(--muted)">&#xE711;</button></div>
+    <div class="wait"><div class="row"><div class="av s" style="background:#276AA0">PS</div><div><b>Priya Shah</b><br><small>Waiting · 0:22</small></div></div>
       <div class="pair" style="margin-top:12px"><button class="btn s">Decline</button><button class="btn p">Admit</button></div></div>
     <h3 style="margin:4px 8px 0">In this call · 2</h3>
     <div class="person"><div class="av s" style="background:#A83E6C">AM</div>Alex Morgan (You)<span class="i m">&#xEC54;</span></div>
-    <div class="person"><div class="av s" style="background:#5E8A2E">SP</div>Sam Patel<span class="i">&#xE720;</span></div>
+    <div class="person"><div class="av s" style="background:#4A7423">SP</div>Sam Patel<span class="i">&#xE720;</span></div>
     <button class="btn s" style="justify-content:center;margin-top:8px"><span class="i">&#xE8C8;</span>Copy invite link</button>
   </div>
 </div>
@@ -262,7 +262,7 @@
   <div class="card row"><span class="i" style="font-size:20px">&#xE716;</span>People</div>
   <div class="card row"><span class="i" style="font-size:20px">&#xE712;</span>More</div>
   <div class="card row"><span class="i" style="font-size:20px;color:var(--danger-text)">&#xE778;</span>Leave</div>
-  <div class="card row"><span class="i" style="font-size:20px;color:var(--speaking)">&#xE72E;</span>Encrypted</div>
+  <div class="card row"><span class="i" style="font-size:20px;color:var(--success)">&#xE72E;</span>Encrypted</div>
   <div class="card row"><span class="i" style="font-size:20px">&#xEA18;</span>Verified</div>
   <div class="card row"><span class="i" style="font-size:20px">&#xE713;</span>Settings</div>
   <div class="card row"><span class="i" style="font-size:20px">&#xE8C8;</span>Copy</div>
@@ -293,7 +293,7 @@
 
 <section id="states">
 <h2>States</h2>
-<p class="lead">Every interactive part defines all seven. Tab through the buttons above to see focus.</p>
+<p class="lead">Every interactive part defines all eight. Tab through the buttons above to see focus.</p>
 <div class="grid g4" style="margin-top:16px">
   <div class="card"><button class="btn s">Idle</button><div class="cap">Raised fill</div></div>
   <div class="card"><button class="btn s" style="background:var(--raised-hover)">Hover</button><div class="cap">raised → raised-hover</div></div>
@@ -351,7 +351,7 @@
   <li><span class="tick" aria-hidden="true">✓</span>Only tokens, type roles, spacing, radii and sizes from the core.</li>
   <li><span class="tick" aria-hidden="true">✓</span>Buttons are verbs, labels 1 to 3 words, no em dashes, no jargon.</li>
   <li><span class="tick" aria-hidden="true">✓</span>Errors say what happened and what to do, next to the cause.</li>
-  <li><span class="tick" aria-hidden="true">✓</span>All states: hover, pressed, focus, disabled, loading, empty, error.</li>
+  <li><span class="tick" aria-hidden="true">✓</span>All states: idle, hover, pressed, focus, disabled, loading, empty, error.</li>
   <li><span class="tick" aria-hidden="true">✓</span>Keyboard works; every icon button has a name and tooltip.</li>
   <li><span class="tick" aria-hidden="true">✓</span>Phone uses a sheet and bottom actions; targets 44 px or more.</li>
   <li><span class="tick" aria-hidden="true">✓</span>Works at 1024 × 640, 360 × 640 and 200 % text.</li>

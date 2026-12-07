@@ -66,7 +66,7 @@ use the name, and the theme picks the value. An app's code maps them once (Veil:
 |---|---|---|---|
 | `text` | `#F3F2F7` | `#1B1A21` | Titles, body, labels. |
 | `muted` | `#A7A5B4` | `#5E5C6A` | Secondary text, values, section headings, idle icons. |
-| `link` | `#8683F5` | `#4B46D6` | Text links and link icons. |
+| `link` | `#9693F7` | `#4B46D6` | Text links and link icons. |
 | `on-fill` | `#F3F2F7` | `#FFFFFF` | Text and glyphs on `accent`, `danger` and `overlay-label`. |
 | `danger-text` | `#F26B6E` | `#C4262A` | Red text and glyphs: error lines, danger links, a crossed microphone. |
 
@@ -80,7 +80,7 @@ use the name, and the theme picks the value. An app's code maps them once (Veil:
 | `danger` | `#C02A2E` | `#C4262A` | Fill for the action that ends or removes. Text on it is `on-fill`. | Text and glyphs (use `danger-text`), warnings. |
 | `danger-hover` | `#A82226` | `#A61F23` | Hovered danger: darker, so `on-fill` keeps 4.5:1. | |
 | `danger-pressed` | `#921C20` | `#8E1A1E` | Pressed danger. | |
-| `success` | `#4CC38A` | `#1A7F50` | Good, ready, secure, live activity. | Buttons. |
+| `success` | `#4CC38A` | `#17714A` | Good, ready, secure, live activity. | Buttons. |
 | `warn` | `#E8B34B` | `#8F5B00` | Look at this: test mode, degraded, waiting. | Errors. |
 
 ### Derived fills
@@ -106,7 +106,8 @@ use the name, and the theme picks the value. An app's code maps them once (Veil:
 | COL-08 | Design and check every screen in both themes. A screen is not done until both pass the checklist. |
 | COL-09 | Light theme: inputs and secondary buttons that sit on `surface` get a 1 px `line` border, since `raised` on white is faint. |
 
-**Contrast.** Every body and small text pairing passes 4.5:1 in both themes, hover and pressed
+**Contrast.** Every body and small text pairing on `page`, `surface`, `inset` and `raised`
+passes 4.5:1 in both themes, hover and pressed
 states included, and
 `danger-text` on `danger-tint` passes 3:1 for glyphs. A palette change must keep that: check
 each pairing again. Only text that is truly large (24 px, or 18.7 px semibold) may use
@@ -296,7 +297,7 @@ For people, video, files or anything shown as a large card.
 
 ### Avatars
 
-- Circle, initials in `on-fill` 600 at 36 % of the diameter. Colour comes from the person.
+- Circle, initials in `on-fill` 600 at 36 % of the diameter. Colour comes from the person, and must give `on-fill` 4.5:1 in both themes.
 - Sizes: 112, 84, 64, 36.
 
 ### Progress
@@ -350,7 +351,7 @@ Plain UK English, sentence case, calm. Write like a person helping a friend.
 
 ## 9. States and motion
 
-Every interactive part defines: **idle, hover, pressed, focused, disabled, loading, error**.
+Every interactive part defines: **idle, hover, pressed, focus, disabled, loading, empty, error**.
 
 | State | Rule |
 |---|---|
@@ -445,7 +446,7 @@ Where the app does not yet match the core.
 - [ ] Only tokens, type roles, spacing values, radii and sizes from the core.
 - [ ] Buttons are verbs; labels 1 to 3 words; no em dashes; no jargon.
 - [ ] Errors say what happened and what to do, next to their cause.
-- [ ] All states: hover, pressed, focus, disabled, loading, empty, error.
+- [ ] All states: idle, hover, pressed, focus, disabled, loading, empty, error.
 - [ ] Keyboard path works; every icon button has a name and tooltip.
 - [ ] Phone uses sheets and bottom actions; targets 44 px or more.
 - [ ] Works at 1024 × 640, 360 × 640 and 200 % text.
