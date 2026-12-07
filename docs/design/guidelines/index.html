@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Veil UI guidelines</title>
+<title>UI guidelines</title>
 <!--
-  The visual companion to docs/design/UI_GUIDELINES.md. The Markdown file is the rule source;
-  this page shows each rule. Rule IDs match. Colours are the current palette (TBD): change
-  them in :root only, to mirror crates/veil-app/src/theme.rs.
+  The visual companion to docs/design/UI_GUIDELINES.md (core, any app) and profiles/*.md
+  (one app each). The Markdown files are the rule source; rule IDs match. Colours are the
+  current palette (TBD): change them in :root only, to mirror docs/design/tokens.json.
   Icons use Segoe Fluent Icons, as the app does on Windows; elsewhere they show as blanks.
 -->
 <style>
@@ -162,23 +162,45 @@ p.lead{color:var(--muted);margin:6px 0 0;max-width:70ch}
 <body>
 <div class="wrap">
 <nav aria-label="Sections">
-  <b>Veil UI</b><small>Guidelines · rules in <a href="../UI_GUIDELINES.md">UI_GUIDELINES.md</a></small>
+  <b>UI guidelines</b><small>Shared by every app · <a href="../UI_GUIDELINES.md">rules</a> · <a href="../tokens.json">tokens</a></small>
+  <a href="#adopt">Adopting</a>
   <a href="#principles">Principles</a><a href="#colour">Colour</a><a href="#type">Type</a>
   <a href="#space">Space and shape</a><a href="#layout">Layout</a><a href="#components">Components</a>
   <a href="#icons">Icons</a><a href="#words">Words</a><a href="#states">States</a>
-  <a href="#a11y">Accessibility</a><a href="#screens">Reference screens</a><a href="#checklist">Checklist</a>
+  <a href="#a11y">Accessibility</a><a href="#veil">Veil profile</a><a href="#screens">Reference screens</a><a href="#checklist">Checklist</a>
 </nav>
 <main>
-<h1>Veil UI guidelines</h1>
-<p class="lead">How every Veil screen looks and reads, on desktop and phone. Calm, clean, one main action. Rams for function, Apple's rules, Samsung One UI for execution.</p>
+<h1>UI guidelines</h1>
+<p class="lead">A shared design system for desktop and phone apps. Calm, clean, one main action. Rams for function, Apple's rules, Samsung One UI for execution. Veil is the first app to use it; examples come from Veil.</p>
+
+<section id="adopt">
+<h2>Adopting</h2>
+<p class="lead">Two layers. The core is shared and strict. A profile adds one app's rules and never overrides the core.</p>
+<div class="grid g2" style="margin-top:16px">
+  <div class="card"><b>Core</b> <span class="cap">UI_GUIDELINES.md · tokens.json</span>
+    <div class="cap">Surfaces, text and meaning colours · type roles · spacing · radii · sizes · layout patterns · parts · states · words · accessibility.</div>
+    <div class="cap"><b>Fixed for every app.</b> Change it here, for all.</div></div>
+  <div class="card"><b>Profile</b> <span class="cap">profiles/&lt;app&gt;.md</span>
+    <div class="cap">Accent colour · logo · which pattern each screen uses · action bar buttons · extra parts, glyphs and domain words · gaps.</div>
+    <div class="cap"><b>App may set.</b> Adds, never overrides.</div></div>
+</div>
+<div class="row" style="margin-top:16px;gap:8px;font-size:14px;color:var(--muted)">
+  <span class="chip">1 Map tokens</span><span class="i" style="font-size:10px">&#xE76C;</span>
+  <span class="chip">2 Write profile</span><span class="i" style="font-size:10px">&#xE76C;</span>
+  <span class="chip">3 Map screens to patterns</span><span class="i" style="font-size:10px">&#xE76C;</span>
+  <span class="chip">4 Build from parts</span><span class="i" style="font-size:10px">&#xE76C;</span>
+  <span class="chip">5 Draw desktop and phone</span><span class="i" style="font-size:10px">&#xE76C;</span>
+  <span class="chip">6 Run the checklist</span>
+</div>
+</section>
 
 <section id="principles">
 <h2>Principles</h2>
 <div class="rules">
   <div class="rule"><code>PRI-01</code>Less, but better. If it is not needed every time, it opens on demand.</div>
   <div class="rule"><code>PRI-02</code>One primary action per screen. Exactly one accent button.</div>
-  <div class="rule"><code>PRI-03</code>The content is the screen. People in a call, the preview before it.</div>
-  <div class="rule"><code>PRI-04</code>No permanent rails, badges, banners or counters on Home or in a call.</div>
+  <div class="rule"><code>PRI-03</code>The content is the screen. Controls float over or beside it, small.</div>
+  <div class="rule"><code>PRI-04</code>No permanent rails, badges, banners or counters on the start screen or workspace.</div>
   <div class="rule"><code>PRI-05</code>Short on screen, detail on demand: tooltip, info icon, next step.</div>
   <div class="rule"><code>PRI-06</code>Good defaults. Settings apply straight away. No Save button.</div>
   <div class="rule"><code>PRI-07</code>Same thing, same look, everywhere. Reuse the parts below.</div>
@@ -188,29 +210,29 @@ p.lead{color:var(--muted);margin:6px 0 0;max-width:70ch}
 
 <section id="colour">
 <h2>Colour <span class="tbd">Palette TBD</span></h2>
-<p class="lead">Use token names, never hex. Source: <code>crates/veil-app/src/theme.rs</code>.</p>
+<p class="lead">Use token names, never hex. Source: <code>tokens.json</code>. Apps may set <code>accent</code> only.</p>
 <h3>Surfaces, darkest to lightest</h3>
 <div class="ramp">
-  <div style="background:var(--page)">PAGE<br>#17161C</div>
-  <div style="background:var(--surface)">SURFACE<br>#222129</div>
-  <div style="background:var(--tile)">TILE<br>#292831</div>
-  <div style="background:var(--raised)">RAISED<br>#2E2D37</div>
-  <div style="background:var(--raised-hover)">RAISED_HOVER<br>#3A3945</div>
-  <div style="background:var(--line)">LINE<br>#3D3B47</div>
+  <div style="background:var(--page)">page<br>#17161C</div>
+  <div style="background:var(--surface)">surface<br>#222129</div>
+  <div style="background:var(--tile)">inset<br>#292831</div>
+  <div style="background:var(--raised)">raised<br>#2E2D37</div>
+  <div style="background:var(--raised-hover)">raised-hover<br>#3A3945</div>
+  <div style="background:var(--line)">line<br>#3D3B47</div>
 </div>
 <h3>Meaning</h3>
 <div class="grid g4">
-  <div class="sw"><div style="background:var(--accent)"></div><p><b>ACCENT</b>#6E6AF0<br><span>The one main action, selected</span></p></div>
-  <div class="sw"><div style="background:var(--danger)"></div><p><b>DANGER</b>#D13438<br><span>Leave, remove, muted, error</span></p></div>
-  <div class="sw"><div style="background:var(--speaking)"></div><p><b>SPEAKING</b>#4CC38A<br><span>Speaking, encrypted, good</span></p></div>
-  <div class="sw"><div style="background:var(--warn)"></div><p><b>WARN</b>#E8B34B<br><span>Demo, relayed, waiting</span></p></div>
-  <div class="sw"><div style="background:var(--text)"></div><p><b>TEXT</b>#F3F2F7<br><span>Titles, body</span></p></div>
-  <div class="sw"><div style="background:var(--muted)"></div><p><b>MUTED</b>#A7A5B4<br><span>Secondary, values</span></p></div>
-  <div class="sw"><div style="background:var(--link)"></div><p><b>LINK</b>#8683F5<br><span>Text links</span></p></div>
-  <div class="sw"><div style="background:var(--danger-tint)"></div><p><b>Danger tint</b>#4A2A30<br><span>Muted mic button</span></p></div>
+  <div class="sw"><div style="background:var(--accent)"></div><p><b>accent</b>#6E6AF0<br><span>The one main action · app may set</span></p></div>
+  <div class="sw"><div style="background:var(--danger)"></div><p><b>danger</b>#D13438<br><span>Ends, removes, failed</span></p></div>
+  <div class="sw"><div style="background:var(--speaking)"></div><p><b>success</b>#4CC38A<br><span>Good, ready, secure, live</span></p></div>
+  <div class="sw"><div style="background:var(--warn)"></div><p><b>warn</b>#E8B34B<br><span>Test mode, degraded, waiting</span></p></div>
+  <div class="sw"><div style="background:var(--text)"></div><p><b>text</b>#F3F2F7<br><span>Titles, body</span></p></div>
+  <div class="sw"><div style="background:var(--muted)"></div><p><b>muted</b>#A7A5B4<br><span>Secondary, values</span></p></div>
+  <div class="sw"><div style="background:var(--link)"></div><p><b>link</b>#8683F5<br><span>Text links</span></p></div>
+  <div class="sw"><div style="background:var(--danger-tint)"></div><p><b>danger-tint</b>#4A2A30<br><span>A toggle that is off and matters</span></p></div>
 </div>
 <div class="rules">
-  <div class="rule"><code>COL-02</code>Never colour alone. A muted mic is red <b>and</b> slashed.</div>
+  <div class="rule"><code>COL-02</code>Never colour alone. Off is red <b>and</b> a crossed glyph.</div>
   <div class="rule"><code>COL-04</code>Red ends, removes or failed. Amber says look. Green says good.</div>
   <div class="rule"><code>Contrast gap</code>Text on accent is 3.8:1, red text on surface 3.2:1. Keep those labels 14 px semibold or larger until the palette is final.</div>
 </div>
@@ -248,7 +270,7 @@ p.lead{color:var(--muted);margin:6px 0 0;max-width:70ch}
 <div class="radii">
   <figure><div style="border-radius:6px"></div>6 · labels</figure>
   <figure><div style="border-radius:10px"></div>10 · buttons, inputs</figure>
-  <figure><div style="border-radius:12px"></div>12 · tiles, panels</figure>
+  <figure><div style="border-radius:12px"></div>12 · cards, panels</figure>
   <figure><div style="border-radius:14px"></div>14 · control bar</figure>
   <figure><div style="border-radius:16px 16px 0 0"></div>16 · phone sheet</figure>
   <figure><div style="border-radius:36px"></div>capsule · chips only</figure>
@@ -264,9 +286,10 @@ p.lead{color:var(--muted);margin:6px 0 0;max-width:70ch}
 <section id="layout">
 <h2>Layout</h2>
 <div class="grid g2" style="margin-top:16px">
-  <div class="card"><b>Home</b><div class="cap">One centred column, 320 wide. Logo, name, <b>New call</b>, invite field, one link, up to 3 meetings, setup chip at the bottom. Gear top right. <code>LAY-01</code></div></div>
-  <div class="card"><b>Call</b><div class="cap">Quiet header top left. Tiles fill to the bar. One floating bar, bottom centre. Corners stay empty. <code>LAY-03</code></div></div>
-  <div class="card"><b>Side panel</b><div class="cap">344 wide on the right, 16 from the edges, shrinks the grid. One at a time. Main action pinned to the bottom. <code>LAY-04</code></div></div>
+  <div class="card"><b>Start</b><div class="cap">One centred column, 320 wide. Logo, identity, the primary action, one input or link, up to 3 items, a status chip at the bottom. Gear top right. <code>LAY-01</code></div></div>
+  <div class="card"><b>Page</b><div class="cap">Back link top left, large title, grouped lists. Settings and checks. <code>LAY-02</code></div></div>
+  <div class="card"><b>Workspace</b><div class="cap">Quiet header top left. Content fills to the bar. One floating action bar, bottom centre. Corners stay empty. <code>LAY-03</code></div></div>
+  <div class="card"><b>Side panel</b><div class="cap">344 wide on the right, 16 from the edges, shrinks the content. One at a time. Main action pinned to the bottom. <code>LAY-04</code></div></div>
   <div class="card"><b>Dialog</b><div class="cap">Centred over a scrim. Close top left, title centred, buttons at the bottom. Only for a blocking decision. <code>LAY-05</code></div></div>
 </div>
 <h3>Phone: title on top, action in thumb reach (LAY-06)</h3>
@@ -281,12 +304,12 @@ p.lead{color:var(--muted);margin:6px 0 0;max-width:70ch}
 <h3>Buttons (hover and Tab to see states)</h3>
 <div class="stage" style="align-items:flex-start">
   <div class="row"><button class="btn p"><span class="i">&#xE714;</span>New call</button><button class="btn s">Cancel</button><button class="btn d"><span class="i">&#xE778;</span>Leave</button><button class="lnk">Options</button><button class="lnk d">End call for everyone</button></div>
-  <div class="cap">Primary (accent, one per screen) · Secondary (raised) · Danger (Leave only) · Link · Danger link. Labels are verbs. <code>BTN-04</code></div>
+  <div class="cap">Primary (accent, one per screen) · Secondary (raised) · Danger (the one action that ends the session) · Link · Danger link. Labels are verbs. <code>BTN-04</code></div>
   <div class="pair" style="width:440px"><button class="btn s">Cancel</button><button class="btn p">Hand over and leave</button></div>
   <div class="cap">Pairs: equal width, main action on the right. <code>BTN-01</code></div>
 </div>
 
-<h3>Control bar</h3>
+<h3>Action bar (shown with Veil's buttons)</h3>
 <div class="stage">
   <div class="row">
     <div class="bar">
@@ -301,17 +324,17 @@ p.lead{color:var(--muted);margin:6px 0 0;max-width:70ch}
     </div>
     <button class="btn d" style="height:48px"><span class="i">&#xE778;</span>Leave</button>
   </div>
-  <div class="cap">Media · divider · conversation · Leave on its own. Dots, never numbers. New tools go in More. <code>BAR-02</code> <code>BAR-03</code></div>
+  <div class="cap">Groups split by a divider · the ending action last, apart. Dots, never numbers. At most 8 buttons; new tools go in More. <code>BAR-02</code> <code>BAR-03</code> <code>BAR-04</code></div>
 </div>
 
-<h3>Video tiles and header</h3>
+<h3>Workspace header and media cards (Veil call)</h3>
 <div class="stage">
   <div class="row" style="gap:14px"><b style="font-size:16px">Weekly sync</b><span class="i" style="color:var(--speaking);font-size:13px">&#xE72E;</span><span style="color:var(--muted)">00:25</span><span class="demo">Demo</span></div>
   <div class="row">
     <div class="tile"><div class="av" style="background:#A83E6C">AM</div><div class="label"><span class="i">&#xEC54;</span>Alex Morgan (You)</div></div>
     <div class="tile spk"><div class="av" style="background:#A83E6C">AO</div><div class="label">Amara Okafor</div></div>
   </div>
-  <div class="cap">Tile radius 12. Speaking: 2 px green ring, nothing else. Name bottom left on black 45 %.</div>
+  <div class="cap">Card radius 12. Live state: 2 px <code>success</code> ring, nothing else. Label bottom left on <code>overlay-label</code>. Header: title, one status icon, at most one chip.</div>
 </div>
 
 <h3>Inputs, lists and choices</h3>
@@ -369,7 +392,7 @@ p.lead{color:var(--muted);margin:6px 0 0;max-width:70ch}
 
 <section id="icons">
 <h2>Icons</h2>
-<p class="lead">Segoe Fluent Icons on Windows, Phosphor elsewhere. One glyph per meaning. Never draw your own.</p>
+<p class="lead">The system icon font where there is one (Segoe Fluent Icons on Windows), otherwise one bundled open-licence set. One glyph per meaning across all apps. Never draw your own. Call glyphs here come from the Veil profile.</p>
 <div class="grid g4" style="margin-top:16px">
   <div class="card row"><span class="i" style="font-size:20px">&#xE720;</span>Microphone</div>
   <div class="card row"><span class="i" style="font-size:20px;color:var(--danger)">&#xEC54;</span>Muted</div>
@@ -395,7 +418,7 @@ p.lead{color:var(--muted);margin:6px 0 0;max-width:70ch}
 <p class="lead">Plain UK English, sentence case. Labels 1 to 3 words. Buttons say what happens.</p>
 <div class="grid" style="margin-top:16px">
   <div class="dd"><div class="do"><span class="tag"><span class="i">&#xE73E;</span>Do</span><span class="q">This link has expired. Ask for a new one.</span></div><div class="dont"><span class="tag"><span class="i">&#xE711;</span>Don't</span><span class="q">Error 410: invite token invalid</span></div></div>
-  <div class="dd"><div class="do"><span class="tag"><span class="i">&#xE73E;</span>Do</span><span class="q">Hand over and leave</span></div><div class="dont"><span class="tag"><span class="i">&#xE711;</span>Don't</span><span class="q">OK</span></div></div>
+  <div class="dd"><div class="do"><span class="tag"><span class="i">&#xE73E;</span>Do</span><span class="q">Save and close</span></div><div class="dont"><span class="tag"><span class="i">&#xE711;</span>Don't</span><span class="q">OK</span></div></div>
   <div class="dd"><div class="do"><span class="tag"><span class="i">&#xE73E;</span>Do</span><span class="q">Paste an invite link</span></div><div class="dont"><span class="tag"><span class="i">&#xE711;</span>Don't</span><span class="q">KEY@HOST:PORT</span></div></div>
   <div class="dd"><div class="do"><span class="tag"><span class="i">&#xE73E;</span>Do</span><span class="q">Your firewall may block guests</span></div><div class="dont"><span class="tag"><span class="i">&#xE711;</span>Don't</span><span class="q">Inbound UDP 49152 blocked by host policy</span></div></div>
   <div class="dd"><div class="do"><span class="tag"><span class="i">&#xE73E;</span>Do</span><span class="q">Not verified. The host still admits you.</span></div><div class="dont"><span class="tag"><span class="i">&#xE711;</span>Don't</span><span class="q">Secure</span></div></div>
@@ -433,9 +456,20 @@ p.lead{color:var(--muted);margin:6px 0 0;max-width:70ch}
 </div>
 </section>
 
+<section id="veil">
+<h2>Veil profile</h2>
+<p class="lead">How Veil fills in its profile. Full file: <a href="../profiles/veil.md">profiles/veil.md</a>.</p>
+<div class="grid g2" style="margin-top:16px">
+  <div class="card"><b>Screens to patterns</b><div class="cap">Home, Pre-join → Start · Call → Workspace · People, Chat, Security → Side panel · Settings, Connection → Page · Leave the call → Dialog</div></div>
+  <div class="card"><b>Action bar</b><div class="cap">Media (mic, camera, share, reactions) · conversation (chat, people, more) · Leave</div></div>
+  <div class="card"><b>Extra parts</b><div class="cap">Lobby card · verify row · signal bars · Demo chip</div></div>
+  <div class="card"><b>Words</b><div class="cap">call, invite link, host, guest, lobby, admit, verify, relay. Not token, peer, TURN server.</div></div>
+</div>
+</section>
+
 <section id="screens">
 <h2>Reference screens</h2>
-<p class="lead">The concept these rules come from. Full set in the <a href="../ui-concept/slideshow/index.html">slide show</a>.</p>
+<p class="lead">Veil's concept, where these rules come from. Full set in the <a href="../ui-concept/slideshow/index.html">slide show</a>.</p>
 <div class="shots" style="margin-top:16px">
   <figure><img src="../ui-concept/1%20Home.png" alt="Home: one centred column with New call"><figcaption>Home</figcaption></figure>
   <figure><img src="../ui-concept/2%20Pre-join.png" alt="Pre-join: the preview with mic and camera toggles"><figcaption>Pre-join</figcaption></figure>
@@ -452,15 +486,15 @@ p.lead{color:var(--muted);margin:6px 0 0;max-width:70ch}
 <h2>Review checklist</h2>
 <ul class="check" style="margin-top:16px">
   <li><span class="i">&#xE73E;</span>One accent button on the screen.</li>
-  <li><span class="i">&#xE73E;</span>No new permanent chrome on Home or in the call.</li>
-  <li><span class="i">&#xE73E;</span>Only tokens, type roles, spacing and radii from the guide.</li>
+  <li><span class="i">&#xE73E;</span>No new permanent chrome on the start screen or workspace.</li>
+  <li><span class="i">&#xE73E;</span>Only tokens, type roles, spacing and radii from the core.</li>
   <li><span class="i">&#xE73E;</span>Buttons are verbs, labels 1 to 3 words, no em dashes, no jargon.</li>
   <li><span class="i">&#xE73E;</span>Errors say what happened and what to do, next to the cause.</li>
   <li><span class="i">&#xE73E;</span>All states: hover, pressed, focus, disabled, loading, empty, error.</li>
   <li><span class="i">&#xE73E;</span>Keyboard works; every icon button has a name and tooltip.</li>
   <li><span class="i">&#xE73E;</span>Phone uses a sheet and bottom actions; targets 44 px or more.</li>
   <li><span class="i">&#xE73E;</span>Works at 1024 × 640, 360 × 640 and 200 % text.</li>
-  <li><span class="i">&#xE73E;</span>Desktop and phone drawn in the concept and the slide show.</li>
+  <li><span class="i">&#xE73E;</span>Desktop and phone drawn before coding.</li>
 </ul>
 </section>
 </main>

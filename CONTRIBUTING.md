@@ -55,7 +55,8 @@ For a desktop UI-only demo, build with `--features dev-ui`, set `VEIL_START=call
 `VEIL_DEV_NO_CAPTURE=1`. The latter keeps real camera/microphone capture off while inspecting
 layouts and simulated joins. Both variables are development features, ignored by normal builds.
 
-UI changes follow [docs/design/UI_GUIDELINES.md](docs/design/UI_GUIDELINES.md) (visual version:
+UI changes follow the shared [UI guidelines](docs/design/UI_GUIDELINES.md) and
+[Veil's profile](docs/design/profiles/veil.md) (visual version:
 [docs/design/guidelines/index.html](docs/design/guidelines/index.html)). Cite rule IDs in reviews.
 
 CI runs the full workspace tests on Windows, Clippy on all three operating systems, and

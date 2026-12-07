@@ -81,6 +81,6 @@ to regenerate a saved offline snapshot. Verify relevant changes before claiming 
 
 ## UI work
 
-Read `docs/design/UI_GUIDELINES.md` before changing or adding any screen. Its rules are strict;
-cite rule IDs (for example `PRI-02`) in commits and reviews. Colours come from
-`crates/veil-app/src/theme.rs` token names only.
+Read `docs/design/UI_GUIDELINES.md` (the shared core) and `docs/design/profiles/veil.md`
+(Veil's additions) before changing or adding any screen. Rules are strict; cite rule IDs (for
+example `PRI-02`, `VEIL-04`) in commits and reviews. Colours come from token names only.

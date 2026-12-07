@@ -1,0 +1,96 @@
+# Veil profile
+
+Core: [`../UI_GUIDELINES.md`](../UI_GUIDELINES.md). This file adds to it; it never overrides.
+Drawings: [`../ui-concept/`](../ui-concept/) and its [slide show](../ui-concept/slideshow/index.html).
+
+## Values set
+
+- `accent`: core value.
+- Logo: the real asset from `tools/make-icons.py`, plain white.
+- Theme code: `crates/veil-app/src/theme.rs` maps core tokens as below.
+
+| Core token | `theme.rs` name |
+|---|---|
+| `page`, `surface`, `raised`, `raised-hover`, `line` | `PAGE`, `SURFACE`, `RAISED`, `RAISED_HOVER`, `LINE` |
+| `inset` | `TILE` |
+| `text`, `muted` | `TEXT`, `MUTED` |
+| `link`, `accent-hover` | `ACCENT_HOVER` (no separate `LINK` yet) |
+| `accent`, `danger`, `danger-hover`, `warn` | `ACCENT`, `DANGER`, `DANGER_HOVER`, `WARN` |
+| `success` | `SPEAKING` |
+
+## Screens
+
+| Screen | Pattern | Primary action |
+|---|---|---|
+| Home | Start (LAY-01) | New call |
+| Pre-join | Start, with the preview as the content | Join now |
+| Call | Workspace (LAY-03) | none: Leave is the danger action |
+| People, Chat, Security, Effects | Side panel (LAY-04) | Admit, Send, none, none |
+| Settings, Connection, Connection check | Page (LAY-02) | none |
+| Leave the call, Update, Nearby code | Dialog (LAY-05) | Hand over and leave, Update, Join |
+| Call ended, Removed, Not let in | Start, two choices (STA-02) | Rejoin or Home |
+
+Home's list is today's meetings (at most 3). Its status chip is the connection setup.
+
+## Action bar (the control bar)
+
+Groups, left to right: **media** (microphone, camera, share screen, reactions) · divider ·
+**conversation** (chat, people, more) · **Leave** apart, as the danger button with its label.
+
+| ID | Rule |
+|---|---|
+| VEIL-01 | Microphone off: `danger-tint` fill with the crossed microphone in `danger`. |
+| VEIL-02 | Chat unread: `accent` dot. Someone in the lobby: `warn` dot on People. |
+| VEIL-03 | Effects and data use live in the camera and More menus, not on the bar. |
+
+## Call view
+
+| ID | Rule |
+|---|---|
+| VEIL-04 | Header: call title, lock (`success` when encrypted, opens Security), timer, and the Demo chip in demo calls. Nothing else. |
+| VEIL-05 | Each person is a media card: avatar when the camera is off, name label with the crossed microphone when muted. "(You)" after your own name. |
+| VEIL-06 | Whoever is speaking gets the 2 px `success` ring. Never more than the active speakers. |
+| VEIL-07 | Tiles are never taller than 4:3. |
+| VEIL-08 | Demo calls always show the Demo chip (`warn-tint`, "Demo"). Never a banner. |
+
+## Extra parts
+
+- **Lobby card** (People panel): the waiting person, "Waiting · 0:22" in `warn`, Admit
+  (primary) and Decline (secondary). Lobby cards come first in the panel.
+- **Verify row** (Security): person, state on the right ("Not verified"), expands to code
+  swapping. One person expands at a time.
+- **Signal bars**: three bars in `success`, `warn` or `danger` for connection quality, always
+  with the person's name.
+
+## Extra glyphs
+
+| Meaning | Glyph |
+|---|---|
+| Microphone / off | mic / mic crossed |
+| Camera | video camera |
+| Share screen | monitor |
+| Reactions | smile |
+| Leave | handset |
+| Nearby calls | wifi |
+| Raised hand | hand |
+
+## Words
+
+| Say | Not |
+|---|---|
+| call | meeting room, session |
+| invite link | token, URL, key |
+| host, guest | server, client, peer |
+| lobby, admit, decline | queue, accept, reject |
+| verify, code | fingerprint, safety number |
+| relay | TURN server |
+| Leave, End call for everyone | Hang up, Terminate |
+
+## Gaps
+
+Where `veil-app` does not yet match the core and this profile:
+
+- `theme.rs` has one `RADIUS` of 8. The core uses 6, 10, 12, 14 and 16 by shape.
+- No `LINK`, `danger-tint`, `warn-tint`, `scrim` or `overlay-label` tokens in `theme.rs` yet;
+  they live only in the concept scripts.
+- Focus ring, pressed state and motion timings are new in the core; the app does not match yet.
