@@ -10,7 +10,7 @@
 
 use eframe::egui;
 
-use crate::model::handover::Stage;
+use crate::model::handover::{Notice, Stage};
 use crate::screens::call::CallView;
 use crate::screens::call_menus::switch_row;
 use crate::screens::dialog::{self, Choice};
@@ -67,15 +67,20 @@ pub fn row(view: &mut CallView, ui: &mut egui::Ui) {
     }
 }
 
+/// Translates a handover notice into the active UI language.
+pub(crate) fn translate_notice(notice: Notice) -> String {
+    match notice {
+        Notice::NowHost(name) => crate::i18n::trf("{name} is now the host.", &[("name", &name)]),
+        Notice::YouAreHost => {
+            crate::i18n::tr("You are now the host. Earlier invite links no longer work.").to_owned()
+        }
+    }
+}
+
 /// Shows whatever handover dialog or notice is due this frame.
 pub fn show(view: &mut CallView, ctx: &egui::Context) {
     if let Some(notice) = view.call.handover.notice.take() {
-        let translated = if let Some(name) = notice.strip_suffix(" is now the host.") {
-            crate::i18n::trf("{name} is now the host.", &[("name", name)])
-        } else {
-            crate::i18n::tr(&notice).to_owned()
-        };
-        view.notify(&translated);
+        view.notify(&translate_notice(notice));
     }
     relay_question(view, ctx);
     if view.leave_dialog.is_some() && !view.call.is_host {

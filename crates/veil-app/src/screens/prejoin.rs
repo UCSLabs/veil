@@ -121,7 +121,7 @@ fn preview(app: &VeilApp, ui: &mut egui::Ui, width: f32) {
     } else if app.media.camera_error().is_some() {
         Some(crate::i18n::tr("Camera unavailable"))
     } else if app.preview.is_none() {
-        Some(crate::i18n::tr("Starting cameraâ€¦"))
+        Some(crate::i18n::tr("Starting camera…"))
     } else {
         None
     };
@@ -283,7 +283,7 @@ fn firewall(app: &VeilApp, ui: &mut egui::Ui) {
     // Private rule clicked on a Public network would change nothing and keep failing.
     let (note, profile) = match &state {
         State::Unknown | State::Allowed => return,
-        State::Checking => (crate::i18n::tr("Checking your firewallâ€¦"), None),
+        State::Checking => (crate::i18n::tr("Checking your firewall…"), None),
         State::Asking => (crate::i18n::tr("Confirm in the Windows prompt"), None),
         State::Blocked(Profile::Public) => (
             crate::i18n::tr("This network is set to Public"),
@@ -320,7 +320,7 @@ fn firewall(app: &VeilApp, ui: &mut egui::Ui) {
             (
                 crate::i18n::tr("Allow on Public networks"),
                 crate::i18n::tr(
-                    "Windows treats this network as Public, like a cafÃ© or hotel. If it is your \
+                    "Windows treats this network as Public, like a café or hotel. If it is your \
                  home or office, set it to Private in Windows Settings > Network instead. \
                  Allowing Public lets anyone on any Public network try to reach Veil while \
                  you host. Windows asks you to confirm.",

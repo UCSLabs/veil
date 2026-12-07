@@ -33,6 +33,7 @@ fn normalizes_legacy_hebrew_tags_and_classifications() {
 
 #[test]
 fn bidi_visual_order_handles_mixed_runs_brackets_and_graphemes() {
+    let _guard = lock_lang_for_test();
     set_current(Lang::He);
 
     let pure_ascii = "VEIL-A 123";
@@ -80,15 +81,45 @@ fn hebrew_catalog_parses_cleanly_without_duplicates_or_bidi_controls() {
         );
         if *ctx == "@plural" {
             let forms: Vec<_> = tgt.split('|').collect();
-            assert_eq!(forms.len(), 3, "plural row needs 3 CLDR forms: {src:?}");
+            assert!(
+                forms.len() == 3 || forms.len() == 4,
+                "plural row needs 3 or 4 CLDR forms: {src:?}"
+            );
+            let src_ph = placeholders(src);
+            for (idx, form) in forms.iter().enumerate() {
+                let form_ph = placeholders(form);
+                if idx < 2 {
+                    assert!(
+                        form_ph.is_subset(&src_ph),
+                        "unexpected placeholder in plural form {src:?} => {form:?}"
+                    );
+                } else {
+                    assert_eq!(
+                        src_ph, form_ph,
+                        "placeholder mismatch in plural form {src:?} => {form:?}"
+                    );
+                }
+            }
         } else {
             let src_ph = placeholders(src);
             let tgt_ph = placeholders(tgt);
             assert_eq!(src_ph, tgt_ph, "placeholder mismatch in {src:?} => {tgt:?}");
-            if src.ends_with('…') || src.ends_with("â€¦") {
+            assert!(
+                !src.contains("â€") && !src.contains("Ã"),
+                "mojibake in source key {src:?}"
+            );
+            if src.ends_with('…') {
                 assert!(
                     tgt.ends_with('…'),
                     "missing ellipsis in Hebrew target for {src:?} => {tgt:?}"
+                );
+            }
+            if src.len() >= 120 {
+                let src_sents = sentence_count(src);
+                let tgt_sents = sentence_count(tgt);
+                assert!(
+                    tgt_sents + 1 >= src_sents,
+                    "possible dropped sentence in {src:?} ({src_sents} vs {tgt_sents}): {tgt:?}"
                 );
             }
         }
@@ -96,7 +127,8 @@ fn hebrew_catalog_parses_cleanly_without_duplicates_or_bidi_controls() {
 }
 
 #[test]
-fn hebrew_plural_follows_three_cldr_forms() {
+fn hebrew_plural_follows_cldr_forms_including_many() {
+    let _guard = lock_lang_for_test();
     set_current(Lang::He);
     assert_eq!(
         plural("1 person verified|{n} people verified", 1),
@@ -110,6 +142,20 @@ fn hebrew_plural_follows_three_cldr_forms() {
         plural("1 person verified|{n} people verified", 5),
         "5 משתתפים אומתו"
     );
+    assert_eq!(
+        plural("1 person verified|{n} people verified", 20),
+        "20 משתתפים אומתו"
+    );
+
+    // 4-form CLDR Hebrew selection picks `many` for 10, 20, 100 and falls back to `other` on 3-form.
+    let four = ["שנה אחת", "שנתיים", "{n} שנים", "{n} שנה"];
+    assert_eq!(catalog::select_hebrew_plural_form(&four, 1), "שנה אחת");
+    assert_eq!(catalog::select_hebrew_plural_form(&four, 2), "שנתיים");
+    assert_eq!(catalog::select_hebrew_plural_form(&four, 5), "{n} שנים");
+    assert_eq!(catalog::select_hebrew_plural_form(&four, 10), "{n} שנה");
+    assert_eq!(catalog::select_hebrew_plural_form(&four, 20), "{n} שנה");
+    assert_eq!(catalog::select_hebrew_plural_form(&four, 100), "{n} שנה");
+
     set_current(Lang::En);
     assert_eq!(
         plural("1 person verified|{n} people verified", 1),
@@ -139,44 +185,134 @@ fn every_source_i18n_key_exists_in_hebrew_catalog() {
 
     let mut sources = Vec::new();
     collect_rs_files(&manifest, &mut sources);
+    let mut const_strs: HashMap<String, String> = HashMap::new();
+    for file in &sources {
+        let text = std::fs::read_to_string(file).expect("read rust source");
+        collect_const_strs(&text, &mut const_strs);
+    }
+
     let mut missing = Vec::new();
-    for file in sources {
+    for file in &sources {
         if file.components().any(|c| c.as_os_str() == "i18n") {
             continue;
         }
-        let text = std::fs::read_to_string(&file).expect("read rust source");
+        let text = std::fs::read_to_string(file).expect("read rust source");
         for kind in ["tr(", "trf("] {
-            let mut idx = 0;
-            while let Some(pos) = text[idx..].find(kind) {
-                let start = idx + pos + kind.len();
-                let tail = text[start..].trim_start();
-                if let Some(after_quote) = tail.strip_prefix('"')
-                    && let Some(key) = take_string_literal(after_quote)
-                    && !plain.contains_key(key.as_str())
-                {
-                    missing.push(format!("{}: {key}", file.display()));
+            for expr in extract_call_first_args(&text, kind) {
+                for key in resolve_keys_in_expr(&expr, &const_strs) {
+                    if !plain.contains_key(key.as_str()) {
+                        missing.push(format!("{}: {key}", file.display()));
+                    }
                 }
-                idx = start;
             }
         }
-        let mut idx = 0;
-        while let Some(pos) = text[idx..].find("plural(") {
-            let start = idx + pos + "plural(".len();
-            let tail = text[start..].trim_start();
-            if let Some(after_quote) = tail.strip_prefix('"')
-                && let Some(key) = take_string_literal(after_quote)
-                && !plurals.contains(key.as_str())
-            {
-                missing.push(format!("{} (plural): {key}", file.display()));
+        for expr in extract_call_first_args(&text, "plural(") {
+            for key in resolve_keys_in_expr(&expr, &const_strs) {
+                if !plurals.contains(key.as_str()) {
+                    missing.push(format!("{} (plural): {key}", file.display()));
+                }
             }
-            idx = start;
         }
     }
+
+    // Verify dynamic `&'static str` helper methods return keys present in `he.tsv`.
+    for step in crate::diagnostics::Step::ALL {
+        if !plain.contains_key(step.label()) {
+            missing.push(format!("Step::label: {}", step.label()));
+        }
+    }
+    for state in [
+        crate::diagnostics::State::Unchecked,
+        crate::diagnostics::State::Waiting,
+        crate::diagnostics::State::Passed,
+        crate::diagnostics::State::Skipped,
+    ] {
+        if !plain.contains_key(state.label()) {
+            missing.push(format!("State::label: {}", state.label()));
+        }
+    }
+    for problem in crate::diagnostics::Problem::ALL {
+        if !plain.contains_key(problem.label()) {
+            missing.push(format!("Problem::label: {}", problem.label()));
+        }
+        if !plain.contains_key(problem.action()) {
+            missing.push(format!("Problem::action: {}", problem.action()));
+        }
+    }
+    for route in [
+        crate::model::LinkPath::Direct,
+        crate::model::LinkPath::Punched,
+        crate::model::LinkPath::Relayed,
+        crate::model::LinkPath::Forwarder,
+        crate::model::LinkPath::Pending,
+    ] {
+        if !plain.contains_key(route.label()) {
+            missing.push(format!("LinkPath::label: {}", route.label()));
+        }
+    }
+    for bar in [
+        crate::model::handover::Bar::Good,
+        crate::model::handover::Bar::Ok,
+        crate::model::handover::Bar::Poor,
+    ] {
+        if !plain.contains_key(bar.label()) {
+            missing.push(format!("handover::Bar::label: {}", bar.label()));
+        }
+    }
+    for choice in crate::data_use::DataUse::ALL {
+        if !plain.contains_key(choice.label()) {
+            missing.push(format!("DataUse::label: {}", choice.label()));
+        }
+        if !plain.contains_key(choice.help()) {
+            missing.push(format!("DataUse::help: {}", choice.help()));
+        }
+    }
+    for label in [
+        "No other admitted participants",
+        "Recent decoded media received",
+        "No recent decoded media observed",
+        "Ask the other participants whether they are sending audio or video. A media link or shared keys alone do not prove delivery; silent or disabled capture may be intentional. This report cannot prove what another device receives.",
+    ] {
+        if !plain.contains_key(label) {
+            missing.push(format!("Snapshot media: {label}"));
+        }
+    }
+    for f in veil_media::Filter::ALL {
+        let lbl = crate::screens::effects::filter_label(f);
+        if !plain.contains_key(lbl) {
+            missing.push(format!("Filter label: {lbl}"));
+        }
+    }
+    for b in veil_media::Blur::ALL {
+        let lbl = crate::screens::effects::blur_label(b);
+        if !plain.contains_key(lbl) {
+            missing.push(format!("Blur label: {lbl}"));
+        }
+    }
+
     assert!(
         missing.is_empty(),
         "Missing Hebrew translations:\n{}",
         missing.join("\n")
     );
+}
+
+#[test]
+fn handover_notices_translate_both_variants_in_hebrew() {
+    let _guard = lock_lang_for_test();
+    set_current(Lang::He);
+    let now_host = crate::handover_ui::translate_notice(crate::model::handover::Notice::NowHost(
+        String::from("Ana"),
+    ));
+    assert_ne!(now_host, "Ana is now the host.");
+    assert!(now_host.contains("Ana"));
+    let you_are_host =
+        crate::handover_ui::translate_notice(crate::model::handover::Notice::YouAreHost);
+    assert_ne!(
+        you_are_host,
+        "You are now the host. Earlier invite links no longer work."
+    );
+    set_current(Lang::En);
 }
 
 #[test]
@@ -439,6 +575,127 @@ fn collect_rs_files(dir: &Path, out: &mut Vec<std::path::PathBuf>) {
             }
         }
     }
+}
+
+fn sentence_count(s: &str) -> usize {
+    s.replace(['?', '!'], ".")
+        .split('.')
+        .filter(|part| !part.trim().is_empty())
+        .count()
+}
+
+fn collect_const_strs(src: &str, out: &mut HashMap<String, String>) {
+    let mut idx = 0;
+    while let Some(pos) = src[idx..].find("const ") {
+        let after = &src[idx + pos + "const ".len()..];
+        let Some(colon) = after.find(':') else {
+            idx += pos + "const ".len();
+            continue;
+        };
+        let name = after[..colon].trim();
+        let rest = after[colon + 1..].trim_start();
+        if let Some(after_ty) = rest.strip_prefix("&str") {
+            let rhs = after_ty.trim_start();
+            if let Some(after_eq) = rhs.strip_prefix('=') {
+                let val = after_eq.trim_start();
+                if let Some(after_quote) = val.strip_prefix('"')
+                    && let Some(lit) = take_string_literal(after_quote)
+                    && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
+                {
+                    out.insert(name.to_owned(), lit);
+                }
+            }
+        }
+        idx += pos + "const ".len();
+    }
+}
+
+fn extract_call_first_args(src: &str, kind: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut idx = 0;
+    while let Some(pos) = src[idx..].find(kind) {
+        let abs = idx + pos;
+        if abs > 0 {
+            let prev = src[..abs].chars().next_back().unwrap_or(' ');
+            if prev.is_ascii_alphanumeric() || prev == '_' {
+                idx = abs + kind.len();
+                continue;
+            }
+        }
+        let start = abs + kind.len();
+        let mut depth = 1usize;
+        let mut brace_depth = 0usize;
+        let mut in_str = false;
+        let mut escaped = false;
+        let mut end = src.len();
+        for (rel, ch) in src[start..].char_indices() {
+            if in_str {
+                if escaped {
+                    escaped = false;
+                } else if ch == '\\' {
+                    escaped = true;
+                } else if ch == '"' {
+                    in_str = false;
+                }
+                continue;
+            }
+            match ch {
+                '"' => in_str = true,
+                '{' => brace_depth += 1,
+                '}' => brace_depth = brace_depth.saturating_sub(1),
+                '(' => depth += 1,
+                ')' => {
+                    depth -= 1;
+                    if depth == 0 {
+                        end = start + rel;
+                        break;
+                    }
+                }
+                ',' if depth == 1 && brace_depth == 0 => {
+                    end = start + rel;
+                    break;
+                }
+                _ => {}
+            }
+        }
+        out.push(src[start..end].to_owned());
+        idx = start;
+    }
+    out
+}
+
+fn resolve_keys_in_expr(expr: &str, const_strs: &HashMap<String, String>) -> Vec<String> {
+    let mut keys = Vec::new();
+    let trimmed = expr.trim();
+    let mut rest = trimmed;
+    while let Some(q) = rest.find('"') {
+        let after = &rest[q + 1..];
+        if let Some(lit) = take_string_literal(after) {
+            keys.push(lit);
+            let mut skipped = 0usize;
+            let mut esc = false;
+            for (rel, ch) in after.char_indices() {
+                if esc {
+                    esc = false;
+                } else if ch == '\\' {
+                    esc = true;
+                } else if ch == '"' {
+                    skipped = rel + 1;
+                    break;
+                }
+            }
+            rest = &after[skipped..];
+        } else {
+            break;
+        }
+    }
+    if keys.is_empty() {
+        let ident = trimmed.rsplit("::").next().unwrap_or(trimmed).trim();
+        if let Some(val) = const_strs.get(ident) {
+            keys.push(val.clone());
+        }
+    }
+    keys
 }
 
 fn take_string_literal(after_opening_quote: &str) -> Option<String> {

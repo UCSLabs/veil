@@ -229,6 +229,8 @@ mod tests {
 
     #[test]
     fn asking_then_accepted_then_same_number_verifies_only_on_your_tap() {
+        let _guard = crate::i18n::lock_lang_for_test();
+        crate::i18n::set_current(crate::i18n::Lang::En);
         let mut call = call();
         call.ask_verify(4);
         assert_eq!(call.outbox, [Action::AskVerify(4)]);
@@ -245,6 +247,8 @@ mod tests {
 
     #[test]
     fn different_numbers_never_verify() {
+        let _guard = crate::i18n::lock_lang_for_test();
+        crate::i18n::set_current(crate::i18n::Lang::En);
         let mut call = call();
         call.verify_received(4, "Kenji Watanabe", Received::Ask, false);
         assert_eq!(
@@ -370,6 +374,8 @@ mod tests {
 
     #[test]
     fn one_ask_at_a_time_and_none_with_strangers() {
+        let _guard = crate::i18n::lock_lang_for_test();
+        crate::i18n::set_current(crate::i18n::Lang::En);
         let mut call = call();
         call.verify_received(9, "Nobody", Received::Ask, true);
         assert!(call.verify_ask.is_none(), "not in the call");

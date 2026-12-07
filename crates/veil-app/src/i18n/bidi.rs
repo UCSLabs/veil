@@ -171,8 +171,8 @@ fn next_strong(classes: &[Class], idx: usize) -> Option<Class> {
     classes[idx + 1..].iter().copied().find(|&c| c != Class::N)
 }
 
-/// Reorders a single logical line into visually ordered `(grapheme, bidi_level, is_rtl_script)` items.
-fn visual_items(line: &str) -> Vec<(Cow<'_, str>, u8, bool)> {
+/// Reorders a single logical line into visually ordered `(grapheme, bidi_level, is_rtl_script, orig_idx)` items.
+fn visual_items(line: &str) -> Vec<(Cow<'_, str>, u8, bool, usize)> {
     let graphemes: Vec<&str> = line
         .graphemes(true)
         .filter(|g| !is_bidi_format(g))
@@ -304,11 +304,12 @@ fn visual_items(line: &str) -> Vec<(Cow<'_, str>, u8, bool)> {
     }
 
     // Assign resolved BiDi levels (1 = RTL, 2 = embedded LTR/number).
-    let mut items: Vec<(Cow<'_, str>, u8, bool)> = graphemes
+    let mut items: Vec<(Cow<'_, str>, u8, bool, usize)> = graphemes
         .into_iter()
         .zip(classes)
         .zip(orig_classes)
-        .map(|((g, c), orig)| {
+        .enumerate()
+        .map(|(orig_idx, ((g, c), orig))| {
             let level = match c {
                 Class::R | Class::N => 1,
                 Class::L | Class::En => 2,
@@ -318,7 +319,7 @@ fn visual_items(line: &str) -> Vec<(Cow<'_, str>, u8, bool)> {
             } else {
                 Cow::Borrowed(g)
             };
-            (text, level, level % 2 == 1 && orig == Class::R)
+            (text, level, level % 2 == 1 && orig == Class::R, orig_idx)
         })
         .collect();
 
@@ -345,7 +346,7 @@ fn visual_items(line: &str) -> Vec<(Cow<'_, str>, u8, bool)> {
 pub fn reorder_rtl_line(line: &str) -> String {
     let items = visual_items(line);
     let mut out = String::with_capacity(line.len());
-    for (g, _, _) in items {
+    for (g, _, _, _) in items {
         out.push_str(&g);
     }
     out
@@ -358,31 +359,58 @@ pub fn reorder_rtl_line(line: &str) -> String {
 /// order so `harfrust` (`guess_segment_properties`) shapes and reverses it **once**, while
 /// surrounding neutrals, mirrored delimiters, and LTR/numeric runs stay in visual LTR order.
 pub fn visual_sections(line: &str) -> Vec<String> {
-    if !contains_rtl(line) {
-        return vec![line.to_owned()];
+    visual_tagged_sections(&[(line, 0)])
+        .into_iter()
+        .map(|(section, _)| section)
+        .collect()
+}
+
+/// Splits tagged logical spans on one line into visually ordered `(text, tag)` `LayoutJob`
+/// sections so multi-colour RTL lines keep each span's colour and `harfrust` shaping order.
+pub fn visual_tagged_sections(spans: &[(&str, usize)]) -> Vec<(String, usize)> {
+    let mut line = String::new();
+    let mut tags = Vec::new();
+    for &(part, tag) in spans {
+        for g in part.graphemes(true) {
+            if !is_bidi_format(g) {
+                line.push_str(g);
+                tags.push(tag);
+            }
+        }
     }
-    let items = visual_items(line);
+    if line.is_empty() {
+        return Vec::new();
+    }
+    if !contains_rtl(&line) {
+        return spans
+            .iter()
+            .filter(|(part, _)| !part.is_empty())
+            .map(|&(part, tag)| (part.to_owned(), tag))
+            .collect();
+    }
+    let items = visual_items(&line);
     let mut sections = Vec::new();
     let mut idx = 0;
     while idx < items.len() {
         let is_rtl_script = items[idx].2;
+        let tag = tags[items[idx].3];
         let start = idx;
-        while idx < items.len() && items[idx].2 == is_rtl_script {
+        while idx < items.len() && items[idx].2 == is_rtl_script && tags[items[idx].3] == tag {
             idx += 1;
         }
         let mut chunk = String::new();
         if is_rtl_script {
-            // `items` is in visual LTR order; restore logical order within this RTL-script word
+            // `items` is in visual LTR order; restore logical order within this RTL-script span
             // so `harfrust` shapes it RTL once without double-reversing.
-            for (g, _, _) in items[start..idx].iter().rev() {
+            for (g, _, _, _) in items[start..idx].iter().rev() {
                 chunk.push_str(g);
             }
         } else {
-            for (g, _, _) in &items[start..idx] {
+            for (g, _, _, _) in &items[start..idx] {
                 chunk.push_str(g);
             }
         }
-        sections.push(chunk);
+        sections.push((chunk, tag));
     }
     sections
 }

@@ -381,7 +381,7 @@ pub fn rich_label(ui: &mut Ui, text: &str, font: FontId, colour: Color32) -> Res
     let width = ui.available_width();
     let (rect, response) =
         ui.allocate_exact_size(vec2(width.max(1.0), total_height), Sense::hover());
-    response.widget_info(|| WidgetInfo::labeled(Role::Label, true, text));
+    response.widget_info(|| WidgetInfo::labeled(Role::Label, ui.is_enabled(), text));
     if ui.is_rect_visible(rect) {
         let centered = ui.layout().horizontal_align() == Align::Center;
         let align = if centered {
@@ -472,7 +472,7 @@ fn ui_label_inner(
     if line_refs.len() > 1 {
         job.halign = text_align();
     }
-    let mut label = egui::Label::new(job).selectable(false);
+    let mut label = egui::Label::new(job).selectable(!bidi::contains_rtl(logical));
     if !wrap {
         label = label.extend();
     }
@@ -494,6 +494,73 @@ pub fn set_text_edit_hint(ui: &Ui, resp: &Response, logical_hint: &str) {
 /// `logical` as its AccessKit label.
 pub fn ui_plain_label(ui: &mut Ui, logical: &str) -> Response {
     ui_label(ui, logical, |rt| rt)
+}
+
+/// Renders coloured spans on one or more wrapped lines, preserving each span's colour and keeping
+/// the logical joined string as its AccessKit label when RTL is active.
+pub fn ui_colored_spans(ui: &mut Ui, spans: &[(&str, Color32)], font: FontId) -> Response {
+    let logical: String = spans.iter().map(|(text, _)| *text).collect();
+    if !is_rtl() {
+        let mut job = egui::text::LayoutJob::default();
+        for &(text, colour) in spans {
+            if !text.is_empty() {
+                push_section(
+                    &mut job,
+                    text,
+                    egui::TextFormat::simple(font.clone(), colour),
+                );
+            }
+        }
+        return ui.label(job);
+    }
+    let lines = wrapped_logical_lines(ui, &logical, &font, ui.available_width());
+    let mut span_ranges = Vec::with_capacity(spans.len());
+    let mut offset = 0usize;
+    for &(text, colour) in spans {
+        let end = offset + text.len();
+        span_ranges.push((offset..end, colour));
+        offset = end;
+    }
+
+    let mut job = egui::text::LayoutJob::default();
+    let mut cursor = 0usize;
+    for (line_idx, line) in lines.iter().enumerate() {
+        if line_idx > 0 {
+            push_section(
+                &mut job,
+                "\n",
+                egui::TextFormat::simple(font.clone(), ui.visuals().text_color()),
+            );
+        }
+        while cursor < logical.len() && !logical[cursor..].starts_with(line.as_str()) {
+            let next = logical[cursor..].chars().next().map_or(1, char::len_utf8);
+            cursor += next;
+        }
+        let line_start = cursor;
+        let line_end = line_start + line.len();
+        cursor = line_end;
+        let mut line_spans = Vec::new();
+        for (tag_idx, (range, _)) in span_ranges.iter().enumerate() {
+            let s = range.start.max(line_start);
+            let e = range.end.min(line_end);
+            if s < e {
+                line_spans.push((&logical[s..e], tag_idx));
+            }
+        }
+        for (chunk, tag_idx) in bidi::visual_tagged_sections(&line_spans) {
+            push_section(
+                &mut job,
+                &chunk,
+                egui::TextFormat::simple(font.clone(), spans[tag_idx].1),
+            );
+        }
+    }
+    if lines.len() > 1 {
+        job.halign = text_align();
+    }
+    let resp = ui.add(egui::Label::new(job).selectable(!bidi::contains_rtl(&logical)));
+    resp.widget_info(|| WidgetInfo::labeled(Role::Label, ui.is_enabled(), &logical));
+    resp
 }
 
 /// Renders a radio button with visually reordered RTL display text while keeping `logical` as its

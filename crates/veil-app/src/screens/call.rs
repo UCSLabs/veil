@@ -237,7 +237,7 @@ impl CallView {
         // Each link lets one person in, so the host learns when one was used.
         if self.call.invites_used > self.call.invites_told {
             self.call.invites_told = self.call.invites_used;
-            self.notify(super::invite::USED);
+            self.notify(crate::i18n::tr(super::invite::USED));
         }
         // The host or a moderator asked you to mute. You can unmute again.
         if let Some(by) = self.call.mute_asked.take() {

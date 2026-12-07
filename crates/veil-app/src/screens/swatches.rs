@@ -112,10 +112,9 @@ fn cells_grid(ui: &mut Ui, cells: &[Swatch]) -> Option<Action> {
 
 fn one(ui: &mut Ui, area: Rect, i: usize, cell: &Swatch) -> Option<Action> {
     let id = ui.scope_id().with(("swatch", i));
-    let response = ui
-        .interact(area, id, Sense::click())
-        .on_hover_text(&cell.full);
+    let response = ui.interact(area, id, Sense::click());
     response.widget_info(|| WidgetInfo::selected(Role::RadioButton, true, cell.chosen, &cell.full));
+    let response = crate::i18n::hover_text(response, &cell.full);
     let over = ui.rect_contains_pointer(area);
     let painter = ui.painter();
     if over || response.has_focus() {

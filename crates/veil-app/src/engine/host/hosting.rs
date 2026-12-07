@@ -218,7 +218,7 @@ impl Hosting {
                     },
                     Some(HostEvent::HandedOver { to }) => {
                         let name = self.session.name_for(&to);
-                        self.shared.update(|view| view.handover.notice = Some(format!("{name} is now the host.")));
+                        self.shared.update(|view| view.handover.notice = Some(crate::model::handover::Notice::NowHost(name)));
                         break Ok(());
                     }
                     Some(HostEvent::Knock(device)) => self.knock(&mut knocks, device, false).await,

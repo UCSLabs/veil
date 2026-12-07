@@ -321,7 +321,7 @@ pub async fn run(
             Next::Event(MemberEvent::HostChanged(host)) => {
                 let name = session.name_for(&host);
                 crate::note!("call: {} is the host now", super::short(&host));
-                shared.update(|view| view.handover.notice = Some(format!("{name} is now the host.")));
+                shared.update(|view| view.handover.notice = Some(crate::model::handover::Notice::NowHost(name)));
                 Flow::Stay
             }
             Next::Event(event) => {

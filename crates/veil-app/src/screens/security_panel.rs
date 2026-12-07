@@ -249,7 +249,8 @@ fn header(ui: &mut Ui, epoch: u64, demo: bool, verified: usize, total: usize) {
             ui.add_space(4.0);
             let mut line = summary(verified, total);
             if demo {
-                line.push_str(crate::i18n::tr(" · demo"));
+                line.push_str(" · ");
+                line.push_str(crate::i18n::tr("demo"));
             }
             crate::i18n::ui_label(ui, &line, |rt| rt.size(14.0).color(MUTED));
             ui.add_space(8.0);

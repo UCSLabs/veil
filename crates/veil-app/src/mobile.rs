@@ -426,7 +426,7 @@ pub fn call(view: &mut CallView, app: &mut VeilApp, ui: &mut egui::Ui) -> bool {
             if let Some((message, at)) = &view.notice
                 && at.elapsed() < Duration::from_secs(3)
             {
-                w::label(ui, crate::i18n::tr(message), 13.0, false, w::ON_SELECTED);
+                w::label(ui, message, 13.0, false, w::ON_SELECTED);
             }
             stage(view, app, ui);
         });

@@ -180,8 +180,8 @@ pub(crate) fn system_language_from(
             return Lang::En;
         }
     }
-    if let Some(val) = effective {
-        return Lang::from_tag(val).unwrap_or(Lang::En);
+    if let Some(lang) = effective.and_then(Lang::from_tag) {
+        return lang;
     }
     for tag in os_langs() {
         if let Some(lang) = Lang::from_tag(&tag) {

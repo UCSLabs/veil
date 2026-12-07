@@ -159,7 +159,10 @@ fn logs(app: &mut VeilApp, ui: &mut Ui, width: f32, help: &mut HomeHelpState) {
     );
     track_help(&response, HomeHelp::Logs, help);
     if response.clicked() {
-        app.home_error = app.log_opener.start(ui.ctx()).err();
+        match app.log_opener.start(ui.ctx()) {
+            Ok(()) => app.clear_home_error(),
+            Err(problem) => app.set_home_error(problem),
+        }
     }
 }
 
@@ -170,7 +173,8 @@ fn updates(app: &mut VeilApp, ui: &mut Ui, width: f32, help: &mut HomeHelpState)
     let mut detail = format!("v{ver}");
     // A dev label with "· up to date" runs under the switch in the narrow layout.
     if dev.is_none() && app.updates.status() == crate::update::Status::UpToDate {
-        detail.push_str(crate::i18n::tr(" · up to date"));
+        detail.push_str(" · ");
+        detail.push_str(crate::i18n::tr("up to date"));
     }
     let mut hover = crate::i18n::tr(
         "Asks GitHub once per start whether a newer Veil is out. GitHub sees your IP address. Nothing is downloaded unless you choose Install.",

@@ -10,7 +10,7 @@ pub(crate) const HE_TSV: &str = include_str!("he.tsv");
 
 struct Catalog {
     plain: HashMap<&'static str, &'static str>,
-    plurals: HashMap<&'static str, [&'static str; 3]>,
+    plurals: HashMap<&'static str, [&'static str; 4]>,
 }
 
 pub(crate) fn unescape(raw: &str) -> Cow<'_, str> {
@@ -70,7 +70,10 @@ fn leaked_str(s: Cow<'static, str>) -> &'static str {
 fn he_catalog() -> &'static Catalog {
     static HE: OnceLock<Catalog> = OnceLock::new();
     HE.get_or_init(|| {
-        let (entries, _) = parse_entries(HE_TSV);
+        let (entries, errors) = parse_entries(HE_TSV);
+        if !errors.is_empty() {
+            crate::note!("he.tsv: {} malformed row(s): {errors:?}", errors.len());
+        }
         let mut plain = HashMap::with_capacity(entries.len());
         let mut plurals = HashMap::new();
         for (ctx, src, tgt) in entries {
@@ -83,10 +86,20 @@ fn he_catalog() -> &'static Catalog {
                 plain.insert(src, tgt);
             } else if ctx == "@plural" {
                 let mut parts = tgt.split('|');
-                if let (Some(one), Some(two), Some(other), None) =
-                    (parts.next(), parts.next(), parts.next(), parts.next())
-                {
-                    plurals.insert(src, [one, two, other]);
+                match (
+                    parts.next(),
+                    parts.next(),
+                    parts.next(),
+                    parts.next(),
+                    parts.next(),
+                ) {
+                    (Some(one), Some(two), Some(other), maybe_many, None) => {
+                        let many = maybe_many.unwrap_or(other);
+                        plurals.insert(src, [one, two, other, many]);
+                    }
+                    _ => {
+                        crate::note!("he.tsv: malformed @plural row for {src:?}");
+                    }
                 }
             }
         }
@@ -140,8 +153,9 @@ pub fn format_args(template: &str, args: &[(&str, &str)]) -> String {
 
 /// Formats a CLDR pluralized string for `count` (`@plural` entry keyed by `"one|other"`).
 ///
-/// Uses Hebrew's 3-form CLDR split (`one` for `1`, `two` for `2`, `other` for `0` / `>= 3`) when
-/// Hebrew is active, or the two-form English source template otherwise.
+/// Uses Hebrew's CLDR split (`one` for `1`, `two` for `2`, `many` for `count >= 10 && count % 10 == 0`
+/// using the optional 4th form or falling back to `other`, and `other` otherwise) when Hebrew is
+/// active, or the two-form English source template otherwise.
 pub fn plural(key: &str, count: usize) -> String {
     let n = count.to_string();
     let template = match current() {
@@ -153,11 +167,7 @@ pub fn plural(key: &str, count: usize) -> String {
         }
         Lang::He => {
             if let Some(forms) = he_catalog().plurals.get(key) {
-                match count {
-                    1 => forms[0],
-                    2 => forms[1],
-                    _ => forms[2],
-                }
+                select_hebrew_plural_form(forms, count)
             } else {
                 let mut parts = key.split('|');
                 let one = parts.next().unwrap_or(key);
@@ -167,4 +177,16 @@ pub fn plural(key: &str, count: usize) -> String {
         }
     };
     format_args(template, &[("n", &n)])
+}
+
+pub(crate) fn select_hebrew_plural_form<'a>(forms: &[&'a str; 4], count: usize) -> &'a str {
+    if count == 1 {
+        forms[0]
+    } else if count == 2 {
+        forms[1]
+    } else if count >= 10 && count.is_multiple_of(10) {
+        forms[3]
+    } else {
+        forms[2]
+    }
 }

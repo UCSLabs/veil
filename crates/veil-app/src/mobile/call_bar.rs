@@ -61,20 +61,26 @@ pub fn show(view: &mut CallView, app: &mut VeilApp, ui: &mut egui::Ui) -> bool {
                 sound_strip(ui, &sound);
                 ui.add_space(8.0);
             }
+            let rtl = crate::i18n::is_rtl();
             ui.columns(5, |columns| {
+                let slot = |idx: usize| if rtl { 4 - idx } else { idx };
                 let mic = app.media.mic_on();
                 let label = crate::i18n::tr(if mic { "Mute" } else { "Unmute" });
-                if w::call_control(&mut columns[0], Icon::Mic, label, !mic, false).clicked() {
+                if w::call_control(&mut columns[slot(0)], Icon::Mic, label, !mic, false).clicked() {
                     controls::toggle_mic(app);
                 }
                 let camera = app.media.camera_on();
                 let label = crate::i18n::tr(if camera { "Stop video" } else { "Start video" });
-                if w::call_control(&mut columns[1], Icon::Video, label, !camera, false).clicked() {
+                if w::call_control(&mut columns[slot(1)], Icon::Video, label, !camera, false)
+                    .clicked()
+                {
                     controls::toggle_camera(app);
                 }
                 let sharing = app.share.is_sharing();
                 let label = crate::i18n::tr(if sharing { "Stop share" } else { "Share" });
-                if w::call_control(&mut columns[2], Icon::Share, label, false, sharing).clicked() {
+                if w::call_control(&mut columns[slot(2)], Icon::Share, label, false, sharing)
+                    .clicked()
+                {
                     if sharing {
                         app.share.stop();
                         view.notify(crate::i18n::tr("Screen sharing stopped."));
@@ -83,7 +89,7 @@ pub fn show(view: &mut CallView, app: &mut VeilApp, ui: &mut egui::Ui) -> bool {
                     }
                 }
                 if w::call_control(
-                    &mut columns[3],
+                    &mut columns[slot(3)],
                     Icon::Refresh,
                     crate::i18n::tr("Flip"),
                     false,
@@ -94,7 +100,7 @@ pub fn show(view: &mut CallView, app: &mut VeilApp, ui: &mut egui::Ui) -> bool {
                     super::flip(app);
                 }
                 if w::call_control(
-                    &mut columns[4],
+                    &mut columns[slot(4)],
                     Icon::Leave,
                     crate::i18n::tr("Leave"),
                     false,

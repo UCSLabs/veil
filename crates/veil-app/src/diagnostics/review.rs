@@ -416,8 +416,11 @@ fn row(ui: &mut egui::Ui, name: &str, value: &str, colour: egui::Color32) {
             });
         });
     } else if crate::i18n::is_rtl() {
-        let joined = format!("{name} · {value}");
-        crate::i18n::rich_label(ui, &joined, font, colour);
+        crate::i18n::ui_colored_spans(
+            ui,
+            &[(name, theme::TEXT), (" · ", theme::MUTED), (value, colour)],
+            font,
+        );
     } else {
         ui.label(pair_text(name, value, colour));
     }

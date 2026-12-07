@@ -268,11 +268,14 @@ pub(super) fn apply(app: &mut crate::app::VeilApp, action: Action) {
                 app.updates
                     .set_network_allowed(!app.connection.saved.local_only);
                 app.data_use.set(app.connection.saved.data_use);
-                app.home_error = app.connection.problem.clone();
+                match app.connection.problem.clone() {
+                    Some(problem) => app.set_home_error(problem),
+                    None => app.clear_home_error(),
+                }
             }
             Err(problem) => {
                 let why = problem.to_string();
-                app.home_error = Some(crate::i18n::trf(
+                app.set_localized_home_error(crate::i18n::trf(
                     "Cannot use this setup: {problem}",
                     &[("problem", crate::i18n::tr(&why))],
                 ));

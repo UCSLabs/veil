@@ -1,7 +1,5 @@
 # Clean-room Hebrew translation catalog for Veil (UCSLabs/veil).
 # Columns: context<TAB>source<TAB>target
-	 · demo	 · הדגמה
-	 · up to date	 · עדכני
 	A code is from before someone joined or left. Ask for a new one.	הקוד הוא מלפני הצטרפות או עזיבה של משתתף. יש לבקש קוד חדש.
 	A fixed UDP port for hosting. Use 1 to 65535, or leave blank to choose a free port. Needed for manual router port forwarding.	פורט UDP קבוע לאירוח. יש להזין ערך מ-1 עד 65535, או להשאיר ריק לבחירת פורט פנוי. נדרש להפניית פורטים ידנית בנתב.
 	A fixed UDP port for the calls you host. Needed if you forward a port on your router. Blank: any free port.	פורט UDP קבוע לשיחות באירוח מכשיר זה. נדרש בעת הפניית פורט בנתב. ריק: כל פורט פנוי.
@@ -15,6 +13,7 @@
 	A veil-node that helps guests find you, and relays when a direct link fails. It sees IP addresses and timing, never your call. HOST is an IP or a DNS name; the key stops any other server answering. Blank: Veil runs one on your computer for each call you host.	שרת veil-node המסייע לאורחים לאתר את המארח וממסר תעבורה כאשר חיבור ישיר נכשל. השרת רואה כתובות IP ותזמונים, לעולם לא את תוכן השיחה. HOST הוא IP או שם DNS; המפתח מונע משרת אחר להשיב. ריק: הפעלה מקומית לכל שיחה באירוח.
 	Accept	אישור
 	Active setup	תצורה פעילה
+	Add a colour look from a .cube LUT file. Veil keeps its own copy on this device.	הוספת מראה צבע מקובץ LUT מסוג .cube. Veil שומרת עותק משלה במכשיר זה.
 	Add people	הוספת משתתפים
 	Add to favourites: favourites come first	הוספה למועדפים: מועדפים מופיעים ראשונים
 	Add, rename, remove or test saved setups. Saving a setup makes it active for your next call.	הוספה, שינוי שם, הסרה או בדיקה של תצורות שמורות. שמירת תצורה הופכת אותה לפעילה לשיחה הבאה.
@@ -32,6 +31,7 @@
 	All settings are optional. Leave fields blank to use Veil's defaults. Save changes to use them from your next call.	כל ההגדרות הן רשות. השארת שדות ריקים תפעיל את ברירות המחדל של Veil. שמירת השינויים תחול מהשיחה הבאה.
 	Allow	אישור
 	Allow camera and microphone	אישור מצלמה ומיקרופון
+	Allow camera or microphone access in system settings, or continue with capture off.	יש לאפשר גישה למצלמה או למיקרופון בהגדרות המערכת, או להמשיך כשהלכידה כבויה.
 	Allow guests	אישור גישת אורחים
 	Allow on Public networks	אישור ברשתות ציבוריות
 	An environment variable is set, so calls use its value instead of this one. Remove the variable to use this setting.	מוגדר משתנה סביבה, לכן השיחות משתמשות בערכו במקום בהגדרה זו. יש להסיר את המשתנה כדי להשתמש בהגדרה המקומית.
@@ -42,6 +42,8 @@
 	Anyone with the invite can ask to join. You still decide who gets in.	כל מי שבידו ההזמנה יכול לבקש להצטרף. ההחלטה על אישור הכניסה נשארת בידי המארח.
 	Application	יישום
 	Apps that block capture stay silent, and protected screens show as black. Locking your phone stops sharing.	יישומים החוסמים לכידה יישארו מושתקים, ומסכים מוגנים יוצגו כשחורים. נעילת הטלפון מפסיקה את השיתוף.
+	Ask the host for a fresh full invitation. Full invitations do not need short-link retrieval.	יש לבקש מהמארח הזמנה מלאה חדשה. הזמנות מלאות אינן מצריכות אחזור של קישור קצר.
+	Ask the other participants whether they are sending audio or video. A media link or shared keys alone do not prove delivery; silent or disabled capture may be intentional. This report cannot prove what another device receives.	יש לברר מול שאר המשתתפים אם הם משדרים שמע או וידאו. קישור מדיה או מפתחות משותפים לבדם אינם מוכיחים מסירה; השתקת שמע או כיבוי מצלמה עשויים להיות מכוונים. דוח זה אינו יכול להוכיח מה מתקבל במכשיר אחר.
 	Ask this host for an invite. Nearby calls are unverified, and the host still admits you.	בקשת הזמנה ממארח זה. שיחות בקרבת מקום אינן מאומתות, והמארח עדיין מאשר את הכניסה.
 	Ask your router to make this device reachable.	בקשה מהנתב להפוך מכשיר זה לנגיש.
 	Ask {name} to verify	בקשת אימות מול {name}
@@ -111,6 +113,7 @@
 	Check local hosting	בדיקת אירוח מקומי
 	Check results	תוצאות בדיקה
 	Check the chosen helper and its address. A reachable helper alone does not prove permission to host or working media.	יש לבדוק את שרת העזר הנבחר ואת כתובתו. נגישות לשרת העזר לבדה אינה מוכיחה הרשאת אירוח או פעילות מדיה.
+	Check the host is running and permits incoming Veil traffic. UDP filtering, NAT and an unavailable endpoint can look alike; this does not prove which one failed. Veil has no TCP fallback yet.	יש לוודא שהמארח פועל ומאפשר תעבורת Veil נכנסת. סינון UDP, מנגנון NAT ונקודת קצה לא זמינה עלולים להיראות דומים; מצב זה אינו מוכיח מה מהם נכשל. ל-Veil אין עדיין גיבוי TCP.
 	Check the invitation: {error}	יש לבדוק את ההזמנה: {error}
 	Check the network, then request a fresh invitation if the host is still calling.	יש לבדוק את הרשת, ולאחר מכן לבקש הזמנה חדשה אם המארח עדיין בשיחה.
 	Check the selected device and system permissions, or choose another device.	יש לבדוק את ההתקן שנבחר ואת הרשאות המערכת, או לבחור התקן אחר.
@@ -118,7 +121,7 @@
 	Check your camera and microphone, then start the call and share an invite link. People you invite wait in the lobby until you admit them.	יש לבדוק את המצלמה והמיקרופון, ואז להתחיל את השיחה ולשתף קישור הזמנה. מוזמנים ימתינו בלובי עד לאישור כניסתם.
 	Checking from outside…	בדיקה מבחוץ…
 	Checking the release	בדיקת הגרסה
-	Checking your firewallâ€¦	בדיקת חומת האש…
+	Checking your firewall…	בדיקת חומת האש…
 	Checking…	בדיקה…
 	Checks complete	הבדיקות הושלמו
 	Choose Local only and nearby discovery, your own servers, a fixed call port, or address privacy. These settings apply to your next call.	בחירת מצב מקומי בלבד וגילוי בקרבת מקום, שרתים פרטיים, פורט שיחה קבוע או פרטיות כתובת. הגדרות אלה חלות על השיחה הבאה.
@@ -143,7 +146,7 @@
 	Confirmed	אומת
 	Connected directly, through both routers.	חיבור ישיר דרך שני הנתבים.
 	Connected directly.	חיבור ישיר.
-	Connected through a forwarder. It cannot read the call.	חיבור דרך שרת העברה (Forwarder). אין לו גישה לתוכן השיחה.
+	Connected through a forwarder. It cannot read the call.	חיבור דרך שרת העברה. אין לו גישה לתוכן השיחה.
 	Connected through a relay. It cannot read the call.	חיבור דרך שרת ממסר. אין לו גישה לתוכן השיחה.
 	Connecting	התחברות
 	Connecting to the others…	התחברות לשאר המשתתפים…
@@ -187,7 +190,7 @@
 	Demo: other people are simulated.	הדגמה: שאר המשתתפים מדומים.
 	Device public keys	מפתחות ציבוריים של מכשירים
 	Direct	ישיר
-	Direct (hole punched)	ישיר (hole punched)
+	Direct (hole punched)	ישיר (ניקוב חורים)
 	Direct allowed	חיבור ישיר מותר
 	Direct connections are allowed when joining. Other participants may see your IP address.	חיבורים ישירים מותרים בעת הצטרפות. משתתפים אחרים עשויים לראות את כתובת ה-IP.
 	Direct joining	הצטרפות ישירה
@@ -308,7 +311,7 @@
 	Keep links working	שמירה על תוקף הקישורים
 	Keep setup	שמירת התצורה
 	Keep until the call ends	תקף עד סיום השיחה
-	Keeps calls on connected local networks. Internet helpers, update checks and router port opening are disabled. Use a full invitation. Restart Veil for a clean local-only session; a request already in flight may finish.	שמירת השיחות ברשתות מקומיות מחוברות בלבד. עזרי אינטרנט, בדיקות עדכון ופתיחת פורטים בנתב מושבתים. יש להשתמש בהזמנה מלאה. להפעלה מקומית נקייה יש להפעיל מחדש את Veil.
+	Keeps calls on connected local networks. Internet helpers, update checks and router port opening are disabled. Use a full invitation. Restart Veil for a clean local-only session; a request already in flight may finish.	שמירת השיחות ברשתות מקומיות מחוברות בלבד. עזרי אינטרנט, בדיקות עדכון ופתיחת פורטים בנתב מושבתים. יש להשתמש בהזמנה מלאה. בקשה שכבר יצאה עשויה להסתיים; להפעלה מקומית נקייה יש להפעיל מחדש את Veil.
 	Keeps faces in view when a tile crops a picture to fill it.      Faces are found on this device and nothing is sent. Off keeps every crop centred.	שמירת הפנים במסגרת בעת חיתוך תמונה למילוי אריח. זיהוי הפנים מתבצע מקומית במכשיר ואינו נשלח. במצב כבוי כל חיתוך נשאר ממורכז.
 	Keeps the lobby on.	השארת הלובי פעיל.
 	Language	שפה
@@ -321,7 +324,7 @@
 	Lets guests with a valid link join straight away.	אפשור הצטרפות מידית לאורחים עם קישור תקף.
 	Lets them into the call. A new key epoch starts.	אישור הכניסה לשיחה. יחל מחזור מפתחות חדש.
 	Light	קל
-	Links work until the call ends instead of expiring. Each link still lets one person in, and you still admit them. Changing this makes a new link.	הקישורים יישארו תקפים עד סיום השיחה במקום לפוג. כל קישור עדיין מאפשר כניסה למשתתף אחד, ועם אישור כניסה. שינוי ההגדרה יוצר קישור חדש.
+	Links work until the call ends instead of expiring. Each link still lets one person in, and you still admit them. Changing this makes a new link.	הקישורים יישארו תקפים עד סיום השיחה במקום לפוג. כל קישור עדיין מאפשר כניסה למשתתף אחד, בכפוף לאישור כניסה. שינוי ההגדרה יוצר קישור חדש.
 	Links work until the call ends instead of expiring. Each link still lets one person in. Changing this makes a new link.	הקישורים יישארו תקפים עד סיום השיחה במקום לפוג. כל קישור עדיין מאפשר כניסה למשתתף אחד. שינוי ההגדרה יוצר קישור חדש.
 	Load an inactive setup with no unsaved edits to remove it. Default always stays.	יש לטעון תצורה לא פעילה ללא עריכות שלא נשמרו כדי להסיר אותה. ברירת המחדל נשמרת תמיד.
 	Lobby	לובי
@@ -335,6 +338,7 @@
 	Local networks, nearby discovery, your own servers and a fixed port.	רשתות מקומיות, גילוי בקרבת מקום, שרתים פרטיים ופורט קבוע.
 	Local only	מקומי בלבד
 	Logs	יומנים
+	Looks for calls on the same Wi-Fi or hotspot for 20 seconds. Hosts turn on nearby discovery in Connection.	חיפוש שיחות באותה רשת Wi-Fi או נקודה חמה למשך 20 שניות. מארחים מפעילים גילוי בקרבת מקום בהגדרות החיבור.
 	Looking…	חיפוש…
 	Loss	אובדן מנות
 	Lower	הורדת יד
@@ -374,7 +378,9 @@
 	No messages yet	אין הודעות עדיין
 	No messages yet.	אין הודעות עדיין.
 	No one can take over. Leaving ends the call for everyone.	אין מי שיקבל את האירוח. עזיבה תסיים את השיחה לכולם.
+	No other admitted participants	אין משתתפים מאושרים נוספים
 	No permitted route available	אין נתיב מותר זמין
+	No recent decoded media observed	לא נצפתה מדיה מפוענחת לאחרונה
 	No results yet	אין תוצאות עדיין
 	No verified UDP reply	לא התקבלה תשובת UDP מאומתת
 	Nobody else is here yet	אין כאן משתתפים נוספים עדיין
@@ -456,9 +462,11 @@
 	Read it aloud to each other, slowly. If nobody is in the middle, {name} sees exactly this.	יש להקריא את המספר בקול זה לזה, לאט. אם אין גורם מתערב בתווך, {name} רואה בדיוק מספר זה.
 	Read the full number together, in person or by phone.	יש לקרוא את המספר המלא יחד, פנים אל פנים או בטלפון.
 	Read this together, in person or by phone.	יש לקרוא זאת יחד, פנים אל פנים או בטלפון.
+	Recent decoded media received	התקבלה מדיה מפוענחת לאחרונה
 	Reconnecting to the host	התחברות מחדש למארח
 	Reconnecting to the host…	התחברות מחדש למארח…
 	Reconnecting…	התחברות מחדש…
+	Recorded on this device. Opening this report sends nothing.	מתועד במכשיר זה בלבד. פתיחת דוח זה אינה שולחת דבר.
 	Refresh	רענון
 	Relayed	דרך ממסר
 	Remembers this device for future calls.	זכירת מכשיר זה לשיחות עתידיות.
@@ -557,7 +565,7 @@
 	Start call	התחלת שיחה
 	Start video	הפעלת וידאו
 	Starting	התחלה
-	Starting cameraâ€¦	הפעלת המצלמה…
+	Starting camera…	הפעלת המצלמה…
 	Starting the call…	התחלת השיחה…
 	Stats need a real call; this one is simulated.	נתונים סטטיסטיים זמינים בשיחה אמתית בלבד; שיחה זו מדומה.
 	Stay	הישארות
@@ -688,9 +696,9 @@
 	When joining, use the relay so other participants cannot see your IP. The relay still sees it. Requires a reachable relay, is slower, and does not hide a host's address. Incompatible with Local only.	בעת הצטרפות, שימוש בשרת הממסר כדי שמשתתפים אחרים לא יראו את כתובת ה-IP. הממסר עדיין רואה אותה. מצריך ממסר נגיש, מעט איטי יותר ואינו מסתיר כתובת של מארח. אינו תואם למצב מקומי בלבד.
 	When someone starts waiting, your system shows a notification with their name and plays its sound, and Veil's taskbar button flashes.	כאשר משתתף מתחיל להמתין בלובי, המערכת מציגה התראה עם שמו, משמיעה צליל, וסמל Veil בשורת המשימות מהבהב.
 	When you join a call, reach everyone through the call's relay only, so the others never learn your IP address. The relay still sees it, as it sees everyone's. Slightly slower, and the call fails if the relay cannot be reached. Has no effect when you host: your invite carries your addresses. Off by default.	בעת הצטרפות לשיחה, התקשורת עוברת דרך שרת הממסר של השיחה בלבד כך שאחרים אינם למדים את כתובת ה-IP. הממסר עצמו עדיין רואה אותה. החיבור מעט איטי יותר וייכשל אם הממסר אינו זמין. אינו משפיע באירוח שיחה. כבוי כברירת מחדל.
-	While you host a call, Veil asks your router (UPnP, NAT-PMP or PCP) to open the call's UDP port, and the UDP port guests use to reach each other, so people on the internet can join. Two ports, for that call only: renewed while it runs, removed when it ends. With your own rendezvous set, only the call's port is opened. Your router must allow this; if it does not, Veil shows what to do instead.	בזמן אירוח שיחה, Veil מבקשת מהנתב (UPnP, NAT-PMP או PCP) לפתוח את פורט ה-UDP של השיחה ואת פורט ה-UDP שבו אורחים מתקשרים זה עם זה, כדי שניתן יהיה להצטרף מהאינטרנט. שני הפורטים נפתחים לשיחה זו בלבד ונסגרים בסיומה. כשהוגדר שרת ניווט פרטי, נפתח פורט השיחה בלבד.
+	While you host a call, Veil asks your router (UPnP, NAT-PMP or PCP) to open the call's UDP port, and the UDP port guests use to reach each other, so people on the internet can join. Two ports, for that call only: renewed while it runs, removed when it ends. With your own rendezvous set, only the call's port is opened. Your router must allow this; if it does not, Veil shows what to do instead.	בזמן אירוח שיחה, Veil מבקשת מהנתב (UPnP, NAT-PMP או PCP) לפתוח את פורט ה-UDP של השיחה ואת פורט ה-UDP שבו אורחים מתקשרים זה עם זה, כדי שניתן יהיה להצטרף מהאינטרנט. שני הפורטים מיועדים לשיחה זו בלבד: הם מתחדשים בזמן שהשיחה פעילה ונסגרים בסיומה. כשהוגדר שרת ניווט פרטי, נפתח פורט השיחה בלבד. הנתב חייב לאפשר זאת; אם לא, Veil מציגה מה לעשות במקום.
 	Windows did not allow the change	Windows לא אפשרה את השינוי
-	Windows treats this network as Public, like a cafÃ© or hotel. If it is your home or office, set it to Private in Windows Settings > Network instead. Allowing Public lets anyone on any Public network try to reach Veil while you host. Windows asks you to confirm.	Windows מגדירה רשת זו כציבורית, כמו בבית קפה או במלון. אם זו רשת ביתית או משרדית, מומלץ להגדיר אותה כפרטית בהגדרות הרשת של Windows. אישור רשת ציבורית מאפשר לכל מכשיר בכל רשת ציבורית לפנות אל Veil בזמן אירוח. Windows תבקש אישור.
+	Windows treats this network as Public, like a café or hotel. If it is your home or office, set it to Private in Windows Settings > Network instead. Allowing Public lets anyone on any Public network try to reach Veil while you host. Windows asks you to confirm.	Windows מגדירה רשת זו כציבורית, כמו בבית קפה או במלון. אם זו רשת ביתית או משרדית, מומלץ להגדיר אותה כפרטית בהגדרות הרשת של Windows. אישור רשת ציבורית מאפשר לכל מכשיר בכל רשת ציבורית לפנות אל Veil בזמן אירוח. Windows תבקש אישור.
 	Work VPS	שרת VPS לעבודה
 	You	אני
 	You are now the host. Earlier invite links no longer work.	האירוח עבר למכשיר זה. קישורי הזמנה קודמים אינם תקפים עוד.
@@ -716,6 +724,7 @@
 	Your desktop couldn't start screen sharing.	שולחן העבודה לא הצליח להתחיל שיתוף מסך.
 	Your device key	מפתח המכשיר
 	Your firewall may block guests	חומת האש עלולה לחסום אורחים
+	Your link was used. Copy a new one for the next person.	הקישור נוצל. יש להעתיק קישור חדש עבור המשתתף הבא.
 	Your name	שם לתצוגה
 	Your next call	השיחה הבאה
 	Your relay changes	שרת הממסר מתחלף
@@ -734,6 +743,7 @@
 	quiet	שקט
 	the source stopped	המקור נעצר
 	unavailable	לא זמין
+	up to date	עדכני
 	video only	וידאו בלבד
 	waiting for frames	המתנה לפריימים
 	{by} muted you. Unmute when you are ready.	{by} השתיק את המיקרופון. ניתן לבטל את ההשתקה בכל עת.

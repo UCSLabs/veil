@@ -42,6 +42,8 @@ pub struct VeilApp {
     pub name: String,
     pub invite: String,
     pub home_error: Option<String>,
+    /// Whether `home_error` was pre-formatted in the active language and should clear on switch.
+    home_error_localized: bool,
     pub log_opener: crate::log::FolderOpener,
     pub diagnostics: crate::diagnostics::review::Review,
     pub media: LocalMedia,
@@ -94,13 +96,11 @@ pub struct VeilApp {
     pub persistent_call: bool,
     /// Saved interface language code (`None` follows system locale), kept in `preferences.rs`.
     pub language: Option<String>,
-    /// Whether the system font set (including the Hebrew fallback) has loaded into `egui`.
-    fonts_loaded: bool,
     ctx: egui::Context,
 }
 
 impl VeilApp {
-    pub fn new(ctx: &egui::Context, fonts_loaded: bool) -> Self {
+    pub fn new(ctx: &egui::Context) -> Self {
         let connection = crate::connection::Store::open(keystore::default_dir());
         let updates = crate::update::Updates::start_with_network(
             keystore::default_dir(),
@@ -131,6 +131,7 @@ impl VeilApp {
             name,
             invite: String::new(),
             home_error: None,
+            home_error_localized: false,
             log_opener: crate::log::FolderOpener::default(),
             diagnostics: crate::diagnostics::review::Review::default(),
             media,
@@ -159,20 +160,35 @@ impl VeilApp {
             lobby_alerts,
             persistent_call: false,
             language,
-            fonts_loaded,
             ctx: ctx.clone(),
         }
     }
 
-    /// Switches the interface language (`None` = system default) and retries font loading if needed.
+    /// Records an operational/untranslated error message to display on Home.
+    pub fn set_home_error(&mut self, error: String) {
+        self.home_error = Some(error);
+        self.home_error_localized = false;
+    }
+
+    /// Records a pre-translated error message on Home so switching languages clears stale text.
+    pub fn set_localized_home_error(&mut self, error: String) {
+        self.home_error = Some(error);
+        self.home_error_localized = true;
+    }
+
+    /// Clears any Home error banner.
+    pub fn clear_home_error(&mut self) {
+        self.home_error = None;
+        self.home_error_localized = false;
+    }
+
+    /// Switches the interface language (`None` = system default).
     pub fn set_language(&mut self, language: Option<String>) {
         apply_language(
             &mut self.language,
             &mut self.home_error,
-            &mut self.fonts_loaded,
-            &self.ctx,
+            &mut self.home_error_localized,
             language,
-            crate::theme::load_fonts,
         );
     }
 
@@ -215,8 +231,9 @@ impl VeilApp {
                 (true, _) => Role::Host,
                 (false, Some(invite)) => Role::Guest(Box::new(invite)),
                 (false, None) => {
-                    self.home_error =
-                        Some(crate::i18n::tr("Paste the invite link you were sent.").to_owned());
+                    self.set_localized_home_error(
+                        crate::i18n::tr("Paste the invite link you were sent.").to_owned(),
+                    );
                     self.go_home();
                     return;
                 }
@@ -248,7 +265,7 @@ impl VeilApp {
                     (Call::live(title, &name, host, now), Some(engine))
                 }
                 Err(e) => {
-                    self.home_error = Some(e);
+                    self.set_home_error(e);
                     self.go_home();
                     return;
                 }
@@ -588,83 +605,79 @@ impl eframe::App for VeilApp {
 fn apply_language(
     current: &mut Option<String>,
     home_error: &mut Option<String>,
-    fonts_loaded: &mut bool,
-    ctx: &egui::Context,
+    home_error_localized: &mut bool,
     language: Option<String>,
-    loader: impl FnOnce(&egui::Context) -> Result<crate::theme::FontsFound, String>,
 ) {
     let prev = crate::i18n::current();
     *current = language;
     crate::i18n::init_from_preference(current.as_deref());
-    if crate::i18n::current() != prev {
+    if crate::i18n::current() != prev && *home_error_localized {
         *home_error = None;
-    }
-    if !*fonts_loaded {
-        match loader(ctx) {
-            Ok(_) => *fonts_loaded = true,
-            Err(why) => crate::note!("fonts not reloaded: {why}"),
-        }
+        *home_error_localized = false;
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::apply_language;
-    use eframe::egui;
 
     #[test]
-    fn switching_language_clears_stale_home_error() {
+    fn switching_language_clears_only_localized_home_error() {
         let _guard = crate::i18n::lock_lang_for_test();
-        let ctx = egui::Context::default();
         let mut language = Some("en".to_owned());
         crate::i18n::init_from_preference(language.as_deref());
-        let mut fonts_loaded = false;
         let mut home_error =
             Some(crate::i18n::tr("Paste the invite link you were sent.").to_owned());
+        let mut home_error_localized = true;
 
-        // If startup font loading failed, switching language retries and records failure cleanly.
+        // Switching to Hebrew clears the stale English localized error.
         apply_language(
             &mut language,
             &mut home_error,
-            &mut fonts_loaded,
-            &ctx,
+            &mut home_error_localized,
             Some("he".to_owned()),
-            |_| Err(String::from("simulated font failure")),
         );
         assert!(home_error.is_none());
+        assert!(!home_error_localized);
         assert_eq!(crate::i18n::current(), crate::i18n::Lang::He);
-        assert!(!fonts_loaded);
 
-        // A subsequent call retries font loading and sets `fonts_loaded` once `Ok(_)` returns.
+        // Selecting the same resolved language preserves the error.
         home_error = Some(String::from("שגיאה"));
+        home_error_localized = true;
         apply_language(
             &mut language,
             &mut home_error,
-            &mut fonts_loaded,
-            &ctx,
+            &mut home_error_localized,
             Some("he".to_owned()),
-            |_| Ok(crate::theme::FontsFound { segoe_icons: false }),
         );
         assert_eq!(home_error.as_deref(), Some("שגיאה"));
-        assert!(fonts_loaded);
+        assert!(home_error_localized);
 
-        // Switching back to English clears the Hebrew error without reloading fonts.
-        let mut reload_calls = 0usize;
+        // Switching back to English clears the stale Hebrew localized error.
         apply_language(
             &mut language,
             &mut home_error,
-            &mut fonts_loaded,
-            &ctx,
+            &mut home_error_localized,
             Some("en".to_owned()),
-            |_| {
-                reload_calls += 1;
-                Ok(crate::theme::FontsFound { segoe_icons: false })
-            },
         );
-        assert_eq!(reload_calls, 0);
         assert!(home_error.is_none());
+        assert!(!home_error_localized);
         assert_eq!(crate::i18n::current(), crate::i18n::Lang::En);
-        assert!(fonts_loaded);
+
+        // Operational errors (non-localized) are preserved across language switches.
+        home_error = Some(String::from("UDP socket bind failed: address in use"));
+        home_error_localized = false;
+        apply_language(
+            &mut language,
+            &mut home_error,
+            &mut home_error_localized,
+            Some("he".to_owned()),
+        );
+        assert_eq!(
+            home_error.as_deref(),
+            Some("UDP socket bind failed: address in use")
+        );
+        assert!(!home_error_localized);
         crate::i18n::set_current(crate::i18n::Lang::En);
     }
 }

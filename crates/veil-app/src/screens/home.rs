@@ -133,7 +133,7 @@ pub(super) fn track_help(response: &egui::Response, help: HomeHelp, state: &mut 
 
 pub fn show(app: &mut VeilApp, ui: &mut egui::Ui) {
     if let Some(Err(problem)) = app.log_opener.poll() {
-        app.home_error = Some(problem);
+        app.set_home_error(problem);
     }
     let mut help_state = HomeHelpState::default();
     egui::CentralPanel::default()
@@ -295,7 +295,12 @@ fn home_form(
             if let Some(error) = &app.home_error {
                 ui.add_space(8.0);
                 let error_font = egui::TextStyle::Body.resolve(ui.style());
-                crate::i18n::rich_label(ui, error, error_font, theme::DANGER_HOVER);
+                crate::i18n::rich_label(
+                    ui,
+                    crate::i18n::tr(error),
+                    error_font,
+                    theme::DANGER_HOVER,
+                );
             }
             let keys = app.keys.clone();
             let verified = move |key: &veil_security::PublicId| {
@@ -375,7 +380,7 @@ fn join_section(
                         "It may be from a newer Veil: update above, then try again.",
                     ));
                 }
-                app.home_error = Some(problem);
+                app.set_localized_home_error(problem);
             }
         }
     }
@@ -498,10 +503,10 @@ fn check_invite(text: &str) -> Result<InviteLink, String> {
 
 pub(crate) fn start(app: &mut VeilApp, host: bool) {
     if app.name.trim().is_empty() {
-        app.home_error = Some(crate::i18n::tr("Enter your name first.").to_owned());
+        app.set_localized_home_error(crate::i18n::tr("Enter your name first.").to_owned());
         return;
     }
-    app.home_error = None;
+    app.clear_home_error();
     app.nearby.stop();
     app.go_pre_join(host);
 }

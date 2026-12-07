@@ -37,6 +37,28 @@ pub enum Problem {
 }
 
 impl Problem {
+    #[cfg(test)]
+    pub(crate) const ALL: [Self; 18] = [
+        Self::Identity,
+        Self::NoUdpReply,
+        Self::NoRoute,
+        Self::HelperUnavailable,
+        Self::HostNotAllowed,
+        Self::InviteUnavailable,
+        Self::InviteExpired,
+        Self::Declined,
+        Self::TokenUsed,
+        Self::CallFull,
+        Self::Removed,
+        Self::Recovery,
+        Self::PermissionDenied,
+        Self::DeviceUnavailable,
+        Self::Overloaded,
+        Self::Settings,
+        Self::NetworkDenied,
+        Self::Other,
+    ];
+
     pub fn label(self) -> &'static str {
         match self {
             Self::Identity => "Identity could not be verified",

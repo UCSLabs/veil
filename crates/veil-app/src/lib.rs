@@ -95,7 +95,7 @@ pub fn run() -> eframe::Result {
             let found = theme::load_fonts(&cc.egui_ctx)?;
             icons::set_segoe(found.segoe_icons);
             theme::apply(&cc.egui_ctx);
-            let app = app::VeilApp::new(&cc.egui_ctx, true);
+            let app = app::VeilApp::new(&cc.egui_ctx);
             #[cfg(feature = "dev-ui")]
             let app = dev_start::opened(app);
             Ok(Box::new(app))
@@ -132,7 +132,7 @@ pub fn run_android(app: winit::platform::android::activity::AndroidApp) -> efram
             icons::set_segoe(found.segoe_icons);
             theme::apply(&cc.egui_ctx);
             mobile::apply_style(&cc.egui_ctx, veil_media::ffi::android::font_scale());
-            Ok(Box::new(app::VeilApp::new(&cc.egui_ctx, true)))
+            Ok(Box::new(app::VeilApp::new(&cc.egui_ctx)))
         }),
     ))
 }

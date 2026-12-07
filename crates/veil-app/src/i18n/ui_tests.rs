@@ -77,6 +77,13 @@ fn system_language_respects_gettext_precedence_and_os_fallback() {
         locale::system_language_from(get(&[]), || vec![String::from("he-IL")]),
         Lang::He
     );
+    // Unsupported POSIX locale (when `LANGUAGE` is unset) falls through to OS preferred languages.
+    assert_eq!(
+        locale::system_language_from(get(&[("LANG", "de_DE.UTF-8")]), || vec![String::from(
+            "he-IL"
+        )]),
+        Lang::He
+    );
     assert_eq!(
         locale::system_language_from(get(&[]), || vec![
             String::from("en-US"),
@@ -383,6 +390,77 @@ fn mobile_label_and_wrapped_row_wrap_before_visual_order() {
     assert!(
         wrapped_h > wide_h + 6.0,
         "expected wrapped_row to wrap onto 2 lines when narrow ({wrapped_h} vs {wide_h})"
+    );
+    set_current(Lang::En);
+}
+
+#[test]
+#[allow(clippy::expect_used)]
+fn rich_label_respects_disabled_state_and_ui_label_allows_ltr_selection_in_hebrew() {
+    let _guard = lock_lang_for_test();
+    set_current(Lang::He);
+    let ctx = egui::Context::default();
+    let _ = crate::theme::load_fonts(&ctx);
+    crate::theme::apply(&ctx);
+    ctx.enable_accesskit();
+
+    let mut latin_selectable = false;
+    let mut hebrew_selectable = true;
+    let mut output = ctx.run_ui(
+        egui::RawInput {
+            screen_rect: Some(egui::Rect::from_min_size(
+                egui::Pos2::ZERO,
+                egui::vec2(480.0, 240.0),
+            )),
+            ..Default::default()
+        },
+        |ui| {
+            ui.add_enabled_ui(false, |ui| {
+                let _ = label(ui, "שלום");
+            });
+            latin_selectable = ui_plain_label(ui, "VEIL-1234")
+                .sense
+                .intersects(egui::Sense::drag());
+            hebrew_selectable = ui_plain_label(ui, "בדיקה")
+                .sense
+                .intersects(egui::Sense::drag());
+            ui_colored_spans(
+                ui,
+                &[
+                    ("חיבור", crate::theme::TEXT),
+                    (" · ", crate::theme::MUTED),
+                    ("ממתין", crate::theme::WARN),
+                ],
+                egui::FontId::proportional(13.5),
+            );
+        },
+    );
+    output.textures_delta.clear();
+    assert!(
+        latin_selectable,
+        "plain ASCII label should stay selectable in Hebrew mode"
+    );
+    assert!(
+        !hebrew_selectable,
+        "visually reordered Hebrew label should disable selection"
+    );
+    let update = output
+        .platform_output
+        .accesskit_update
+        .expect("accesskit tree");
+    let disabled_label = update
+        .nodes
+        .iter()
+        .find(|(_, node)| node.label().or_else(|| node.value()) == Some("שלום"))
+        .map(|(_, node)| node.is_disabled());
+    assert_eq!(disabled_label, Some(true));
+    let has_pair_label = update
+        .nodes
+        .iter()
+        .any(|(_, node)| node.label().or_else(|| node.value()) == Some("חיבור · ממתין"));
+    assert!(
+        has_pair_label,
+        "expected logical AccessKit label for ui_colored_spans"
     );
     set_current(Lang::En);
 }

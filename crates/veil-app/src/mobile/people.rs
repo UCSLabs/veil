@@ -354,6 +354,8 @@ mod tests {
 
     #[test]
     fn subtitle_joins_roles() {
+        let _guard = crate::i18n::lock_lang_for_test();
+        crate::i18n::set_current(crate::i18n::Lang::En);
         assert_eq!(subtitle(false, false, false, false), "");
         assert_eq!(subtitle(true, true, false, false), "You · Host");
         assert_eq!(subtitle(false, false, false, true), "Verified");

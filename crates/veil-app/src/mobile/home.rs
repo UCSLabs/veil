@@ -187,7 +187,7 @@ fn invite_row(app: &mut VeilApp, ui: &mut egui::Ui) -> bool {
     if pasted {
         match veil_media::ffi::android::paste_text() {
             Ok(value) => app.invite = value,
-            Err(error) => app.home_error = Some(error.to_string()),
+            Err(error) => app.set_home_error(error.to_string()),
         }
     }
     let _ = pasted;
@@ -205,7 +205,7 @@ fn join(app: &mut VeilApp) {
         }
         Err(error) => {
             let reason = error.to_string();
-            app.home_error = Some(crate::i18n::trf(
+            app.set_localized_home_error(crate::i18n::trf(
                 "Check the invitation: {error}",
                 &[("error", crate::i18n::tr(&reason))],
             ));
