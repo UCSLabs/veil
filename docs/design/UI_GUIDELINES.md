@@ -20,7 +20,7 @@ leaves room for a reason, which goes in the PR. Cite rule IDs in reviews and com
 When a profile and the core disagree, the core wins. When a drawing and a rule disagree, the
 rule wins and the drawing is the bug.
 
-**Palette status: TBD.** Use token names, never hex, so a palette change is one edit.
+**Palette status: TBD.** Dark and light themes. Use token names, never hex, so a palette change is one edit.
 
 ---
 
@@ -44,46 +44,49 @@ phone execution.
 
 ## 2. Colour (TBD)
 
-Names are semantic. An app's code maps them once (Veil: `crates/veil-app/src/theme.rs`).
+Two themes, **dark** and **light**, with the same token names. Names are semantic: screens
+use the name, and the theme picks the value. An app's code maps them once (Veil:
+`crates/veil-app/src/theme.rs`).
 
-### Surfaces, darkest to lightest
+### Surfaces
 
-| Token | Value | Use |
-|---|---|---|
-| `page` | `#17161C` | Screen background. |
-| `surface` | `#222129` | Panels, sheets, dialogs, menus, action bars, grouped lists. |
-| `inset` | `#292831` | Content placeholders (empty media), list groups on a sheet, segmented tracks. |
-| `raised` | `#2E2D37` | Inputs, secondary buttons, toasts, cards on a surface. |
-| `raised-hover` | `#3A3945` | Hovered raised items. |
-| `line` | `#3D3B47` | 1 px borders and separators. Never a fill for content. |
+| Token | Dark | Light | Use |
+|---|---|---|---|
+| `page` | `#17161C` | `#F4F4F7` | Screen background. |
+| `surface` | `#222129` | `#FFFFFF` | Panels, sheets, dialogs, menus, action bars, grouped lists. |
+| `inset` | `#292831` | `#EDECF2` | Content placeholders (empty media), list groups on a sheet, segmented tracks. |
+| `raised` | `#2E2D37` | `#E8E7EE` | Inputs, secondary buttons, toasts, cards on a surface. |
+| `raised-hover` | `#3A3945` | `#DCDBE4` | Hovered raised items. |
+| `line` | `#3D3B47` | `#D6D5DE` | 1 px borders and separators. Never a fill for content. |
 
 ### Text
 
-| Token | Value | Use |
-|---|---|---|
-| `text` | `#F3F2F7` | Titles, body, labels. |
-| `muted` | `#A7A5B4` | Secondary text, values, section headings, idle icons. |
-| `link` | `#8683F5` | Text links and link icons. |
+| Token | Dark | Light | Use |
+|---|---|---|---|
+| `text` | `#F3F2F7` | `#1B1A21` | Titles, body, labels. |
+| `muted` | `#A7A5B4` | `#5E5C6A` | Secondary text, values, section headings, idle icons. |
+| `link` | `#8683F5` | `#4B46D6` | Text links and link icons. |
+| `on-fill` | `#F3F2F7` | `#FFFFFF` | Text and glyphs on `accent`, `danger` and `overlay-label`. |
 
 ### Meaning
 
-| Token | Value | Means | Never use for |
-|---|---|---|---|
-| `accent` | `#6E6AF0` | The one main action, selected state, ticks, switch on, unread dot. *App may set.* | Decoration, headings, second buttons. |
-| `accent-hover` | `#8683F5` | Hovered accent. Follows `accent`. | |
-| `danger` | `#D13438` | Ends, removes, failed, off-and-it-matters (a muted mic). | Warnings that are not destructive. |
-| `danger-hover` | `#E04A4E` | Hovered danger. | |
-| `success` | `#4CC38A` | Good, ready, secure, live activity. | Buttons. |
-| `warn` | `#E8B34B` | Look at this: test mode, degraded, waiting. | Errors. |
+| Token | Dark | Light | Means | Never use for |
+|---|---|---|---|---|
+| `accent` | `#6E6AF0` | `#5853E0` | The one main action, selected state, ticks, switch on, unread dot. *App may set.* | Decoration, headings, second buttons. |
+| `accent-hover` | `#8683F5` | `#4842C8` | Hovered accent. Follows `accent`. | |
+| `danger` | `#D13438` | `#C4262A` | Ends, removes, failed, off-and-it-matters (a muted mic). | Warnings that are not destructive. |
+| `danger-hover` | `#E04A4E` | `#A61F23` | Hovered danger. | |
+| `success` | `#4CC38A` | `#1A7F50` | Good, ready, secure, live activity. | Buttons. |
+| `warn` | `#E8B34B` | `#8F5B00` | Look at this: test mode, degraded, waiting. | Errors. |
 
 ### Derived fills
 
-| Token | Value | Use |
-|---|---|---|
-| `danger-tint` | `#4A2A30` | A toggle that is off and matters (icon in `danger`). |
-| `warn-tint` | `#3A3222` | Warning chip background (text in `warn`). |
-| `scrim` | `#000000` at 55 % | Behind dialogs and sheets. |
-| `overlay-label` | `#000000` at 45 % | Labels over media. |
+| Token | Dark | Light | Use |
+|---|---|---|---|
+| `danger-tint` | `#4A2A30` | `#FBE4E5` | A toggle that is off and matters (icon in `danger`). |
+| `warn-tint` | `#3A3222` | `#FBEFD7` | Warning chip background (text in `warn`). |
+| `scrim` | black 55 % | black 35 % | Behind dialogs and sheets. |
+| `overlay-label` | black 45 % | black 45 % | Labels over media, text in `on-fill`. Media looks the same in both themes. |
 
 ### Colour rules
 
@@ -93,12 +96,16 @@ Names are semantic. An app's code maps them once (Veil: `crates/veil-app/src/the
 | COL-02 | Never use colour alone to carry meaning. Pair it with an icon, shape or word. |
 | COL-03 | One accent fill per screen (PRI-02). Accent text links do not count. |
 | COL-04 | Red: it ends, removes or failed. Amber: look at this. Green: good. Nothing else uses them. |
-| COL-05 | An app may set `accent` and `accent-hover` only. It must still pass A11Y-03 with `text` on it. Surfaces, text and meaning colours are shared. |
-| COL-06 | Dark only for now. Never bake a dark assumption into images or assets, so a light theme can follow. |
+| COL-05 | An app may set `accent` and `accent-hover` only, one pair per theme. Both must pass A11Y-03 with `on-fill` on them. Surfaces, text and meaning colours are shared. |
+| COL-06 | Every app ships both themes. The default follows the system setting; Settings offers **System · Light · Dark** as a segmented control. |
+| COL-07 | Never assume a theme. No colour baked into images, icons or logos: a one-colour logo or glyph takes `text`, so it flips with the theme. |
+| COL-08 | Design and check every screen in both themes. A screen is not done until both pass the checklist. |
+| COL-09 | Light theme: inputs and secondary buttons that sit on `surface` get a 1 px `line` border, since `raised` on white is faint. |
 
-**Known contrast gaps (fix when the palette is final):** `text` on `accent` is 3.8:1 and
-`danger` text on `surface` is 3.2:1. Until then, labels on accent and danger buttons must be
-14 px semibold or larger, and red text links 14 px or larger. Target 4.5:1 for all body text.
+**Contrast.** Light passes 4.5:1 for every text pairing. Dark has two gaps to fix when the
+palette is final: `on-fill` on `accent` is 3.8:1 and `danger` text on `surface` is 3.2:1.
+Until then, in dark, labels on accent and danger buttons must be 14 px semibold or larger,
+and red text links 14 px or larger.
 
 ---
 
@@ -117,7 +124,7 @@ sans on Linux). Never bundle a text font unless the platform has none. Weights: 
 | `title-sheet` | 17 / 600 | `text` | Security (phone) |
 | `title-bar` | 16 / 600 | `text` | Title in a workspace header |
 | `body` | 15 / 400 | `text` | Rows, fields |
-| `button` | 14 / 600 | on fill | Copy invite link |
+| `button` | 14 / 600 | `on-fill` or `text` | Copy invite link |
 | `secondary` | 14 / 400 | `muted` | Device line, captions |
 | `small` | 13 / 400 | `muted` | Hints, chips, media labels |
 | `section` | 12 / 600, uppercase | `muted` | TODAY, IN THIS CALL · 5 |
@@ -214,9 +221,9 @@ Each part has one look in every app.
 
 | Kind | Fill | Text | Use |
 |---|---|---|---|
-| Primary | `accent` | `text`, 600 | The one main action. Optional leading glyph. |
+| Primary | `accent` | `on-fill`, 600 | The one main action. Optional leading glyph. |
 | Secondary | `raised` | `text`, 600 | Cancel, second choices. |
-| Danger | `danger` | `text`, 600 | The one action that ends the session (Veil: Leave). At most one per screen. |
+| Danger | `danger` | `on-fill`, 600 | The one action that ends the session (Veil: Leave). At most one per screen. |
 | Link | none | `link`, 400 | Low-weight actions: Options, Calendar. |
 | Danger link | none | `danger`, 400 | Rare destructive actions: delete, replace a key. |
 | Icon | `raised` | `text` or `muted` glyph | Toggles and tools. Must have a tooltip and a name. |
@@ -256,6 +263,7 @@ For people, video, files or anything shown as a large card.
 - Rows in a `surface` group (`inset` on a sheet), `radius-md`, separators inset 20 px.
 - Row: label left (`text`), value right (`muted`), one trailing control: chevron, switch or tick.
 - Switches, never checkboxes. Segmented controls, never dropdowns, for 2 to 4 choices.
+- Segmented: `inset` track; the chosen segment is `raised` in dark, `surface` with a `line` border in light.
 - A `section` heading above each group.
 
 ### Menus
@@ -283,7 +291,7 @@ For people, video, files or anything shown as a large card.
 
 ### Avatars
 
-- Circle, initials in `text` 600 at 36 % of the diameter. Colour comes from the person.
+- Circle, initials in `on-fill` 600 at 36 % of the diameter. Colour comes from the person.
 - Sizes: 112, 84, 64, 36.
 
 ### Progress
@@ -384,7 +392,7 @@ Every interactive part defines: **idle, hover, pressed, focused, disabled, loadi
 
 ## 12. Adopting this in an app
 
-1. Copy `tokens.json` values into your app's theme in one place. Map every name; add none.
+1. Copy `tokens.json` values (both themes) into your app's theme in one place. Map every name; add none.
 2. Create `profiles/<app>.md` from the template below.
 3. Map each screen to a layout pattern (section 5).
 4. Build from section 6 parts. A part you need that is not here: propose it for the core if
@@ -392,7 +400,7 @@ Every interactive part defines: **idle, hover, pressed, focused, disabled, loadi
 5. Draw desktop and phone before coding.
 6. Run the checklist on every UI change.
 
-**An app may set:** `accent` and `accent-hover`, its logo, its action bar's buttons and
+**An app may set:** `accent` and `accent-hover` (per theme), its logo, its action bar's buttons and
 groups, extra glyph meanings, extra words for its domain.
 **An app may not change:** surfaces, text and meaning colours, type roles, spacing, radii,
 sizes, states, words rules, accessibility.
@@ -436,4 +444,5 @@ Where the app does not yet match the core.
 - [ ] Keyboard path works; every icon button has a name and tooltip.
 - [ ] Phone uses sheets and bottom actions; targets 44 px or more.
 - [ ] Works at 1024 × 640, 360 × 640 and 200 % text.
+- [ ] Checked in light and dark.
 - [ ] Desktop and phone drawn before coding.

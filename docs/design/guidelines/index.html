@@ -12,15 +12,29 @@
 -->
 <style>
 :root{
-  color-scheme:dark;
+  color-scheme:dark;--bg:#111015;--on-fill:#F3F2F7;
   --page:#17161C;--surface:#222129;--tile:#292831;--raised:#2E2D37;--raised-hover:#3A3945;--line:#3D3B47;
   --text:#F3F2F7;--muted:#A7A5B4;--link:#8683F5;
   --accent:#6E6AF0;--accent-hover:#8683F5;--danger:#D13438;--danger-hover:#E04A4E;--speaking:#4CC38A;--warn:#E8B34B;
   --danger-tint:#4A2A30;--warn-tint:#3A3222;
-  --r6:6px;--r10:10px;--r12:12px;--r14:14px;--r16:16px;
+  --r6:6px;--r10:10px;--r12:12px;--r14:14px;--r16:16px;--scrim:rgba(0,0,0,.55);
 }
+/* Light theme: same names, values from tokens.json color.light. Follows the system unless
+   the toggle picks one. */
+:root[data-theme=light]{
+  color-scheme:light;--bg:#ECECF1;--on-fill:#FFFFFF;
+  --page:#F4F4F7;--surface:#FFFFFF;--tile:#EDECF2;--raised:#E8E7EE;--raised-hover:#DCDBE4;--line:#D6D5DE;
+  --text:#1B1A21;--muted:#5E5C6A;--link:#4B46D6;
+  --accent:#5853E0;--accent-hover:#4842C8;--danger:#C4262A;--danger-hover:#A61F23;--speaking:#1A7F50;--warn:#8F5B00;
+  --danger-tint:#FBE4E5;--warn-tint:#FBEFD7;--scrim:rgba(0,0,0,.35);
+}
+:root[data-theme=light] .field,:root[data-theme=light] .btn.s{box-shadow:inset 0 0 0 1px var(--line)}
+:root[data-theme=light] .seg span.on,:root[data-theme=light] .theme button[aria-pressed=true]{background:var(--surface);box-shadow:0 0 0 1px var(--line)}
+.theme{display:flex;background:var(--tile);border-radius:var(--r10);padding:3px;margin:0 0 18px}
+.theme button{flex:1;border:0;background:none;color:var(--muted);font:13px inherit;font-family:inherit;padding:5px 0;border-radius:8px;cursor:pointer}
+.theme button[aria-pressed=true]{background:var(--raised);color:var(--text);font-weight:600}
 *{box-sizing:border-box}
-body{margin:0;background:#111015;color:var(--text);font:15px/1.5 "Segoe UI",system-ui,-apple-system,Roboto,"DejaVu Sans",sans-serif}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 "Segoe UI",system-ui,-apple-system,Roboto,"DejaVu Sans",sans-serif}
 a{color:var(--link)}
 .i{font-family:"Segoe Fluent Icons","Segoe MDL2 Assets";font-style:normal;line-height:1}
 .wrap{display:grid;grid-template-columns:220px minmax(0,1fr);min-height:100vh}
@@ -69,10 +83,10 @@ p.lead{color:var(--muted);margin:6px 0 0;max-width:70ch}
 
 /* Components */
 .row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
-.btn{height:44px;padding:0 22px;border-radius:var(--r10);border:0;font:600 14px inherit;font-family:inherit;color:var(--text);display:inline-flex;align-items:center;gap:8px;cursor:pointer}
+.btn{height:44px;padding:0 22px;border-radius:var(--r10);border:0;font:600 14px inherit;font-family:inherit;color:var(--on-fill);display:inline-flex;align-items:center;gap:8px;cursor:pointer}
 .btn.lg{height:52px;width:320px;justify-content:center}
 .btn.p{background:var(--accent)}.btn.p:hover{background:var(--accent-hover)}
-.btn.s{background:var(--raised)}.btn.s:hover{background:var(--raised-hover)}
+.btn.s{background:var(--raised);color:var(--text)}.btn.s:hover{background:var(--raised-hover)}
 .btn.d{background:var(--danger)}.btn.d:hover{background:var(--danger-hover)}
 .btn:focus-visible,.ib:focus-visible,.lnk:focus-visible{outline:2px solid var(--link);outline-offset:2px}
 .lnk{color:var(--link);font-size:14px;background:none;border:0;font-family:inherit;cursor:pointer}
@@ -88,10 +102,10 @@ p.lead{color:var(--muted);margin:6px 0 0;max-width:70ch}
 .tile.spk{box-shadow:inset 0 0 0 2px var(--speaking)}
 .av{width:84px;height:84px;border-radius:50%;display:grid;place-items:center;font-weight:600;font-size:30px;color:#fff}
 .av.s{width:36px;height:36px;font-size:13px}
-.label{position:absolute;left:10px;bottom:10px;background:rgba(0,0,0,.45);border-radius:var(--r6);padding:3px 10px;font-size:13px;display:flex;gap:6px;align-items:center}
+.label{position:absolute;left:10px;bottom:10px;background:rgba(0,0,0,.45);color:var(--on-fill);border-radius:var(--r6);padding:3px 10px;font-size:13px;display:flex;gap:6px;align-items:center}
 .label .i{color:var(--danger);font-size:11px}
 .field{width:320px;height:52px;background:var(--raised);border-radius:var(--r10);display:flex;align-items:center;padding:0 8px 0 16px;color:var(--muted)}
-.field .go{margin-left:auto;width:36px;height:36px;border-radius:var(--r10);background:var(--accent);color:var(--text);display:grid;place-items:center;font-size:14px}
+.field .go{margin-left:auto;width:36px;height:36px;border-radius:var(--r10);background:var(--accent);color:var(--on-fill);display:grid;place-items:center;font-size:14px}
 .err{color:var(--danger);font-size:13px;margin-top:8px;width:320px;text-align:center}
 .group{background:var(--surface);border-radius:var(--r12);width:100%;max-width:440px}
 .group>div{display:flex;align-items:center;gap:12px;height:52px;padding:0 20px;position:relative}
@@ -135,8 +149,8 @@ p.lead{color:var(--muted);margin:6px 0 0;max-width:70ch}
 .phone .grab{width:36px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 12px}
 .phone .sh{display:grid;grid-template-columns:1fr auto 1fr;font-size:14px;font-weight:600}
 .phone .sh span:last-child{text-align:right;color:var(--link);font-weight:400}
-.phone .scrim{position:absolute;inset:0;background:rgba(0,0,0,.55)}
-.phone .cta{position:absolute;left:14px;right:14px;bottom:26px;height:44px;border-radius:var(--r10);background:var(--accent);display:grid;place-items:center;font-weight:600;font-size:13px}
+.phone .scrim{position:absolute;inset:0;background:var(--scrim)}
+.phone .cta{position:absolute;left:14px;right:14px;bottom:26px;height:44px;border-radius:var(--r10);background:var(--accent);color:var(--on-fill);display:grid;place-items:center;font-weight:600;font-size:13px}
 .phone .zone{position:absolute;left:0;right:0;bottom:0;height:42%;background:repeating-linear-gradient(135deg,rgba(76,195,138,.08) 0 8px,transparent 8px 16px);border-top:1px dashed var(--speaking)}
 .phone .zl{position:absolute;right:10px;bottom:80px;font-size:11px;color:var(--speaking)}
 
@@ -162,6 +176,7 @@ p.lead{color:var(--muted);margin:6px 0 0;max-width:70ch}
 <body>
 <div class="wrap">
 <nav aria-label="Sections">
+  <div class="theme" role="group" aria-label="Theme"><button data-t="system">System</button><button data-t="light">Light</button><button data-t="dark">Dark</button></div>
   <b>UI guidelines</b><small>Shared by every app · <a href="../UI_GUIDELINES.md">rules</a> · <a href="../tokens.json">tokens</a></small>
   <a href="#adopt">Adopting</a>
   <a href="#principles">Principles</a><a href="#colour">Colour</a><a href="#type">Type</a>
@@ -210,7 +225,7 @@ p.lead{color:var(--muted);margin:6px 0 0;max-width:70ch}
 
 <section id="colour">
 <h2>Colour <span class="tbd">Palette TBD</span></h2>
-<p class="lead">Use token names, never hex. Source: <code>tokens.json</code>. Apps may set <code>accent</code> only.</p>
+<p class="lead">Two themes, one set of names. Use the theme switch at the top left to see this whole page in light or dark. Use token names, never hex. Source: <code>tokens.json</code>. Apps may set <code>accent</code> only.</p>
 <h3>Surfaces, darkest to lightest</h3>
 <div class="ramp">
   <div style="background:var(--page)">page<br>#17161C</div>
@@ -234,7 +249,10 @@ p.lead{color:var(--muted);margin:6px 0 0;max-width:70ch}
 <div class="rules">
   <div class="rule"><code>COL-02</code>Never colour alone. Off is red <b>and</b> a crossed glyph.</div>
   <div class="rule"><code>COL-04</code>Red ends, removes or failed. Amber says look. Green says good.</div>
-  <div class="rule"><code>Contrast gap</code>Text on accent is 3.8:1, red text on surface 3.2:1. Keep those labels 14 px semibold or larger until the palette is final.</div>
+  <div class="rule"><code>COL-06</code>Every app ships light and dark. Default follows the system; Settings offers System · Light · Dark.</div>
+  <div class="rule"><code>COL-07</code>No colour baked into images, icons or logos. One-colour assets take <code>text</code>.</div>
+  <div class="rule"><code>COL-09</code>Light: inputs and secondary buttons on white get a 1 px line.</div>
+  <div class="rule"><code>Contrast</code>Light passes 4.5:1 everywhere. Dark gaps: on-fill on accent 3.8:1, red text on surface 3.2:1. Keep those 14 px semibold or larger.</div>
 </div>
 </section>
 
@@ -469,7 +487,7 @@ p.lead{color:var(--muted);margin:6px 0 0;max-width:70ch}
 
 <section id="screens">
 <h2>Reference screens</h2>
-<p class="lead">Veil's concept, where these rules come from. Full set in the <a href="../ui-concept/slideshow/index.html">slide show</a>.</p>
+<p class="lead">Veil's concept, where these rules come from. Drawn in dark only so far. Full set in the <a href="../ui-concept/slideshow/index.html">slide show</a>.</p>
 <div class="shots" style="margin-top:16px">
   <figure><img src="../ui-concept/1%20Home.png" alt="Home: one centred column with New call"><figcaption>Home</figcaption></figure>
   <figure><img src="../ui-concept/2%20Pre-join.png" alt="Pre-join: the preview with mic and camera toggles"><figcaption>Pre-join</figcaption></figure>
@@ -495,9 +513,29 @@ p.lead{color:var(--muted);margin:6px 0 0;max-width:70ch}
   <li><span class="i">&#xE73E;</span>Phone uses a sheet and bottom actions; targets 44 px or more.</li>
   <li><span class="i">&#xE73E;</span>Works at 1024 × 640, 360 × 640 and 200 % text.</li>
   <li><span class="i">&#xE73E;</span>Desktop and phone drawn before coding.</li>
+  <li><span class="i">&#xE73E;</span>Checked in light and dark.</li>
 </ul>
 </section>
 </main>
 </div>
+<script>
+// Theme switch: System follows prefers-color-scheme; Light and Dark pin it. Remembered locally.
+(() => {
+  const root = document.documentElement, mq = matchMedia('(prefers-color-scheme: light)');
+  const buttons = document.querySelectorAll('.theme button');
+  let pick = localStorage.getItem('ui-theme') || 'system';
+  const apply = () => {
+    root.dataset.theme = pick === 'system' ? (mq.matches ? 'light' : 'dark') : pick;
+    buttons.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.t === pick)));
+  };
+  buttons.forEach(b => b.addEventListener('click', () => {
+    pick = b.dataset.t;
+    localStorage.setItem('ui-theme', pick);
+    apply();
+  }));
+  mq.addEventListener('change', apply);
+  apply();
+})();
+</script>
 </body>
 </html>

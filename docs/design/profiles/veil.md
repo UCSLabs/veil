@@ -6,7 +6,7 @@ Drawings: [`../ui-concept/`](../ui-concept/) and its [slide show](../ui-concept/
 ## Values set
 
 - `accent`: core value.
-- Logo: the real asset from `tools/make-icons.py`, plain white.
+- Logo: the real asset from `tools/make-icons.py`, one colour, drawn in `text` (white in dark, near black in light, COL-07).
 - Theme code: `crates/veil-app/src/theme.rs` maps core tokens as below.
 
 | Core token | `theme.rs` name |
@@ -94,3 +94,7 @@ Where `veil-app` does not yet match the core and this profile:
 - No `LINK`, `danger-tint`, `warn-tint`, `scrim` or `overlay-label` tokens in `theme.rs` yet;
   they live only in the concept scripts.
 - Focus ring, pressed state and motion timings are new in the core; the app does not match yet.
+- Dark only. `theme.rs` has no light values, no `on-fill` token, and no System · Light · Dark
+  setting (COL-06). The logo is fixed white (`LOGO`), so it would vanish in light (COL-07).
+- The concept drawings in `ui-concept/` are dark only. Draw light versions of the key screens
+  before building the light theme.
