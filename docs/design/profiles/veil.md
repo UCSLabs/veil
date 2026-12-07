@@ -56,8 +56,8 @@ Groups, left to right: **media** (microphone, camera, share screen, reactions) �
 
 ## Extra parts
 
-- **Lobby card** (People panel): the waiting person, "Waiting · 0:22" in `warn`, Admit
-  (primary) and Decline (secondary). Lobby cards come first in the panel.
+- **Lobby card** (People panel): the waiting person, "Waiting · 0:22" in `warn`, Decline
+  (secondary) then Admit (primary, on the right, BTN-01). Lobby cards come first in the panel.
 - **Verify row** (Security): person, state on the right ("Not verified"), expands to code
   swapping. One person expands at a time.
 - **Signal bars**: three bars in `success`, `warn` or `danger` for connection quality, always
@@ -96,7 +96,11 @@ Where `veil-app` does not yet match the core and this profile:
   `theme.rs` yet; `ACCENT`, `ACCENT_HOVER`, `DANGER` and `DANGER_HOVER` still hold the older
   values that fail contrast;
   the new ones live only in the core.
-- Focus ring, pressed state and motion timings are new in the core; the app does not match yet.
+- Focus ring, pressed colours and motion timings are new in the core; the app does not match yet
+  (egui's active fill uses `LINE`).
+- Type and sizes: `TextStyle::Body` is 14 and `TextStyle::Small` 12 (core: 15 and 13);
+  `interact_size.y` is 34 (core: inputs 44 to 52, rows 52); `FORM_WIDTH` is 512 (core start
+  column: 320).
 - Dark only. `theme.rs` has no light values, no `on-fill` token, and no System · Light · Dark
   setting (COL-06). The logo is fixed white (`LOGO`), so it would vanish in light (COL-07).
 - The concept drawings in `ui-concept/` are dark only. Draw light versions of the key screens

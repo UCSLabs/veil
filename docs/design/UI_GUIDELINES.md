@@ -29,7 +29,7 @@ rule wins and the drawing is the bug.
 | ID | Rule |
 |---|---|
 | PRI-01 | **Less, but better.** Every element must serve the task on this screen. If it is not needed every time, it opens on demand. |
-| PRI-02 | **One primary action per screen.** Exactly one accent-filled button. Everything else is secondary, a link or an icon. |
+| PRI-02 | **At most one primary action per screen.** Never more than one accent-filled button; a screen with no action of its own (settings, a workspace) has none. Everything else is secondary, a link or an icon. |
 | PRI-03 | **The content is the screen.** The thing the person came for (a call, a document, a map) gets the space. Controls float over or beside it, small. |
 | PRI-04 | **Calm by default.** No permanent rails, badges, banners or counters on the start screen or the main workspace. Use a dot, a chip or a toast. |
 | PRI-05 | **Short on screen, detail on demand.** Labels are a few words. Explanations go in a tooltip, an info icon or the next step. |
@@ -57,6 +57,7 @@ use the name, and the theme picks the value. An app's code maps them once (Veil:
 | `inset` | `#292831` | `#EDECF2` | Content placeholders (empty media), list groups on a sheet, segmented tracks. |
 | `raised` | `#2E2D37` | `#E8E7EE` | Inputs, secondary buttons, toasts, cards on a surface. |
 | `raised-hover` | `#3A3945` | `#DCDBE4` | Hovered raised items. |
+| `raised-pressed` | `#27262F` | `#D2D1DB` | Pressed raised items. |
 | `line` | `#3D3B47` | `#D6D5DE` | 1 px borders and separators. Never a fill for content. |
 
 ### Text
@@ -75,8 +76,10 @@ use the name, and the theme picks the value. An app's code maps them once (Veil:
 |---|---|---|---|---|
 | `accent` | `#5B57E0` | `#5853E0` | The one main action, selected state, ticks, switch on, unread dot. *App may set.* | Decoration, headings, second buttons. |
 | `accent-hover` | `#4A46C4` | `#4842C8` | Hovered accent: darker, so `on-fill` keeps 4.5:1. Follows `accent`. | |
+| `accent-pressed` | `#403CB0` | `#3B36B0` | Pressed accent. Follows `accent`. | |
 | `danger` | `#C02A2E` | `#C4262A` | Fill for the action that ends or removes. Text on it is `on-fill`. | Text and glyphs (use `danger-text`), warnings. |
 | `danger-hover` | `#A82226` | `#A61F23` | Hovered danger: darker, so `on-fill` keeps 4.5:1. | |
+| `danger-pressed` | `#921C20` | `#8E1A1E` | Pressed danger. | |
 | `success` | `#4CC38A` | `#1A7F50` | Good, ready, secure, live activity. | Buttons. |
 | `warn` | `#E8B34B` | `#8F5B00` | Look at this: test mode, degraded, waiting. | Errors. |
 
@@ -95,9 +98,9 @@ use the name, and the theme picks the value. An app's code maps them once (Veil:
 |---|---|
 | COL-01 | Must use tokens. Never write a colour value in a screen. |
 | COL-02 | Never use colour alone to carry meaning. Pair it with an icon, shape or word. |
-| COL-03 | One accent fill per screen (PRI-02). Accent text links do not count. |
+| COL-03 | At most one accent-filled button per screen (PRI-02). Accent text links do not count. |
 | COL-04 | Red: it ends, removes or failed. Amber: look at this. Green: good. Nothing else uses them. |
-| COL-05 | An app may set `accent` and `accent-hover` only, one pair per theme. Both must pass A11Y-03 with `on-fill` on them. Surfaces, text and meaning colours are shared. |
+| COL-05 | An app may set `accent`, `accent-hover` and `accent-pressed` only, one pair per theme. Both must pass A11Y-03 with `on-fill` on them. Surfaces, text and meaning colours are shared. |
 | COL-06 | Every app ships both themes. The default follows the system setting; Settings offers **System · Light · Dark** as a segmented control. |
 | COL-07 | Never assume a theme. No colour baked into images, icons or logos: a one-colour logo or glyph takes `text`, so it flips with the theme. |
 | COL-08 | Design and check every screen in both themes. A screen is not done until both pass the checklist. |
@@ -350,7 +353,7 @@ Every interactive part defines: **idle, hover, pressed, focused, disabled, loadi
 | State | Rule |
 |---|---|
 | Hover | `raised` → `raised-hover`, `accent` → `accent-hover`, `danger` → `danger-hover`. No size change. |
-| Pressed | One step darker than idle, for the press only. |
+| Pressed | `raised-pressed`, `accent-pressed`, `danger-pressed`, for the press only. |
 | Focus | 2 px `link` ring outside the shape, for keyboard focus only. Never removed. |
 | Disabled | Prefer hiding the action, or say why in a tooltip. If shown: `muted` text, no hover. |
 | Loading | Keep the layout. Swap the label for a spinner and `…` text. Never block the whole screen. |
@@ -400,7 +403,7 @@ Every interactive part defines: **idle, hover, pressed, focused, disabled, loadi
 5. Draw desktop and phone before coding.
 6. Run the checklist on every UI change.
 
-**An app may set:** `accent` and `accent-hover` (per theme), its logo, its action bar's buttons and
+**An app may set:** `accent`, `accent-hover` and `accent-pressed` (per theme), its logo, its action bar's buttons and
 groups, extra glyph meanings, extra words for its domain.
 **An app may not change:** surfaces, text and meaning colours, type roles, spacing, radii,
 sizes, states, words rules, accessibility.
@@ -435,9 +438,9 @@ Where the app does not yet match the core.
 
 ### Review checklist
 
-- [ ] One accent button on the screen.
+- [ ] No more than one accent button on the screen.
 - [ ] No new permanent chrome on the start screen or the workspace.
-- [ ] Only tokens, type roles, spacing values and radii from the core.
+- [ ] Only tokens, type roles, spacing values, radii and sizes from the core.
 - [ ] Buttons are verbs; labels 1 to 3 words; no em dashes; no jargon.
 - [ ] Errors say what happened and what to do, next to their cause.
 - [ ] All states: hover, pressed, focus, disabled, loading, empty, error.
