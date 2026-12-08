@@ -483,7 +483,7 @@ mod tests {
                 ..Default::default()
             },
             |ui| {
-                let _ = summary(ui, &store, &mut help, false);
+                let _ = summary(ui, &store, &mut help, true);
             },
         );
         output.textures_delta.clear();
@@ -521,6 +521,16 @@ mod tests {
         assert!(
             combo_ok,
             "expected ComboBox with localized label and logical value 'Calls'"
+        );
+        let expected_problem = crate::connection::StoreProblem::NoDir.localized();
+        let manage_link_ok = update.nodes.iter().any(|(_, node)| {
+            node.role() == egui::accesskit::Role::Link
+                && node.label() == Some(crate::i18n::tr("Review connection settings"))
+                && node.description() == Some(expected_problem.as_str())
+        });
+        assert!(
+            manage_link_ok,
+            "expected Manage link AccessKit description to equal localized StoreProblem::NoDir"
         );
     }
 

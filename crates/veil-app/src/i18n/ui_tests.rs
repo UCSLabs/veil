@@ -730,16 +730,30 @@ fn text_edit_hint_aligns_to_start_edge_in_ltr_and_rtl() {
                 _ => None,
             })
             .expect("rendered hint TextShape");
-        (hint_shape.visual_bounding_rect(), field_rect)
+        (
+            hint_shape.visual_bounding_rect(),
+            field_rect,
+            hint_shape.galley.job.text.clone(),
+        )
     };
 
-    let (en_hint, en_field) = render_hint(Lang::En);
+    let (en_hint, en_field, en_text) = render_hint(Lang::En);
+    assert_eq!(en_text, "Type a message");
     assert!(
         en_hint.center().x < en_field.center().x && en_hint.left() >= en_field.left(),
         "expected LTR hint {en_hint:?} near left edge of field {en_field:?}"
     );
 
-    let (he_hint, he_field) = render_hint(Lang::He);
+    let (he_hint, he_field, he_text) = render_hint(Lang::He);
+    let expected_he_logical = tr_in(Lang::He, "Type a message");
+    assert_ne!(expected_he_logical, "Type a message");
+    assert!(
+        he_text
+            .chars()
+            .any(|c| ('\u{0590}'..='\u{05FF}').contains(&c)),
+        "expected Hebrew characters in rendered hint {he_text:?}"
+    );
+    assert_eq!(he_text, bidi::visual_sections(expected_he_logical).concat());
     assert!(
         he_hint.center().x > he_field.center().x && he_hint.right() <= he_field.right(),
         "expected RTL hint {he_hint:?} near right edge of field {he_field:?}"
