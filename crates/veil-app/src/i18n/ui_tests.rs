@@ -746,14 +746,9 @@ fn text_edit_hint_aligns_to_start_edge_in_ltr_and_rtl() {
 
     let (he_hint, he_field, he_text) = render_hint(Lang::He);
     let expected_he_logical = tr_in(Lang::He, "Type a message");
-    assert_ne!(expected_he_logical, "Type a message");
-    assert!(
-        he_text
-            .chars()
-            .any(|c| ('\u{0590}'..='\u{05FF}').contains(&c)),
-        "expected Hebrew characters in rendered hint {he_text:?}"
-    );
-    assert_eq!(he_text, bidi::visual_sections(expected_he_logical).concat());
+    assert_eq!(expected_he_logical, "הקלדת הודעה");
+    // Space has Class::N, so visual_sections splits into left-to-right LayoutJob sections: "הודעה", " ", "הקלדת".
+    assert_eq!(he_text, "הודעה הקלדת");
     assert!(
         he_hint.center().x > he_field.center().x && he_hint.right() <= he_field.right(),
         "expected RTL hint {he_hint:?} near right edge of field {he_field:?}"

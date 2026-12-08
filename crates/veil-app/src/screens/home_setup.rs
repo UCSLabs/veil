@@ -474,6 +474,7 @@ mod tests {
         assert_eq!(store.active_name(), "Calls");
 
         let mut help = HomeHelpState::default();
+        ctx.all_styles_mut(|s| s.interaction.tooltip_delay = 0.0);
         let mut output = ctx.run_ui(
             egui::RawInput {
                 screen_rect: Some(egui::Rect::from_min_size(
@@ -483,7 +484,8 @@ mod tests {
                 ..Default::default()
             },
             |ui| {
-                let _ = summary(ui, &store, &mut help, true);
+                let action = summary(ui, &store, &mut help, true);
+                assert!(action.is_none(), "rendering must not trigger an action");
             },
         );
         output.textures_delta.clear();
@@ -523,14 +525,65 @@ mod tests {
             "expected ComboBox with localized label and logical value 'Calls'"
         );
         let expected_problem = crate::connection::StoreProblem::NoDir.localized();
-        let manage_link_ok = update.nodes.iter().any(|(_, node)| {
-            node.role() == egui::accesskit::Role::Link
+        let manage_bounds = update.nodes.iter().find_map(|(_, node)| {
+            (node.role() == egui::accesskit::Role::Link
                 && node.label() == Some(crate::i18n::tr("Review connection settings"))
-                && node.description() == Some(expected_problem.as_str())
+                && node.description() == Some(expected_problem.as_str()))
+            .then(|| node.bounds())
+            .flatten()
         });
+        let manage_bounds = manage_bounds.expect(
+            "expected Manage link AccessKit node with bounds and StoreProblem::NoDir description",
+        );
+
+        let pointer = egui::pos2(
+            ((manage_bounds.x0 + manage_bounds.x1) * 0.5) as f32,
+            ((manage_bounds.y0 + manage_bounds.y1) * 0.5) as f32,
+        );
+        // Frame 2 moves the pointer over the link; frame 3 lets the pointer rest so egui opens the tooltip.
+        let mut move_output = ctx.run_ui(
+            egui::RawInput {
+                screen_rect: Some(egui::Rect::from_min_size(
+                    egui::Pos2::ZERO,
+                    egui::vec2(640.0, 480.0),
+                )),
+                events: vec![egui::Event::PointerMoved(pointer)],
+                time: Some(0.1),
+                ..Default::default()
+            },
+            |ui| {
+                let action = summary(ui, &store, &mut help, true);
+                assert!(action.is_none(), "hovering must not trigger an action");
+            },
+        );
+        move_output.textures_delta.clear();
+
+        let mut hover_output = ctx.run_ui(
+            egui::RawInput {
+                screen_rect: Some(egui::Rect::from_min_size(
+                    egui::Pos2::ZERO,
+                    egui::vec2(640.0, 480.0),
+                )),
+                time: Some(2.0),
+                ..Default::default()
+            },
+            |ui| {
+                let action = summary(ui, &store, &mut help, true);
+                assert!(action.is_none(), "hovering must not trigger an action");
+            },
+        );
+        hover_output.textures_delta.clear();
+        let tooltip_painted: Vec<String> = hover_output
+            .shapes
+            .iter()
+            .filter_map(|s| match &s.shape {
+                egui::Shape::Text(t) => Some(t.galley.job.text.clone()),
+                _ => None,
+            })
+            .collect();
         assert!(
-            manage_link_ok,
-            "expected Manage link AccessKit description to equal localized StoreProblem::NoDir"
+            tooltip_painted.iter().any(|t| t.contains("תיקייה")),
+            "expected visible Hebrew NoDir tooltip when hovering Manage link, got {tooltip_painted:?}"
         );
     }
 
