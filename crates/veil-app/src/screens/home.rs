@@ -696,7 +696,7 @@ fn translate_install_failure(why: &str) -> String {
         }
     }
     if let Some(rest) = why.strip_prefix("cannot start ")
-        && let Some((program, detail)) = rest.rsplit_once(" (")
+        && let Some((program, detail)) = rest.split_once(" (")
         && let Some(detail) = detail.strip_suffix(')')
     {
         return crate::i18n::trf(
@@ -705,7 +705,7 @@ fn translate_install_failure(why: &str) -> String {
         );
     }
     if let Some(rest) = why.strip_prefix("cannot write to ")
-        && let Some((folder, detail)) = rest.rsplit_once(" (")
+        && let Some((folder, detail)) = rest.split_once(" (")
         && let Some(detail) = detail.strip_suffix(')')
     {
         return crate::i18n::trf(
@@ -802,13 +802,15 @@ mod tests {
     #[test]
     fn install_step_translates_dynamic_download_progress() {
         let _guard = crate::i18n::lock_lang_for_test();
-        crate::i18n::set_current(crate::i18n::Lang::En);
-        assert_eq!(translate_install_step("Downloading 50%"), "Downloading 50%");
-        assert_eq!(
-            translate_install_step("Downloading 12 MB"),
-            "Downloading 12 MB"
-        );
-        crate::i18n::set_current(crate::i18n::Lang::He);
+        {
+            let _lang = crate::i18n::LangGuard::set(crate::i18n::Lang::En);
+            assert_eq!(translate_install_step("Downloading 50%"), "Downloading 50%");
+            assert_eq!(
+                translate_install_step("Downloading 12 MB"),
+                "Downloading 12 MB"
+            );
+        }
+        let _lang = crate::i18n::LangGuard::set(crate::i18n::Lang::He);
         assert_eq!(translate_install_step("Starting"), "התחלה");
         assert_eq!(translate_install_step("Downloading 50%"), "הורדה 50%");
         assert_eq!(translate_install_step("Downloading 12 MB"), "הורדה 12 MB");
@@ -836,12 +838,28 @@ mod tests {
             "רשימת סכומי הבדיקה החתומה אינה כוללת את veil.dmg"
         );
         assert_eq!(
-            translate_install_failure("cannot replace Veil (permission denied)"),
-            "לא ניתן להחליף את Veil (permission denied)"
+            translate_install_failure("the checksum list names veil.dmg twice"),
+            "רשימת סכומי הבדיקה כוללת את veil.dmg פעמיים"
         );
         assert_eq!(
-            translate_install_failure("hdiutil failed (1): resource busy"),
-            "hdiutil נכשל (1): resource busy"
+            translate_install_failure("cannot replace Veil (Permission denied (os error 13))"),
+            "לא ניתן להחליף את Veil (Permission denied (os error 13))"
+        );
+        assert_eq!(
+            translate_install_failure(
+                "cannot start /usr/bin/hdiutil (No such file or directory (os error 2))"
+            ),
+            "לא ניתן להפעיל את /usr/bin/hdiutil (No such file or directory (os error 2))"
+        );
+        assert_eq!(
+            translate_install_failure(
+                "cannot write to /Applications/.Veil.app.update (cannot start /usr/bin/ditto (No such file or directory))"
+            ),
+            "לא ניתן לכתוב אל /Applications/.Veil.app.update (cannot start /usr/bin/ditto (No such file or directory))"
+        );
+        assert_eq!(
+            translate_install_failure("hdiutil failed (exit status: 1): resource busy"),
+            "hdiutil נכשל (exit status: 1): resource busy"
         );
     }
 }

@@ -214,6 +214,25 @@ pub fn rich_widget(
     logical: &str,
     style: impl FnOnce(egui::RichText) -> egui::RichText,
 ) -> egui::WidgetText {
+    rich_widget_inner(ui, logical, None, style)
+}
+
+/// Like [`rich_widget`], forcing `halign` even for single-line text (e.g. RTL input hints).
+pub fn rich_widget_aligned(
+    ui: &Ui,
+    logical: &str,
+    halign: Align,
+    style: impl FnOnce(egui::RichText) -> egui::RichText,
+) -> egui::WidgetText {
+    rich_widget_inner(ui, logical, Some(halign), style)
+}
+
+fn rich_widget_inner(
+    ui: &Ui,
+    logical: &str,
+    halign: Option<Align>,
+    style: impl FnOnce(egui::RichText) -> egui::RichText,
+) -> egui::WidgetText {
     let base = style(egui::RichText::new(" "));
     let mut template = egui::text::LayoutJob::default();
     base.append_to(
@@ -229,7 +248,9 @@ pub fn rich_widget(
         .unwrap_or_default();
     let lines: Vec<&str> = logical.split('\n').collect();
     let mut job = visual_layout_job(&lines, format);
-    if lines.len() > 1 {
+    if let Some(align) = halign {
+        job.halign = align;
+    } else if lines.len() > 1 {
         job.halign = text_align();
     }
     egui::WidgetText::LayoutJob(std::sync::Arc::new(job))

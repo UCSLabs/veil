@@ -614,6 +614,7 @@
 	The call goes on with the new host.	השיחה נמשכת עם המארח החדש.
 	The call is full	השיחה מלאה
 	The call stopped before this step completed	השיחה נעצרה לפני השלמת שלב זה
+	The old settings file could not be moved aside ({why}), so it was left as it is. These settings last this run only.	לא ניתן היה להזיז הצידה את קובץ ההגדרות הישן ({why}), ולכן הוא נשאר כפי שהוא. הגדרות אלה תקפות להפעלה הנוכחית בלבד.
 	The candidate addresses and ports this device tried.	הכתובות והפורטים המועמדים שנוסו ממכשיר זה.
 	The check stopped. Try again.	הבדיקה נעצרה. יש לנסות שנית.
 	The full invitation is not ready yet.	ההזמנה המלאה עדיין אינה מוכנה.
@@ -741,7 +742,9 @@
 	Your next call	השיחה הבאה
 	Your relay changes	שרת הממסר מתחלף
 	Your relay changes to {name}'s computer. {name} will be able to see your IP address. Stay in the call?	הממסר מתחלף למחשב של {name}. המשתמש {name} יוכל לראות את כתובת ה-IP של מכשיר זה. להישאר בשיחה?
+	Your saved connection settings could not be read ({why}). Veil uses its defaults. Saving keeps the old file as {file}.	לא ניתן היה לקרוא את הגדרות החיבור השמורות ({why}). Veil משתמשת בברירות המחדל. שמירה תשמור את הקובץ הישן בשם {file}.
 	Your screen	המסך שלי
+	Your settings could not be saved ({why}). They last this run only.	לא ניתן היה לשמור את ההגדרות ({why}). הן תקפות להפעלה הנוכחית בלבד.
 	Your setup	הגדרות תצורה
 	address	כתובת
 	an unexpected HTTP request was attempted	בוצעה בקשת HTTP בלתי צפויה
@@ -832,6 +835,7 @@
 	{name}'s Veil shows a different number, so someone may be in the middle. Nobody was marked verified.	אצל {name} מוצג מספר שונה ב-Veil, כך שייתכן גורם מתערב בתווך. אף משתתף לא סומן כמאומת.
 	{name}'s Veil shows the same number	אצל {name} מוצג אותו מספר ב-Veil
 	{n} Mbit/s	{n} מסל״ש
+	{n}%	{n}%
 	{n} kbit/s	{n} קסל״ש
 	{n} ms	{n} מ״ש
 	{path}, IPv6	{path}, IPv6

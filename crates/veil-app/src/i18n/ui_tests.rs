@@ -683,3 +683,27 @@ fn set_link_name_preserves_link_role_in_rtl() {
         "expected Role::Link with logical label {expected:?}"
     );
 }
+
+#[test]
+fn rich_widget_aligned_applies_rtl_alignment_to_single_line_hints() {
+    let _guard = lock_lang_for_test();
+    let ctx = egui::Context::default();
+    let _ = crate::theme::load_fonts(&ctx);
+    crate::theme::apply(&ctx);
+
+    let check = |lang: Lang, expected: egui::Align| {
+        let _lang = LangGuard::set(lang);
+        let mut halign = None;
+        let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
+            let widget = rich_widget_aligned(ui, tr("Type a message"), text_align(), |rt| rt);
+            if let egui::WidgetText::LayoutJob(job) = widget {
+                halign = Some(job.halign);
+            }
+        });
+        output.textures_delta.clear();
+        assert_eq!(halign, Some(expected));
+    };
+
+    check(Lang::En, egui::Align::LEFT);
+    check(Lang::He, egui::Align::RIGHT);
+}

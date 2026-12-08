@@ -44,6 +44,40 @@ impl SaveProblem {
     }
 }
 
+pub(crate) fn translate_store_problem(problem: &str) -> std::borrow::Cow<'_, str> {
+    if let Some(rest) = problem.strip_prefix("Your saved connection settings could not be read (")
+        && let Some((why, file)) =
+            rest.split_once("). Veil uses its defaults. Saving keeps the old file as ")
+        && let Some(file) = file.strip_suffix('.')
+    {
+        return std::borrow::Cow::Owned(crate::i18n::trf(
+            "Your saved connection settings could not be read ({why}). Veil uses its defaults. Saving keeps the old file as {file}.",
+            &[("why", why), ("file", file)],
+        ));
+    }
+    if let Some(why) = problem
+        .strip_prefix("The old settings file could not be moved aside (")
+        .and_then(|rest| {
+            rest.strip_suffix("), so it was left as it is. These settings last this run only.")
+        })
+    {
+        return std::borrow::Cow::Owned(crate::i18n::trf(
+            "The old settings file could not be moved aside ({why}), so it was left as it is. These settings last this run only.",
+            &[("why", why)],
+        ));
+    }
+    if let Some(why) = problem
+        .strip_prefix("Your settings could not be saved (")
+        .and_then(|rest| rest.strip_suffix("). They last this run only."))
+    {
+        return std::borrow::Cow::Owned(crate::i18n::trf(
+            "Your settings could not be saved ({why}). They last this run only.",
+            &[("why", why)],
+        ));
+    }
+    std::borrow::Cow::Borrowed(crate::i18n::tr(problem))
+}
+
 /// The fields being edited and the outcome of the last Save.
 pub struct Form {
     draft: Settings,
@@ -379,7 +413,8 @@ pub fn show(app: &mut VeilApp, ui: &mut egui::Ui, form: &mut Form) -> bool {
                                 );
                             }
                             if let Some(problem) = &app.connection.problem {
-                                crate::i18n::ui_label(ui, crate::i18n::tr(problem), |rt| {
+                                let translated = translate_store_problem(problem);
+                                crate::i18n::ui_label(ui, translated.as_ref(), |rt| {
                                     rt.small().color(theme::WARN)
                                 });
                             }

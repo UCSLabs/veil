@@ -79,14 +79,8 @@ fn table(ui: &mut egui::Ui, shown: &Shown<'_>) {
         .spacing(vec2(14.0, 3.0))
         .show(ui, |ui| {
             let headers = ["", "Path", "RTT", "Loss", "Down", "Up", "Video", "Sound"];
-            if rtl {
-                for h in headers.iter().rev() {
-                    head(ui, h);
-                }
-            } else {
-                for h in headers {
-                    head(ui, h);
-                }
+            for idx in column_order(headers.len(), rtl) {
+                head(ui, headers[idx]);
             }
             ui.end_row();
             let up: Option<u32> = shown
@@ -145,20 +139,22 @@ fn table(ui: &mut egui::Ui, shown: &Shown<'_>) {
         });
 }
 
+fn column_order(len: usize, rtl: bool) -> Vec<usize> {
+    if rtl {
+        (0..len).rev().collect()
+    } else {
+        (0..len).collect()
+    }
+}
+
 fn emit_cells(
     ui: &mut egui::Ui,
     cells: &[String],
     rtl: bool,
     render: impl Fn(&mut egui::Ui, &str),
 ) {
-    if rtl {
-        for cell in cells.iter().rev() {
-            render(ui, cell);
-        }
-    } else {
-        for cell in cells {
-            render(ui, cell);
-        }
+    for idx in column_order(cells.len(), rtl) {
+        render(ui, &cells[idx]);
     }
     ui.end_row();
 }
@@ -213,7 +209,10 @@ fn ms_for(rtt: Duration) -> String {
 }
 
 pub fn loss(loss: Option<f32>) -> String {
-    loss.map_or_else(dash, |l| format!("{l:.1}%"))
+    loss.map_or_else(dash, |l| {
+        let n = format!("{l:.1}");
+        crate::i18n::trf("{n}%", &[("n", &n)])
+    })
 }
 
 fn rate_for(kbps: Option<u32>) -> String {
@@ -287,6 +286,7 @@ mod tests {
         {
             let _lang = crate::i18n::LangGuard::set(crate::i18n::Lang::He);
             assert_eq!(ms_for(Duration::from_micros(23_400)), "23 מ״ש");
+            assert_eq!(loss(Some(0.54)), "0.5%");
             assert_eq!(rate_for(Some(820)), "820 קסל״ש");
             assert_eq!(rate_for(Some(1_260)), "1.3 מסל״ש");
             assert_eq!(level_for(0.0), "שקט");
@@ -339,5 +339,16 @@ mod tests {
         assert_eq!(short_name("Jo"), "Jo");
         assert_eq!(short_name("Bartholomew Smithson"), "Bartholomew Smi…");
         assert_eq!(short_name("Bartholomew Smithson").chars().count(), 16);
+    }
+
+    #[test]
+    fn rtl_column_order_mirrors_eight_column_rows() {
+        assert_eq!(column_order(8, false), vec![0, 1, 2, 3, 4, 5, 6, 7]);
+        assert_eq!(column_order(8, true), vec![7, 6, 5, 4, 3, 2, 1, 0]);
+        let mut link = link_cells_for("Alex", "Direct", None);
+        link.extend([dash(), dash()]);
+        assert_eq!(link.len(), 8);
+        let screen = screen_cells_for("Your screen", None);
+        assert_eq!(screen.len(), 8);
     }
 }
