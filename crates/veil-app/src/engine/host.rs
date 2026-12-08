@@ -2,7 +2,8 @@
 //!
 //! Purpose: starts the network node and, unless a `veil-node` rendezvous is configured, a
 //! rendezvous of the host's own on a second port, so guests can find each other and fall
-//! back to a relay. Then runs the host's loop: knocks become the lobby, the interface's
+//! back to a relay. With a fixed call port P, that port is P+1 and the host's own forwarder's
+//! P+2 (`next_port`), so a firewall can allow one range. Then runs the host's loop: knocks become the lobby, the interface's
 //! decisions go to `HostHandle::decide` and `remove`, chat goes to the session, and after
 //! every `HostEvent::Keys` the host plans the epoch and publishes it with `publish_plan`.
 //! If the person allowed it, the router is asked to open the call's port (`router.rs`);
@@ -15,7 +16,9 @@
 //! The call's socket is dual-stack where the system allows it. A public IPv6 address goes in
 //! every invite and to the rendezvous, guests dial it first, and, with port opening on, the
 //! router is asked for an IPv6 pinhole (`pinhole.rs`). If the public node has an IPv6 address
-//! too, the IPv6 address is checked from outside as well.
+//! too, the IPv6 address is checked from outside as well. The host's own rendezvous listens on
+//! IPv6 too, at the same address, with a pinhole of its own: guests link to each other through
+//! it, so a guest who reached the host over IPv6 must reach it the same way.
 //!
 //! The forwarder for calls above 4 people is `VEIL_FORWARDER` if set. Otherwise, when the
 //! host also runs its own rendezvous, it runs its own forwarder on a third port, reachable
@@ -26,7 +29,9 @@
 //! - Each invite has a one-time token, so a fresh one is made after every knock, and after
 //!   every entry while the host has the lobby off (`HostEvent::Entered`).
 //! - The link shown is short when the rendezvous can hold it and reaches as far as the call
-//!   (`invites::can_shorten`). The full link is always kept beside it.
+//!   (`invites::can_shorten`): its IPv6 address counts only once its pinhole opened. The full
+//!   link is always kept beside it.
+//! - The host's Way in (`way_in.rs`) is shown under the invite and in the connection report.
 //! - The rendezvous sees addresses and a room hash only, never keys or media
 //!   (`docs/ARCHITECTURE.md` section 2), and lives exactly as long as the call. The forwarder
 //!   sees sealed frames only, and admits only devices on the host's signed roster ticket.
@@ -43,7 +48,7 @@
 //! `MediaSession::apply` to its own task when calls grow.
 
 use std::collections::HashSet;
-use std::net::{IpAddr, Ipv4Addr, SocketAddr};
+use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -54,6 +59,7 @@ use veil_net::{Node, NodeAddr};
 use veil_rendezvous::{Refusal, RendezvousServer, room_tag};
 use veil_security::Identity;
 
+mod apart;
 mod forwarder_check;
 mod hosting;
 mod moderated;
@@ -127,9 +133,17 @@ pub async fn run(
         (Some(node), Some(_)) => node.resolve_ipv6().await,
         _ => None,
     };
-    let rendezvous = match configured {
-        Some(addr) => addr,
-        None => own_server(lan, Own::Rendezvous, &identity, room_id, config.local_only)?,
+    let (rendezvous, rendezvous6, own_room) = match configured {
+        Some(addr) => (addr, None, None),
+        None => own_server(
+            lan,
+            Own::Rendezvous,
+            &identity,
+            room_id,
+            config.local_only,
+            v6,
+            next_port(config.port, 1),
+        )?,
     };
     let forwarder = match (
         resolve(config.forwarder.as_ref(), "forwarder")
@@ -142,13 +156,18 @@ pub async fn run(
         configured,
     ) {
         (Some(addr), _) => Some(addr),
-        (None, None) => Some(own_server(
-            lan,
-            Own::Forwarder,
-            &identity,
-            room_id,
-            config.local_only,
-        )?),
+        (None, None) => Some(
+            own_server(
+                lan,
+                Own::Forwarder,
+                &identity,
+                room_id,
+                config.local_only,
+                None,
+                next_port(config.port, 2),
+            )?
+            .0,
+        ),
         (None, Some(_)) => None,
     };
     let started = if config.persistent {
@@ -183,13 +202,14 @@ pub async fn run(
     let until_end = false;
     let mut relay = RelayAddrs::from(rendezvous);
     if configured.is_none() {
-        relay.addrs = hosted_addresses(rendezvous, None, config.local_only);
+        relay.addrs = hosted_addresses(rendezvous, None, rendezvous6, config.local_only);
     }
     let expires = new_invite(
         &host,
         &call,
         &addrs,
         &relay,
+        configured.is_some(),
         until_end,
         config.local_only,
         &shared,
@@ -225,6 +245,7 @@ pub async fn run(
     };
     let ports = PortStatus::new(router.as_ref(), relay_router.as_ref());
     let v6_port = V6Port::start(config.open_port, v6, port);
+    let relay_v6_port = V6Port::start(config.open_port, rendezvous6, rendezvous.addr.port());
     // Only a public node can dial in from outside; the host's own rendezvous cannot.
     let mut reach = Reachability::default();
     let mut checking = config
@@ -269,7 +290,13 @@ pub async fn run(
         router,
         relay_router,
         ports,
+        v6_opened: v6_port.is_none().then_some(false),
         v6_port,
+        rendezvous6,
+        relay_v6_open: configured.is_some(),
+        relay_v6_port,
+        own_room,
+        apart: apart::Unregistered::default(),
         at6,
         reach,
         persistent,
@@ -285,10 +312,12 @@ async fn publish_addresses(host: &HostHandle, addrs: &[SocketAddr]) {
 
 /// Where guests reach the host's own helper. In a Local only call it listens on every
 /// interface, so its local scope addresses are listed too (IPv6-only LANs need them).
-/// Otherwise only the router's public mapping and the LAN address are given, as before.
+/// Otherwise the router's public mapping, the public IPv6 address `v6` when the helper
+/// listens there (at its own port), and the LAN address.
 fn hosted_addresses(
     node: NodeAddr,
     public: Option<SocketAddr>,
+    v6: Option<Ipv6Addr>,
     local_only: bool,
 ) -> Vec<SocketAddr> {
     let extra = if local_only {
@@ -296,7 +325,13 @@ fn hosted_addresses(
     } else {
         Vec::new()
     };
-    let mut addrs: Vec<_> = public.into_iter().chain([node.addr]).chain(extra).collect();
+    let v6 = v6.map(|ip| SocketAddr::new(ip.into(), node.addr.port()));
+    let mut addrs: Vec<_> = public
+        .into_iter()
+        .chain(v6)
+        .chain([node.addr])
+        .chain(extra)
+        .collect();
     let mut seen = HashSet::new();
     addrs.retain(|at| seen.insert(*at));
     addrs.truncate(veil_call::relay_field::MAX_RELAY_ADDRS);
@@ -340,6 +375,13 @@ async fn next_router(router: &mut Option<Router>) -> Event {
     }
 }
 
+/// The port `by` above a fixed call port, for the host's own rendezvous (+1) and forwarder
+/// (+2), so a firewall can allow one small range. 0 (any free port) when the call port is not
+/// fixed or the range would pass 65535.
+fn next_port(call: u16, by: u16) -> u16 {
+    if call == 0 { 0 } else { call.checked_add(by).unwrap_or(0) }
+}
+
 #[derive(Clone, Copy)]
 enum Own {
     /// Rendezvous and relay.
@@ -352,24 +394,43 @@ enum Own {
 /// long as the call's runtime.
 /// Starts a rendezvous or forwarder for this call only: it serves `host`'s room `room_id` and
 /// refuses everyone else's, so strangers who find its port cannot use this upload.
+/// It binds `port` (0: any free port); if that port is taken it takes any free one and notes it.
+/// Returns its node and, for a rendezvous given the host's public IPv6 address `v6`, that
+/// address when it listens there too, and its room to read who registered.
 fn own_server(
     lan: Option<IpAddr>,
     kind: Own,
     host: &Identity,
     room_id: [u8; 16],
     local_only: bool,
-) -> Result<NodeAddr, String> {
+    v6: Option<Ipv6Addr>,
+    port: u16,
+) -> Result<(NodeAddr, Option<Ipv6Addr>, Option<apart::OwnRoom>), String> {
     let what = match kind {
         Own::Rendezvous => "rendezvous",
         Own::Forwarder => "forwarder",
     };
     let identity = Identity::generate();
-    // Outside Local only the helper stays IPv4, as before: dual stack would put it on the
-    // host's global IPv6 address, reachable from the whole internet.
-    let node = if local_only {
-        Node::bind_local(&identity, 0)
-    } else {
-        Node::bind(&identity, SocketAddr::new(Ipv4Addr::UNSPECIFIED.into(), 0))
+    // A rendezvous goes on the host's public IPv6 address too, where the call already is:
+    // guests who reached the host over IPv6 link to each other through it. It serves this
+    // room only, so being on the internet lends nothing to strangers. The forwarder stays
+    // IPv4: members reach it on the LAN, or not at all (`forwarder_check.rs`).
+    let dual = matches!(kind, Own::Rendezvous) && v6.is_some();
+    let bind = |port| {
+        if local_only {
+            Node::bind_local(&identity, port)
+        } else if dual {
+            Node::bind_any(&identity, port)
+        } else {
+            Node::bind(&identity, SocketAddr::new(Ipv4Addr::UNSPECIFIED.into(), port))
+        }
+    };
+    let node = match bind(port) {
+        Err(e) if port != 0 => {
+            crate::note!("{what}: port {port} is in use ({e}); using a free port instead");
+            bind(0)
+        }
+        bound => bound,
     }
     .map_err(|e| format!("Cannot open the {what}: {e}"))?;
     node.set_local_only(local_only);
@@ -385,29 +446,39 @@ fn own_server(
         key: node.id(),
         addr: local_addr,
     };
+    // `bind_any` falls back to IPv4 where the system has no dual-stack socket.
+    let v6 = v6.filter(|_| dual && !local_only && node.ipv6());
+    let mut own_room = None;
     match kind {
-        Own::Rendezvous => drop(tokio::spawn(
-            RendezvousServer::new(node)
-                .only_room(room_tag(&room_id), host.public())
-                .run(),
-        )),
+        Own::Rendezvous => {
+            let tag = room_tag(&room_id);
+            let server = RendezvousServer::new(node).only_room(tag, host.public());
+            own_room = Some(apart::OwnRoom {
+                roster: server.roster(),
+                tag,
+                host: host.public(),
+            });
+            drop(tokio::spawn(server.run()));
+        }
         Own::Forwarder => drop(tokio::spawn(
             ForwarderServer::new(node, Limits::default())
                 .only_host(host.public())
                 .run(),
         )),
     }
-    Ok(addr)
+    Ok((addr, v6, own_room))
 }
 
 /// The link to show for `full`: a short one when that works as well, otherwise `full` itself.
+/// `v6_open` as for `invites::can_shorten`.
 async fn shortened(
     call: &CallNode,
     addrs: &[SocketAddr],
     relay: &RelayAddrs,
+    v6_open: bool,
     full: &str,
 ) -> String {
-    if !invites::can_shorten(addrs, &relay.addrs) {
+    if !invites::can_shorten(addrs, &relay.addrs, v6_open) {
         return full.to_string();
     }
     call.shorten_invite(relay, full).await.unwrap_or_else(|e| {
@@ -418,13 +489,15 @@ async fn shortened(
 
 /// Makes a fresh invite link that works for an hour or `until_end`, and shows it. Returns
 /// when to look again: the link's expiry, or a minute from now if no link could be made
-/// (logged), so a failure is retried without spinning.
+/// (logged), so a failure is retried without spinning. `relay_v6_open` as for
+/// `invites::can_shorten`.
 #[allow(clippy::too_many_arguments)]
 async fn new_invite(
     host: &HostHandle,
     call: &CallNode,
     addrs: &[SocketAddr],
     relay: &RelayAddrs,
+    relay_v6_open: bool,
     until_end: bool,
     local_only: bool,
     shared: &Shared,
@@ -437,7 +510,7 @@ async fn new_invite(
             let link = if local_only {
                 full.clone()
             } else {
-                shortened(call, addrs, relay, &full).await
+                shortened(call, addrs, relay, relay_v6_open, &full).await
             };
             shared.update(|view| {
                 view.invite = link;
@@ -459,5 +532,46 @@ async fn until(at: u64) {
     let now = invites::now_unix();
     if !invites::expired(at, now) {
         tokio::time::sleep(Duration::from_secs(at - now)).await;
+    }
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn helpers_sit_just_above_a_fixed_call_port() {
+        assert_eq!(next_port(47800, 1), 47801);
+        assert_eq!(next_port(47800, 2), 47802);
+        assert_eq!(next_port(0, 1), 0, "no fixed port: any free one");
+        assert_eq!(next_port(65534, 2), 0, "past 65535: any free one");
+    }
+
+    #[tokio::test]
+    async fn a_helper_port_in_use_falls_back_to_a_free_one() {
+        let taken = std::net::UdpSocket::bind("0.0.0.0:0").unwrap();
+        let port = taken.local_addr().unwrap().port();
+        let host = Identity::generate();
+        let (addr, ..) = own_server(None, Own::Forwarder, &host, [0; 16], false, None, port).unwrap();
+        assert_ne!(addr.addr.port(), port);
+        drop(taken);
+        let (addr, ..) = own_server(None, Own::Forwarder, &host, [0; 16], false, None, port).unwrap();
+        assert_eq!(addr.addr.port(), port, "free again: the fixed port is used");
+    }
+
+    #[test]
+    fn the_rendezvous_is_listed_at_its_ipv6_address_too() {
+        let node = NodeAddr {
+            key: Identity::generate().public(),
+            addr: "192.168.1.20:7001".parse().unwrap(),
+        };
+        let public: SocketAddr = "81.2.69.160:7001".parse().unwrap();
+        let v6: Ipv6Addr = "2001:db8::20".parse().unwrap();
+        let addrs = hosted_addresses(node, Some(public), Some(v6), false);
+        let at6: SocketAddr = "[2001:db8::20]:7001".parse().unwrap();
+        assert_eq!(addrs, vec![public, at6, node.addr]);
+        // Without IPv6, as before.
+        assert_eq!(hosted_addresses(node, None, None, false), vec![node.addr]);
     }
 }

@@ -40,6 +40,7 @@ use veil_security::{Identity, PublicId};
 
 use super::audio_out::AudioIn;
 use super::auto_step::AutoStep;
+use super::link_notes::LinkNotes;
 use super::names::{Announcer, Names};
 use super::screen_proof;
 use super::sound_out::SoundOut;
@@ -54,6 +55,7 @@ use crate::data_use::DataUseCell;
 use crate::model::{Action, LinkPath};
 
 mod moderate;
+mod verify_ask;
 /// The channels between the session task and the media threads.
 pub struct Pipes {
     pub encoded: mpsc::Receiver<Encoded>,
@@ -150,6 +152,7 @@ pub struct Session {
     subscribed: Option<Vec<(PublicId, Wanted)>>,
     /// Turns link counters into the debug overlay's rates, once a second.
     sampler: Sampler,
+    link_notes: LinkNotes,
     /// Whether Auto data use should save data, judged from the same link rows.
     auto: AutoStep,
     /// Your microphone and your share's computer sound, each a stream of its own.
@@ -197,6 +200,7 @@ impl Session {
             announcer: Announcer::new(your_name),
             subscribed: None,
             sampler: Sampler::default(),
+            link_notes: LinkNotes::default(),
             auto: AutoStep::default(),
             voice: SoundOut::voice(),
             share_sound: SoundOut::share(),
@@ -250,6 +254,8 @@ impl Session {
                 self.others.push((id, *device));
             }
         }
+        let linking: Vec<PublicId> = self.others.iter().map(|(_, d)| *d).collect();
+        self.link_notes.members(&linking, Instant::now());
         let watching = !self.others.is_empty();
         for control in self.pipes.controls() {
             control.watching.store(watching, Ordering::Relaxed);
@@ -414,6 +420,9 @@ impl Session {
 
     fn refresh_paths(&mut self) {
         let paths: HashMap<PublicId, Path> = self.media.paths().into_iter().collect();
+        for line in self.link_notes.update(&paths, Instant::now()) {
+            crate::note!("{line}");
+        }
         let linked: HashSet<PublicId> = paths.keys().copied().collect();
         self.announcer.links(linked, Instant::now());
         let by_id: HashMap<u32, LinkPath> = self
@@ -619,6 +628,7 @@ impl Session {
             AppMessage::React { id, emoji, on } => {
                 self.shared.push_said(device, Said::React { id, emoji, on });
             }
+            AppMessage::Verify { to, step, number } => self.on_verify(device, to, step, &number),
             AppMessage::Mute(_)
             | AppMessage::Moderators(_)
             | AppMessage::Waiting(_)

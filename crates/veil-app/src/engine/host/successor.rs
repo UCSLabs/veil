@@ -14,7 +14,7 @@
 //! until the call ends. They serve only this device's own room, and a later offer reuses them
 //! ([`Prepared::reseal`]). Stop them on a lost offer if people hand over often.
 
-use std::net::SocketAddr;
+use std::net::{Ipv6Addr, SocketAddr};
 use std::sync::Arc;
 
 use tokio::sync::mpsc::Receiver;
@@ -23,8 +23,9 @@ use veil_call::{CallNode, HostEvent, HostHandle, Promotion, RelayAddrs};
 use veil_net::NodeAddr;
 use veil_security::Identity;
 
+use super::apart::{OwnRoom, Unregistered};
 use super::hosting::Hosting;
-use super::{Own, check, hosted_addresses, new_invite, own_server, publish_addresses};
+use super::{Own, check, hosted_addresses, new_invite, next_port, own_server, publish_addresses};
 use crate::engine::helper_evidence::HelperWatch;
 use crate::engine::pinhole::V6Port;
 use crate::engine::plan::{NetConfig, advertised, lan_ip, resolve};
@@ -37,6 +38,8 @@ use crate::engine::view::Shared;
 pub(in crate::engine) struct Prepared {
     pub contact: Vec<u8>,
     rendezvous: NodeAddr,
+    rendezvous6: Option<Ipv6Addr>,
+    own_room: Option<OwnRoom>,
     configured: Option<NodeAddr>,
     forwarder: Option<NodeAddr>,
     relay: RelayAddrs,
@@ -61,30 +64,45 @@ pub(in crate::engine) async fn prepare(
         veil_net::family::global_ipv6()
     };
     let configured = resolve(config.rendezvous.as_ref(), "rendezvous").await?;
-    let rendezvous = match configured {
-        Some(addr) => addr,
-        None => own_server(lan, Own::Rendezvous, identity, room_id, config.local_only)?,
-    };
-    let forwarder = match (resolve(config.forwarder.as_ref(), "forwarder").await?, configured) {
-        (Some(addr), _) => Some(addr),
-        (None, None) => Some(own_server(
+    let (rendezvous, rendezvous6, own_room) = match configured {
+        Some(addr) => (addr, None, None),
+        None => own_server(
             lan,
-            Own::Forwarder,
+            Own::Rendezvous,
             identity,
             room_id,
             config.local_only,
-        )?),
+            v6,
+            next_port(config.port, 1),
+        )?,
+    };
+    let forwarder = match (resolve(config.forwarder.as_ref(), "forwarder").await?, configured) {
+        (Some(addr), _) => Some(addr),
+        (None, None) => Some(
+            own_server(
+                lan,
+                Own::Forwarder,
+                identity,
+                room_id,
+                config.local_only,
+                None,
+                next_port(config.port, 2),
+            )?
+            .0,
+        ),
         (None, Some(_)) => None,
     };
     let mut relay = RelayAddrs::from(rendezvous);
     if configured.is_none() {
-        relay.addrs = hosted_addresses(rendezvous, None, config.local_only);
+        relay.addrs = hosted_addresses(rendezvous, None, rendezvous6, config.local_only);
     }
     let addrs = advertised(config, v6, lan, port);
     let contact = seal(identity, room_id, epoch, &addrs, &relay)?;
     Ok(Prepared {
         contact,
         rendezvous,
+        rendezvous6,
+        own_room,
         configured,
         forwarder,
         relay,
@@ -145,6 +163,8 @@ pub(in crate::engine) async fn take_over(
     session.set_host(me);
     let Prepared {
         rendezvous,
+        rendezvous6,
+        own_room,
         configured,
         forwarder,
         relay,
@@ -166,6 +186,7 @@ pub(in crate::engine) async fn take_over(
         veil_net::family::global_ipv6()
     };
     let v6_port = V6Port::start(config.open_port, v6, port);
+    let relay_v6_port = V6Port::start(config.open_port, rendezvous6, rendezvous.addr.port());
     let mut reach = Reachability::default();
     if let Some(at) = config.advertise.first() {
         check(&mut reach, &call, configured, *at);
@@ -176,6 +197,7 @@ pub(in crate::engine) async fn take_over(
         &call,
         &addrs,
         &relay,
+        configured.is_some(),
         false,
         config.local_only,
         &shared,
@@ -208,7 +230,13 @@ pub(in crate::engine) async fn take_over(
         router,
         relay_router,
         ports,
+        v6_opened: v6_port.is_none().then_some(false),
         v6_port,
+        rendezvous6,
+        relay_v6_open: configured.is_some(),
+        relay_v6_port,
+        own_room,
+        apart: Unregistered::default(),
         at6: None,
         reach,
         persistent: true,
@@ -234,6 +262,8 @@ mod tests {
         let mut prepared = Prepared {
             contact: seal(&me, room, 3, &addrs, &relay).unwrap(),
             rendezvous: node,
+            rendezvous6: None,
+            own_room: None,
             configured: None,
             forwarder: None,
             relay: relay.clone(),

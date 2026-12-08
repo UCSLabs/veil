@@ -22,7 +22,9 @@ use super::names::labels;
 use super::stats::{Decoded, Stats};
 use crate::convert::Rgba;
 use crate::media::lock;
-use crate::model::{Call, CallStatus, LinkPath, Participant, Reachable, RouterPort, Waiting};
+use crate::model::{
+    Call, CallStatus, LinkPath, Participant, Reachable, RouterPort, Waiting, WayIn,
+};
 
 /// Chat messages and reactions that may wait for the interface; more drop the oldest.
 const CHAT_QUEUE: usize = 256;
@@ -58,6 +60,11 @@ pub enum Said {
     },
     /// The host or a moderator asked you to mute your microphone.
     MuteYou,
+    /// An ask to verify, or an answer to yours; `same` when their number is yours.
+    Verify {
+        step: crate::model::verify_ask::Received,
+        same: bool,
+    },
 }
 
 #[derive(Clone, Debug)]
@@ -93,6 +100,8 @@ pub struct View {
     /// See `Call::invite_expires` and `Call::invite_until_end`.
     pub invite_expires: u64,
     pub invite_until_end: bool,
+    /// See `Call::invites_used`.
+    pub invites_used: u32,
     /// See `Call::lobby_on`. The host session enforces it (`HostHandle::set_gate`).
     pub lobby_on: bool,
     pub epoch: u64,
@@ -103,8 +112,11 @@ pub struct View {
     pub lobby: Vec<Knocker>,
     pub router: RouterPort,
     pub reach: Reachable,
+    pub way_in: WayIn,
     /// See `Call::server_down`.
     pub server_down: bool,
+    /// See `Call::members_apart`.
+    pub members_apart: bool,
     /// Who the host named moderators (`engine/moderation.rs`).
     pub moderators: Vec<PublicId>,
     /// The host named this device a moderator.
@@ -181,6 +193,7 @@ impl Shared {
                 nearby_code: String::new(),
                 invite_expires: 0,
                 invite_until_end: false,
+                invites_used: 0,
                 lobby_on: true,
                 epoch: 0,
                 group: String::new(),
@@ -188,7 +201,9 @@ impl Shared {
                 lobby: Vec::new(),
                 router: RouterPort::Off,
                 reach: Reachable::Unknown,
+                way_in: WayIn::NotNeeded,
                 server_down: false,
+                members_apart: false,
                 moderators: Vec::new(),
                 you_moderate: false,
                 hosting: false,
@@ -385,10 +400,13 @@ pub fn apply(
     call.nearby_code.clone_from(&view.nearby_code);
     call.invite_expires = view.invite_expires;
     call.invite_until_end = view.invite_until_end;
+    call.invites_used = view.invites_used;
     call.lobby_on = view.lobby_on;
     call.router.clone_from(&view.router);
     call.reach.clone_from(&view.reach);
+    call.way_in.clone_from(&view.way_in);
     call.server_down = view.server_down;
+    call.members_apart = view.members_apart;
     call.epoch = view.epoch;
     call.group.clone_from(&view.group);
     call.moderators = view
@@ -469,6 +487,7 @@ mod tests {
             nearby_code: String::new(),
             invite_expires: 0,
             invite_until_end: false,
+            invites_used: 0,
             lobby_on: true,
             epoch: 3,
             group: String::from("24680"),
@@ -503,7 +522,9 @@ mod tests {
             }],
             router: RouterPort::Off,
             reach: Reachable::Unknown,
+            way_in: WayIn::NotNeeded,
             server_down: false,
+            members_apart: false,
             moderators: vec![PublicId([2; 32])],
             you_moderate: false,
             hosting: false,
