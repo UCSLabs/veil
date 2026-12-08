@@ -685,25 +685,63 @@ fn set_link_name_preserves_link_role_in_rtl() {
 }
 
 #[test]
-fn rich_widget_aligned_applies_rtl_alignment_to_single_line_hints() {
+#[allow(clippy::expect_used)]
+fn text_edit_hint_aligns_to_start_edge_in_ltr_and_rtl() {
     let _guard = lock_lang_for_test();
     let ctx = egui::Context::default();
     let _ = crate::theme::load_fonts(&ctx);
     crate::theme::apply(&ctx);
 
-    let check = |lang: Lang, expected: egui::Align| {
+    let render_hint = |lang: Lang| {
         let _lang = LangGuard::set(lang);
-        let mut halign = None;
-        let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
-            let widget = rich_widget_aligned(ui, tr("Type a message"), text_align(), |rt| rt);
-            if let egui::WidgetText::LayoutJob(job) = widget {
-                halign = Some(job.halign);
-            }
-        });
+        let mut field_rect = egui::Rect::NOTHING;
+        let input_align = if is_rtl() {
+            egui::Align2::RIGHT_CENTER
+        } else {
+            egui::Align2::LEFT_CENTER
+        };
+        let mut output = ctx.run_ui(
+            egui::RawInput {
+                screen_rect: Some(egui::Rect::from_min_size(
+                    egui::Pos2::ZERO,
+                    egui::vec2(320.0, 120.0),
+                )),
+                ..Default::default()
+            },
+            |ui| {
+                let hint = rich_widget(ui, tr("Type a message"), |rt| rt);
+                let mut draft = String::new();
+                field_rect = ui
+                    .add(
+                        egui::TextEdit::singleline(&mut draft)
+                            .hint_text(hint)
+                            .align(input_align)
+                            .desired_width(240.0),
+                    )
+                    .rect;
+            },
+        );
         output.textures_delta.clear();
-        assert_eq!(halign, Some(expected));
+        let hint_shape = output
+            .shapes
+            .iter()
+            .find_map(|cs| match &cs.shape {
+                egui::epaint::Shape::Text(ts) if !ts.galley.job.text.is_empty() => Some(ts),
+                _ => None,
+            })
+            .expect("rendered hint TextShape");
+        (hint_shape.visual_bounding_rect(), field_rect)
     };
 
-    check(Lang::En, egui::Align::LEFT);
-    check(Lang::He, egui::Align::RIGHT);
+    let (en_hint, en_field) = render_hint(Lang::En);
+    assert!(
+        en_hint.center().x < en_field.center().x && en_hint.left() >= en_field.left(),
+        "expected LTR hint {en_hint:?} near left edge of field {en_field:?}"
+    );
+
+    let (he_hint, he_field) = render_hint(Lang::He);
+    assert!(
+        he_hint.center().x > he_field.center().x && he_hint.right() <= he_field.right(),
+        "expected RTL hint {he_hint:?} near right edge of field {he_field:?}"
+    );
 }

@@ -107,14 +107,8 @@ pub fn show(view: &mut CallView, ui: &mut egui::Ui, now: Instant) {
         } else {
             egui::Align2::LEFT_CENTER
         };
-        let mut chat_font = theme::chat_font(ui);
-        if PHONE {
-            chat_font.size = 16.0;
-        }
-        let hint =
-            crate::i18n::rich_widget_aligned(ui, hint_logical, crate::i18n::text_align(), |rt| {
-                rt.font(chat_font.clone())
-            });
+        let chat_font = input_font(ui);
+        let hint = crate::i18n::rich_widget(ui, hint_logical, |rt| rt.font(chat_font.clone()));
         let mut edit = TextEdit::singleline(&mut view.draft)
             .hint_text(hint)
             .font(chat_font)
@@ -308,13 +302,22 @@ fn picker(button: &egui::Response) -> Option<&'static str> {
     chosen
 }
 
+/// Returns the font used for both the chat input text and its placeholder hint.
+fn input_font(ui: &egui::Ui) -> egui::FontId {
+    let mut font = theme::chat_font(ui);
+    if PHONE {
+        font.size = 16.0;
+    }
+    font
+}
+
 fn body_size(ui: &egui::Ui) -> f32 {
     egui::TextStyle::Body.resolve(ui.style()).size
 }
 
 /// Lays out the message box like a sent message, so emoji typed or picked show in colour.
 fn draft_layouter(ui: &egui::Ui, text: &dyn egui::TextBuffer, _wrap: f32) -> Arc<egui::Galley> {
-    let size = if PHONE { 16.0 } else { body_size(ui) };
+    let size = input_font(ui).size;
     let mut job = emoji_text::job(text.as_str(), size, ui.visuals().text_color());
     job.keep_trailing_whitespace = true;
     ui.fonts_mut(|f| f.layout_job(job))

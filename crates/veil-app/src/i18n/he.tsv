@@ -743,7 +743,7 @@
 	Your relay changes	שרת הממסר מתחלף
 	Your relay changes to {name}'s computer. {name} will be able to see your IP address. Stay in the call?	הממסר מתחלף למחשב של {name}. המשתמש {name} יוכל לראות את כתובת ה-IP של מכשיר זה. להישאר בשיחה?
 	Your saved connection settings could not be read ({why}). Veil uses its defaults. Saving keeps the old file as {file}.	לא ניתן היה לקרוא את הגדרות החיבור השמורות ({why}). Veil משתמשת בברירות המחדל. שמירה תשמור את הקובץ הישן בשם {file}.
-	Your screen	המסך שלי
+	Your screen	המסך שלך
 	Your settings could not be saved ({why}). They last this run only.	לא ניתן היה לשמור את ההגדרות ({why}). הן תקפות להפעלה הנוכחית בלבד.
 	Your setup	הגדרות תצורה
 	address	כתובת

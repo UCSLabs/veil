@@ -14,7 +14,7 @@ mod ui;
 use std::sync::OnceLock;
 
 #[cfg(test)]
-pub(crate) use catalog::{HE_TSV, parse_entries, unescape};
+pub(crate) use catalog::{HE_TSV, parse_entries, tr_in, unescape};
 pub use catalog::{plural, tr, trf};
 pub use locale::{Lang, current, init_from_preference, is_rtl};
 #[cfg(test)]
@@ -23,10 +23,10 @@ pub use locale::{is_rtl_code, normalize_lang_tag, set_current};
 pub use ui::display;
 pub use ui::{
     disabled_hover_text, display_body, display_button, end_layout, end_row, hover_text, label,
-    paint_visual_text, rich_label, rich_widget, rich_widget_aligned, row, row_layout,
-    set_button_name, set_label_name, set_link_name, set_text_edit_hint, text_align,
-    truncated_galley, ui_colored_spans, ui_label, ui_nowrap_label, ui_plain_label, ui_radio_value,
-    ui_selectable_value, visual_galley, visual_layout_job, wrapped_logical_lines, wrapped_row,
+    paint_visual_text, rich_label, rich_widget, row, row_layout, set_button_name, set_label_name,
+    set_link_name, set_text_edit_hint, text_align, truncated_galley, ui_colored_spans, ui_label,
+    ui_nowrap_label, ui_plain_label, ui_radio_value, ui_selectable_value, visual_galley,
+    visual_layout_job, wrapped_logical_lines, wrapped_row,
 };
 
 #[cfg(test)]

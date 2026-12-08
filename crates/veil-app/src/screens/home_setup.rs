@@ -159,11 +159,11 @@ pub(super) fn summary(
         crate::i18n::set_link_name(ui, &manage, manage_label);
         track_help(&manage, HomeHelp::SetupManage, help);
         let manage = if show_tooltips {
-            let tip: std::borrow::Cow<'_, str> = match store.problem.as_deref() {
-                Some(problem) => super::connection::translate_store_problem(problem),
-                None => std::borrow::Cow::Borrowed(HomeHelp::SetupManage.text().1),
-            };
-            crate::i18n::hover_text(manage, tip.as_ref())
+            let tip = store.problem.as_ref().map_or_else(
+                || HomeHelp::SetupManage.text().1.to_owned(),
+                crate::connection::StoreProblem::localized,
+            );
+            crate::i18n::hover_text(manage, &tip)
         } else {
             manage
         };
@@ -274,10 +274,8 @@ pub(super) fn apply(app: &mut crate::app::VeilApp, action: Action) {
                 app.updates
                     .set_network_allowed(!app.connection.saved.local_only);
                 app.data_use.set(app.connection.saved.data_use);
-                match app.connection.problem.clone() {
-                    Some(problem) => app.set_localized_home_error(
-                        super::connection::translate_store_problem(&problem).into_owned(),
-                    ),
+                match &app.connection.problem {
+                    Some(problem) => app.set_localized_home_error(problem.localized()),
                     None => app.clear_home_error(),
                 }
             }
@@ -528,34 +526,32 @@ mod tests {
 
     #[test]
     fn saved_settings_problems_translate_static_and_formatted_messages() {
+        use crate::connection::{BACKUP, StoreProblem};
+
         let _guard = crate::i18n::lock_lang_for_test();
         let _lang = crate::i18n::LangGuard::set(crate::i18n::Lang::He);
         assert_eq!(
-            super::super::connection::translate_store_problem(
-                "A saved connection setting is not valid, so Veil uses its defaults until you fix it and save."
-            )
-            .as_ref(),
+            StoreProblem::InvalidSetting.localized(),
             "אחת מהגדרות החיבור השמורות אינה תקינה, לכן Veil משתמשת בברירות המחדל עד לתיקון ושמירה."
         );
         assert_eq!(
-            super::super::connection::translate_store_problem(
-                "Your saved connection settings could not be read (bad json). Veil uses its defaults. Saving keeps the old file as connection.bad.json."
-            )
-            .as_ref(),
-            "לא ניתן היה לקרוא את הגדרות החיבור השמורות (bad json). Veil משתמשת בברירות המחדל. שמירה תשמור את הקובץ הישן בשם connection.bad.json."
+            StoreProblem::Unreadable {
+                why: String::from("bad json"),
+                file: BACKUP,
+            }
+            .localized(),
+            "לא ניתן היה לקרוא את הגדרות החיבור השמורות (bad json). Veil משתמשת בברירות המחדל. שמירה תשמור את הקובץ הישן בשם connection.json.bak."
         );
         assert_eq!(
-            super::super::connection::translate_store_problem(
-                "The old settings file could not be moved aside (permission denied), so it was left as it is. These settings last this run only."
-            )
-            .as_ref(),
+            StoreProblem::NoDir.localized(),
+            "ל-Veil אין תיקייה לשמירה כאן, לכן הגדרות אלה תקפות להפעלה הנוכחית בלבד."
+        );
+        assert_eq!(
+            StoreProblem::MoveFailed(String::from("permission denied")).localized(),
             "לא ניתן היה להזיז הצידה את קובץ ההגדרות הישן (permission denied), ולכן הוא נשאר כפי שהוא. הגדרות אלה תקפות להפעלה הנוכחית בלבד."
         );
         assert_eq!(
-            super::super::connection::translate_store_problem(
-                "Your settings could not be saved (disk full). They last this run only."
-            )
-            .as_ref(),
+            StoreProblem::SaveFailed(String::from("disk full")).localized(),
             "לא ניתן היה לשמור את ההגדרות (disk full). הן תקפות להפעלה הנוכחית בלבד."
         );
     }

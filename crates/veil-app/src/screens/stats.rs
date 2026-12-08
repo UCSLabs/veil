@@ -61,6 +61,8 @@ pub fn overlay(ui: &egui::Ui, area: Rect, shown: &Shown<'_>) {
         });
 }
 
+const HEADERS: [&str; 8] = ["", "Path", "RTT", "Loss", "Down", "Up", "Video", "Sound"];
+
 fn table(ui: &mut egui::Ui, shown: &Shown<'_>) {
     let rtl = crate::i18n::is_rtl();
     let text = |ui: &mut egui::Ui, s: &str| {
@@ -78,9 +80,8 @@ fn table(ui: &mut egui::Ui, shown: &Shown<'_>) {
     egui::Grid::new("call_stats_grid")
         .spacing(vec2(14.0, 3.0))
         .show(ui, |ui| {
-            let headers = ["", "Path", "RTT", "Loss", "Down", "Up", "Video", "Sound"];
-            for idx in column_order(headers.len(), rtl) {
-                head(ui, headers[idx]);
+            for idx in column_order(HEADERS.len(), rtl) {
+                head(ui, HEADERS[idx]);
             }
             ui.end_row();
             let up: Option<u32> = shown
@@ -170,7 +171,7 @@ fn link_cells_for(name: &str, path: &str, link: Option<&LinkRow>) -> Vec<String>
     match link {
         Some(l) => cells.extend([
             ms_for(l.rtt),
-            loss(l.loss),
+            loss_for(l.loss),
             rate_for(l.down_kbps),
             rate_for(l.up_kbps),
         ]),
@@ -208,7 +209,7 @@ fn ms_for(rtt: Duration) -> String {
     crate::i18n::trf("{n} ms", &[("n", &n)])
 }
 
-pub fn loss(loss: Option<f32>) -> String {
+fn loss_for(loss: Option<f32>) -> String {
     loss.map_or_else(dash, |l| {
         let n = format!("{l:.1}");
         crate::i18n::trf("{n}%", &[("n", &n)])
@@ -268,8 +269,8 @@ mod tests {
         {
             let _lang = crate::i18n::LangGuard::set(crate::i18n::Lang::En);
             assert_eq!(ms_for(Duration::from_micros(23_400)), "23 ms");
-            assert_eq!(loss(None), "-");
-            assert_eq!(loss(Some(0.54)), "0.5%");
+            assert_eq!(loss_for(None), "-");
+            assert_eq!(loss_for(Some(0.54)), "0.5%");
             assert_eq!(rate_for(None), "-");
             assert_eq!(rate_for(Some(820)), "820 kbit/s");
             assert_eq!(rate_for(Some(1_260)), "1.3 Mbit/s");
@@ -286,7 +287,8 @@ mod tests {
         {
             let _lang = crate::i18n::LangGuard::set(crate::i18n::Lang::He);
             assert_eq!(ms_for(Duration::from_micros(23_400)), "23 מ״ש");
-            assert_eq!(loss(Some(0.54)), "0.5%");
+            assert_eq!(crate::i18n::tr_in(crate::i18n::Lang::He, "{n}%"), "{n}%");
+            assert_eq!(loss_for(Some(0.54)), "0.5%");
             assert_eq!(rate_for(Some(820)), "820 קסל״ש");
             assert_eq!(rate_for(Some(1_260)), "1.3 מסל״ש");
             assert_eq!(level_for(0.0), "שקט");
@@ -330,7 +332,7 @@ mod tests {
             fps: Some(15.0),
         };
         let cells = screen_cells_for("Your screen", Some(&row));
-        assert_eq!(cells.len(), 8, "one cell per heading");
+        assert_eq!(cells.len(), HEADERS.len(), "one cell per heading");
         assert_eq!(cells[6], "1920x1080 15 fps");
     }
 
@@ -343,12 +345,20 @@ mod tests {
 
     #[test]
     fn rtl_column_order_mirrors_eight_column_rows() {
-        assert_eq!(column_order(8, false), vec![0, 1, 2, 3, 4, 5, 6, 7]);
-        assert_eq!(column_order(8, true), vec![7, 6, 5, 4, 3, 2, 1, 0]);
+        let _lock = crate::i18n::lock_lang_for_test();
+        let _lang = crate::i18n::LangGuard::set(crate::i18n::Lang::En);
+        assert_eq!(
+            column_order(HEADERS.len(), false),
+            vec![0, 1, 2, 3, 4, 5, 6, 7]
+        );
+        assert_eq!(
+            column_order(HEADERS.len(), true),
+            vec![7, 6, 5, 4, 3, 2, 1, 0]
+        );
         let mut link = link_cells_for("Alex", "Direct", None);
         link.extend([dash(), dash()]);
-        assert_eq!(link.len(), 8);
+        assert_eq!(link.len(), HEADERS.len());
         let screen = screen_cells_for("Your screen", None);
-        assert_eq!(screen.len(), 8);
+        assert_eq!(screen.len(), HEADERS.len());
     }
 }

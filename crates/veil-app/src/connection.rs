@@ -25,7 +25,7 @@ use crate::data_use::DataUse;
 use crate::engine::plan::{self, NetConfig};
 
 const FILE: &str = "connection.json";
-const BACKUP: &str = "connection.json.bak";
+pub(crate) const BACKUP: &str = "connection.json.bak";
 /// Bounded storage for the active fields and up to sixteen named setups.
 const MAX_FILE: u64 = 256 * 1024;
 /// Longest text accepted in one field.
@@ -258,6 +258,47 @@ pub struct Checked {
     pub servers_reachable: Option<bool>,
 }
 
+/// Something that went wrong reading or writing saved connection settings.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum StoreProblem {
+    InvalidSetting,
+    Unreadable { why: String, file: &'static str },
+    NoDir,
+    MoveFailed(String),
+    SaveFailed(String),
+}
+
+impl StoreProblem {
+    /// Returns the localized user-facing message for this store problem.
+    pub fn localized(&self) -> String {
+        match self {
+            Self::InvalidSetting => crate::i18n::tr(
+                "A saved connection setting is not valid, so Veil uses its defaults \
+                 until you fix it and save.",
+            )
+            .into(),
+            Self::Unreadable { why, file } => crate::i18n::trf(
+                "Your saved connection settings could not be read ({why}). Veil uses \
+                 its defaults. Saving keeps the old file as {file}.",
+                &[("why", why), ("file", file)],
+            ),
+            Self::NoDir => crate::i18n::tr(
+                "Veil has no folder to save in here, so these settings last this run only.",
+            )
+            .into(),
+            Self::MoveFailed(why) => crate::i18n::trf(
+                "The old settings file could not be moved aside ({why}), so it was left as \
+                 it is. These settings last this run only.",
+                &[("why", why)],
+            ),
+            Self::SaveFailed(why) => crate::i18n::trf(
+                "Your settings could not be saved ({why}). They last this run only.",
+                &[("why", why)],
+            ),
+        }
+    }
+}
+
 /// The saved settings and where they live.
 pub struct Store {
     dir: Option<PathBuf>,
@@ -268,7 +309,7 @@ pub struct Store {
     /// The file on disk did not load, so saving must first move it aside.
     bad_file: bool,
     /// Something that went wrong reading or writing, for the settings screen.
-    pub problem: Option<String>,
+    pub problem: Option<StoreProblem>,
 }
 
 impl Store {
@@ -300,10 +341,7 @@ impl Store {
                     store.setups[0].settings = settings.clone();
                 }
                 if settings.check().is_err() {
-                    store.problem = Some(String::from(
-                        "A saved connection setting is not valid, so Veil uses its defaults \
-                         until you fix it and save.",
-                    ));
+                    store.problem = Some(StoreProblem::InvalidSetting);
                 }
                 store.saved = settings;
                 store.restore_default();
@@ -311,10 +349,7 @@ impl Store {
             Ok(None) => {}
             Err(why) => {
                 crate::note!("connection settings not loaded: {why}");
-                store.problem = Some(format!(
-                    "Your saved connection settings could not be read ({why}). Veil uses \
-                     its defaults. Saving keeps the old file as {BACKUP}."
-                ));
+                store.problem = Some(StoreProblem::Unreadable { why, file: BACKUP });
                 store.bad_file = true;
             }
         }
@@ -556,9 +591,7 @@ impl Store {
             active.settings = self.saved.clone();
         }
         let Some(dir) = self.dir.clone() else {
-            self.problem = Some(String::from(
-                "Veil has no folder to save in here, so these settings last this run only.",
-            ));
+            self.problem = Some(StoreProblem::NoDir);
             return;
         };
         if self.bad_file {
@@ -566,10 +599,7 @@ impl Store {
             if let Err(e) = fs::rename(dir.join(FILE), dir.join(BACKUP))
                 && e.kind() != std::io::ErrorKind::NotFound
             {
-                self.problem = Some(format!(
-                    "The old settings file could not be moved aside ({e}), so it was left as \
-                     it is. These settings last this run only."
-                ));
+                self.problem = Some(StoreProblem::MoveFailed(e.to_string()));
                 return;
             }
             self.bad_file = false;
@@ -585,9 +615,7 @@ impl Store {
         ) {
             Ok(()) => self.problem = None,
             Err(e) => {
-                self.problem = Some(format!(
-                    "Your settings could not be saved ({e}). They last this run only."
-                ));
+                self.problem = Some(StoreProblem::SaveFailed(e.to_string()));
             }
         }
     }
