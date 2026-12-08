@@ -1,7 +1,9 @@
 # Governance
 
 Veil is a small project run by its maintainers. UCS Labs (the UCSLabs GitHub organisation)
-owns the repository, the release environment and the signing accounts.
+owns the repository and its `release` environment. Windows files are signed through an Azure
+Artifact Signing account in the UCS Medical tenant, under UCS Care Group Limited, and that
+account is shared with MailCraft ([docs/CODE_SIGNING.md](docs/CODE_SIGNING.md)).
 
 ## How decisions are made
 
@@ -46,3 +48,7 @@ Veil aims to keep going if any one person stops. In particular:
 **Known gap:** UCSLabs has one organisation owner today. If that person stopped, nobody
 could change settings, secrets or branch protection. Adding a second owner is tracked in
 [#141](https://github.com/UCSLabs/veil/issues/141).
+
+Windows signing also depends on the Azure account in the UCS Medical tenant, which is outside
+the GitHub organisation. Recovering or moving it needs an administrator of that tenant as
+well as an organisation owner.
