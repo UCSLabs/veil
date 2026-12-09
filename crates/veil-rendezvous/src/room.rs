@@ -19,11 +19,30 @@ use veil_security::PublicId;
 use crate::protocol::ServerMsg;
 
 pub(crate) struct Member {
-    pub addrs: Vec<SocketAddr>,
     pub outbox: mpsc::Sender<ServerMsg>,
     pub conn: quinn::Connection,
     /// The lobby pass this member registered with, if it was not on the allow list.
     pub pass: Option<[u8; 32]>,
+}
+
+impl Member {
+    /// Where a peer should dial this member: the endpoint its link uses now. Read at each
+    /// introduction, not kept from registration: a member that moved network, or whose router
+    /// gave it a new mapping, keeps its link (QUIC validates the new path), and the address
+    /// from registration would send every punch to where it no longer is. Only this proven
+    /// endpoint is given out, never addresses the member claims.
+    pub fn addrs(&self) -> Vec<SocketAddr> {
+        vec![plain(self.conn.remote_address())]
+    }
+}
+
+/// An IPv4 peer on a dual-stack socket as plain IPv4, not an IPv4-mapped IPv6 address, as
+/// `veil_net::Link::remote_addr` gives it.
+fn plain(addr: SocketAddr) -> SocketAddr {
+    match addr {
+        SocketAddr::V6(v6) if v6.ip().to_ipv4_mapped().is_none() => addr,
+        _ => SocketAddr::new(addr.ip().to_canonical(), addr.port()),
+    }
 }
 
 /// A room is named by its tag and its host's key.
@@ -84,5 +103,21 @@ impl Room {
             }
         }
         dropped
+    }
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_mapped_ipv4_endpoint_is_given_out_as_plain_ipv4() {
+        let sa = |text: &str| text.parse::<SocketAddr>().unwrap();
+        assert_eq!(plain(sa("[::ffff:203.0.113.7]:7710")), sa("203.0.113.7:7710"));
+        assert_eq!(plain(sa("203.0.113.7:7710")), sa("203.0.113.7:7710"));
+        assert_eq!(plain(sa("[2a00:23c5::1]:7710")), sa("[2a00:23c5::1]:7710"));
+        // A link-local endpoint keeps the interface it was seen on.
+        assert_eq!(plain(sa("[fe80::1%7]:7710")), sa("[fe80::1%7]:7710"));
     }
 }

@@ -411,12 +411,10 @@ fn handle(
             }
             let observed = link.remote_addr();
             // A registered key proves the endpoint this link actually uses, not other
-            // addresses it claims. Additional paths need their own ownership proof.
-            let addrs = vec![observed];
+            // addresses it claims (`Member::addrs`). Additional paths need their own proof.
             r.members.insert(
                 me,
                 Member {
-                    addrs,
                     outbox: outbox.clone(),
                     conn: link.quic().clone(),
                     pass,
@@ -586,7 +584,7 @@ fn accept(
                     asker.outbox.clone(),
                     ServerMsg::Punch {
                         peer: me,
-                        addrs: mine.addrs.clone(),
+                        addrs: mine.addrs(),
                         delay_ms: wait(asker_rtt),
                     },
                 ),
@@ -594,7 +592,7 @@ fn accept(
                     mine.outbox.clone(),
                     ServerMsg::Punch {
                         peer: from,
-                        addrs: asker.addrs.clone(),
+                        addrs: asker.addrs(),
                         delay_ms: wait(my_rtt),
                     },
                 ),
