@@ -47,6 +47,15 @@ pub enum Stage {
     Failed,
 }
 
+/// One-line handover notice shown once when hosting changes.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Notice {
+    /// Another participant became the host.
+    NowHost(String),
+    /// This device took over hosting.
+    YouAreHost,
+}
+
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Handover {
     /// The call outlives its host.
@@ -60,8 +69,8 @@ pub struct Handover {
     pub hide_address: bool,
     /// Relay-only member: the new host's name, while Veil asks before changing relay.
     pub relay_ask: Option<String>,
-    /// One line to show once, such as "Ana is now the host."
-    pub notice: Option<String>,
+    /// One-line notice shown once when hosting changes.
+    pub notice: Option<Notice>,
     /// Host: people in the lobby who were removed or declined earlier in this call. Admitting
     /// them needs a second confirm.
     pub removed_earlier: Vec<u32>,

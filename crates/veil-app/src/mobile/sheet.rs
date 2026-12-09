@@ -17,7 +17,8 @@ pub fn show(ctx: &egui::Context, id: &str, title: &str, draw: impl FnOnce(&mut e
         .fixed_pos(screen.min)
         .show(ctx, |ui| {
             let scrim = ui.allocate_rect(screen, Sense::click());
-            ui.painter().rect_filled(screen, 0.0, Color32::from_black_alpha(140));
+            ui.painter()
+                .rect_filled(screen, 0.0, Color32::from_black_alpha(140));
             if scrim.clicked() {
                 open = false;
             }
@@ -30,18 +31,31 @@ pub fn show(ctx: &egui::Context, id: &str, title: &str, draw: impl FnOnce(&mut e
             ui.set_width(width);
             egui::Frame::new()
                 .fill(theme::SURFACE)
-                .corner_radius(CornerRadius { nw: 24, ne: 24, sw: 0, se: 0 })
-                .inner_margin(egui::Margin { left: 24, right: 24, top: 8, bottom: 32 })
+                .corner_radius(CornerRadius {
+                    nw: 24,
+                    ne: 24,
+                    sw: 0,
+                    se: 0,
+                })
+                .inner_margin(egui::Margin {
+                    left: 24,
+                    right: 24,
+                    top: 8,
+                    bottom: 32,
+                })
                 .show(ui, |ui| {
                     ui.set_width(width - 48.0);
-                    let (handle, _) = ui.allocate_exact_size(vec2(ui.available_width(), 8.0), Sense::hover());
+                    let (handle, _) =
+                        ui.allocate_exact_size(vec2(ui.available_width(), 8.0), Sense::hover());
                     ui.painter().rect_filled(
                         Rect::from_center_size(handle.center(), vec2(36.0, 5.0)),
                         3.0,
                         theme::MUTED,
                     );
-                    let (bar, _) = ui.allocate_exact_size(vec2(ui.available_width(), w::TARGET), Sense::hover());
-                    ui.painter().text(
+                    let (bar, _) = ui
+                        .allocate_exact_size(vec2(ui.available_width(), w::TARGET), Sense::hover());
+                    crate::i18n::paint_visual_text(
+                        ui.painter(),
                         bar.center(),
                         Align2::CENTER_CENTER,
                         title,
@@ -51,9 +65,9 @@ pub fn show(ctx: &egui::Context, id: &str, title: &str, draw: impl FnOnce(&mut e
                     let mut done = ui.new_child(
                         egui::UiBuilder::new()
                             .max_rect(bar)
-                            .layout(Layout::right_to_left(Align::Center)),
+                            .layout(crate::i18n::end_layout(Align::Center)),
                     );
-                    if w::link(&mut done, None, "Done").clicked() {
+                    if w::link(&mut done, None, crate::i18n::tr("Done")).clicked() {
                         open = false;
                     }
                     ui.add_space(8.0);

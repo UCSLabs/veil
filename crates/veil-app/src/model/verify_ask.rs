@@ -95,12 +95,20 @@ impl Call {
             self.verify_ask = Some(ask);
             return None;
         };
-        let first = ask.name.split_whitespace().next().unwrap_or("They").to_owned();
+        let first = ask
+            .name
+            .split_whitespace()
+            .next()
+            .unwrap_or(crate::i18n::tr("They"))
+            .to_owned();
         if matches && same {
             self.set_verified(ask.id, true);
-            Some(format!("{first} is verified"))
+            Some(crate::i18n::trf("{name} is verified", &[("name", &first)]))
         } else {
-            Some(format!("{first} is not verified. The numbers did not match."))
+            Some(crate::i18n::trf(
+                "{name} is not verified. The numbers did not match.",
+                &[("name", &first)],
+            ))
         }
     }
 
@@ -116,9 +124,19 @@ impl Call {
 
     /// Something person `id` sent about verifying; `same` when the number in it is yours.
     /// Returns what to tell you, if anything.
-    pub fn verify_received(&mut self, id: u32, name: &str, step: Received, same: bool) -> Option<String> {
+    pub fn verify_received(
+        &mut self,
+        id: u32,
+        name: &str,
+        step: Received,
+        same: bool,
+    ) -> Option<String> {
         let first = name.split_whitespace().next().unwrap_or(name).to_owned();
-        let with_them = self.verify_ask.as_ref().filter(|a| a.id == id).map(|a| a.stage);
+        let with_them = self
+            .verify_ask
+            .as_ref()
+            .filter(|a| a.id == id)
+            .map(|a| a.stage);
         match (step, with_them) {
             // Both asked at once: go straight to comparing.
             (Received::Ask, Some(Stage::Asked)) => {
@@ -144,7 +162,7 @@ impl Call {
             }
             (Received::Decline, Some(Stage::Asked)) => {
                 self.verify_ask = None;
-                Some(format!("{first} said not now"))
+                Some(crate::i18n::trf("{name} said not now", &[("name", &first)]))
             }
             // They asked again while you still have the comparison open: you are ready.
             (Received::Ask, Some(Stage::Comparing { .. })) => {
@@ -159,7 +177,10 @@ impl Call {
             // They cancelled just as you accepted.
             (Received::Decline, Some(Stage::Comparing { .. })) => {
                 self.verify_ask = None;
-                Some(format!("{first} cancelled. Nobody was marked verified."))
+                Some(crate::i18n::trf(
+                    "{name} cancelled. Nobody was marked verified.",
+                    &[("name", &first)],
+                ))
             }
             _ => None,
         }
@@ -208,11 +229,16 @@ mod tests {
 
     #[test]
     fn asking_then_accepted_then_same_number_verifies_only_on_your_tap() {
+        let _guard = crate::i18n::lock_lang_for_test();
+        crate::i18n::set_current(crate::i18n::Lang::En);
         let mut call = call();
         call.ask_verify(4);
         assert_eq!(call.outbox, [Action::AskVerify(4)]);
         call.verify_received(4, "Kenji Watanabe", Received::Accept, true);
-        assert_eq!(call.verify_ask.as_ref().unwrap().stage, Stage::Comparing { same: true });
+        assert_eq!(
+            call.verify_ask.as_ref().unwrap().stage,
+            Stage::Comparing { same: true }
+        );
         assert!(!kenji(&call).verified, "accepting is not verifying");
         assert_eq!(call.confirm_verify(true).unwrap(), "Kenji is verified");
         assert!(kenji(&call).verified);
@@ -221,9 +247,14 @@ mod tests {
 
     #[test]
     fn different_numbers_never_verify() {
+        let _guard = crate::i18n::lock_lang_for_test();
+        crate::i18n::set_current(crate::i18n::Lang::En);
         let mut call = call();
         call.verify_received(4, "Kenji Watanabe", Received::Ask, false);
-        assert_eq!(call.verify_ask.as_ref().unwrap().stage, Stage::Incoming { same: false });
+        assert_eq!(
+            call.verify_ask.as_ref().unwrap().stage,
+            Stage::Incoming { same: false }
+        );
         call.answer_verify(true);
         assert_eq!(call.outbox, [Action::AnswerVerify(4, true)]);
         assert!(call.confirm_verify(true).unwrap().contains("not verified"));
@@ -233,7 +264,12 @@ mod tests {
     #[test]
     fn messages_alone_never_verify() {
         let mut call = call();
-        for step in [Received::Ask, Received::Accept, Received::Decline, Received::Accept] {
+        for step in [
+            Received::Ask,
+            Received::Accept,
+            Received::Decline,
+            Received::Accept,
+        ] {
             call.verify_received(4, "Kenji", step, true);
         }
         assert!(!kenji(&call).verified);
@@ -260,7 +296,11 @@ mod tests {
         call.outbox.clear();
         call.verify_received(4, "Kenji", Received::Ask, true);
         assert!(call.verify_ask.is_none());
-        assert_eq!(call.outbox, [Action::AnswerVerify(4, false)], "declined list");
+        assert_eq!(
+            call.outbox,
+            [Action::AnswerVerify(4, false)],
+            "declined list"
+        );
         call.outbox.clear();
         let mut sam = kenji(&call).clone();
         sam.id = 5;
@@ -279,7 +319,10 @@ mod tests {
         assert!(!me.ask_verify(4), "already open");
         me.cancel_verify();
         assert!(me.verify_ask.is_none());
-        assert_eq!(me.outbox, [Action::AskVerify(4), Action::AnswerVerify(4, false)]);
+        assert_eq!(
+            me.outbox,
+            [Action::AskVerify(4), Action::AnswerVerify(4, false)]
+        );
         let mut them = call();
         them.verify_received(4, "Kenji", Received::Ask, true);
         assert!(them.verify_ask.is_some());
@@ -289,10 +332,14 @@ mod tests {
 
     #[test]
     fn a_cancel_crossing_your_accept_closes_the_comparison() {
+        let _guard = crate::i18n::lock_lang_for_test();
+        crate::i18n::set_current(crate::i18n::Lang::En);
         let mut call = call();
         call.verify_received(4, "Kenji", Received::Ask, true);
         call.answer_verify(true);
-        let note = call.verify_received(4, "Kenji", Received::Decline, true).unwrap();
+        let note = call
+            .verify_received(4, "Kenji", Received::Decline, true)
+            .unwrap();
         assert!(note.contains("cancelled"));
         assert!(call.verify_ask.is_none());
         assert!(!kenji(&call).verified);
@@ -306,7 +353,10 @@ mod tests {
         call.outbox.clear();
         call.verify_received(4, "Kenji", Received::Ask, true);
         assert_eq!(call.outbox, [Action::AnswerVerify(4, true)]);
-        assert_eq!(call.verify_ask.as_ref().unwrap().stage, Stage::Comparing { same: true });
+        assert_eq!(
+            call.verify_ask.as_ref().unwrap().stage,
+            Stage::Comparing { same: true }
+        );
     }
 
     #[test]
@@ -314,12 +364,20 @@ mod tests {
         let mut call = call();
         call.ask_verify(4);
         call.verify_received(4, "Kenji", Received::Ask, true);
-        assert_eq!(call.verify_ask.as_ref().unwrap().stage, Stage::Comparing { same: true });
-        assert_eq!(call.outbox, [Action::AskVerify(4), Action::AnswerVerify(4, true)]);
+        assert_eq!(
+            call.verify_ask.as_ref().unwrap().stage,
+            Stage::Comparing { same: true }
+        );
+        assert_eq!(
+            call.outbox,
+            [Action::AskVerify(4), Action::AnswerVerify(4, true)]
+        );
     }
 
     #[test]
     fn one_ask_at_a_time_and_none_with_strangers() {
+        let _guard = crate::i18n::lock_lang_for_test();
+        crate::i18n::set_current(crate::i18n::Lang::En);
         let mut call = call();
         call.verify_received(9, "Nobody", Received::Ask, true);
         assert!(call.verify_ask.is_none(), "not in the call");
@@ -327,9 +385,23 @@ mod tests {
         call.verify_received(7, "Other", Received::Ask, true);
         assert_eq!(call.verify_ask.as_ref().unwrap().id, 4);
         assert_eq!(
-            call.verify_received(4, "Kenji Watanabe", Received::Decline, true).unwrap(),
+            call.verify_received(4, "Kenji Watanabe", Received::Decline, true)
+                .unwrap(),
             "Kenji said not now"
         );
         assert!(call.verify_ask.is_none());
+    }
+
+    #[test]
+    fn empty_name_uses_localized_fallback_on_confirm() {
+        let _guard = crate::i18n::lock_lang_for_test();
+        let _lang = crate::i18n::LangGuard::set(crate::i18n::Lang::He);
+        let mut c = call();
+        c.participants[1].name.clear();
+        let name = c.participants[1].name.clone();
+        c.verify_received(4, &name, Received::Ask, true);
+        c.answer_verify(true);
+        let note = c.confirm_verify(true).unwrap();
+        assert_eq!(note, "המשתתף אומת");
     }
 }

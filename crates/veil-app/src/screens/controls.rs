@@ -64,9 +64,15 @@ pub fn show(view: &mut CallView, app: &mut VeilApp, ui: &mut egui::Ui) {
         ..Default::default()
     };
     let (label, hint) = if sharing {
-        ("Stop share", "Stop sharing your screen")
+        (
+            crate::i18n::tr("Stop share"),
+            crate::i18n::tr("Stop sharing your screen"),
+        )
     } else {
-        ("Share", "Share a screen, a window or part of one")
+        (
+            crate::i18n::tr("Share"),
+            crate::i18n::tr("Share a screen, a window or part of one"),
+        )
     };
     if control(ui, Icon::Share, label, hint, state).clicked() {
         if sharing {
@@ -80,8 +86,20 @@ pub fn show(view: &mut CallView, app: &mut VeilApp, ui: &mut egui::Ui) {
         selected: raised,
         ..Default::default()
     };
-    let label = if raised { "Lower" } else { "Raise" };
-    if control(ui, Icon::Hand, label, "Raise or lower your hand", state).clicked() {
+    let label = if raised {
+        crate::i18n::tr("Lower")
+    } else {
+        crate::i18n::tr("Raise")
+    };
+    if control(
+        ui,
+        Icon::Hand,
+        label,
+        crate::i18n::tr("Raise or lower your hand"),
+        state,
+    )
+    .clicked()
+    {
         view.call.raise_hand(!raised);
     }
 }
@@ -95,12 +113,20 @@ pub fn media(app: &mut VeilApp, ui: &mut egui::Ui) {
         split: true,
         ..Default::default()
     };
-    let label = if mic_on { "Mute" } else { "Unmute" };
-    let tip = shortcuts::label(ui.ctx(), "Microphone", &shortcuts::MUTE);
+    let label = if mic_on {
+        crate::i18n::tr("Mute")
+    } else {
+        crate::i18n::tr("Unmute")
+    };
+    let tip = shortcuts::label(ui.ctx(), crate::i18n::tr("Microphone"), &shortcuts::MUTE);
     if control(ui, Icon::Mic, label, &tip, state).clicked() {
         toggle_mic(app);
     }
-    let audio = menu_button(ui, "Audio settings", "Microphone, speaker and volume");
+    let audio = menu_button(
+        ui,
+        crate::i18n::tr("Audio settings"),
+        crate::i18n::tr("Microphone, speaker and volume"),
+    );
     reload_on_open(app, &audio);
     menu(&audio, |ui| audio_menu(app, ui));
 
@@ -110,20 +136,28 @@ pub fn media(app: &mut VeilApp, ui: &mut egui::Ui) {
         split: true,
         ..Default::default()
     };
-    let label = if cam_on { "Stop video" } else { "Start video" };
-    let tip = shortcuts::label(ui.ctx(), "Camera", &shortcuts::VIDEO);
+    let label = if cam_on {
+        crate::i18n::tr("Stop video")
+    } else {
+        crate::i18n::tr("Start video")
+    };
+    let tip = shortcuts::label(ui.ctx(), crate::i18n::tr("Camera"), &shortcuts::VIDEO);
     if control(ui, Icon::Video, label, &tip, state).clicked() {
         toggle_camera(app);
     }
-    let video = menu_button(ui, "Video settings", "Choose a camera");
+    let video = menu_button(
+        ui,
+        crate::i18n::tr("Video settings"),
+        crate::i18n::tr("Choose a camera"),
+    );
     reload_on_open(app, &video);
     menu(&video, |ui| video_menu(app, ui));
 
     let effects = control(
         ui,
         Icon::Effects,
-        "Effects",
-        "Filters, background blur and mirror",
+        crate::i18n::tr("Effects"),
+        crate::i18n::tr("Filters, background blur and mirror"),
         ControlState::default(),
     );
     menu(&effects, |ui| effects_menu(app, ui));
@@ -131,8 +165,8 @@ pub fn media(app: &mut VeilApp, ui: &mut egui::Ui) {
     let data = control(
         ui,
         Icon::Signal,
-        "Data use",
-        "How much picture and sound Veil sends and asks for",
+        crate::i18n::tr("Data use"),
+        crate::i18n::tr("How much picture and sound Veil sends and asks for"),
         ControlState::default(),
     );
     menu(&data, |ui| data_menu(app, ui));
@@ -164,17 +198,23 @@ fn reload_on_open(app: &mut VeilApp, button: &egui::Response) {
 
 fn audio_menu(app: &mut VeilApp, ui: &mut egui::Ui) {
     let choice = app.media.choice().clone();
-    call_menus::section(ui, Icon::Mic, "Microphone");
+    call_menus::section(ui, Icon::Mic, crate::i18n::tr("Microphone"));
     let mics = &app.devices.mics;
-    if let Some(id) =
-        call_menus::device_list(ui, "mics", mics, choice.mic.as_deref(), "System default")
-    {
+    if let Some(id) = call_menus::device_list(
+        ui,
+        "mics",
+        mics,
+        choice.mic.as_deref(),
+        crate::i18n::tr("System default"),
+    ) {
         app.media.choose_mic(id);
     }
     device_error(ui, app.media.mic_error());
     let mut mic = app.media.mic_volume();
-    let hint = "Microphone volume, on top of Auto volume. Above 100% boosts a quiet microphone.";
-    if call_menus::volume(ui, "Mic volume", &mut mic, MIC_MAX, hint) {
+    let hint = crate::i18n::tr(
+        "Microphone volume, on top of Auto volume. Above 100% boosts a quiet microphone.",
+    );
+    if call_menus::volume(ui, crate::i18n::tr("Mic volume"), &mut mic, MIC_MAX, hint) {
         app.media.set_mic_volume(mic);
     }
     if app.media.mic_on() {
@@ -183,37 +223,48 @@ fn audio_menu(app: &mut VeilApp, ui: &mut egui::Ui) {
     }
     ui.add_space(4.0);
     let auto = app.media.auto_gain();
-    let button = call_menus::toggle_button(ui, Icon::Volume, "Auto volume", auto);
-    if button.on_hover_text(AUTO_GAIN_HINT).clicked() {
+    let button = call_menus::toggle_button(ui, Icon::Volume, crate::i18n::tr("Auto volume"), auto);
+    if crate::i18n::hover_text(button, crate::i18n::tr(AUTO_GAIN_HINT)).clicked() {
         app.media.set_auto_gain(!auto);
     }
     ui.add_space(4.0);
     let suppress = app.media.noise_suppression();
-    let button = call_menus::toggle_button(ui, Icon::Mic, "Noise suppression", suppress);
-    if button.on_hover_text(NOISE_HINT).clicked() {
+    let button = call_menus::toggle_button(
+        ui,
+        Icon::Mic,
+        crate::i18n::tr("Noise suppression"),
+        suppress,
+    );
+    if crate::i18n::hover_text(button, crate::i18n::tr(NOISE_HINT)).clicked() {
         app.media.set_noise_suppression(!suppress);
     }
     ui.add_space(4.0);
     let echo = app.media.cancel_echo();
-    let button = call_menus::toggle_button(ui, Icon::Mic, "Cancel echo", echo);
-    if button.on_hover_text(ECHO_HINT).clicked() {
+    let button = call_menus::toggle_button(ui, Icon::Mic, crate::i18n::tr("Cancel echo"), echo);
+    if crate::i18n::hover_text(button, crate::i18n::tr(ECHO_HINT)).clicked() {
         app.media.set_cancel_echo(!echo);
     }
     call_menus::divider(ui);
-    call_menus::section(ui, Icon::Volume, "Speaker");
+    call_menus::section(ui, Icon::Volume, crate::i18n::tr("Speaker"));
     let speakers = &app.devices.speakers;
     if let Some(id) = call_menus::device_list(
         ui,
         "speakers",
         speakers,
         choice.speaker.as_deref(),
-        "System default",
+        crate::i18n::tr("System default"),
     ) {
         app.media.choose_speaker(id);
     }
     let mut speaker = app.media.speaker_volume();
-    let hint = "How loud the call plays. Your system volume still applies.";
-    if call_menus::volume(ui, "Speaker volume", &mut speaker, SPEAKER_MAX, hint) {
+    let hint = crate::i18n::tr("How loud the call plays. Your system volume still applies.");
+    if call_menus::volume(
+        ui,
+        crate::i18n::tr("Speaker volume"),
+        &mut speaker,
+        SPEAKER_MAX,
+        hint,
+    ) {
         app.media.set_speaker_volume(speaker);
     }
     ui.add_space(4.0);
@@ -221,8 +272,13 @@ fn audio_menu(app: &mut VeilApp, ui: &mut egui::Ui) {
     let clean = playback
         .clean_others
         .load(std::sync::atomic::Ordering::Relaxed);
-    let button = call_menus::toggle_button(ui, Icon::Volume, "Remove noise from others", clean);
-    if button.on_hover_text(CLEAN_OTHERS_HINT).clicked() {
+    let button = call_menus::toggle_button(
+        ui,
+        Icon::Volume,
+        crate::i18n::tr("Remove noise from others"),
+        clean,
+    );
+    if crate::i18n::hover_text(button, crate::i18n::tr(CLEAN_OTHERS_HINT)).clicked() {
         playback
             .clean_others
             .store(!clean, std::sync::atomic::Ordering::Relaxed);
@@ -231,57 +287,73 @@ fn audio_menu(app: &mut VeilApp, ui: &mut egui::Ui) {
 
 fn video_menu(app: &mut VeilApp, ui: &mut egui::Ui) {
     let chosen = app.media.choice().camera.clone();
-    call_menus::section(ui, Icon::Video, "Camera");
+    call_menus::section(ui, Icon::Video, crate::i18n::tr("Camera"));
     let cameras = &app.devices.cameras;
-    if let Some(id) =
-        call_menus::device_list(ui, "cameras", cameras, chosen.as_deref(), "Default camera")
-    {
+    if let Some(id) = call_menus::device_list(
+        ui,
+        "cameras",
+        cameras,
+        chosen.as_deref(),
+        crate::i18n::tr("Default camera"),
+    ) {
         app.media.choose_camera(id);
     }
     device_error(ui, app.media.camera_error());
 }
 
 fn data_menu(app: &mut VeilApp, ui: &mut egui::Ui) {
-    call_menus::section(ui, Icon::Signal, "Data use");
+    call_menus::section(ui, Icon::Signal, crate::i18n::tr("Data use"));
     let current = app.data_use.get();
     let saving = app.data_use.auto_saving();
     for choice in crate::data_use::DataUse::ALL {
         let (label, help) = match choice {
-            crate::data_use::DataUse::Auto if saving => (AUTO_SAVING, AUTO_SAVING_HINT),
-            _ => (choice.label(), choice.help()),
+            crate::data_use::DataUse::Auto if saving => (
+                crate::i18n::tr(AUTO_SAVING),
+                crate::i18n::tr(AUTO_SAVING_HINT),
+            ),
+            _ => (
+                crate::i18n::tr(choice.label()),
+                crate::i18n::tr(choice.help()),
+            ),
         };
         let row = call_menus::choice(ui, label, choice == current);
-        if row.on_hover_text(help).clicked() && choice != current {
+        if crate::i18n::hover_text(row, help).clicked() && choice != current {
             app.set_data_use(choice);
         }
     }
 }
 
 fn effects_menu(app: &mut VeilApp, ui: &mut egui::Ui) {
-    call_menus::section(ui, Icon::Effects, "Background blur");
+    call_menus::section(ui, Icon::Effects, crate::i18n::tr("Background blur"));
     crate::screens::effects::blur_menu(app, ui);
     call_menus::divider(ui);
-    call_menus::section(ui, Icon::Effects, "Filter");
+    call_menus::section(ui, Icon::Effects, crate::i18n::tr("Filter"));
     crate::screens::effects::look_menu(app, ui);
     call_menus::divider(ui);
     let mirrored = app.media.mirror();
-    let mirror = call_menus::toggle_button(ui, Icon::Mirror, "Mirror my camera", mirrored);
-    if mirror.on_hover_text(MIRROR_HINT).clicked() {
+    let mirror = call_menus::toggle_button(
+        ui,
+        Icon::Mirror,
+        crate::i18n::tr("Mirror my camera"),
+        mirrored,
+    );
+    if crate::i18n::hover_text(mirror, crate::i18n::tr(MIRROR_HINT)).clicked() {
         app.media.set_mirror(!mirrored);
     }
     ui.add_space(4.0);
     let framing = app.framing.enabled();
-    let button = call_menus::toggle_button(ui, Icon::People, "Face framing", framing);
-    if button.on_hover_text(FRAMING_HINT).clicked() {
+    let button =
+        call_menus::toggle_button(ui, Icon::People, crate::i18n::tr("Face framing"), framing);
+    if crate::i18n::hover_text(button, crate::i18n::tr(FRAMING_HINT)).clicked() {
         app.framing.set_enabled(!framing);
     }
 }
 
-/// The arrow beside a control that opens its device menu: the right half of a split
+/// The arrow beside a control that opens its device menu: the trailing half of a split
 /// button, joined to the control just drawn (`ControlState::split` leaves no gap after it).
 fn menu_button(ui: &mut egui::Ui, label: &str, hint: &str) -> egui::Response {
     let (rect, response) = ui.allocate_exact_size(vec2(MENU_W, 58.0), Sense::click());
-    let response = response.on_hover_text(hint);
+    let response = crate::i18n::hover_text(response, hint);
     response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, label));
     if ui.is_rect_visible(rect) {
         let painter = ui.painter();
@@ -290,17 +362,12 @@ fn menu_button(ui: &mut egui::Ui, label: &str, hint: &str) -> egui::Response {
         } else {
             RAISED
         };
-        let corners = CornerRadius {
-            nw: 0,
-            sw: 0,
-            ne: theme::RADIUS,
-            se: theme::RADIUS,
-        };
+        let (corners, divider_x) = menu_button_geometry(rect);
         painter.rect_filled(rect, corners, fill);
         painter.line_segment(
             [
-                pos2(rect.left(), rect.top() + 14.0),
-                pos2(rect.left(), rect.bottom() - 14.0),
+                pos2(divider_x, rect.top() + 14.0),
+                pos2(divider_x, rect.bottom() - 14.0),
             ],
             Stroke::new(1.0, theme::LINE),
         );
@@ -312,6 +379,30 @@ fn menu_button(ui: &mut egui::Ui, label: &str, hint: &str) -> egui::Response {
         chevron(painter, rect.center(), true, theme::MUTED);
     }
     response
+}
+
+pub(crate) fn menu_button_geometry(rect: egui::Rect) -> (CornerRadius, f32) {
+    if crate::i18n::is_rtl() {
+        (
+            CornerRadius {
+                nw: theme::RADIUS,
+                sw: theme::RADIUS,
+                ne: 0,
+                se: 0,
+            },
+            rect.right(),
+        )
+    } else {
+        (
+            CornerRadius {
+                nw: 0,
+                sw: 0,
+                ne: theme::RADIUS,
+                se: theme::RADIUS,
+            },
+            rect.left(),
+        )
+    }
 }
 
 pub fn toggle_mic(app: &mut VeilApp) {

@@ -77,6 +77,23 @@ const BOLD_FONTS: &[&str] = &[
 ];
 /// Symbols the UI font lacks (the raised hand).
 const SYMBOL_FONTS: &[&str] = &[r"C:\Windows\Fonts\seguisym.ttf"];
+/// Hebrew UI fallback fonts across Android, Windows, macOS, and Linux, always loaded as the
+/// last fallback so Latin typography keeps its exact default shaping while Hebrew text (including
+/// the language selector itself) always renders.
+const HEBREW_FONTS: &[&str] = &[
+    "/system/fonts/NotoSansHebrew-Regular.ttf",
+    "/system/fonts/NotoSansHebrew-Bold.ttf",
+    r"C:\Windows\Fonts\arial.ttf",
+    r"C:\Windows\Fonts\tahoma.ttf",
+    r"C:\Windows\Fonts\david.ttf",
+    "/System/Library/Fonts/SFHebrew.ttf",
+    "/System/Library/Fonts/Supplemental/Arial.ttf",
+    "/usr/share/fonts/truetype/noto/NotoSansHebrew-Regular.ttf",
+    "/usr/share/fonts/google-noto/NotoSansHebrew-Regular.ttf",
+    "/usr/share/fonts/truetype/freefont/FreeSans.ttf",
+    "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+    "/usr/share/fonts/TTF/DejaVuSans.ttf",
+];
 /// Colour emoji for chat, drawn by epaint's `color_fonts`: Segoe UI Emoji (COLR) on Windows,
 /// Apple Color Emoji (sbix, a collection read at face 0) on macOS. Linux distributions vary,
 /// so [`system_fonts::EMOJI_FONT_FILES`] are searched there (Noto Color Emoji is CBDT).
@@ -99,6 +116,13 @@ pub struct FontsFound {
 
 /// Loads the system fonts into egui. Fails only when there is no UI font at all.
 pub fn load_fonts(ctx: &egui::Context) -> Result<FontsFound, String> {
+    let (fonts, found) = build_fonts()?;
+    ctx.set_fonts(fonts);
+    Ok(found)
+}
+
+/// Builds the `egui` font definitions, including the Hebrew fallback after the primary UI font.
+pub fn build_fonts() -> Result<(FontDefinitions, FontsFound), String> {
     let mut fonts = FontDefinitions::empty();
     let ui = first_readable(UI_FONTS)
         .or_else(|| system_fonts::find_font(system_fonts::UI_FONT_FILES))
@@ -115,7 +139,13 @@ pub fn load_fonts(ctx: &egui::Context) -> Result<FontsFound, String> {
     }
     let emoji = first_readable(EMOJI_FONTS)
         .or_else(|| system_fonts::find_font(system_fonts::EMOJI_FONT_FILES));
-    // Chat: the UI font for letters, then colour emoji ahead of the symbol font.
+    let hebrew = first_valid_hebrew(HEBREW_FONTS).or_else(system_fonts::find_hebrew_font);
+    if let Some(hebrew) = hebrew {
+        fonts
+            .font_data
+            .insert("hebrew".into(), Arc::new(FontData::from_owned(hebrew)));
+    }
+    // Chat: the UI font for letters, colour emoji ahead of symbols, and Hebrew as last fallback.
     let mut chat = vec![String::from("ui")];
     if let Some(emoji) = emoji {
         fonts
@@ -131,6 +161,10 @@ pub fn load_fonts(ctx: &egui::Context) -> Result<FontsFound, String> {
             .filter(|f| *f != "emoji")
             .cloned(),
     );
+    if fonts.font_data.contains_key("hebrew") {
+        proportional.push("hebrew".into());
+        chat.push("hebrew".into());
+    }
     // Emoji runs in chat (see `emoji_text`): the emoji font first, so a UI font's one-colour
     // copies (DejaVu Sans, Roboto) never win. Without an emoji font it is the chat family.
     let mut emoji_first = chat.clone();
@@ -173,12 +207,19 @@ pub fn load_fonts(ctx: &egui::Context) -> Result<FontsFound, String> {
     fonts
         .families
         .insert(FontFamily::Name(ICON_FAMILY.into()), family);
-    ctx.set_fonts(fonts);
-    Ok(found)
+    Ok((fonts, found))
 }
 
 fn first_readable(paths: &[&str]) -> Option<Vec<u8>> {
     paths.iter().find_map(|path| std::fs::read(path).ok())
+}
+
+fn first_valid_hebrew(paths: &[&str]) -> Option<Vec<u8>> {
+    paths.iter().find_map(|path| {
+        std::fs::read(path)
+            .ok()
+            .filter(|bytes| system_fonts::has_all_hebrew_letters(bytes))
+    })
 }
 
 /// The font family for chat text and emoji: colour emoji win over one-colour symbols.
@@ -298,5 +339,41 @@ mod tests {
     #[test]
     fn avatar_colours_are_stable() {
         assert_eq!(avatar_colour("Kenji"), avatar_colour("Kenji"));
+    }
+
+    #[test]
+    fn hebrew_fixed_linux_filenames_are_covered_by_xdg_search() {
+        for path in HEBREW_FONTS {
+            if path.starts_with("/usr/share/fonts/")
+                && let Some(file) = path.rsplit('/').next()
+            {
+                assert!(
+                    system_fonts::HEBREW_FONT_FILES.contains(&file),
+                    "Linux fixed Hebrew font {file} missing from system_fonts::HEBREW_FONT_FILES"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn build_fonts_attaches_hebrew_fallback_when_available() {
+        let Ok((fonts, _)) = build_fonts() else {
+            return;
+        };
+        if fonts.font_data.contains_key("hebrew") {
+            for family in [
+                FontFamily::Proportional,
+                FontFamily::Monospace,
+                FontFamily::Name("bold".into()),
+                chat_family(),
+                emoji_family(),
+            ] {
+                assert_eq!(
+                    fonts.families[&family].last().map(String::as_str),
+                    Some("hebrew"),
+                    "expected hebrew as last fallback in {family:?}"
+                );
+            }
+        }
     }
 }

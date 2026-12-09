@@ -205,8 +205,7 @@ pub(in crate::engine) async fn take_over(
     .await;
     shared.update(|view| {
         view.hosting = true;
-        view.handover.notice =
-            Some("You are now the host. Earlier invite links no longer work.".into());
+        view.handover.notice = Some(crate::model::handover::Notice::YouAreHost);
         view.router = ports.view();
     });
     Ok(Hosting {

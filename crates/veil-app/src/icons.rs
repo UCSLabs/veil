@@ -103,7 +103,13 @@ impl Icon {
             Self::Folder => '\u{E8B7}',
             Self::Play => '\u{E768}',
             Self::Refresh => '\u{E72C}',
-            Self::Back => '\u{E72B}',
+            Self::Back => {
+                if crate::i18n::is_rtl() {
+                    '\u{E72A}' // Segoe Forward (points towards the RTL start edge)
+                } else {
+                    '\u{E72B}'
+                }
+            }
             Self::Mirror | Self::SpeakerView => return None,
         };
         Some(glyph)
@@ -194,10 +200,14 @@ impl Icon {
                 ),
                 Shape::closed_line(vec![p(0.13, -0.3), p(0.13, 0.3), p(0.45, 0.3)], stroke),
             ],
-            Self::Back => vec![
-                poly(&[(-0.4, 0.0), (0.4, 0.0)]),
-                poly(&[(-0.08, -0.32), (-0.4, 0.0), (-0.08, 0.32)]),
-            ],
+            Self::Back => {
+                // Points towards the start edge: left in LTR, right in RTL.
+                let dir = if crate::i18n::is_rtl() { -1.0 } else { 1.0 };
+                vec![
+                    poly(&[(-0.4 * dir, 0.0), (0.4 * dir, 0.0)]),
+                    poly(&[(-0.08 * dir, -0.32), (-0.4 * dir, 0.0), (-0.08 * dir, 0.32)]),
+                ]
+            }
             _ => Vec::new(),
         }
     }
@@ -313,5 +323,40 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn back_icon_mirrors_segoe_glyph_and_shapes_in_rtl() {
+        let _guard = crate::i18n::lock_lang_for_test();
+        let center = Pos2::new(100.0, 100.0);
+        let size = 20.0;
+        let tip_x = |shapes: &[Shape]| -> Option<f32> {
+            match &shapes[1] {
+                Shape::Path(path) => Some(path.points[1].x),
+                _ => None,
+            }
+        };
+
+        crate::i18n::set_current(crate::i18n::Lang::En);
+        let ltr_glyph = Icon::Back.segoe();
+        let ltr_shapes = Icon::Back.shapes(center, size, Color32::WHITE);
+        let ltr_tip = tip_x(&ltr_shapes);
+
+        crate::i18n::set_current(crate::i18n::Lang::He);
+        let rtl_glyph = Icon::Back.segoe();
+        let rtl_shapes = Icon::Back.shapes(center, size, Color32::WHITE);
+        let rtl_tip = tip_x(&rtl_shapes);
+
+        crate::i18n::set_current(crate::i18n::Lang::En);
+        assert_eq!(ltr_glyph, Some('\u{E72B}'));
+        assert_eq!(rtl_glyph, Some('\u{E72A}'));
+        assert!(
+            matches!(ltr_tip, Some(x) if x < center.x),
+            "LTR back arrow should point left: {ltr_tip:?}"
+        );
+        assert!(
+            matches!(rtl_tip, Some(x) if x > center.x),
+            "RTL back arrow should point right: {rtl_tip:?}"
+        );
     }
 }
