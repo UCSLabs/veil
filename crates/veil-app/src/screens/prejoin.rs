@@ -1,7 +1,7 @@
 //! Before joining: see yourself, check the microphone, choose whether to come in muted or
 //! with the camera off. One column: the preview, then a dock under it with the call bar's own
 //! Mute, Video and Effects buttons and their menus (`controls::media`), then Start and Back.
-//! A host whose firewall would block guests gets an Allow button (`crate::firewall`), and
+//! A host whose firewall would block guests is told (`firewall_note.rs`), and
 //! before their first hosted call is asked once whether Veil may open a port on the router
 //! (`engine/router.rs`).
 //!
@@ -14,7 +14,6 @@
 use eframe::egui::{self, Align, CornerRadius, Layout, Sense, Vec2, vec2};
 
 use crate::app::VeilApp;
-use crate::firewall::{Profile, State};
 use crate::icons::Icon;
 use crate::screens::controls;
 use crate::theme::{self, MUTED};
@@ -258,7 +257,11 @@ fn below(app: &mut VeilApp, ui: &mut egui::Ui, host: bool) {
     crate::i18n::ui_label(ui, note, |rt| rt.small().color(MUTED));
     if host && !app.demo {
         persistent(app, ui);
-        firewall(app, ui);
+        // Behind a public rendezvous the warning waits for the call: it matters only if the
+        // rendezvous does not answer (`panels::host_status`).
+        if !app.firewall.behind_rendezvous() {
+            crate::screens::firewall_note::show(&app.firewall, ui);
+        }
         router_question(app, ui);
     }
 }
@@ -274,72 +277,6 @@ fn persistent(app: &mut VeilApp, ui: &mut egui::Ui) {
         );
         crate::i18n::hover_text(row, crate::i18n::tr(crate::handover_ui::PERSISTENT_TIP));
     });
-}
-
-/// For a host: whether guests can reach you, and the button that lets them.
-fn firewall(app: &VeilApp, ui: &mut egui::Ui) {
-    let state = app.firewall.state();
-    // The button needs the kind of network a rule is for. A failed check never guesses it: a
-    // Private rule clicked on a Public network would change nothing and keep failing.
-    let (note, profile) = match &state {
-        State::Unknown | State::Allowed => return,
-        State::Checking => (crate::i18n::tr("Checking your firewall…"), None),
-        State::Asking => (crate::i18n::tr("Confirm in the Windows prompt"), None),
-        State::Blocked(Profile::Public) => (
-            crate::i18n::tr("This network is set to Public"),
-            Some(Profile::Public),
-        ),
-        State::Blocked(profile) => (
-            crate::i18n::tr("Your firewall may block guests"),
-            Some(*profile),
-        ),
-        State::Failed(_) => (
-            crate::i18n::tr("Could not allow Veil"),
-            app.firewall.profile(),
-        ),
-    };
-    let warn = matches!(state, State::Blocked(_) | State::Failed(_));
-    ui.add_space(8.0);
-    let colour = if warn { theme::WARN } else { MUTED };
-    let label = crate::i18n::ui_label(ui, note, |rt| rt.small().color(colour));
-    if let State::Failed(why) = &state {
-        let help = if profile.is_some() {
-            crate::i18n::tr(why).to_owned()
-        } else {
-            crate::i18n::trf(
-                "{why}. Veil could not tell which kind of network this is. In Windows \
-                 Defender Firewall, allow inbound UDP for Veil on the network type shown in \
-                 Windows Settings > Network.",
-                &[("why", why)],
-            )
-        };
-        crate::i18n::hover_text(label, &help);
-    }
-    if let Some(profile) = profile {
-        let (text, tip) = if profile == Profile::Public {
-            (
-                crate::i18n::tr("Allow on Public networks"),
-                crate::i18n::tr(
-                    "Windows treats this network as Public, like a café or hotel. If it is your \
-                 home or office, set it to Private in Windows Settings > Network instead. \
-                 Allowing Public lets anyone on any Public network try to reach Veil while \
-                 you host. Windows asks you to confirm.",
-                ),
-            )
-        } else {
-            (
-                crate::i18n::tr("Allow guests"),
-                crate::i18n::tr(
-                    "Adds one Windows firewall rule so guests can reach this call: Veil only, \
-                 network calls only, this kind of network only. Windows asks you to confirm.",
-                ),
-            )
-        };
-        let btn = pill(ui, Some(Icon::Shield), text, Tone::Quiet, 280.0);
-        if crate::i18n::hover_text(btn, tip).clicked() {
-            app.firewall.allow(profile, ui.ctx());
-        }
-    }
 }
 
 /// Asked once, before the first call you host: may Veil open a port on your router? The

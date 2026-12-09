@@ -2,6 +2,7 @@
 # Columns: context<TAB>source<TAB>target
 	A code is from before someone joined or left. Ask for a new one.	הקוד הוא מלפני הצטרפות או עזיבה של משתתף. יש לבקש קוד חדש.
 	A fixed UDP port for hosting. Use 1 to 65535, or leave blank to choose a free port. Needed for manual router port forwarding.	פורט UDP קבוע לאירוח. יש להזין ערך מ-1 עד 65535, או להשאיר ריק לבחירת פורט פנוי. נדרש להפניית פורטים ידנית בנתב.
+	A fixed UDP port for hosting. Use 1 to 65535, or leave blank to choose a free port. Your own rendezvous and forwarder use the next two ports, so allow all three in a firewall or router.	פורט UDP קבוע לאירוח. יש להזין ערך מ-1 עד 65535, או להשאיר ריק לבחירת פורט פנוי. שרתי הניווט והממסר המובנים משתמשים בשני הפורטים הבאים, ולכן יש לאפשר את שלושתם בחומת האש או בנתב.
 	A fixed UDP port for the calls you host. Needed if you forward a port on your router. Blank: any free port.	פורט UDP קבוע לשיחות באירוח מכשיר זה. נדרש בעת הפניית פורט בנתב. ריק: כל פורט פנוי.
 	A helper answering does not prove hosting permission, admission or media delivery.	תגובה של שרת עזר אינה מוכיחה הרשאת אירוח, אישור כניסה או העברת מדיה.
 	A moderator can admit, decline, remove and mute people, as you can. Not you.	אחראי יכול לאשר כניסה, לדחות, להסיר ולהשתיק משתתפים, בדומה למארח. למעט המארח עצמו.
@@ -33,7 +34,7 @@
 	Allow camera and microphone	אישור מצלמה ומיקרופון
 	Allow camera or microphone access in system settings, or continue with capture off.	יש לאפשר גישה למצלמה או למיקרופון בהגדרות המערכת, או להמשיך כשהלכידה כבויה.
 	Allow guests	אישור גישת אורחים
-	Allow on Public networks	אישור ברשתות ציבוריות
+	Allow on Public networks	התרת חיבור ברשתות ציבוריות
 	An environment variable is set, so calls use its value instead of this one. Remove the variable to use this setting.	מוגדר משתנה סביבה, לכן השיחות משתמשות בערכו במקום בהגדרה זו. יש להסיר את המשתנה כדי להשתמש בהגדרה המקומית.
 	Android could not start screen sharing.	Android לא הצליחה להתחיל את שיתוף המסך.
 	Any	כל פורט
@@ -111,6 +112,7 @@
 	Changes not saved: {problem}	השינויים לא נשמרו: {problem}
 	Chat	צ׳אט
 	Check	בדיקה
+	Check again	בדיקה מחדש
 	Check everyone at once	אימות כולם יחד
 	Check failed	הבדיקה נכשלה
 	Check for updates	בדיקת עדכונים
@@ -126,6 +128,7 @@
 	Check the system's network permissions and firewall policy for Veil.	יש לבדוק את הרשאות הרשת ומדיניות חומת האש של המערכת עבור Veil.
 	Check your camera and microphone, then start the call and share an invite link. People you invite wait in the lobby until you admit them.	יש לבדוק את המצלמה והמיקרופון, ואז להתחיל את השיחה ולשתף קישור הזמנה. מוזמנים ימתינו בלובי עד לאישור כניסתם.
 	Checking from outside…	בדיקה מבחוץ…
+	Checking how guests can reach you…	בדיקת דרכי ההתחברות של אורחים…
 	Checking the release	בדיקת הגרסה
 	Checking your firewall…	בדיקת חומת האש…
 	Checking…	בדיקה…
@@ -172,6 +175,7 @@
 	Copied	הועתק
 	Copies the text above, nothing more.	העתקת הטקסט שלמעלה, ללא מידע נוסף.
 	Copy a longer link for a guest who cannot connect with the short one.	העתקת קישור ארוך יותר עבור אורח שאינו מצליח להתחבר עם הקישור הקצר.
+	Copy command	העתקת פקודה
 	Copy device key	העתקת מפתח המכשיר
 	Copy invite	העתקת הזמנה
 	Copy invite link	העתקת קישור הזמנה
@@ -249,9 +253,11 @@
 	Guests may not see each other	ייתכן שהאורחים לא יראו זה את זה
 	Guests on the internet can reach you at {addr}, but your router did not open the second port they use to reach each other. To fix this, add a public veil-node under Settings > Connection > Rendezvous and relay.	אורחים באינטרנט יכולים להתחבר ל-{addr}, אך הנתב לא פתח את הפורט השני שדרכו הם מתקשרים זה עם זה. לתיקון, יש להוסיף veil-node ציבורי תחת הגדרות > חיבור > ניווט וממסר.
 	Guests on the internet can reach you at {addr}. The invite link includes it. Closed when the call ends.	אורחים באינטרנט יכולים להתחבר ל-{addr}. הכתובת כלולה בקישור ההזמנה. הגישה נסגרת עם תום השיחה.
+	Guests outside your network can't join yet.	אורחים מחוץ לרשת המקומית עדיין אינם יכולים להצטרף.
 	Guests wait until you admit them.	אורחים ממתינים עד לאישור הכניסה.
 	Guests who find this call nearby type this code to get the invite. Tell it only to people you want to invite.	אורחים שמאתרים שיחה זו בקרבת מקום מזינים קוד זה לקבלת ההזמנה. יש למסור אותו רק למוזמנים.
 	Guests with an invite link will join without waiting.	אורחים שבידם קישור הזמנה יצטרפו מיד ללא המתנה.
+	Guests without IPv6 cannot join	אורחים ללא IPv6 אינם יכולים להצטרף
 	Hand over and leave	העברת אירוח ויציאה
 	Hand over hosting	העברת אירוח
 	Handing over to {name}…	העברת האירוח אל {name}…
@@ -284,10 +290,12 @@
 	How others see you	תצוגת הווידאו היוצא
 	How strongly the filter or LUT is applied. 0% is your normal picture.	עוצמת החלת המסנן או ה-LUT. 0% מציג את התמונה הרגילה.
 	IP addresses and ports	כתובות IP ופורטים
+	IPv6 only	IPv6 בלבד
 	Identity could not be verified	לא ניתן היה לאמת את הזהות
 	If the host leaves, you may take over. Your address goes into new invite links, and Veil may open a port on your router if you allow that in Settings.	אם המארח עוזב, הרשאת האירוח עשויה לעבור למכשיר זה. הכתובת תיכלל בקישורי הזמנה חדשים, ו-Veil עשויה לפתוח פורט בנתב אם הדבר מאושר בהגדרות.
 	Import LUT…	ייבוא LUT…
 	Import a LUT	ייבוא קובץ LUT
+	In System Settings > Network > Firewall > Options (on macOS 12 and earlier: System Preferences > Security & Privacy > Firewall > Firewall Options), set Veil to Allow incoming connections.	תחת הגדרות המערכת > רשת > חומת אש > אפשרויות (ב-macOS 12 וגרסאות קודמות: העדפות המערכת > אבטחה ופרטיות > חומת אש > אפשרויות חומת אש), יש להגדיר את Veil כמאופשרת לחיבורים נכנסים.
 	In this call ({count})	בשיחה זו ({count})
 	In this call ({n})	בשיחה זו ({n})
 	Include	הכללה
@@ -392,9 +400,11 @@
 	No recent decoded media observed	לא נצפתה מדיה מפוענחת לאחרונה
 	No results yet	אין תוצאות עדיין
 	No verified UDP reply	לא התקבלה תשובת UDP מאומתת
+	No way in for guests outside	אין נתיב כניסה לאורחים מבחוץ
 	Nobody else is here yet	אין כאן משתתפים נוספים עדיין
 	Noise suppression	הפחתת רעשים
 	None	ללא
+	None found	לא נמצא
 	Not checked	לא נבדק
 	Not needed	לא נדרש
 	Not now	לא כעת
@@ -415,6 +425,8 @@
 	One person per link. Expires in under a minute.	אדם אחד לקישור. יפוג תוך פחות מדקה.
 	Online	מקוון
 	Only for you	השתקה מקומית בלבד
+	Only guests with IPv6 can join.	רק אורחים עם IPv6 יכולים להצטרף.
+	Only guests with IPv6 may join.	ייתכן שרק אורחים עם IPv6 יוכלו להצטרף.
 	Only tap Same number once you have heard every group.	יש להקיש על «אותו מספר» רק לאחר שנשמעו כל הקבוצות.
 	Only you see this bar. It is kept out of what you share, and hiding it does not stop the share.	סרגל זה מוצג למארח השיתוף בלבד. הוא אינו נקלט בשיתוף, והסתרתו אינה מפסיקה את השיתוף.
 	Open Veil to let them in.	יש לפתוח את Veil לאישור הכניסה.
@@ -614,7 +626,6 @@
 	The call goes on with the new host.	השיחה נמשכת עם המארח החדש.
 	The call is full	השיחה מלאה
 	The call stopped before this step completed	השיחה נעצרה לפני השלמת שלב זה
-	The old settings file could not be moved aside ({why}), so it was left as it is. These settings last this run only.	לא ניתן היה להזיז הצידה את קובץ ההגדרות הישן ({why}), ולכן הוא נשאר כפי שהוא. הגדרות אלה תקפות להפעלה הנוכחית בלבד.
 	The candidate addresses and ports this device tried.	הכתובות והפורטים המועמדים שנוסו ממכשיר זה.
 	The check stopped. Try again.	הבדיקה נעצרה. יש לנסות שנית.
 	The full invitation is not ready yet.	ההזמנה המלאה עדיין אינה מוכנה.
@@ -628,6 +639,7 @@
 	The log folder opener is still running. Check your file manager, or click Logs to try again.	פותח תיקיית היומנים עדיין פועל. יש לבדוק את מנהל הקבצים, או ללחוץ על יומנים כדי לנסות שוב.
 	The log folder opener stopped before reporting a result.	פותח תיקיית היומנים נעצר לפני שדיווח על תוצאה.
 	The nearby code on the host's screen. Without it the host sends nothing.	הקוד המקומי על מסך המארח. בלעדיו המארח אינו שולח דבר.
+	The old settings file could not be moved aside ({why}), so it was left as it is. These settings last this run only.	לא ניתן היה להזיז הצידה את קובץ ההגדרות הישן ({why}), ולכן הוא נשאר כפי שהוא. הגדרות אלה תקפות להפעלה הנוכחית בלבד.
 	The relay hides your IP from participants when joining. The relay still sees it. Hosting is unaffected.	שרת הממסר מסתיר את כתובת ה-IP מפני המשתתפים בעת הצטרפות. השרת עצמו עדיין רואה אותה. אירוח אינו מושפע.
 	The rendezvous server is not answering. Guests on your network can still join, but guests on the internet may not reach you. Veil keeps trying.	שרת הניווט אינו מגיב. אורחים ברשת המקומית עדיין יכולים להצטרף, אך ייתכן שאורחים מהאינטרנט לא יגיעו. Veil ממשיכה לנסות.
 	The ring shows your microphone level	הטבעת מציגה את עוצמת המיקרופון
@@ -650,9 +662,11 @@
 	Try a demo call	התנסות בשיחת הדגמה
 	Try the interface with simulated people. Nothing is sent.	היכרות עם הממשק מול משתתפים מדומים. דבר אינו נשלח.
 	Turn off	כיבוי
+	Turn off Block all incoming connections in System Settings > Network > Firewall > Options (on macOS 12 and earlier: System Preferences > Security & Privacy > Firewall > Firewall Options), or guests cannot reach you.	יש לכבות את חסימת כל החיבורים הנכנסים תחת הגדרות המערכת > רשת > חומת אש > אפשרויות (ב-macOS 12 וגרסאות קודמות: העדפות המערכת > אבטחה ופרטיות > חומת אש > אפשרויות חומת אש), אחרת אורחים לא יוכלו להתחבר.
 	Turn off Hide my address to host.	יש לכבות את הסתרת הכתובת כדי לארח.
 	Turn off the lobby?	האם לכבות את הלובי?
 	Turn on Local only first.	יש להפעיל מצב מקומי בלבד תחילה.
+	Turn on Open hosting ports in Settings > Connection and UPnP or NAT-PMP in the router, or forward the call's UDP port and add the public address under Settings > Connection, or add a public rendezvous.	יש להפעיל את פתיחת פורטי אירוח תחת הגדרות > חיבור ואת UPnP או NAT-PMP בנתב, או להפנות את פורט ה-UDP של השיחה ולהוסיף את הכתובת הציבורית תחת הגדרות > חיבור, או להוסיף שרת ניווט ציבורי.
 	Turn the camera on again when fewer apps are running, or turn blur off.	יש להפעיל את המצלמה שוב כשפחות יישומים פועלים, או לכבות את הטשטוש.
 	Turns them away.	דחיית המבקש.
 	Turns your camera off and uses lower-rate sound. For very slow networks such as 2G. Others' video still reaches you, at its smallest size when the call uses a forwarder.	כיבוי המצלמה ושימוש בשמע בקצב נמוך. לרשתות איטיות במיוחד כגון 2G. וידאו ממשתתפים אחרים עדיין יגיע, ברזולוציה הנמוכה ביותר כשהשיחה עוברת דרך שרת העברה.
@@ -680,6 +694,7 @@
 	Veil group code from {name}. Paste everyone's codes into Veil to check.\n{code}	קוד קבוצתי של Veil מאת {name}. יש להדביק את הקודים של כל המשתתפים אל Veil לאימות.\n{code}
 	Veil has no folder to keep LUTs in on this device.	ל-Veil אין תיקייה לשמירת קובצי LUT במכשיר זה.
 	Veil has no folder to save in here, so these settings last this run only.	ל-Veil אין תיקייה לשמירה כאן, לכן הגדרות אלה תקפות להפעלה הנוכחית בלבד.
+	Veil is not set to open a port: turn on Open hosting ports in Settings > Connection.	Veil אינה מוגדרת לפתוח פורט: יש להפעיל את פתיחת פורטי אירוח תחת הגדרות > חיבור.
 	Veil is sharing your screen	Veil משתפת את המסך
 	Veil picks the available person with the best connection.	Veil בוחרת במשתתף הזמין בעל החיבור הטוב ביותר.
 	Veil {version} is out	גרסת Veil {version} זמינה
@@ -703,6 +718,7 @@
 	Waiting in the lobby ({n})	בהמתנה בלובי ({n})
 	Waiting {time}	המתנה ({time})
 	Warm	חמים
+	Way in	נתיב כניסה
 	What's new	מה חדש
 	When hosting	באירוח
 	When joining	בהצטרפות
@@ -728,6 +744,8 @@
 	You verified this device in an earlier call. You still decide whether to let them in.	מכשיר זה אומת בשיחה קודמת. ההחלטה על אישור הכניסה עדיין בידי המארח.
 	You verified this device.	מכשיר זה אומת.
 	You'll read one number aloud to each other.	תידרש הקראת מספר אחד בקול זה לזה.
+	Your Mac blocks all incoming calls	ה-Mac חוסם את כל השיחות הנכנסות
+	Your Mac's firewall blocks Veil	חומת האש של ה-Mac חוסמת את Veil
 	Your call is ready	השיחה מוכנה
 	Your camera is off	המצלמה כבויה
 	Your code is copied	הקוד הועתק
@@ -736,14 +754,17 @@
 	Your connection is slow, so Veil sends and asks for a smaller picture, as Data saver does. It goes back to the best picture by itself when the connection has been steady for a while.	החיבור איטי, לכן Veil שולחת ומבקשת תמונה קטנה יותר, בדומה למצב חיסכון בנתונים. המצב חוזר לאיכות מרבית מעצמו כשהחיבור מתייצב.
 	Your desktop couldn't start screen sharing.	שולחן העבודה לא הצליח להתחיל שיתוף מסך.
 	Your device key	מפתח המכשיר
+	Your firewall blocks guests	חומת האש חוסמת אורחים
 	Your firewall may block guests	חומת האש עלולה לחסום אורחים
 	Your link was used. Copy a new one for the next person.	הקישור נוצל. יש להעתיק קישור חדש עבור המשתתף הבא.
 	Your name	שם לתצוגה
 	Your next call	השיחה הבאה
 	Your relay changes	שרת הממסר מתחלף
 	Your relay changes to {name}'s computer. {name} will be able to see your IP address. Stay in the call?	הממסר מתחלף למחשב של {name}. המשתמש {name} יוכל לראות את כתובת ה-IP של מכשיר זה. להישאר בשיחה?
+	Your router did not open a port.	הנתב לא פתח פורט.
+	Your router did not open an IPv4 port.	הנתב לא פתח פורט IPv4.
 	Your saved connection settings could not be read ({why}). Veil uses its defaults. Saving keeps the old file as {file}.	לא ניתן היה לקרוא את הגדרות החיבור השמורות ({why}). Veil משתמשת בברירות המחדל. שמירה תשמור את הקובץ הישן בשם {file}.
-	Your screen	המסך שלך
+	Your screen	המסך המקומי
 	Your settings could not be saved ({why}). They last this run only.	לא ניתן היה לשמור את ההגדרות ({why}). הן תקפות להפעלה הנוכחית בלבד.
 	Your setup	הגדרות תצורה
 	address	כתובת
@@ -835,9 +856,9 @@
 	{name}'s Veil shows a different number, so someone may be in the middle. Nobody was marked verified.	אצל {name} מוצג מספר שונה ב-Veil, כך שייתכן גורם מתערב בתווך. אף משתתף לא סומן כמאומת.
 	{name}'s Veil shows the same number	אצל {name} מוצג אותו מספר ב-Veil
 	{n} Mbit/s	{n} מסל״ש
-	{n}%	{n}%
 	{n} kbit/s	{n} קסל״ש
 	{n} ms	{n} מ״ש
+	{n}%	{n}%
 	{path}, IPv6	{path}, IPv6
 	{problem}. {action}	{problem}. {action}
 	{program} failed ({status}): {why}	{program} נכשל ({status}): {why}

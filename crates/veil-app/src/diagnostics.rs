@@ -32,6 +32,8 @@ pub enum Problem {
     DeviceUnavailable,
     Overloaded,
     Settings,
+    NoWayIn,
+    Ipv6Only,
     NetworkDenied,
     Other,
 }
@@ -60,7 +62,9 @@ impl Problem {
                 Self::PermissionDenied => Some(Self::DeviceUnavailable),
                 Self::DeviceUnavailable => Some(Self::Overloaded),
                 Self::Overloaded => Some(Self::Settings),
-                Self::Settings => Some(Self::NetworkDenied),
+                Self::Settings => Some(Self::NoWayIn),
+                Self::NoWayIn => Some(Self::Ipv6Only),
+                Self::Ipv6Only => Some(Self::NetworkDenied),
                 Self::NetworkDenied => Some(Self::Other),
                 Self::Other => None,
             };
@@ -85,6 +89,8 @@ impl Problem {
             Self::DeviceUnavailable => "Capture device unavailable",
             Self::Overloaded => "The call could not keep up",
             Self::Settings => "Connection choices cannot be used together",
+            Self::NoWayIn => "No way in for guests outside",
+            Self::Ipv6Only => "Guests without IPv6 cannot join",
             Self::NetworkDenied => "Network access denied by the system",
             Self::Other => "The call stopped before this step completed",
         }
@@ -134,10 +140,17 @@ impl Problem {
             Self::NetworkDenied => {
                 "Check the system's network permissions and firewall policy for Veil."
             }
+            Self::NoWayIn | Self::Ipv6Only => {
+                "Turn on Open hosting ports in Settings > Connection and UPnP or NAT-PMP in the router, or forward the call's UDP port and add the public address under Settings > Connection, or add a public rendezvous."
+            }
             Self::Other => {
                 "Review the local connection evidence and try again. Share only the previewed report if you need help."
             }
         }
+    }
+    /// A host's missing Way in: a warning beside the call, never why the call stopped.
+    pub fn way_in(self) -> bool {
+        matches!(self, Self::NoWayIn | Self::Ipv6Only)
     }
     pub fn net(error: &NetError) -> Self {
         match error {
@@ -153,7 +166,8 @@ impl Problem {
     pub fn call(error: &CallError) -> Self {
         use veil_net::control::RefuseReason as Refused;
         use veil_rendezvous::{Refusal, RendezvousError};
-        match error {
+        // A dial that tried every path is judged by the path that failed last.
+        match error.cause() {
             CallError::Net(e) => Self::net(e),
             CallError::Timeout | CallError::Stalled => Self::NoUdpReply,
             CallError::Rendezvous(RendezvousError::Net(e)) => Self::net(e),
@@ -191,6 +205,9 @@ impl State {
             Self::Waiting => "Waiting",
             Self::Passed => "Confirmed",
             Self::Skipped => "Not needed",
+            // The Way in step's own column is short; the headline problem says it in full.
+            Self::Failed(Problem::NoWayIn) => "None found",
+            Self::Failed(Problem::Ipv6Only) => "IPv6 only",
             Self::Failed(p) => p.label(),
         }
     }
@@ -202,17 +219,19 @@ pub enum Step {
     Invitation,
     Helper,
     Forwarder,
+    WayIn,
     Hosting,
     HostConnection,
     Admission,
     Membership,
 }
 impl Step {
-    pub const ALL: [Self; 8] = [
+    pub const ALL: [Self; 9] = [
         Self::Socket,
         Self::Invitation,
         Self::Helper,
         Self::Forwarder,
+        Self::WayIn,
         Self::Hosting,
         Self::HostConnection,
         Self::Admission,
@@ -224,6 +243,7 @@ impl Step {
             Self::Invitation => "Invitation",
             Self::Helper => "Helper connection",
             Self::Forwarder => "Forwarder check",
+            Self::WayIn => "Way in",
             Self::Hosting => "Permission to host",
             Self::HostConnection => "Host connection",
             Self::Admission => "Host admission",
@@ -275,20 +295,19 @@ pub struct Report {
     pub ended: bool,
     pub end: Option<End>,
     pub reconnecting: bool,
-    pub steps: [State; 8],
+    pub steps: [State; 9],
     pub problem: Option<Problem>,
     pub endpoints: Vec<(bool, NodeAddr)>,
 }
 impl Report {
     pub fn set(&mut self, step: Step, state: State) {
         self.steps[step as usize] = state;
-        self.problem = self.steps.iter().rev().find_map(|state| {
-            if let State::Failed(problem) = state {
-                Some(*problem)
-            } else {
-                None
-            }
+        // The latest failed step, but any other before a missing Way in.
+        let failed = self.steps.iter().rev().filter_map(|state| match state {
+            State::Failed(problem) => Some(*problem),
+            _ => None,
         });
+        self.problem = failed.min_by_key(|p| p.way_in());
     }
     pub fn endpoint(&mut self, helper: bool, addr: NodeAddr) {
         if self.endpoints.len() < MAX_ENDPOINTS
@@ -345,7 +364,9 @@ pub struct Include {
 
 impl Snapshot {
     pub fn problem(&self) -> Option<Problem> {
-        self.report.problem.or_else(|| {
+        // A capture problem says more than a missing Way in, which the host may have chosen.
+        let found = self.report.problem.filter(|p| !p.way_in());
+        found.or_else(|| {
             if [self.camera, self.microphone].contains(&Capture::PermissionDenied) {
                 Some(Problem::PermissionDenied)
             } else if [self.camera, self.microphone].contains(&Capture::Unavailable) {
@@ -354,6 +375,7 @@ impl Snapshot {
                 None
             }
         })
+        .or(self.report.problem)
     }
     pub fn media_label(&self) -> &'static str {
         if self.peers.is_empty() {
