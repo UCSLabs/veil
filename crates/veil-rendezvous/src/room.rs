@@ -19,6 +19,8 @@ use veil_security::PublicId;
 use crate::protocol::ServerMsg;
 
 pub(crate) struct Member {
+    /// The endpoint this member registered from. The handshake proved it.
+    pub registered: SocketAddr,
     pub outbox: mpsc::Sender<ServerMsg>,
     pub conn: quinn::Connection,
     /// The lobby pass this member registered with, if it was not on the allow list.
@@ -26,13 +28,31 @@ pub(crate) struct Member {
 }
 
 impl Member {
-    /// Where a peer should dial this member: the endpoint its link uses now. Read at each
-    /// introduction, not kept from registration: a member that moved network, or whose router
-    /// gave it a new mapping, keeps its link (QUIC validates the new path), and the address
-    /// from registration would send every punch to where it no longer is. Only this proven
-    /// endpoint is given out, never addresses the member claims.
+    /// Where a peer should dial this member. Read at each introduction, not kept from
+    /// registration: a member whose router gave it a new mapping keeps its link, and the
+    /// address from registration would send every punch to a port that no longer answers.
+    /// Never addresses the member claims.
     pub fn addrs(&self) -> Vec<SocketAddr> {
-        vec![plain(self.conn.remote_address())]
+        vec![dialable(self.registered, plain(self.conn.remote_address()))]
+    }
+}
+
+/// The endpoint to give out for a link that registered from `proven` and uses `current` now.
+///
+/// QUIC switches a link to a new address as soon as one authenticated packet arrives from it,
+/// before the return path is checked, and `remote_address` already names it. A member could
+/// send one packet from a forged source to point its peers at a third party. So `current` is
+/// given out only when it is on the proven IP address, where a forged source gains nothing:
+/// that is a router's new mapping, a change of port alone.
+///
+/// shortcut: a member that moved to another IP address is still introduced at `proven`, so
+/// that pair falls back to the relay. Upgrade when the server can prove the return path
+/// itself (a nonce the member echoes); quinn does not report path validation.
+fn dialable(proven: SocketAddr, current: SocketAddr) -> SocketAddr {
+    if current.ip() == proven.ip() {
+        current
+    } else {
+        proven
     }
 }
 
@@ -119,5 +139,17 @@ mod tests {
         assert_eq!(plain(sa("[2a00:23c5::1]:7710")), sa("[2a00:23c5::1]:7710"));
         // A link-local endpoint keeps the interface it was seen on.
         assert_eq!(plain(sa("[fe80::1%7]:7710")), sa("[fe80::1%7]:7710"));
+    }
+
+    #[test]
+    fn only_a_new_port_on_the_proven_address_is_given_out() {
+        let sa = |text: &str| text.parse::<SocketAddr>().unwrap();
+        let proven = sa("203.0.113.7:7710");
+        // A router's new mapping: same address, new port.
+        assert_eq!(dialable(proven, sa("203.0.113.7:40112")), sa("203.0.113.7:40112"));
+        assert_eq!(dialable(proven, proven), proven);
+        // Another address may be a forged source that QUIC has not checked yet.
+        assert_eq!(dialable(proven, sa("198.51.100.9:7710")), proven);
+        assert_eq!(dialable(proven, sa("[2a00:23c5::1]:7710")), proven);
     }
 }

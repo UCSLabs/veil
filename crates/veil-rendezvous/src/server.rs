@@ -415,6 +415,7 @@ fn handle(
             r.members.insert(
                 me,
                 Member {
+                    registered: observed,
                     outbox: outbox.clone(),
                     conn: link.quic().clone(),
                     pass,
