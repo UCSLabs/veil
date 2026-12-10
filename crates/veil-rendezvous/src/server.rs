@@ -299,6 +299,13 @@ async fn serve(link: Link, state: Shared, checks: Arc<Semaphore>, unregistered_w
             }
             continue;
         }
+        if let ClientMsg::ProveEndpoint { room_tag, host } = message {
+            let proven = link.handshake_addr();
+            if let Some(mut s) = lock(&state) {
+                let _ = outbox.try_send(crate::proof::record(&mut s, (room_tag, host), me, proven));
+            }
+            continue;
+        }
         if matches!(message, ClientMsg::GetInvite { .. }) {
             fetches += 1;
             if fetches > MAX_FETCHES_PER_LINK {
@@ -409,13 +416,12 @@ fn handle(
             if r.members.len() >= MAX_MEMBERS_PER_ROOM {
                 return refuse(Refusal::Full);
             }
-            let observed = link.remote_addr();
-            // A registered key proves the endpoint this link actually uses, not other
-            // addresses it claims (`Member::addrs`). Additional paths need their own proof.
+            // The handshake proved this endpoint, not other addresses the member claims.
+            let observed = link.handshake_addr();
             r.members.insert(
                 me,
                 Member {
-                    registered: observed,
+                    proven: observed,
                     outbox: outbox.clone(),
                     conn: link.quic().clone(),
                     pass,
@@ -449,8 +455,8 @@ fn handle(
         ClientMsg::Introduce { peer } => ask(&mut s, room, me, peer, Ask::Introduce, outbox),
         ClientMsg::OpenRelay { peer } => ask(&mut s, room, me, peer, Ask::Relay, outbox),
         ClientMsg::Accept { from, kind } => accept(&mut s, room, from, me, kind),
-        // Taken by `serve` before it gets here.
-        ClientMsg::CheckReach { .. } => Vec::new(),
+        // Taken by `serve` before they get here.
+        ClientMsg::CheckReach { .. } | ClientMsg::ProveEndpoint { .. } => Vec::new(),
 
         ClientMsg::PutInvite {
             room_tag,
@@ -585,7 +591,7 @@ fn accept(
                     asker.outbox.clone(),
                     ServerMsg::Punch {
                         peer: me,
-                        addrs: mine.addrs(),
+                        addrs: vec![mine.proven],
                         delay_ms: wait(asker_rtt),
                     },
                 ),
@@ -593,7 +599,7 @@ fn accept(
                     mine.outbox.clone(),
                     ServerMsg::Punch {
                         peer: from,
-                        addrs: asker.addrs(),
+                        addrs: vec![asker.proven],
                         delay_ms: wait(my_rtt),
                     },
                 ),
