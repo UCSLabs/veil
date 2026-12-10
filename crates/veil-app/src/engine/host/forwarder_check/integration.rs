@@ -145,7 +145,7 @@ impl Call {
             (call, member)
         });
         loop {
-            if let HostEvent::Knock(device) = within(self.events.recv()).await.unwrap() {
+            if let HostEvent::Knock(device, _) = within(self.events.recv()).await.unwrap() {
                 self.host.decide(device, true).await.unwrap();
                 break;
             }

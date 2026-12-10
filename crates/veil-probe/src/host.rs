@@ -65,11 +65,11 @@ pub async fn run(mut args: HostArgs) -> Result<(), String> {
     loop {
         tokio::select! {
             event = events.recv() => match event {
-                Some(HostEvent::Knock(device) | HostEvent::KnockRemovedEarlier(device)) => {
+                Some(HostEvent::Knock(device, _) | HostEvent::KnockRemovedEarlier(device, _)) => {
                     println!("knock from {}, safety number {}", short(&device), safety_number(&identity.public(), &device));
                     host.decide(device, true).await.map_err(|e| e.to_string())?;
                 }
-                Some(HostEvent::Entered(device)) => {
+                Some(HostEvent::Entered(device, _)) => {
                     println!("{} let in without waiting (gate off)", short(&device));
                 }
                 Some(HostEvent::Joined { device, leaf }) => {

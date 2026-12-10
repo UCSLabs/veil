@@ -231,6 +231,17 @@ impl Session {
         self.names.of(device, &self.host)
     }
 
+    /// Keeps the display name a guest knocked with, so People shows it until the guest's own
+    /// in-call name replaces it. Returns the guest's lobby label (`Names::knocked`).
+    pub fn knocked_as(&mut self, device: PublicId, name: &str) -> String {
+        self.names.knocked(device, name, &self.host)
+    }
+
+    /// Forgets the knock name of a guest turned away, so it is not kept for the call.
+    pub fn forget_name(&mut self, device: &PublicId) {
+        self.names.forget(device);
+    }
+
     pub fn safety_with(&self, device: &PublicId) -> String {
         safety_number(&self.me, device)
     }

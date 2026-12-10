@@ -241,6 +241,7 @@ async fn after_the_commit_joiners_get_host_changed_and_the_removal_ends_it() {
         Control::Hello {
             room_id: ROOM,
             join_token: invite.join_token,
+            name: String::new(),
         },
     );
 
@@ -263,6 +264,7 @@ async fn after_the_commit_joiners_get_host_changed_and_the_removal_ends_it() {
         Control::Hello {
             room_id: ROOM,
             join_token: [0; 16],
+            name: String::new(),
         },
     );
     assert_eq!(
@@ -379,11 +381,12 @@ async fn a_knock_from_someone_removed_earlier_always_waits_and_is_flagged() {
         Control::Hello {
             room_id: ROOM,
             join_token: invite.join_token,
+            name: "Ana".into(),
         },
     );
     assert!(inbox.try_recv().is_err(), "not let straight in with the gate off");
     assert!(matches!(
         rx.try_recv(),
-        Ok(HostEvent::KnockRemovedEarlier(d)) if d == back.public()
+        Ok(HostEvent::KnockRemovedEarlier(d, name)) if d == back.public() && name == "Ana"
     ));
 }

@@ -26,6 +26,9 @@ pub(super) async fn act(
                 return;
             };
             let (_, device) = knocks.remove(index);
+            if matches!(action, Action::Decline(_)) {
+                session.forget_name(&device);
+            }
             host.decide(device, matches!(action, Action::Admit(_)))
                 .await
         }
