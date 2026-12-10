@@ -6,15 +6,17 @@
 //! stage are `share.rs`, its floating bar `share_bar.rs` and its sound controls
 //! `share_sound.rs`. Settings > Connection is `connection.rs`. Filters, LUTs, blur and their
 //! strength are `effects.rs`.
+//! The Calendar page and its entry points are in `calendar.rs`.
 
 pub(crate) mod bento;
-pub(crate) mod cover;
+pub mod calendar;
 pub mod call;
 pub mod call_menus;
 pub mod call_top;
 pub mod chat_panel;
 pub mod connection;
 pub mod controls;
+pub(crate) mod cover;
 pub mod dialog;
 pub mod effects;
 pub mod firewall_note;
