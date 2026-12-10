@@ -78,17 +78,17 @@ recovery retains only a bounded, in-memory commit journal; it does not persist c
 **Strangers who find a port.** While you host or join, Veil's call port is open, and with
 "Open a port on my router" on it is open to the internet. From 22/11/2026 a Veil call port
 shows its device key only to a dialler that proves, in its first packet, that it already knows
-that key (a "knock": a fresh random number and a hash of it with the key,
+that key (a "port knock": a fresh random number and a hash of it with the key,
 `crates/veil-net/src/knock.rs`). Everyone who should reach you knows it already, from the
 invite, the roster or a nearby beacon. A port scanner does not, so its handshake is refused
 before your key is sent and it cannot follow your device from call to call. It can still see
 that something answers QUIC on that port. Rendezvous servers stay open to everyone, because
 short invite links are fetched by guests who do not know the server's key; the one the app
-runs for a call has a throwaway key of its own. Each knock opens the door once: someone who
-watches a real dial on the wire (your network, your ISP) and copies its knock is refused,
+runs for a call has a throwaway key of its own. Each port knock opens the door once: someone who
+watches a real dial on the wire (your network, your ISP) and copies its port knock is refused,
 because the real dial already used it. Known limits: an observer who blocks the real dial and
 sends the copy first, or sends it after your copy of Veil restarts, can still learn the key.
-The record holds the last 4,096 knocks, so a copy older than that also works once. Copies from before 22/11/2026 send no knock, so they cannot reach copies from
+The record holds the last 4,096 port knocks, so a copy older than that also works once. Copies from before 22/11/2026 send no knock, so they cannot reach copies from
 this date on: everyone in a call needs the newer version.
 
 Media, display names and chat are encrypted on the sender's device and opened only on
@@ -102,6 +102,7 @@ see this:
 | Relay | Members' IP addresses, encrypted traffic volume and timing |
 | Forwarder | Members' device keys and the room hash (from the host's roster ticket), traffic volume and timing, and each video frame's layer marker: which resolution tier and frame-rate step it is, and whether it is a keyframe. Names and chat pass through it sealed: it sees when one is sent and how large it is, not who sent it or what it says |
 | Other members | Your device key, the display name you chose, your chat messages and reactions, and your IP addresses (IPv4 and, if you have one, your public IPv6 address) unless you use relay-only mode ("Hide my address" in Settings > Connection, off by default). It applies only when you join: a host's invite always carries the host's addresses, and the relay still sees yours. Chat and reactions are not stored: they are gone when the call ends. Members also learn who the host made a moderator and, only while someone moderates, the device keys (no names) of people waiting in the host's lobby, so moderators can admit or decline them. A person declined in that time has had their device key seen by the call's members |
+| The host, before letting you in | Your device key and the display name you chose, sent when you ask to join, so the lobby can show who is waiting. The host sees it even if it then turns you away. Veil keeps it in memory for the call only, never logs it, and leaves it out of Connection reports. Nobody checks the name: the safety number shows who you are |
 | Your router | With "Open a port on my router" on, while you host: this computer's LAN address, the ports opened for the call, and that a program called "Veil" asked for them (section 3). With IPv6, also this computer's public IPv6 address, in PCP requests to let the call's port through the router's firewall and, when Veil runs its own rendezvous, that rendezvous's port too |
 | Anyone holding an invite link | The host's device key and the addresses in it: the host's LAN address and port, the router's public address and port when the router opened one, the host's public IPv6 address and port when it has one, and any public address set in `VEIL_ADVERTISE`. If the host runs its own rendezvous, also that rendezvous's LAN address and port, its public port when the router opened one, and the host's public IPv6 address with the rendezvous's port when the host has one (not in Local only). The desktop app puts these in every invite so a guest can dial directly. Through the rendezvous they can also learn the host's public address, since joiners punch through to the host. They cannot learn any other member's address: a member accepts an introduction only from peers its current routes link to |
 
@@ -286,7 +287,7 @@ thread of its own while blur is on, and nothing is sent anywhere to do it.
 
 **Lobby alerts** (host, `veil-app/src/lobby_alert.rs`): when someone starts waiting in your
 lobby and Veil's window is not in front, the system shows a notification with the name they
-chose ("Ana wants to join"), and Veil asks for attention through its window: the taskbar
+chose and their key prefix ("Ana (3fa9c1ab) wants to join"), and Veil asks for attention through its window: the taskbar
 button flashes on Windows, the Dock icon bounces on macOS, and the window is marked urgent on
 Linux. Both stop when you look at Veil or nobody is waiting. The notification stays in the
 system's notification list until then, so anyone who can see your screen can see the name.

@@ -269,10 +269,15 @@ impl Hosting {
                         self.shared.update(|view| view.handover.notice = Some(format!("{name} is now the host.")));
                         break Ok(());
                     }
-                    Some(HostEvent::Knock(device)) => self.knock(&mut knocks, device, false).await,
-                    Some(HostEvent::KnockRemovedEarlier(device)) => self.knock(&mut knocks, device, true).await,
+                    Some(HostEvent::Knock(device, name)) => {
+                        self.knock(&mut knocks, device, &name, false).await;
+                    }
+                    Some(HostEvent::KnockRemovedEarlier(device, name)) => {
+                        self.knock(&mut knocks, device, &name, true).await;
+                    }
                     // The lobby is off: the guest came straight in. Its token is burnt all the same.
-                    Some(HostEvent::Entered(device)) => {
+                    Some(HostEvent::Entered(device, name)) => {
+                        self.session.knocked_as(device, &name);
                         crate::note!("call: {} came in with the lobby off", short(&device));
                         self.shared.update(|view| view.invites_used = view.invites_used.saturating_add(1));
                         self.invite().await;
@@ -468,13 +473,20 @@ impl Hosting {
         result
     }
 
-    async fn knock(&mut self, knocks: &mut Vec<(u32, PublicId)>, device: PublicId, removed_earlier: bool) {
+    async fn knock(
+        &mut self,
+        knocks: &mut Vec<(u32, PublicId)>,
+        device: PublicId,
+        name: &str,
+        removed_earlier: bool,
+    ) {
+        let label = self.session.knocked_as(device, name);
         let id = self.session.ids.id(device);
         knocks.push((id, device));
         let knocker = Knocker {
             id,
             device,
-            name: self.session.name_for(&device),
+            name: label,
             safety: self.session.safety_with(&device),
             since: Instant::now(),
         };

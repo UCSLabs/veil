@@ -41,7 +41,7 @@ async fn admit(handle: &HostHandle, events: &mut mpsc::Receiver<HostEvent>, addr
         (guest, member)
     });
     loop {
-        if let HostEvent::Knock(device) = within(events.recv()).await.unwrap() {
+        if let HostEvent::Knock(device, _) = within(events.recv()).await.unwrap() {
             handle.decide(device, true).await.unwrap();
             break;
         }

@@ -46,6 +46,7 @@ impl Host {
         Control::Hello {
             room_id: invite.room_id,
             join_token: invite.join_token,
+            name: String::new(),
         }
     }
 
@@ -230,6 +231,7 @@ fn unknown_room_unknown_token_and_expired_token_are_refused() {
     let wrong_room = Control::Hello {
         room_id: [1; 16],
         join_token: [2; 16],
+        name: String::new(),
     };
     assert_eq!(
         host.lobby.knock(&wrong_room, device, &host.group, NOW),
@@ -238,6 +240,7 @@ fn unknown_room_unknown_token_and_expired_token_are_refused() {
     let guessed = Control::Hello {
         room_id: [9; 16],
         join_token: [2; 16],
+        name: String::new(),
     };
     assert_eq!(
         host.lobby.knock(&guessed, device, &host.group, NOW),
@@ -447,6 +450,7 @@ fn with_the_gate_off_every_check_still_applies() {
     let wrong_room = Control::Hello {
         room_id: [1; 16],
         join_token: [2; 16],
+        name: String::new(),
     };
     assert_eq!(
         host.lobby.knock(&wrong_room, device, &host.group, NOW),

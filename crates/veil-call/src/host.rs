@@ -80,14 +80,15 @@ pub enum HostEvent {
     /// The application fell behind the bounded event queue. The entire call has stopped;
     /// no membership/key events were silently skipped. Start a new call.
     Overloaded,
-    /// A joiner with a valid token is waiting. Answer with [`HostHandle::decide`].
-    Knock(PublicId),
+    /// A joiner with a valid token is waiting. Answer with [`HostHandle::decide`]. The
+    /// string is the display name it knocked with: unverified, empty if none or not valid.
+    Knock(PublicId, String),
     /// As [`HostEvent::Knock`], from someone removed or declined earlier in this call. Ask
     /// the host to confirm twice before admitting them.
-    KnockRemovedEarlier(PublicId),
+    KnockRemovedEarlier(PublicId, String),
     /// The gate is off and a joiner with a valid token was let in without waiting. Its join
     /// token is burnt, as with a knock. [`HostEvent::Joined`] follows once it joins.
-    Entered(PublicId),
+    Entered(PublicId, String),
     Joined {
         device: PublicId,
         leaf: u32,
@@ -505,17 +506,18 @@ impl Actor {
         match message {
             Control::Availability(report) => self.availability(device, report),
             Control::HandoverReady { request, contact } => self.ready(device, request, contact),
-            Control::Hello { .. } => {
+            Control::Hello { ref name, .. } => {
+                let name = knock_name(name);
                 match self.lobby.knock(&message, device, &self.group, now_unix()) {
                     // Someone removed or declined earlier in this call always waits for the
                     // host, gate or not, and the host is warned (ADR 0010 section 9).
                     Ok(knock) if self.handover.removed_earlier(&knock.device) => {
-                        self.emit(HostEvent::KnockRemovedEarlier(knock.device));
+                        self.emit(HostEvent::KnockRemovedEarlier(knock.device, name));
                     }
                     Ok(knock) => match self.lobby.at_gate(knock) {
-                        Knocked::Waiting(knock) => self.emit(HostEvent::Knock(knock.device)),
+                        Knocked::Waiting(knock) => self.emit(HostEvent::Knock(knock.device, name)),
                         Knocked::Approved(device, reply) => {
-                            self.emit(HostEvent::Entered(device));
+                            self.emit(HostEvent::Entered(device, name));
                             self.send_to(&device, reply);
                         }
                     },
@@ -576,3 +578,22 @@ impl Actor {
     }
 }
 
+/// A knock's display name if it passes the in-call name rules, else empty. A bad name costs
+/// the joiner its label, never its knock.
+fn knock_name(name: &str) -> String {
+    let ok = crate::AppMessage::Name(name.to_owned()).check().is_ok();
+    if ok { name.to_owned() } else { String::new() }
+}
+
+#[cfg(test)]
+mod knock_name_tests {
+    use super::knock_name;
+    use crate::app_msg::MAX_NAME_CHARS;
+
+    #[test]
+    fn bad_names_become_empty() {
+        assert_eq!(knock_name("Ana"), "Ana");
+        assert_eq!(knock_name("   "), "");
+        assert_eq!(knock_name(&"a".repeat(MAX_NAME_CHARS + 1)), "");
+    }
+}
