@@ -29,11 +29,7 @@ struct Call {
 impl Call {
     /// Where the host is told to dial the member.
     async fn introduced_at(&mut self) -> Vec<SocketAddr> {
-        self.host
-            .introduce(self.member_id.public())
-            .await
-            .unwrap()
-            .addrs
+        self.host.introduce(self.member_id.public()).await.unwrap().addrs
     }
 
     async fn prove(&self, from: &Node, room: [u8; 32]) -> Result<SocketAddr, RendezvousError> {
@@ -53,28 +49,17 @@ async fn call() -> Call {
     let mut host = RendezvousClient::connect(&node(&host_id), &[server_at.0], server_at.1)
         .await
         .unwrap();
-    host.register(ROOM, host_key, None, Vec::new())
-        .await
-        .unwrap();
-    host.allow(vec![member_id.public()], Vec::new())
-        .await
-        .unwrap();
+    host.register(ROOM, host_key, None, Vec::new()).await.unwrap();
+    host.allow(vec![member_id.public()], Vec::new()).await.unwrap();
 
     let member_node = node(&member_id);
     let mut member = RendezvousClient::connect(&member_node, &[server_at.0], server_at.1)
         .await
         .unwrap();
-    member
-        .register(ROOM, host_key, None, Vec::new())
-        .await
-        .unwrap();
+    member.register(ROOM, host_key, None, Vec::new()).await.unwrap();
     tokio::spawn(async move {
         while let Some(notice) = member.next_event().await {
-            if let ServerMsg::Request {
-                from,
-                kind: Ask::Introduce,
-            } = notice
-            {
+            if let ServerMsg::Request { from, kind: Ask::Introduce } = notice {
                 member.accept(from, Ask::Introduce).await.unwrap();
             }
         }
@@ -107,10 +92,7 @@ async fn only_the_member_itself_can_change_its_address() {
     let registered = call.member_node.local_addr().unwrap();
     let refused = |result| {
         assert!(
-            matches!(
-                result,
-                Err(RendezvousError::Refused(Refusal::NotRegistered))
-            ),
+            matches!(result, Err(RendezvousError::Refused(Refusal::NotRegistered))),
             "{result:?}"
         );
     };
