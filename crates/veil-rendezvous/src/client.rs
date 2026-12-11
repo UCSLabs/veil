@@ -12,6 +12,7 @@ use veil_net::{FramedSend, Link, NetError, Node, NodeAddr};
 use veil_security::PublicId;
 use veil_security::short_invite::SealedInvite;
 
+use crate::proof::ProofClock;
 use crate::protocol::{
     Ask, ClientMsg, STREAM_HEADER, ServerMsg, parse_stream_header, split_session,
 };
@@ -43,9 +44,6 @@ pub async fn check_reach(
     client.link.close("done");
     reach
 }
-/// How long a proof of this node's address is taken to hold before an introduction asks for a
-/// new one (`proof.rs`). Members joining together then share one proof.
-const PROOF_FRESH: Duration = Duration::from_secs(60);
 /// The longest an introduction waits for a proof. Well inside [`ANSWER_TIMEOUT`], which the
 /// other member is already counting.
 const PROOF_WAIT: Duration = Duration::from_secs(2);
@@ -85,10 +83,8 @@ pub struct RendezvousClient {
     room: Option<([u8; 32], PublicId)>,
     /// The node to prove this client's address with ([`Self::keep_endpoint_proven`]).
     prover: Option<Arc<Node>>,
-    /// When the server last saw a handshake from this node's address.
-    proven_at: Option<Instant>,
-    /// The server closed a proof link: it is too old to know the message.
-    no_proofs: bool,
+    /// When to prove this node's address to the server again.
+    proofs: ProofClock,
 }
 
 /// Whether to accept a request from this member for this.
@@ -138,8 +134,7 @@ impl RendezvousClient {
             consent: None,
             room: None,
             prover: None,
-            proven_at: None,
-            no_proofs: false,
+            proofs: ProofClock::default(),
         })
     }
 
@@ -171,7 +166,7 @@ impl RendezvousClient {
         {
             ServerMsg::Registered { observed } => {
                 self.room = Some((room_tag, host));
-                self.proven_at = Some(Instant::now());
+                self.proofs.proved(Instant::now());
                 Ok(observed)
             }
             _ => Err(RendezvousError::Closed),
@@ -191,17 +186,16 @@ impl RendezvousClient {
         let (Some(node), Some((room_tag, host))) = (self.prover.clone(), self.room) else {
             return;
         };
-        if self.no_proofs || self.proven_at.is_some_and(|at| at.elapsed() < PROOF_FRESH) {
+        if !self.proofs.due(Instant::now()) {
             return;
         }
         // The address this link dialled, so the proof takes the same route and mapping.
-        let server = [self.link.remote_addr()];
+        let server = [self.link.handshake_addr()];
         let proof = crate::proof::prove_endpoint(&node, &server, self.link.peer(), room_tag, host);
-        match tokio::time::timeout(PROOF_WAIT, proof).await {
-            Ok(Ok(_)) => self.proven_at = Some(Instant::now()),
-            Ok(Err(RendezvousError::Closed)) => self.no_proofs = true,
-            Ok(Err(_)) | Err(_) => {}
-        }
+        let outcome = tokio::time::timeout(PROOF_WAIT, proof)
+            .await
+            .unwrap_or(Err(RendezvousError::Timeout));
+        self.proofs.record(Instant::now(), &outcome);
     }
 
     /// Host only: replaces who may be in the room (see [`ClientMsg::Allow`]). The server drops
