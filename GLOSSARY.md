@@ -61,3 +61,21 @@ _Avoid_: External IP, WAN address
 **Way in**:
 A Public address that guests outside the host's network can actually reach: the router opened a port for it, the person forwarded and entered it by hand, or an outside check reached it, or a public rendezvous and relay is set.
 _Avoid_: Reachable (alone), open, exposed
+
+## Joining a call
+
+**Lobby**:
+Where a guest waits until the host (or a moderator) lets them in or turns them away.
+_Avoid_: Waiting room, queue, waiting list
+
+**Knock**:
+A guest asking to join a call, using a one-time invite. A knock waits in the Lobby unless the host has the Lobby off.
+_Avoid_: Join request, Hello (alone), knocker
+
+**Port knock**:
+The proof a dialler sends in its first packet that it already knows the device key of the call port it is dialling. It is not a Knock.
+_Avoid_: Knock (alone)
+
+**Display name**:
+The name a person chose for themselves and shows to others. Nobody checks it; the safety number is what shows who someone is.
+_Avoid_: Username, nickname, identity, verified name

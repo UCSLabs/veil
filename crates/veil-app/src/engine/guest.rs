@@ -196,7 +196,7 @@ pub async fn run(
         shared.update(|view| view.status = CallStatus::Lobby);
     };
     let mut member = tokio::select! {
-        joined = join_with(&call, &invite, knocked) => joined.map_err(|e| {
+        joined = join_with(&call, &invite, your_name, knocked) => joined.map_err(|e| {
             // The person is shown the last path's error only; the log keeps every path's.
             if matches!(e, CallError::NoPath(_)) {
                 crate::note!("call: could not reach the host, {e}");

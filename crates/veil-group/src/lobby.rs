@@ -128,6 +128,7 @@ impl Lobby {
         let Control::Hello {
             room_id,
             join_token,
+            ..
         } = hello
         else {
             return Err(GroupError::Unexpected("hello"));

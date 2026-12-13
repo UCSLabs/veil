@@ -106,7 +106,7 @@ impl Call {
         });
         loop {
             match within(self.events.recv()).await.unwrap() {
-                HostEvent::Knock(knocker) => {
+                HostEvent::Knock(knocker, _) => {
                     assert_eq!(knocker, device, "the knock names the pinned link key");
                     self.host.decide(device, admit).await.unwrap();
                     break;
@@ -134,11 +134,11 @@ impl Call {
         });
         loop {
             match within(self.events.recv()).await.unwrap() {
-                HostEvent::Entered(entered) => {
+                HostEvent::Entered(entered, _) => {
                     assert_eq!(entered, device, "the entry names the pinned link key");
                     break;
                 }
-                HostEvent::Knock(_) => panic!("the gate is off, so nobody should wait"),
+                HostEvent::Knock(_, _) => panic!("the gate is off, so nobody should wait"),
                 HostEvent::Error(e) => panic!("host error: {e}"),
                 _ => {}
             }
@@ -311,6 +311,7 @@ async fn rejected_remote_knocks_cannot_grow_a_slow_hosts_event_queue() {
             .send(&veil_net::control::Control::Hello {
                 room_id: [4; 16],
                 join_token: [0; 16],
+                name: String::new(),
             })
             .await
             .unwrap();

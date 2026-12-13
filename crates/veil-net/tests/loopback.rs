@@ -31,7 +31,8 @@ async fn pinned_link_carries_control_messages() {
             hello,
             Control::Hello {
                 room_id: [1; 16],
-                join_token: [2; 16]
+                join_token: [2; 16],
+                name: String::new(),
             }
         );
         ctl.send(&Control::Admitted).await.unwrap();
@@ -45,6 +46,7 @@ async fn pinned_link_carries_control_messages() {
     ctl.send(&Control::Hello {
         room_id: [1; 16],
         join_token: [2; 16],
+        name: String::new(),
     })
     .await
     .unwrap();
