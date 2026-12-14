@@ -30,7 +30,7 @@ jni = "0.22.4"
 android-activity = { version = "0.6.1", features = ["native-activity"] }
 
 [target.'cfg(windows)'.dependencies]
-windows = { version = "0.62", features = [
+windows = { version = "0.101", features = [
     "Data_Xml_Dom",
     "Foundation",
     "Graphics",
