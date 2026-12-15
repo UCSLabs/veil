@@ -60,20 +60,19 @@ fn notice(view: &mut CallView, ctx: &egui::Context, name: &str) {
             widgets::card().show(ui, |ui| {
                 ui.set_width(width - 40.0);
                 ui.spacing_mut().item_spacing.y = theme::GAP;
-                ui.label(
-                    RichText::new(format!("{} wants to verify you", first(name)))
-                        .font(theme::bold(16.0)),
-                );
-                ui.label(
-                    RichText::new("You'll read one number aloud to each other.")
-                        .small()
-                        .color(MUTED),
+                let title =
+                    crate::i18n::trf("{name} wants to verify you", &[("name", first(name))]);
+                crate::i18n::ui_label(ui, &title, |rt| rt.font(theme::bold(16.0)));
+                crate::i18n::ui_label(
+                    ui,
+                    crate::i18n::tr("You'll read one number aloud to each other."),
+                    |rt| rt.small().color(MUTED),
                 );
                 let (later, accept) = pair(
                     ui,
                     width - 40.0,
-                    Choice::new(None, "Not now", Tone::Quiet),
-                    Choice::new(Some(Icon::Shield), "Accept", Tone::Primary),
+                    Choice::new(None, crate::i18n::tr("Not now"), Tone::Quiet),
+                    Choice::new(Some(Icon::Shield), crate::i18n::tr("Accept"), Tone::Primary),
                 );
                 if later.clicked() {
                     answer = Some(false);
@@ -98,8 +97,17 @@ fn waiting(view: &mut CallView, ctx: &egui::Context, name: &str) {
             widgets::card().show(ui, |ui| {
                 ui.set_width(width - 40.0);
                 ui.spacing_mut().item_spacing.y = theme::GAP;
-                ui.label(RichText::new(format!("Waiting for {} to accept", first(name))).color(MUTED));
-                cancel = widgets::pill(ui, None, "Cancel", Tone::Quiet, width - 40.0).clicked();
+                let wait_text =
+                    crate::i18n::trf("Waiting for {name} to accept", &[("name", first(name))]);
+                crate::i18n::ui_label(ui, &wait_text, |rt| rt.color(MUTED));
+                cancel = widgets::pill(
+                    ui,
+                    None,
+                    crate::i18n::tr("Cancel"),
+                    Tone::Quiet,
+                    width - 40.0,
+                )
+                .clicked();
             });
         });
     if cancel {
@@ -116,25 +124,24 @@ fn compare(view: &mut CallView, ctx: &egui::Context, id: u32, name: &str, same: 
         .map(|p| p.safety.clone())
         .unwrap_or_default();
     let width = dialog::width(ctx.content_rect().width(), 440.0);
-    let title = format!("Verify {}", first(name));
+    let title = crate::i18n::trf("Verify {name}", &[("name", first(name))]);
     let mut tapped = None;
     let mut leave = false;
     let open = dialog::show(ctx, "verify-compare", &title, width, |ui| {
         if !same {
-            ui.label(RichText::new("These numbers don't match").font(theme::bold(18.0)));
-            ui.label(
-                RichText::new(format!(
-                    "{}'s Veil shows a different number, so someone may be in the middle. \
-                     Nobody was marked verified.",
-                    first(name)
-                ))
-                .color(MUTED),
+            crate::i18n::ui_label(ui, crate::i18n::tr("These numbers don't match"), |rt| {
+                rt.font(theme::bold(18.0))
+            });
+            let diff_body = crate::i18n::trf(
+                "{name}'s Veil shows a different number, so someone may be in the middle. Nobody was marked verified.",
+                &[("name", first(name))],
             );
+            crate::i18n::ui_label(ui, &diff_body, |rt| rt.color(MUTED));
             let (out, close) = pair(
                 ui,
                 width,
-                Choice::new(None, "Leave call", Tone::Danger),
-                Choice::new(None, "Close", Tone::Primary),
+                Choice::new(None, crate::i18n::tr("Leave call"), Tone::Danger),
+                Choice::new(None, crate::i18n::tr("Close"), Tone::Primary),
             );
             leave = out.clicked();
             if close.clicked() {
@@ -142,37 +149,36 @@ fn compare(view: &mut CallView, ctx: &egui::Context, id: u32, name: &str, same: 
             }
             return;
         }
-        ui.label(
-            RichText::new(format!(
-                "Read it aloud to each other, slowly. If nobody is in the middle, {} sees \
-                 exactly this.",
-                first(name)
-            ))
-            .color(MUTED),
+        let read_body = crate::i18n::trf(
+            "Read it aloud to each other, slowly. If nobody is in the middle, {name} sees exactly this.",
+            &[("name", first(name))],
         );
+        crate::i18n::ui_label(ui, &read_body, |rt| rt.color(MUTED));
         let groups: Vec<&str> = number.split(' ').collect();
         for line in groups.chunks(4) {
             ui.label(RichText::new(line.join("   ")).monospace().size(18.0));
         }
-        ui.label(
-            RichText::new(format!("{}'s Veil shows the same number", first(name)))
-                .small()
-                .color(SPEAKING),
-        )
-        .on_hover_text(
-            "Both devices agree. Someone in the middle could fake this line, so read the \
-             number aloud too.",
+        let same_lbl = crate::i18n::trf(
+            "{name}'s Veil shows the same number",
+            &[("name", first(name))],
         );
-        ui.label(
-            RichText::new("Only tap Same number once you have heard every group.")
-                .small()
-                .color(MUTED),
+        let same_resp = crate::i18n::ui_label(ui, &same_lbl, |rt| rt.small().color(SPEAKING));
+        crate::i18n::hover_text(
+            same_resp,
+            crate::i18n::tr(
+                "Both devices agree. Someone in the middle could fake this line, so read the number aloud too.",
+            ),
+        );
+        crate::i18n::ui_label(
+            ui,
+            crate::i18n::tr("Only tap Same number once you have heard every group."),
+            |rt| rt.small().color(MUTED),
         );
         let (no, yes) = pair(
             ui,
             width,
-            Choice::new(None, "Not the same", Tone::Quiet),
-            Choice::new(None, "Same number", Tone::Primary),
+            Choice::new(None, crate::i18n::tr("Not the same"), Tone::Quiet),
+            Choice::new(None, crate::i18n::tr("Same number"), Tone::Primary),
         );
         if yes.clicked() {
             tapped = Some(true);

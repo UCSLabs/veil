@@ -12,7 +12,7 @@
 //! - The pasted text is kept per group number, so it clears when someone joins or leaves.
 //! - In a demo call the codes are made up, like the pair codes.
 
-use eframe::egui::{self, Color32, CornerRadius, Margin, RichText, TextEdit, Ui};
+use eframe::egui::{self, Color32, CornerRadius, Margin, TextEdit, Ui};
 use veil_security::group_code::{GroupCheck, check_group, group_code};
 use veil_security::safety::{PASTE_LIMIT, tags};
 
@@ -73,7 +73,10 @@ fn names(list: &[&str]) -> String {
     match list {
         [] => String::new(),
         [one] => (*one).to_string(),
-        [rest @ .., last] => format!("{} and {last}", rest.join(", ")),
+        [rest @ .., last] => crate::i18n::trf(
+            "{rest} and {last}",
+            &[("rest", &rest.join(", ")), ("last", last)],
+        ),
     }
 }
 
@@ -98,13 +101,17 @@ fn outcome(checks: &[GroupCheck], members: &[Member]) -> Outcome {
                     matched.push(first_name(&m.name));
                 } else {
                     out.lines.push((
-                        String::from("This code does not name one person in this call. Check their pair codes instead."),
+                        crate::i18n::tr(
+                            "This code does not name one person in this call. Check their pair codes instead.",
+                        )
+                        .to_owned(),
                         theme::WARN,
                     ));
                 }
             }
             GroupCheck::Different(tag) => {
-                different.push(by_tag(tag).map_or("Someone", |m| first_name(&m.name)));
+                different
+                    .push(by_tag(tag).map_or(crate::i18n::tr("Someone"), |m| first_name(&m.name)));
             }
             GroupCheck::OwnCode => own = true,
             GroupCheck::Old => old = true,
@@ -112,32 +119,40 @@ fn outcome(checks: &[GroupCheck], members: &[Member]) -> Outcome {
     }
     matched.dedup();
     if !matched.is_empty() {
-        out.lines.push((format!("Matches {}.", names(&matched)), theme::SPEAKING));
+        let joined = names(&matched);
+        out.lines.push((
+            crate::i18n::trf("Matches {names}.", &[("names", &joined)]),
+            theme::SPEAKING,
+        ));
     }
     if !different.is_empty() {
+        let joined = names(&different);
         out.lines.push((
-            format!(
-                "{} does not match. Check it came from them. If it did, someone may be \
-                 listening: leave the call.",
-                names(&different)
+            crate::i18n::trf(
+                "{names} does not match. Check it came from them. If it did, someone may be listening: leave the call.",
+                &[("names", &joined)],
             ),
             theme::DANGER_HOVER,
         ));
     }
     if old {
         out.lines.push((
-            String::from("A code is from before someone joined or left. Ask for a new one."),
+            crate::i18n::tr("A code is from before someone joined or left. Ask for a new one.")
+                .to_owned(),
             theme::WARN,
         ));
     }
     if own && matched.is_empty() && different.is_empty() && !old {
         out.lines.push((
-            String::from("That is your own code. Paste the codes the others posted."),
+            crate::i18n::tr("That is your own code. Paste the codes the others posted.").to_owned(),
             theme::WARN,
         ));
     }
     if checks.is_empty() {
-        out.lines.push((String::from("No Veil group code found."), MUTED));
+        out.lines.push((
+            crate::i18n::tr("No Veil group code found.").to_owned(),
+            MUTED,
+        ));
     }
     out
 }
@@ -165,61 +180,78 @@ pub fn show<'a>(
         .inner_margin(Margin::same(10))
         .show(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 6.0;
-            ui.label(RichText::new("Check everyone at once").strong());
-            ui.label(
-                RichText::new("Post your code in a group chat you all trust, then paste theirs.")
-                    .small()
-                    .color(MUTED),
-            )
-            .on_hover_text(
-                "Not this call's chat: someone between you could change it.\n\
-                 Each matching code verifies the person who posted it.",
-            );
+            crate::i18n::ui_label(ui, crate::i18n::tr("Check everyone at once"), |rt| {
+                rt.strong()
+            });
+            crate::i18n::hover_text(crate::i18n::ui_label(
+                ui,
+                crate::i18n::tr("Post your code in a group chat you all trust, then paste theirs."),
+                |rt| rt.small().color(MUTED),
+            ), crate::i18n::tr(
+                    "Not this call's chat: someone between you could change it.\n\
+                     Each matching code verifies the person who posted it.",
+                ),);
             let width = ui.available_width();
             // The phone uses its 48-point action; desktop keeps the pill.
             let copy = if cfg!(target_os = "android") {
-                crate::mobile::widgets::action(ui, Some(Icon::Copy), "Copy my group code", Tone::Quiet, width)
+                crate::mobile::widgets::action(
+                    ui,
+                    Some(Icon::Copy),
+                    crate::i18n::tr("Copy my group code"),
+                    Tone::Quiet,
+                    width,
+                )
             } else {
-                pill(ui, Some(Icon::Copy), "Copy my group code", Tone::Quiet, width)
+                pill(
+                    ui,
+                    Some(Icon::Copy),
+                    crate::i18n::tr("Copy my group code"),
+                    Tone::Quiet,
+                    width,
+                )
             };
             if copy.clicked() {
-                ui.ctx().copy_text(format!(
-                    "Veil group code from {}. Paste everyone's codes into Veil to check.\n{code}",
-                    first_name(group.your_name)
+                ui.ctx().copy_text(crate::i18n::trf(
+                    "Veil group code from {name}. Paste everyone's codes into Veil to check.\n{code}",
+                    &[("name", first_name(group.your_name)), ("code", &code)],
                 ));
             }
-            ui.add_sized(
+            let paste_hint = crate::i18n::tr("Paste the codes from the group chat");
+            let paste_resp = ui.add_sized(
                 [width, if cfg!(target_os = "android") { 48.0 } else { 20.0 }],
                 TextEdit::singleline(&mut pasted)
-                    .hint_text("Paste the codes from the group chat")
+                    .hint_text(crate::i18n::display_body(ui, paste_hint))
                     .align(egui::Align2::LEFT_CENTER)
                     .char_limit(PASTE_LIMIT)
                     .desired_width(width),
             );
+            crate::i18n::set_text_edit_hint(ui, &paste_resp, paste_hint);
             if !pasted.trim().is_empty() {
                 let checks = check_group(group.number, &your_tag, group.epoch, &pasted);
                 let result = outcome(&checks, &members);
                 for (text, colour) in &result.lines {
-                    ui.label(RichText::new(text).small().color(*colour));
+                    crate::i18n::ui_label(ui, text, |rt| rt.small().color(*colour));
                 }
                 verify = result.verify;
             }
-            if group.demo
-                && ui
-                    .add(
-                        egui::Button::new(
-                            RichText::new("Fill demo codes").small().color(theme::WARN),
-                        )
-                        .frame(false),
-                    )
-                    .on_hover_text("Pretends everyone posted their group code.")
+            if group.demo {
+                let fill_lbl = crate::i18n::tr("Fill demo codes");
+                let fill_resp = ui.add(
+                    egui::Button::new(crate::i18n::rich_widget(ui, fill_lbl, |rt| {
+                        rt.small().color(theme::WARN)
+                    }))
+                    .frame(false),
+                );
+                crate::i18n::set_button_name(ui, &fill_resp, false, fill_lbl);
+                if crate::i18n::hover_text(fill_resp, crate::i18n::tr("Pretends everyone posted their group code."),)
                     .clicked()
-            {
-                pasted = members
-                    .iter()
-                    .map(|m| group_code(group.number, &m.tag, group.epoch))
-                    .collect::<Vec<_>>()
-                    .join("\n");
+                {
+                    pasted = members
+                        .iter()
+                        .map(|m| group_code(group.number, &m.tag, group.epoch))
+                        .collect::<Vec<_>>()
+                        .join("\n");
+                }
             }
         });
     ui.data_mut(|d| d.insert_temp(store, pasted));
@@ -250,6 +282,8 @@ mod tests {
 
     #[test]
     fn a_match_verifies_only_its_sender() {
+        let _guard = crate::i18n::lock_lang_for_test();
+        let _lang = crate::i18n::LangGuard::set(crate::i18n::Lang::En);
         let out = outcome(&[GroupCheck::Match("11111".into())], &group());
         assert_eq!(out.verify, vec![1]);
         assert_eq!(out.lines[0].0, "Matches Jimmy.");
@@ -257,7 +291,12 @@ mod tests {
 
     #[test]
     fn someone_already_verified_is_not_verified_again() {
-        let checks = [GroupCheck::Match("22222".into()), GroupCheck::Match("33333".into())];
+        let _guard = crate::i18n::lock_lang_for_test();
+        let _lang = crate::i18n::LangGuard::set(crate::i18n::Lang::En);
+        let checks = [
+            GroupCheck::Match("22222".into()),
+            GroupCheck::Match("33333".into()),
+        ];
         let out = outcome(&checks, &group());
         assert_eq!(out.verify, vec![3]);
         assert_eq!(out.lines[0].0, "Matches Martin and Sam.");
@@ -265,6 +304,8 @@ mod tests {
 
     #[test]
     fn a_mismatch_names_the_sender_and_warns() {
+        let _guard = crate::i18n::lock_lang_for_test();
+        let _lang = crate::i18n::LangGuard::set(crate::i18n::Lang::En);
         let out = outcome(&[GroupCheck::Different("33333".into())], &group());
         assert!(out.verify.is_empty());
         assert!(out.lines[0].0.starts_with("Sam does not match."));
@@ -273,6 +314,8 @@ mod tests {
 
     #[test]
     fn own_and_old_codes_verify_nobody() {
+        let _guard = crate::i18n::lock_lang_for_test();
+        let _lang = crate::i18n::LangGuard::set(crate::i18n::Lang::En);
         for check in [GroupCheck::OwnCode, GroupCheck::Old] {
             let out = outcome(&[check], &group());
             assert!(out.verify.is_empty());
@@ -284,21 +327,32 @@ mod tests {
 
     #[test]
     fn an_unknown_tag_verifies_nobody() {
+        let _guard = crate::i18n::lock_lang_for_test();
+        let _lang = crate::i18n::LangGuard::set(crate::i18n::Lang::En);
         let out = outcome(&[GroupCheck::Match("99999".into())], &group());
         assert!(out.verify.is_empty());
     }
 
     #[test]
     fn a_shared_short_tag_never_verifies_the_first_person_with_that_tag() {
+        let _guard = crate::i18n::lock_lang_for_test();
+        let _lang = crate::i18n::LangGuard::set(crate::i18n::Lang::En);
         let members = [
             member(1, "Jo", "11111", false),
             member(2, "Sam", "11111", false),
             member(3, "Ana", "33333", false),
         ];
-        let checks = [GroupCheck::Match("11111".into()), GroupCheck::Match("33333".into())];
+        let checks = [
+            GroupCheck::Match("11111".into()),
+            GroupCheck::Match("33333".into()),
+        ];
         let out = outcome(&checks, &members);
         assert_eq!(out.verify, [3]);
-        assert!(out.lines.iter().any(|(line, _)| line.contains("pair codes instead")));
+        assert!(
+            out.lines
+                .iter()
+                .any(|(line, _)| line.contains("pair codes instead"))
+        );
     }
 
     #[test]

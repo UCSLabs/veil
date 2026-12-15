@@ -65,6 +65,8 @@ pub struct Prefs {
     pub lobby_alerts: Option<bool>,
     /// Keep faces in view in cropped tiles (`framing.rs`); `None` until first changed (on).
     pub face_framing: Option<bool>,
+    /// Preferred UI language (`"en"` or `"he"`); `None` follows the system locale.
+    pub language: Option<String>,
 }
 
 impl Prefs {
@@ -135,6 +137,7 @@ impl Prefs {
             cancel_echo: Some(media.cancel_echo()),
             lobby_alerts: saved.lobby_alerts,
             face_framing: saved.face_framing,
+            language: saved.language.clone(),
         }
     }
 }
@@ -168,7 +171,13 @@ impl Store {
             .as_deref()
             .map(|d| crate::json_file::load(d, FILE, MAX_FILE))
         {
-            Some(Ok(Some(prefs))) => prefs,
+            Some(Ok(Some(mut prefs))) => {
+                let prefs: &mut Prefs = &mut prefs;
+                prefs.language = prefs.language.take().map(|tag| {
+                    crate::i18n::Lang::from_tag(&tag).map_or(tag, |l| l.code().to_owned())
+                });
+                prefs.clone()
+            }
             Some(Err(why)) => {
                 crate::note!("preferences not loaded: {why}");
                 Prefs::default()
@@ -314,6 +323,7 @@ mod tests {
             cancel_echo: Some(true),
             lobby_alerts: Some(false),
             face_framing: Some(false),
+            language: Some(String::from("he")),
         }
     }
 
@@ -412,5 +422,18 @@ mod tests {
             None,
             "default chosen while it is plugged in"
         );
+    }
+
+    #[test]
+    fn legacy_iw_language_preference_normalizes_to_he_and_unknown_tags_survive() {
+        let dir = temp_dir("lang");
+        fs::create_dir_all(&dir).unwrap();
+        fs::write(dir.join(FILE), br#"{"language":"iw-IL"}"#).unwrap();
+        let saved = Store::open(Some(dir.clone())).saved.clone();
+        assert_eq!(saved.language.as_deref(), Some("he"));
+        fs::write(dir.join(FILE), br#"{"language":"fr-FR"}"#).unwrap();
+        let future = Store::open(Some(dir.clone())).saved.clone();
+        assert_eq!(future.language.as_deref(), Some("fr-FR"));
+        let _ = fs::remove_dir_all(&dir);
     }
 }

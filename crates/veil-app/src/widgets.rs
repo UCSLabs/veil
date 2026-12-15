@@ -47,19 +47,29 @@ pub struct ControlState {
     pub selected: bool,
     /// A count to show in a badge, such as people waiting.
     pub badge: usize,
-    /// The left half of a split button: square right corners and no gap after it, so the
+    /// The leading half of a split button: square trailing corners and no gap after it, so the
     /// menu arrow drawn next joins on.
     pub split: bool,
 }
 
-/// The corners of a call-bar button, square on the right when it is split.
+/// The corners of a call-bar button, square on the trailing edge (right in LTR, left in RTL)
+/// when it is split.
 pub fn control_corners(split: bool) -> CornerRadius {
     if split {
-        CornerRadius {
-            nw: RADIUS,
-            sw: RADIUS,
-            ne: 0,
-            se: 0,
+        if crate::i18n::is_rtl() {
+            CornerRadius {
+                nw: 0,
+                sw: 0,
+                ne: RADIUS,
+                se: RADIUS,
+            }
+        } else {
+            CornerRadius {
+                nw: RADIUS,
+                sw: RADIUS,
+                ne: 0,
+                se: 0,
+            }
         }
     } else {
         CornerRadius::same(RADIUS)
@@ -76,7 +86,7 @@ pub fn control(ui: &mut Ui, icon: Icon, label: &str, hint: &str, state: ControlS
     }
     let (rect, response) = ui.allocate_exact_size(vec2(68.0, 58.0), Sense::click());
     ui.spacing_mut().item_spacing.x = gap;
-    let response = response.on_hover_text(hint);
+    let response = crate::i18n::hover_text(response, hint);
     response.widget_info(|| WidgetInfo::selected(Role::Button, true, state.selected, label));
     if ui.is_rect_visible(rect) {
         let painter = ui.painter();
@@ -97,7 +107,8 @@ pub fn control(ui: &mut Ui, icon: Icon, label: &str, hint: &str, state: ControlS
         } else {
             icon.paint(painter, center, 20.0, colour);
         }
-        painter.text(
+        crate::i18n::paint_visual_text(
+            painter,
             pos2(rect.center().x, rect.bottom() - 13.0),
             Align2::CENTER_CENTER,
             label,
@@ -110,11 +121,12 @@ pub fn control(ui: &mut Ui, icon: Icon, label: &str, hint: &str, state: ControlS
             painter.rect_filled(bar, CornerRadius::same(2), ACCENT);
         }
         if state.badge > 0 {
-            badge(
-                painter,
-                pos2(rect.right() - 14.0, rect.top() + 10.0),
-                state.badge,
-            );
+            let badge_x = if crate::i18n::is_rtl() {
+                rect.left() + 14.0
+            } else {
+                rect.right() - 14.0
+            };
+            badge(painter, pos2(badge_x, rect.top() + 10.0), state.badge);
         }
     }
     response
@@ -160,26 +172,24 @@ pub fn pill_sized(
     width: f32,
     height: f32,
 ) -> Response {
+    let rtl = crate::i18n::is_rtl();
     if cfg!(target_os = "android") {
         let width = if width > 0.0 {
             width
         } else {
-            ui.painter()
-                .layout_no_wrap(
-                    label.to_owned(),
-                    crate::mobile::widgets::font(ui, 14.0, true),
-                    TEXT,
-                )
-                .size()
-                .x
-                + if icon.is_some() { 60.0 } else { 32.0 }
+            crate::i18n::visual_galley(
+                ui.painter(),
+                label,
+                crate::mobile::widgets::font(ui, 14.0, true),
+                TEXT,
+            )
+            .size()
+            .x + if icon.is_some() { 60.0 } else { 32.0 }
         };
         return crate::mobile::widgets::action(ui, icon, label, tone, width);
     }
     let font = theme::bold(14.0);
-    let text_w = ui
-        .painter()
-        .layout_no_wrap(label.to_string(), font.clone(), TEXT)
+    let text_w = crate::i18n::visual_galley(ui.painter(), label, font.clone(), TEXT)
         .size()
         .x;
     let icon_w = if icon.is_some() { 26.0 } else { 0.0 };
@@ -214,44 +224,61 @@ pub fn pill_sized(
             );
         }
         let content_w = text_w + icon_w;
-        let left = rect.center().x - content_w / 2.0;
-        if let Some(icon) = icon {
-            icon.paint(painter, pos2(left + 9.0, rect.center().y), 16.0, fg);
+        if rtl {
+            let right = rect.center().x + content_w / 2.0;
+            if let Some(icon) = icon {
+                icon.paint(painter, pos2(right - 9.0, rect.center().y), 16.0, fg);
+            }
+            crate::i18n::paint_visual_text(
+                painter,
+                pos2(right - icon_w, rect.center().y),
+                Align2::RIGHT_CENTER,
+                label,
+                font,
+                fg,
+            );
+        } else {
+            let left = rect.center().x - content_w / 2.0;
+            if let Some(icon) = icon {
+                icon.paint(painter, pos2(left + 9.0, rect.center().y), 16.0, fg);
+            }
+            crate::i18n::paint_visual_text(
+                painter,
+                pos2(left + icon_w, rect.center().y),
+                Align2::LEFT_CENTER,
+                label,
+                font,
+                fg,
+            );
         }
-        painter.text(
-            pos2(left + icon_w, rect.center().y),
-            Align2::LEFT_CENTER,
-            label,
-            font,
-            fg,
-        );
     }
     response
 }
 
 /// A settings row with a labelled switch. The whole row is clickable and keyboard focusable.
 pub fn toggle_row(ui: &mut Ui, value: &mut bool, label: &str, detail: &str) -> Response {
+    let rtl = crate::i18n::is_rtl();
     let compact = detail.is_empty();
     let width = ui.available_width();
     let foreground = if ui.is_enabled() { TEXT } else { MUTED };
     // Reserve the switch's space on both sides so the text stays on the card's centre line.
     let text_width = (width - if compact { 96.0 } else { 144.0 }).max(1.0);
-    let mut title_job =
-        egui::text::LayoutJob::simple(label.to_owned(), theme::bold(14.0), foreground, text_width);
-    title_job.halign = egui::Align::Center;
-    let title = ui.painter().layout_job(title_job);
-    let mut detail_job = egui::text::LayoutJob::simple(
-        detail.to_owned(),
-        FontId::proportional(13.0),
-        MUTED,
-        text_width,
-    );
-    detail_job.halign = egui::Align::Center;
-    let detail = ui.painter().layout_job(detail_job);
-    let height = if compact {
-        (title.size().y + 12.0).max(48.0)
+    let title_font = theme::bold(14.0);
+    let detail_font = FontId::proportional(13.0);
+    let title_lines = crate::i18n::wrapped_logical_lines(ui, label, &title_font, text_width);
+    let detail_lines = if compact {
+        Vec::new()
     } else {
-        (title.size().y + detail.size().y + 6.0).max(48.0) + 16.0
+        crate::i18n::wrapped_logical_lines(ui, detail, &detail_font, text_width)
+    };
+    let title_h = ui.fonts_mut(|f| f.row_height(&title_font)).max(16.0);
+    let detail_h = ui.fonts_mut(|f| f.row_height(&detail_font)).max(15.0);
+    let title_total = title_lines.len() as f32 * title_h;
+    let detail_total = detail_lines.len() as f32 * detail_h;
+    let height = if compact {
+        (title_total + 12.0).max(48.0)
+    } else {
+        (title_total + detail_total + 6.0).max(48.0) + 16.0
     };
     let (rect, mut response) = ui.allocate_exact_size(vec2(width, height), Sense::click());
     if response.clicked() {
@@ -262,20 +289,39 @@ pub fn toggle_row(ui: &mut Ui, value: &mut bool, label: &str, detail: &str) -> R
     if ui.is_rect_visible(rect) {
         let painter = ui.painter();
         let top = if compact {
-            rect.center().y - title.size().y / 2.0
+            rect.center().y - title_total / 2.0
         } else {
             rect.top() + 8.0
         };
-        let detail_y = top + title.size().y + 6.0;
-        // Center-aligned egui galleys already extend equally either side of x=0
-        // (Galley::rect.center().x == 0). Paint at the row centre; subtracting
-        // half the wrap width would shift the label and detail to the left.
-        painter.galley(pos2(rect.center().x, top), title, foreground);
-        if !compact {
-            painter.galley(pos2(rect.center().x, detail_y), detail, MUTED);
+        for (i, line) in title_lines.iter().enumerate() {
+            crate::i18n::paint_visual_text(
+                painter,
+                pos2(rect.center().x, top + i as f32 * title_h),
+                Align2::CENTER_TOP,
+                line,
+                title_font.clone(),
+                foreground,
+            );
         }
-        let track =
-            Rect::from_center_size(pos2(rect.right() - 22.0, rect.center().y), vec2(44.0, 24.0));
+        if !compact {
+            let detail_y = top + title_total + 6.0;
+            for (i, line) in detail_lines.iter().enumerate() {
+                crate::i18n::paint_visual_text(
+                    painter,
+                    pos2(rect.center().x, detail_y + i as f32 * detail_h),
+                    Align2::CENTER_TOP,
+                    line,
+                    detail_font.clone(),
+                    MUTED,
+                );
+            }
+        }
+        let track_x = if rtl {
+            rect.left() + 22.0
+        } else {
+            rect.right() - 22.0
+        };
+        let track = Rect::from_center_size(pos2(track_x, rect.center().y), vec2(44.0, 24.0));
         let fill = match (*value, response.hovered()) {
             (true, true) => theme::ACCENT_HOVER,
             (true, false) => ACCENT,
@@ -287,6 +333,12 @@ pub fn toggle_row(ui: &mut Ui, value: &mut bool, label: &str, detail: &str) -> R
             painter.rect_stroke(track, 12, Stroke::new(1.0, MUTED), StrokeKind::Inside);
         }
         let thumb_x = if *value {
+            if rtl {
+                track.left() + 12.0
+            } else {
+                track.right() - 12.0
+            }
+        } else if rtl {
             track.right() - 12.0
         } else {
             track.left() + 12.0
@@ -310,7 +362,7 @@ pub fn icon_button(ui: &mut Ui, icon: Icon, label: &str) -> Response {
         return crate::mobile::widgets::icon(ui, icon, label, false);
     }
     let (rect, response) = ui.allocate_exact_size(vec2(32.0, 32.0), Sense::click());
-    let response = response.on_hover_text(label);
+    let response = crate::i18n::hover_text(response, label);
     response.widget_info(|| WidgetInfo::labeled(Role::Button, true, label));
     if ui.is_rect_visible(rect) {
         let painter = ui.painter();
@@ -411,45 +463,61 @@ pub fn card_marks(painter: &egui::Painter, card: Rect, tile: &Tile<'_>, ring: bo
     }
 }
 
-/// The name tag in the bottom-left corner of `rect`, with a mute mark when muted.
+/// The name tag in the bottom-left corner (bottom-right in RTL) of `rect`, with a mute mark
+/// when muted.
 pub fn name_tag(painter: &egui::Painter, rect: Rect, tile: &Tile<'_>) {
     let small = rect.height() < 120.0;
     let label = if tile.is_you {
-        format!("{} (You)", tile.name)
+        crate::i18n::trf("{name} (You)", &[("name", tile.name)])
     } else {
         tile.name.to_string()
     };
     let font = FontId::proportional(if small { 11.0 } else { 13.0 });
-    let galley = painter.layout_no_wrap(label, font, TEXT);
+    let galley = crate::i18n::visual_galley(painter, &label, font, TEXT);
     let mut tag_w = galley.size().x + 16.0;
     if tile.muted {
         tag_w += 20.0;
     }
-    let tag = Rect::from_min_size(
-        pos2(rect.left() + 8.0, rect.bottom() - 8.0 - 24.0),
-        vec2(tag_w.min(rect.width() - 16.0), 24.0),
-    );
+    let tag_w = tag_w.min(rect.width() - 16.0);
+    let rtl = crate::i18n::is_rtl();
+    let tag_x = if rtl {
+        rect.right() - 8.0 - tag_w
+    } else {
+        rect.left() + 8.0
+    };
+    let tag = Rect::from_min_size(pos2(tag_x, rect.bottom() - 8.0 - 24.0), vec2(tag_w, 24.0));
     painter.rect_filled(tag, CornerRadius::same(6), Color32::from_black_alpha(160));
-    let mut x = tag.left() + 8.0;
-    if tile.muted {
-        Icon::MicOff.paint(
-            painter,
-            pos2(x + 7.0, tag.center().y),
-            12.0,
-            theme::DANGER_HOVER,
-        );
-        x += 20.0;
+    let text_y = tag.center().y - galley.size().y / 2.0;
+    if rtl {
+        let mut right_edge = tag.right() - 8.0;
+        if tile.muted {
+            Icon::MicOff.paint(
+                painter,
+                pos2(right_edge - 7.0, tag.center().y),
+                12.0,
+                theme::DANGER_HOVER,
+            );
+            right_edge -= 20.0;
+        }
+        painter.galley(pos2(right_edge - galley.size().x, text_y), galley, TEXT);
+    } else {
+        let mut x = tag.left() + 8.0;
+        if tile.muted {
+            Icon::MicOff.paint(
+                painter,
+                pos2(x + 7.0, tag.center().y),
+                12.0,
+                theme::DANGER_HOVER,
+            );
+            x += 20.0;
+        }
+        painter.galley(pos2(x, text_y), galley, TEXT);
     }
-    painter.galley(
-        pos2(x, tag.center().y - galley.size().y / 2.0),
-        galley,
-        TEXT,
-    );
 }
 
 /// A row of segments lighting up with the microphone level, 0 to 1.
 pub fn level_meter(ui: &mut Ui, level: f32, width: f32) -> Response {
-    named_level_meter(ui, level, width, "Microphone level")
+    named_level_meter(ui, level, width, crate::i18n::tr("Microphone level"))
 }
 
 /// [`level_meter`] for another sound, named `name` for screen readers.

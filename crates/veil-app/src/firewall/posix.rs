@@ -51,13 +51,36 @@ pub enum Blocker {
     MacBlocked,
 }
 
+/// Structured parts of [`Guide::text`], so the UI can translate each static piece before
+/// interpolating dynamic host port ranges and firewalld zone names.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum GuideDetail {
+    UfwAllow {
+        sure: bool,
+        ports: RangeInclusive<u16>,
+    },
+    UfwFixPort {
+        sure: bool,
+    },
+    FirewalldAllow {
+        zone: String,
+        ports: RangeInclusive<u16>,
+    },
+    FirewalldFixPort {
+        zone: String,
+    },
+    Static(&'static str),
+}
+
 /// What the pre-join screen shows for a [`Blocker`].
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Guide {
     /// The short note under the controls.
     pub note: &'static str,
-    /// What is wrong and what to do, for its tooltip.
+    /// What is wrong and what to do, for its tooltip (English fallback).
     pub text: String,
+    /// Structured parts of [`Guide::text`] for localised UI assembly.
+    pub detail: GuideDetail,
     /// A command to copy and run, when there is one.
     pub command: Option<String>,
 }
@@ -266,6 +289,13 @@ pub fn guide(blocker: &Blocker, ports: Ports) -> Guide {
                 "ufw is on and drops calls Veil did not start, unless you have already allowed \
                  Veil's ports."
             };
+            let detail = match &range {
+                Some(r) => GuideDetail::UfwAllow {
+                    sure: *sure,
+                    ports: r.clone(),
+                },
+                None => GuideDetail::UfwFixPort { sure: *sure },
+            };
             Guide {
                 note: if *sure {
                     "Your firewall blocks guests"
@@ -276,48 +306,64 @@ pub fn guide(blocker: &Blocker, ports: Ports) -> Guide {
                     Some(r) => format!("{why} To let guests in, allow {} with the command below.", udp(r)),
                     None => format!("{why} {FIX_A_PORT}"),
                 },
+                detail,
                 command: range.map(|r| match r.start() == r.end() {
                     true => format!("sudo ufw allow {}/udp", r.start()),
                     false => format!("sudo ufw allow {}:{}/udp", r.start(), r.end()),
                 }),
             }
         }
-        Blocker::Firewalld { zone } => Guide {
-            note: "Your firewall may block guests",
-            text: match &range {
-                Some(r) => format!(
-                    "firewalld's {zone} zone does not list {}, unless a service or rule \
-                     already allows it. To let guests in, run the command below.",
-                    udp(r)
-                ),
-                None => format!("firewalld's {zone} zone does not let calls in. {FIX_A_PORT}"),
-            },
-            command: range.map(|r| {
-                format!(
-                    "sudo firewall-cmd --zone={zone} --add-port={}-{}/udp --permanent && sudo firewall-cmd --reload",
-                    r.start(),
-                    r.end()
-                )
-            }),
-        },
-        Blocker::MacBlockAll => Guide {
-            note: "Your Mac blocks all incoming calls",
-            text: String::from(
-                "Turn off Block all incoming connections in System Settings > Network > \
-                 Firewall > Options (on macOS 12 and earlier: System Preferences > Security & \
-                 Privacy > Firewall > Firewall Options), or guests cannot reach you.",
-            ),
-            command: None,
-        },
-        Blocker::MacBlocked => Guide {
-            note: "Your Mac's firewall blocks Veil",
-            text: String::from(
-                "In System Settings > Network > Firewall > Options (on macOS 12 and earlier: \
-                 System Preferences > Security & Privacy > Firewall > Firewall Options), set \
-                 Veil to Allow incoming connections.",
-            ),
-            command: None,
-        },
+        Blocker::Firewalld { zone } => {
+            let detail = match &range {
+                Some(r) => GuideDetail::FirewalldAllow {
+                    zone: zone.clone(),
+                    ports: r.clone(),
+                },
+                None => GuideDetail::FirewalldFixPort { zone: zone.clone() },
+            };
+            Guide {
+                note: "Your firewall may block guests",
+                text: match &range {
+                    Some(r) => format!(
+                        "firewalld's {zone} zone does not list {}, unless a service or rule \
+                         already allows it. To let guests in, run the command below.",
+                        udp(r)
+                    ),
+                    None => format!("firewalld's {zone} zone does not let calls in. {FIX_A_PORT}"),
+                },
+                detail,
+                command: range.map(|r| {
+                    format!(
+                        "sudo firewall-cmd --zone={zone} --add-port={}-{}/udp --permanent && sudo firewall-cmd --reload",
+                        r.start(),
+                        r.end()
+                    )
+                }),
+            }
+        }
+        Blocker::MacBlockAll => {
+            const TEXT: &str = "Turn off Block all incoming connections in System Settings > \
+                                Network > Firewall > Options (on macOS 12 and earlier: System \
+                                Preferences > Security & Privacy > Firewall > Firewall Options), \
+                                or guests cannot reach you.";
+            Guide {
+                note: "Your Mac blocks all incoming calls",
+                text: String::from(TEXT),
+                detail: GuideDetail::Static(TEXT),
+                command: None,
+            }
+        }
+        Blocker::MacBlocked => {
+            const TEXT: &str = "In System Settings > Network > Firewall > Options (on macOS 12 \
+                                and earlier: System Preferences > Security & Privacy > Firewall > \
+                                Firewall Options), set Veil to Allow incoming connections.";
+            Guide {
+                note: "Your Mac's firewall blocks Veil",
+                text: String::from(TEXT),
+                detail: GuideDetail::Static(TEXT),
+                command: None,
+            }
+        }
     }
 }
 

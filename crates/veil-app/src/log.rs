@@ -161,6 +161,96 @@ fn civil(days: i64) -> (i64, u32, u32) {
     (y, m, d)
 }
 
+/// Localized error reported when opening the log folder fails.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum OpenerError {
+    NotFound,
+    Create {
+        dir: String,
+        why: String,
+    },
+    Open {
+        dir: String,
+        why: String,
+    },
+    Wait {
+        dir: String,
+        why: String,
+    },
+    Exited {
+        dir: String,
+        status: String,
+    },
+    Start(String),
+    StillRunning,
+    Disconnected,
+    #[cfg(test)]
+    Other(String),
+}
+
+impl OpenerError {
+    /// Formats this error in the active UI language, keeping paths and OS messages verbatim.
+    pub fn localized(&self) -> String {
+        match self {
+            Self::NotFound => {
+                crate::i18n::tr("Cannot find this device's log folder.").to_owned()
+            }
+            Self::Create { dir, why } => crate::i18n::trf(
+                "Cannot create log folder {dir}: {why}",
+                &[("dir", dir), ("why", why)],
+            ),
+            Self::Open { dir, why } => crate::i18n::trf(
+                "Cannot open log folder {dir}: {why}",
+                &[("dir", dir), ("why", why)],
+            ),
+            Self::Wait { dir, why } => crate::i18n::trf(
+                "Cannot wait for log folder opener {dir}: {why}",
+                &[("dir", dir), ("why", why)],
+            ),
+            Self::Exited { dir, status } => crate::i18n::trf(
+                "Cannot open log folder {dir}: file manager exited with {status}.",
+                &[("dir", dir), ("status", status)],
+            ),
+            Self::Start(why) => {
+                crate::i18n::trf("Cannot start log folder opener: {why}", &[("why", why)])
+            }
+            Self::StillRunning => crate::i18n::tr(
+                "The log folder opener is still running. Check your file manager, or click Logs to try again.",
+            )
+            .to_owned(),
+            Self::Disconnected => crate::i18n::tr(
+                "The log folder opener stopped before reporting a result.",
+            )
+            .to_owned(),
+            #[cfg(test)]
+            Self::Other(msg) => msg.clone(),
+        }
+    }
+}
+
+impl std::fmt::Display for OpenerError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::NotFound => f.write_str("Cannot find this device's log folder."),
+            Self::Create { dir, why } => write!(f, "Cannot create log folder {dir}: {why}"),
+            Self::Open { dir, why } => write!(f, "Cannot open log folder {dir}: {why}"),
+            Self::Wait { dir, why } => write!(f, "Cannot wait for log folder opener {dir}: {why}"),
+            Self::Exited { dir, status } => {
+                write!(f, "Cannot open log folder {dir}: file manager exited with {status}.")
+            }
+            Self::Start(why) => write!(f, "Cannot start log folder opener: {why}"),
+            Self::StillRunning => f.write_str(
+                "The log folder opener is still running. Check your file manager, or click Logs to try again.",
+            ),
+            Self::Disconnected => {
+                f.write_str("The log folder opener stopped before reporting a result.")
+            }
+            #[cfg(test)]
+            Self::Other(msg) => f.write_str(msg),
+        }
+    }
+}
+
 /// Opens the log folder without blocking the UI. Unix children are waited and reaped.
 #[derive(Default)]
 pub struct FolderOpener {
@@ -168,16 +258,16 @@ pub struct FolderOpener {
 }
 
 struct FolderRequest {
-    result: std::sync::mpsc::Receiver<Result<(), String>>,
+    result: std::sync::mpsc::Receiver<Result<(), OpenerError>>,
     deadline: std::time::Instant,
 }
 
 impl FolderOpener {
-    pub fn start(&mut self, ctx: &eframe::egui::Context) -> Result<(), String> {
+    pub fn start(&mut self, ctx: &eframe::egui::Context) -> Result<(), OpenerError> {
         if self.pending.is_some() {
             return Ok(());
         }
-        let dir = folder().ok_or("Cannot find this device's log folder.")?;
+        let dir = folder().ok_or(OpenerError::NotFound)?;
         #[cfg(windows)]
         {
             let _ = ctx;
@@ -195,8 +285,8 @@ impl FolderOpener {
     fn start_worker(
         &mut self,
         ctx: eframe::egui::Context,
-        job: impl FnOnce() -> Result<(), String> + Send + 'static,
-    ) -> Result<(), String> {
+        job: impl FnOnce() -> Result<(), OpenerError> + Send + 'static,
+    ) -> Result<(), OpenerError> {
         const TIMEOUT: std::time::Duration = std::time::Duration::from_secs(5);
         let (send, receive) = std::sync::mpsc::channel();
         let wake = ctx.clone();
@@ -205,12 +295,12 @@ impl FolderOpener {
             .spawn(move || {
                 let result = job();
                 if let Err(problem) = &result {
-                    note(problem);
+                    note(&problem.to_string());
                 }
                 let _ = send.send(result);
                 ctx.request_repaint();
             })
-            .map_err(|why| format!("Cannot start log folder opener: {why}"))?;
+            .map_err(|why| OpenerError::Start(why.to_string()))?;
         self.pending = Some(FolderRequest {
             result: receive,
             deadline: std::time::Instant::now() + TIMEOUT,
@@ -219,7 +309,7 @@ impl FolderOpener {
         Ok(())
     }
 
-    pub fn poll(&mut self) -> Option<Result<(), String>> {
+    pub fn poll(&mut self) -> Option<Result<(), OpenerError>> {
         let pending = self.pending.as_ref()?;
         let result = match pending.result.try_recv() {
             Ok(result) => result,
@@ -230,22 +320,20 @@ impl FolderOpener {
                 // Some openers remain alive while their file-manager window is open.
                 // Release the UI request; its worker keeps reaping that process, and
                 // its eventual result cannot affect a later retry's separate channel.
-                Err(String::from(
-                    "The log folder opener is still running. Check your file manager, or click Logs to try again.",
-                ))
+                Err(OpenerError::StillRunning)
             }
-            Err(std::sync::mpsc::TryRecvError::Disconnected) => Err(String::from(
-                "The log folder opener stopped before reporting a result.",
-            )),
+            Err(std::sync::mpsc::TryRecvError::Disconnected) => Err(OpenerError::Disconnected),
         };
         self.pending = None;
         Some(result)
     }
 }
 
-fn spawn_folder(dir: &Path) -> Result<std::process::Child, String> {
-    fs::create_dir_all(dir)
-        .map_err(|why| format!("Cannot create log folder {}: {why}", dir.display()))?;
+fn spawn_folder(dir: &Path) -> Result<std::process::Child, OpenerError> {
+    fs::create_dir_all(dir).map_err(|why| OpenerError::Create {
+        dir: dir.display().to_string(),
+        why: why.to_string(),
+    })?;
     let mut command = folder_command(
         std::env::consts::OS,
         std::env::var_os("SystemRoot").as_deref(),
@@ -266,21 +354,25 @@ fn spawn_folder(dir: &Path) -> Result<std::process::Child, String> {
             .spawn(),
         other => other,
     };
-    opened.map_err(|why| format!("Cannot open log folder {}: {why}", dir.display()))
+    opened.map_err(|why| OpenerError::Open {
+        dir: dir.display().to_string(),
+        why: why.to_string(),
+    })
 }
 
 #[cfg(any(not(windows), test))]
-fn wait_for_opener(mut child: std::process::Child, dir: &Path) -> Result<(), String> {
-    let status = child
-        .wait()
-        .map_err(|why| format!("Cannot wait for log folder opener {}: {why}", dir.display()))?;
+fn wait_for_opener(mut child: std::process::Child, dir: &Path) -> Result<(), OpenerError> {
+    let status = child.wait().map_err(|why| OpenerError::Wait {
+        dir: dir.display().to_string(),
+        why: why.to_string(),
+    })?;
     if status.success() {
         Ok(())
     } else {
-        Err(format!(
-            "Cannot open log folder {}: file manager exited with {status}.",
-            dir.display()
-        ))
+        Err(OpenerError::Exited {
+            dir: dir.display().to_string(),
+            status: status.to_string(),
+        })
     }
 }
 
@@ -345,7 +437,8 @@ mod tests {
             let result = wait_for_opener(command.spawn().unwrap(), Path::new("test logs"));
             assert_eq!(result.is_ok(), code == 0);
             if let Err(problem) = result {
-                assert!(problem.contains("test logs") && problem.contains("file manager exited"));
+                let text = problem.to_string();
+                assert!(text.contains("test logs") && text.contains("file manager exited"));
             }
         }
     }
@@ -357,7 +450,7 @@ mod tests {
         opener
             .start_worker(eframe::egui::Context::default(), move || {
                 wait.recv().unwrap();
-                Err(String::from("file manager failed"))
+                Err(OpenerError::Other(String::from("file manager failed")))
             })
             .unwrap();
         assert!(opener.poll().is_none(), "waiting must not block the UI");
@@ -373,7 +466,10 @@ mod tests {
             );
             std::thread::sleep(Duration::from_millis(5));
         };
-        assert_eq!(result, Err(String::from("file manager failed")));
+        assert_eq!(
+            result,
+            Err(OpenerError::Other(String::from("file manager failed")))
+        );
         assert!(opener.poll().is_none(), "the error is delivered once");
     }
 
@@ -386,7 +482,7 @@ mod tests {
             .start_worker(eframe::egui::Context::default(), move || {
                 wait.recv().unwrap();
                 finished.send(()).unwrap();
-                Err(String::from("old opener failed"))
+                Err(OpenerError::Other(String::from("old opener failed")))
             })
             .unwrap();
         assert!(opener.poll().is_none());
@@ -396,6 +492,7 @@ mod tests {
                 .poll()
                 .unwrap()
                 .unwrap_err()
+                .to_string()
                 .contains("still running")
         );
         assert!(

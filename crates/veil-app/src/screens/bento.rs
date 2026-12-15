@@ -65,9 +65,9 @@ pub(crate) fn show(
                 aspect: ratio(Some(screen)),
                 content: Content::Screen(
                     if person.is_you {
-                        "You are sharing".into()
+                        crate::i18n::tr("You are sharing").into()
                     } else {
-                        format!("{} is sharing", person.name)
+                        crate::i18n::trf("{name} is sharing", &[("name", &person.name)])
                     },
                     screen,
                     if person.is_you {
