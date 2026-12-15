@@ -25,7 +25,9 @@
 
 mod posix;
 
-pub use posix::{Ports, guide};
+pub use posix::{GuideDetail, Ports, guide};
+#[cfg(test)]
+pub(crate) use posix::Blocker;
 
 use std::sync::{Arc, Mutex};
 

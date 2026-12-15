@@ -553,6 +553,7 @@
 	Server not answering	השרת אינו מגיב
 	Servers	שרתים
 	Servers and ports	שרתים ופורטים
+	Set a fixed port in Settings > Connection, so there is one small range to allow, and Veil will give you the command.	יש להגדיר פורט קבוע תחת הגדרות > חיבור כדי שיהיה טווח קטן אחד להתיר, ו-Veil תציג את הפקודה.
 	Settings	הגדרות
 	Setup name	שם התצורה
 	Share	שיתוף
@@ -673,6 +674,8 @@
 	Turns your voice up or down to a steady level, so a quiet microphone is easy to hear. Learns only from speech.	איזון עוצמת הקול לרמה אחידה, כך שמיקרופון שקט יישמע בבירור. מתאים את עצמו מדיבור בלבד.
 	Type a message	הקלדת הודעה
 	Type the nearby code shown on the host's screen for call {label}.	יש להקליד את הקוד המקומי המופיע על מסך המארח עבור השיחה {label}.
+	UDP port {port}	פורט UDP {port}
+	UDP ports {from} to {to}	פורטי UDP {from} עד {to}
 	UDP socket opened successfully	שקע ה-UDP נפתח בהצלחה
 	UI preview · synthetic evidence	תצוגת ממשק · ממצאים סינתטיים
 	Unmute	ביטול השתקה
@@ -790,6 +793,8 @@
 	decryption failed	הפענוח נכשל
 	demo	הדגמה
 	encryption failed	ההצפנה נכשלה
+	firewalld's {zone} zone does not let calls in.	אזור {zone} של firewalld אינו מאפשר שיחות נכנסות.
+	firewalld's {zone} zone does not list {ports}, unless a service or rule already allows it. To let guests in, run the command below.	אזור {zone} של firewalld אינו כולל את {ports}, אלא אם שירות או כלל כבר מתירים זאת. כדי לאפשר לאורחים להצטרף, יש להריץ את הפקודה שלהלן.
 	frame counter exhausted, rekey required	מונה הפריימים מוצה, נדרשת החלפת מפתח
 	frame uses an unknown key	הפריים משתמש במפתח לא מוכר
 	frame was replayed or is too old	הפריים שודר שוב או ישן מדי
@@ -831,6 +836,8 @@
 	the source stopped	המקור נעצר
 	this copy of Veil is updated by hand	עותק זה של Veil מתעדכן ידנית
 	too many release redirects	יותר מדי הפניות שחרור
+	ufw is on and drops calls Veil did not start, unless you have already allowed Veil's ports.	ufw פעיל ודוחה שיחות ש-Veil לא יזמה, אלא אם הפורטים של Veil כבר הותרו.
+	ufw is on, and its rules do not let calls in.	ufw פעיל וכלליו אינם מאפשרים שיחות נכנסות.
 	unavailable	לא זמין
 	up to date	עדכני
 	update stopped: Local only is enabled	העדכון נעצר: מצב מקומי בלבד מופעל
@@ -864,6 +871,7 @@
 	{program} failed ({status}): {why}	{program} נכשל ({status}): {why}
 	{rest} and {last}	{rest} וגם {last}
 	{v} of {t} people verified	{v} מתוך {t} משתתפים אומתו
+	{why} To let guests in, allow {ports} with the command below.	{why} כדי לאפשר לאורחים להצטרף, יש להתיר את {ports} באמצעות הפקודה שלהלן.
 	{why}. Veil could not tell which kind of network this is. In Windows Defender Firewall, allow inbound UDP for Veil on the network type shown in Windows Settings > Network.	{why}. Veil לא הצליחה לזהות את סוג הרשת. בחומת האש של Windows Defender, יש להתיר תעבורת UDP נכנסת עבור Veil בסוג הרשת המופיע בהגדרות הרשת של Windows.
 	{w}x{h} {fps} fps	{w}x{h} {fps} פר׳/ש׳
 @plural	1 person in the call|{n} people in the call	משתתף אחד בשיחה|2 משתתפים בשיחה|{n} משתתפים בשיחה
