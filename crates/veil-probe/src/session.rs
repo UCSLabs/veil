@@ -195,10 +195,10 @@ mod tests {
         loop {
             match within(events.recv()).await.unwrap() {
                 HostEvent::Keys(keys) => return keys,
-                HostEvent::Knock(_)
-                | HostEvent::KnockRemovedEarlier(_)
+                HostEvent::Knock(_, _)
+                | HostEvent::KnockRemovedEarlier(_, _)
                 | HostEvent::HandedOver { .. }
-                | HostEvent::Entered(_)
+                | HostEvent::Entered(_, _)
                 | HostEvent::Joined { .. }
                 | HostEvent::Left(_)
                 | HostEvent::Addresses { .. }
@@ -255,7 +255,7 @@ mod tests {
             (id, node, member)
         });
         loop {
-            if let HostEvent::Knock(device) = within(events.recv()).await.unwrap() {
+            if let HostEvent::Knock(device, _) = within(events.recv()).await.unwrap() {
                 host.decide(device, true).await.unwrap();
                 break;
             }

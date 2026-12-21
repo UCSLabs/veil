@@ -24,6 +24,10 @@ pub enum Control {
     Hello {
         room_id: [u8; 16],
         join_token: [u8; 16],
+        /// The joiner's display name, for the host's lobby. Self-chosen and unverified; may be
+        /// empty. Last, so an older host ignores it (postcard leaves trailing bytes unread).
+        #[serde(deserialize_with = "name_or_empty")]
+        name: String,
     },
     /// Host to joiner: admitted from the lobby. Group keys follow separately.
     Admitted,
@@ -148,6 +152,12 @@ pub enum RefuseReason {
     NeedsUpdate,
 }
 
+/// A missing or unreadable `Hello` name reads as empty, so the knock still goes through.
+// lean: accepts the nameless Hello of Veil 0.1.20 and older; drop in 0.2.0 (#191).
+fn name_or_empty<'de, D: serde::Deserializer<'de>>(d: D) -> Result<String, D::Error> {
+    Ok(String::deserialize(d).unwrap_or_default())
+}
+
 /// Encodes a message with its length prefix.
 pub fn encode<T: Serialize>(message: &T) -> Result<Vec<u8>, NetError> {
     let body = postcard::to_allocvec(message).map_err(|_| NetError::Protocol("encode"))?;
@@ -209,11 +219,65 @@ mod tests {
         let message = Control::Hello {
             room_id: [1; 16],
             join_token: [2; 16],
+            name: "Ana".into(),
         };
         let bytes = encode(&message).unwrap();
         let len = body_len(bytes[..4].try_into().unwrap()).unwrap();
         assert_eq!(len, bytes.len() - 4);
         assert_eq!(decode::<Control>(&bytes[4..]).unwrap(), message);
+    }
+
+    /// The `Hello` of Veil 0.1.20 and older, which had no name.
+    #[derive(Serialize, Deserialize, Debug, PartialEq)]
+    enum OldControl {
+        Hello {
+            room_id: [u8; 16],
+            join_token: [u8; 16],
+        },
+    }
+
+    #[test]
+    fn hello_name_works_across_versions() {
+        let (room_id, join_token) = ([1; 16], [2; 16]);
+        // An old guest's nameless Hello reaches a new host with an empty name.
+        let old = postcard::to_allocvec(&OldControl::Hello {
+            room_id,
+            join_token,
+        })
+        .unwrap();
+        let name = String::new();
+        let read: Control = decode(&old).unwrap();
+        assert_eq!(
+            read,
+            Control::Hello {
+                room_id,
+                join_token,
+                name
+            }
+        );
+        // A new guest's Hello reaches an old host, which ignores the name.
+        let name = "Ana".into();
+        let new = postcard::to_allocvec(&Control::Hello {
+            room_id,
+            join_token,
+            name,
+        })
+        .unwrap();
+        let read: OldControl = decode(&new).unwrap();
+        assert_eq!(
+            read,
+            OldControl::Hello {
+                room_id,
+                join_token
+            }
+        );
+        // A name that is not UTF-8 reads as empty, not as a refused knock.
+        let mut bad = old.clone();
+        bad.extend_from_slice(&[2, 0xff, 0xfe]);
+        let read: Control = decode(&bad).unwrap();
+        assert!(matches!(read, Control::Hello { name, .. } if name.is_empty()));
+        // A short body is still refused.
+        assert!(decode::<Control>(&old[..20]).is_err());
     }
 
     #[test]

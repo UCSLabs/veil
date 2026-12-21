@@ -200,7 +200,7 @@ async fn relay_carries_a_pinned_end_to_end_link() {
         let mut ctl = link.accept_control().await.unwrap();
         assert_eq!(
             ctl.recv().await.unwrap(),
-            Control::Hello { room_id: [7; 16], join_token: [8; 16] }
+            Control::Hello { room_id: [7; 16], join_token: [8; 16], name: String::new() }
         );
         ctl.send(&Control::Admitted).await.unwrap();
         let (_, sealed) = link.recv_frame().await.unwrap();
@@ -211,7 +211,7 @@ async fn relay_carries_a_pinned_end_to_end_link() {
     let link = with_timeout(a_inner.connect(&[RELAY_PEER], b_key)).await.unwrap();
     assert_eq!(link.peer(), b_key);
     let mut ctl = link.open_control().await.unwrap();
-    ctl.send(&Control::Hello { room_id: [7; 16], join_token: [8; 16] })
+    ctl.send(&Control::Hello { room_id: [7; 16], join_token: [8; 16], name: String::new() })
         .await
         .unwrap();
     assert_eq!(with_timeout(ctl.recv()).await.unwrap(), Control::Admitted);
