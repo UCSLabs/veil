@@ -302,8 +302,10 @@ async fn a_registration_cannot_send_on_another_rooms_relay() {
         "same identity on another registration cannot use this session");
     let mut stream = rooms.first_member._link.quic().open_uni().await.unwrap();
     stream.write_all(&veil_rendezvous::protocol::stream_header(session, 5).unwrap()).await.unwrap();
-    stream.write_all(b"other").await.unwrap();
-    stream.finish().unwrap();
+    // The server may refuse the stream as soon as it reads the header. Its stop then races these
+    // calls, so either outcome is a refusal. What matters is that nothing reaches the other room.
+    let _ = stream.write_all(b"other").await;
+    let _ = stream.finish();
     assert!(tokio::time::timeout(Duration::from_millis(200), rooms.second_host._link.quic().accept_uni()).await.is_err(),
         "the stream fallback has the same registration boundary");
 }
