@@ -25,7 +25,7 @@
 
 mod posix;
 
-pub use posix::{GuideDetail, Ports, guide};
+pub use posix::{Ports, guide};
 #[cfg(test)]
 pub(crate) use posix::Blocker;
 

@@ -51,8 +51,9 @@ pub enum Blocker {
     MacBlocked,
 }
 
-/// Structured parts of [`Guide::text`], so the UI can translate each static piece before
-/// interpolating dynamic host port ranges and firewalld zone names.
+/// What is wrong and what to do, for the guide's tooltip. Kept structured so
+/// [`GuideDetail::text`] translates each static piece before interpolating host port ranges
+/// and firewalld zone names.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum GuideDetail {
     UfwAllow {
@@ -77,9 +78,7 @@ pub enum GuideDetail {
 pub struct Guide {
     /// The short note under the controls.
     pub note: &'static str,
-    /// What is wrong and what to do, for its tooltip (English fallback).
-    pub text: String,
-    /// Structured parts of [`Guide::text`] for localised UI assembly.
+    /// What is wrong and what to do, for its tooltip ([`GuideDetail::text`]).
     pub detail: GuideDetail,
     /// A command to copy and run, when there is one.
     pub command: Option<String>,
@@ -276,19 +275,53 @@ pub fn mac_blocker(global: &str, block_all: &str, answer: &str, path: &str) -> O
     (app.contains("blocked") && !app.contains("not blocked")).then_some(Blocker::MacBlocked)
 }
 
+/// Advice when the host has no fixed port, shared by the ufw and firewalld guides.
+const FIX_A_PORT: &str = "Set a fixed port in Settings > Connection, so there is one small \
+                          range to allow, and Veil will give you the command.";
+
+impl GuideDetail {
+    /// The tooltip text in the active UI language; English is the catalog source.
+    pub fn text(&self) -> String {
+        let ufw_why = |sure: bool| {
+            if sure {
+                crate::i18n::tr("ufw is on, and its rules do not let calls in.")
+            } else {
+                crate::i18n::tr(
+                    "ufw is on and drops calls Veil did not start, unless you have already allowed \
+                     Veil's ports.",
+                )
+            }
+        };
+        match self {
+            Self::UfwAllow { sure, ports } => crate::i18n::trf(
+                "{why} To let guests in, allow {ports} with the command below.",
+                &[("why", ufw_why(*sure)), ("ports", &udp(ports))],
+            ),
+            Self::UfwFixPort { sure } => {
+                format!("{} {}", ufw_why(*sure), crate::i18n::tr(FIX_A_PORT))
+            }
+            Self::FirewalldAllow { zone, ports } => crate::i18n::trf(
+                "firewalld's {zone} zone does not list {ports}, unless a service or rule \
+                 already allows it. To let guests in, run the command below.",
+                &[("zone", zone), ("ports", &udp(ports))],
+            ),
+            Self::FirewalldFixPort { zone } => {
+                let why = crate::i18n::trf(
+                    "firewalld's {zone} zone does not let calls in.",
+                    &[("zone", zone)],
+                );
+                format!("{why} {}", crate::i18n::tr(FIX_A_PORT))
+            }
+            Self::Static(text) => crate::i18n::tr(text).to_owned(),
+        }
+    }
+}
+
 /// What to show for `blocker` when the host uses `ports`.
 pub fn guide(blocker: &Blocker, ports: Ports) -> Guide {
-    const FIX_A_PORT: &str = "Set a fixed port in Settings > Connection, so there is one small \
-                              range to allow, and Veil will give you the command.";
     let range = fixed(ports);
     match blocker {
         Blocker::Ufw { sure } => {
-            let why = if *sure {
-                "ufw is on, and its rules do not let calls in."
-            } else {
-                "ufw is on and drops calls Veil did not start, unless you have already allowed \
-                 Veil's ports."
-            };
             let detail = match &range {
                 Some(r) => GuideDetail::UfwAllow {
                     sure: *sure,
@@ -301,10 +334,6 @@ pub fn guide(blocker: &Blocker, ports: Ports) -> Guide {
                     "Your firewall blocks guests"
                 } else {
                     "Your firewall may block guests"
-                },
-                text: match &range {
-                    Some(r) => format!("{why} To let guests in, allow {} with the command below.", udp(r)),
-                    None => format!("{why} {FIX_A_PORT}"),
                 },
                 detail,
                 command: range.map(|r| match r.start() == r.end() {
@@ -323,14 +352,6 @@ pub fn guide(blocker: &Blocker, ports: Ports) -> Guide {
             };
             Guide {
                 note: "Your firewall may block guests",
-                text: match &range {
-                    Some(r) => format!(
-                        "firewalld's {zone} zone does not list {}, unless a service or rule \
-                         already allows it. To let guests in, run the command below.",
-                        udp(r)
-                    ),
-                    None => format!("firewalld's {zone} zone does not let calls in. {FIX_A_PORT}"),
-                },
                 detail,
                 command: range.map(|r| {
                     format!(
@@ -348,7 +369,6 @@ pub fn guide(blocker: &Blocker, ports: Ports) -> Guide {
                                 or guests cannot reach you.";
             Guide {
                 note: "Your Mac blocks all incoming calls",
-                text: String::from(TEXT),
                 detail: GuideDetail::Static(TEXT),
                 command: None,
             }
@@ -359,7 +379,6 @@ pub fn guide(blocker: &Blocker, ports: Ports) -> Guide {
                                 Firewall Options), set Veil to Allow incoming connections.";
             Guide {
                 note: "Your Mac's firewall blocks Veil",
-                text: String::from(TEXT),
                 detail: GuideDetail::Static(TEXT),
                 command: None,
             }
@@ -367,12 +386,14 @@ pub fn guide(blocker: &Blocker, ports: Ports) -> Guide {
     }
 }
 
-/// "UDP port P" or "UDP ports P to Q", for the guide.
+/// "UDP port P" or "UDP ports P to Q", for the guide, in the active UI language.
 fn udp(r: &RangeInclusive<u16>) -> String {
+    let from = r.start().to_string();
     if r.start() == r.end() {
-        format!("UDP port {}", r.start())
+        crate::i18n::trf("UDP port {port}", &[("port", &from)])
     } else {
-        format!("UDP ports {} to {}", r.start(), r.end())
+        let to = r.end().to_string();
+        crate::i18n::trf("UDP ports {from} to {to}", &[("from", &from), ("to", &to)])
     }
 }
 

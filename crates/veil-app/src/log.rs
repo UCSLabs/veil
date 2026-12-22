@@ -173,14 +173,18 @@ pub enum OpenerError {
         dir: String,
         why: String,
     },
+    // Only the worker that waits for the opener reports these; Windows does not wait.
+    #[cfg(any(not(windows), test))]
     Wait {
         dir: String,
         why: String,
     },
+    #[cfg(any(not(windows), test))]
     Exited {
         dir: String,
         status: String,
     },
+    #[cfg(any(not(windows), test))]
     Start(String),
     StillRunning,
     Disconnected,
@@ -203,14 +207,17 @@ impl OpenerError {
                 "Cannot open log folder {dir}: {why}",
                 &[("dir", dir), ("why", why)],
             ),
+            #[cfg(any(not(windows), test))]
             Self::Wait { dir, why } => crate::i18n::trf(
                 "Cannot wait for log folder opener {dir}: {why}",
                 &[("dir", dir), ("why", why)],
             ),
+            #[cfg(any(not(windows), test))]
             Self::Exited { dir, status } => crate::i18n::trf(
                 "Cannot open log folder {dir}: file manager exited with {status}.",
                 &[("dir", dir), ("status", status)],
             ),
+            #[cfg(any(not(windows), test))]
             Self::Start(why) => {
                 crate::i18n::trf("Cannot start log folder opener: {why}", &[("why", why)])
             }
@@ -234,10 +241,13 @@ impl std::fmt::Display for OpenerError {
             Self::NotFound => f.write_str("Cannot find this device's log folder."),
             Self::Create { dir, why } => write!(f, "Cannot create log folder {dir}: {why}"),
             Self::Open { dir, why } => write!(f, "Cannot open log folder {dir}: {why}"),
+            #[cfg(any(not(windows), test))]
             Self::Wait { dir, why } => write!(f, "Cannot wait for log folder opener {dir}: {why}"),
+            #[cfg(any(not(windows), test))]
             Self::Exited { dir, status } => {
                 write!(f, "Cannot open log folder {dir}: file manager exited with {status}.")
             }
+            #[cfg(any(not(windows), test))]
             Self::Start(why) => write!(f, "Cannot start log folder opener: {why}"),
             Self::StillRunning => f.write_str(
                 "The log folder opener is still running. Check your file manager, or click Logs to try again.",

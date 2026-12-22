@@ -131,19 +131,33 @@ fn the_mac_firewall_warns_only_on_answers_it_knows() {
 
 #[test]
 fn the_guide_names_the_exact_ports_and_no_placeholders() {
+    let _lock = crate::i18n::lock_lang_for_test();
+    let _en = crate::i18n::LangGuard::set(crate::i18n::Lang::En);
     let g = guide(&Blocker::Ufw { sure: false }, own(7710));
     assert_eq!(g.command.as_deref(), Some("sudo ufw allow 7710:7712/udp"));
-    assert!(g.text.contains("unless you have already allowed"), "{}", g.text);
+    assert!(
+        g.detail.text().contains("unless you have already allowed"),
+        "{:?}",
+        g.detail
+    );
     assert_eq!(guide(&Blocker::Ufw { sure: true }, own(7710)).note, "Your firewall blocks guests");
     assert_eq!(guide(&Blocker::Ufw { sure: false }, own(7710)).note, "Your firewall may block guests");
     let one = guide(&Blocker::Ufw { sure: true }, Ports::for_host(7710, true, false));
     assert_eq!(one.command.as_deref(), Some("sudo ufw allow 7710/udp"));
-    assert!(one.text.contains("UDP port 7710 "), "{}", one.text);
+    assert!(
+        one.detail.text().contains("UDP port 7710 "),
+        "{:?}",
+        one.detail
+    );
     let g = guide(&Blocker::Firewalld { zone: "public".into() }, own(7710));
     assert!(g.command.unwrap_or_default().contains("--zone=public --add-port=7710-7712/udp"));
     let g = guide(&Blocker::Ufw { sure: false }, own(0));
     assert_eq!(g.command, None);
-    assert!(g.text.contains("fixed port") && !g.text.contains("PORT"), "{}", g.text);
+    assert!(
+        g.detail.text().contains("fixed port") && !g.detail.text().contains("PORT"),
+        "{:?}",
+        g.detail
+    );
     let top = guide(&Blocker::Ufw { sure: false }, own(65534));
     assert_eq!(top.command.as_deref(), Some("sudo ufw allow 65534:65535/udp"));
     assert_eq!(guide(&Blocker::MacBlocked, own(7710)).command, None);

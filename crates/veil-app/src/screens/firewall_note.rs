@@ -8,11 +8,9 @@
 //! - Shows nothing until a check has answered something worth saying.
 //! - Veil never changes a Linux or macOS firewall itself.
 
-use std::ops::RangeInclusive;
-
 use eframe::egui::{self, RichText};
 
-use crate::firewall::{Firewall, GuideDetail, Profile, State};
+use crate::firewall::{Firewall, Profile, State};
 use crate::icons::Icon;
 use crate::theme::{self, MUTED};
 use crate::widgets::{Tone, pill};
@@ -28,7 +26,7 @@ pub fn show(firewall: &Firewall, ui: &mut egui::Ui) {
     // root): a command, when there is one, is offered to copy and run yourself.
     if let State::Closed(blocker, ports) = &state {
         let guide = crate::firewall::guide(blocker, *ports);
-        let tooltip = localized_guide_text(&guide.detail);
+        let tooltip = guide.detail.text();
         ui.add_space(8.0);
         let note = crate::i18n::ui_label(ui, crate::i18n::tr(guide.note), |rt| {
             rt.small().color(theme::WARN)
@@ -124,69 +122,44 @@ pub fn show(firewall: &Firewall, ui: &mut egui::Ui) {
     }
 }
 
-fn format_udp_ports(range: &RangeInclusive<u16>) -> String {
-    if range.start() == range.end() {
-        let port = range.start().to_string();
-        crate::i18n::trf("UDP port {port}", &[("port", &port)])
-    } else {
-        let from = range.start().to_string();
-        let to = range.end().to_string();
-        crate::i18n::trf("UDP ports {from} to {to}", &[("from", &from), ("to", &to)])
+/// Windows failure reasons come from `crate::firewall` as English text, some with the OS
+/// error appended; translate the known shapes and keep that OS detail verbatim.
+fn translate_failure(why: &str) -> String {
+    for (prefix, template) in [
+        ("cannot find Veil: ", "cannot find Veil: {detail}"),
+        (
+            "cannot start PowerShell: ",
+            "cannot start PowerShell: {detail}",
+        ),
+        (
+            "cannot talk to PowerShell: ",
+            "cannot talk to PowerShell: {detail}",
+        ),
+        ("PowerShell failed: ", "PowerShell failed: {detail}"),
+    ] {
+        if let Some(detail) = why.strip_prefix(prefix) {
+            return crate::i18n::trf(template, &[("detail", detail)]);
+        }
     }
-}
-
-fn localized_guide_text(detail: &GuideDetail) -> String {
-    const FIX_A_PORT: &str = "Set a fixed port in Settings > Connection, so there is one small \
-                              range to allow, and Veil will give you the command.";
-    let ufw_why = |sure: bool| {
-        if sure {
-            crate::i18n::tr("ufw is on, and its rules do not let calls in.")
-        } else {
-            crate::i18n::tr(
-                "ufw is on and drops calls Veil did not start, unless you have already allowed \
-                 Veil's ports.",
-            )
-        }
-    };
-    match detail {
-        GuideDetail::UfwAllow { sure, ports } => {
-            let udp = format_udp_ports(ports);
-            crate::i18n::trf(
-                "{why} To let guests in, allow {ports} with the command below.",
-                &[("why", ufw_why(*sure)), ("ports", &udp)],
-            )
-        }
-        GuideDetail::UfwFixPort { sure } => {
-            format!("{} {}", ufw_why(*sure), crate::i18n::tr(FIX_A_PORT))
-        }
-        GuideDetail::FirewalldAllow { zone, ports } => {
-            let udp = format_udp_ports(ports);
-            crate::i18n::trf(
-                "firewalld's {zone} zone does not list {ports}, unless a service or rule \
-                 already allows it. To let guests in, run the command below.",
-                &[("zone", zone), ("ports", &udp)],
-            )
-        }
-        GuideDetail::FirewalldFixPort { zone } => {
-            let why = crate::i18n::trf(
-                "firewalld's {zone} zone does not let calls in.",
-                &[("zone", zone)],
-            );
-            format!("{why} {}", crate::i18n::tr(FIX_A_PORT))
-        }
-        GuideDetail::Static(text) => crate::i18n::tr(text).to_owned(),
+    if let Some(code) = why
+        .strip_prefix("netsh failed (")
+        .and_then(|rest| rest.strip_suffix(')'))
+    {
+        return crate::i18n::trf("netsh failed ({code})", &[("code", code)]);
     }
+    crate::i18n::tr(why).to_owned()
 }
 
 fn failed_tooltip(why: &str, profile: Option<Profile>) -> String {
+    let why = translate_failure(why);
     if profile.is_some() {
-        crate::i18n::tr(why).to_owned()
+        why
     } else {
         crate::i18n::trf(
             "{why}. Veil could not tell which kind of network this is. In Windows \
              Defender Firewall, allow inbound UDP for Veil on the network type shown in \
              Windows Settings > Network.",
-            &[("why", crate::i18n::tr(why))],
+            &[("why", &why)],
         )
     }
 }
@@ -198,7 +171,7 @@ mod tests {
     use crate::i18n::{Lang, LangGuard, lock_lang_for_test};
 
     #[test]
-    fn localized_guide_matches_english_and_translates_in_hebrew() {
+    fn guide_text_is_english_by_default_and_translates_in_hebrew() {
         let _lock = lock_lang_for_test();
         let cases = [
             (
@@ -232,11 +205,15 @@ mod tests {
         for (blocker, ports) in &cases {
             let g = guide(blocker, *ports);
             let _en = LangGuard::set(Lang::En);
-            assert_eq!(localized_guide_text(&g.detail), g.text);
+            let en = g.detail.text();
+            assert!(
+                !en.chars().any(|c| ('\u{0590}'..='\u{05FF}').contains(&c)),
+                "English guide has Hebrew glyphs: {en:?}"
+            );
 
             let _he = LangGuard::set(Lang::He);
-            let he = localized_guide_text(&g.detail);
-            assert_ne!(he, g.text, "expected Hebrew translation for {blocker:?}");
+            let he = g.detail.text();
+            assert_ne!(he, en, "expected Hebrew translation for {blocker:?}");
             assert!(
                 he.chars().any(|c| ('\u{0590}'..='\u{05FF}').contains(&c)),
                 "expected Hebrew glyphs in {he:?}"
@@ -271,5 +248,42 @@ mod tests {
             !without_profile.contains(reason),
             "untranslated English remained: {without_profile}"
         );
+    }
+
+    #[test]
+    fn failed_tooltip_translates_windows_reasons_built_with_an_os_error() {
+        let _lock = lock_lang_for_test();
+        let os_error = "The system cannot find the file specified. (os error 2)";
+        // (reason as `crate::firewall` builds it, its English part, its verbatim detail)
+        let mut reasons: Vec<(String, &str, &str)> = [
+            "cannot find Veil",
+            "cannot start PowerShell",
+            "cannot talk to PowerShell",
+            "PowerShell failed",
+        ]
+        .into_iter()
+        .map(|english| (format!("{english}: {os_error}"), english, os_error))
+        .collect();
+        reasons.push((
+            format!("netsh failed ({:?})", Some(5)),
+            "netsh failed",
+            "Some(5)",
+        ));
+        for (reason, english, detail) in &reasons {
+            let reason = reason.as_str();
+            let _en = LangGuard::set(Lang::En);
+            assert_eq!(failed_tooltip(reason, Some(Profile::Private)), reason);
+
+            let _he = LangGuard::set(Lang::He);
+            for profile in [Some(Profile::Private), None] {
+                let he = failed_tooltip(reason, profile);
+                assert!(
+                    he.chars().any(|c| ('\u{0590}'..='\u{05FF}').contains(&c)),
+                    "expected Hebrew in {he:?}"
+                );
+                assert!(!he.contains(*english), "untranslated English in {he:?}");
+                assert!(he.contains(*detail), "OS detail missing in {he:?}");
+            }
+        }
     }
 }

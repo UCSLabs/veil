@@ -460,6 +460,7 @@
 	Pick a screen or window in the window your desktop opened.	יש לבחור מסך או חלון בחלונית שפתח שולחן העבודה.
 	Poor	חלש
 	Post your code in a group chat you all trust, then paste theirs.	יש לפרסם את הקוד בצ׳אט קבוצתי מהימן לכלל המשתתפים, ואז להדביק את קודיהם.
+	PowerShell failed: {detail}	PowerShell נכשל: {detail}
 	Preparing invite…	הכנת ההזמנה…
 	Preparing your invitation…	הכנת ההזמנה…
 	Pretends everyone posted their group code.	הדמיית פרסום הקוד הקבוצתי מכלל המשתתפים.
@@ -777,14 +778,17 @@
 	base64	base64
 	cannot find Veil ({detail})	לא ניתן לאתר את Veil ({detail})
 	cannot find Veil's folder	לא ניתן לאתר את תיקיית Veil
+	cannot find Veil: {detail}	לא ניתן לאתר את Veil: {detail}
 	cannot find the AppImage's folder	לא ניתן לאתר את תיקיית ה-AppImage
 	cannot make a download folder ({detail})	לא ניתן ליצור תיקיית הורדות ({detail})
 	cannot mount the update ({detail})	לא ניתן לעגן את העדכון ({detail})
 	cannot prepare the install ({detail})	לא ניתן להכין את ההתקנה ({detail})
 	cannot replace Veil ({detail})	לא ניתן להחליף את Veil ({detail})
+	cannot start PowerShell: {detail}	לא ניתן להפעיל את PowerShell: {detail}
 	cannot start the download	לא ניתן להתחיל את ההורדה
 	cannot start the install ({detail})	לא ניתן להתחיל את ההתקנה ({detail})
 	cannot start {program} ({detail})	לא ניתן להפעיל את {program} ({detail})
+	cannot talk to PowerShell: {detail}	התקשורת עם PowerShell נכשלה: {detail}
 	cannot write to {folder} ({detail})	לא ניתן לכתוב אל {folder} ({detail})
 	could not keep the download ({detail})	לא ניתן היה לשמור את קובץ ההורדה ({detail})
 	could not reach GitHub ({detail})	לא ניתן היה ליצור קשר עם GitHub ({detail})
@@ -806,6 +810,7 @@
 	length	אורך
 	malformed input: {part}	קלט שגוי: {part}
 	muted	מושתק
+	netsh failed ({code})	netsh נכשל ({code})
 	no download folder	אין תיקיית הורדות
 	no servers	אין שרתים
 	not a Windows install	אינו התקנת Windows
