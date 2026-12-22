@@ -303,8 +303,9 @@ async fn a_registration_cannot_send_on_another_rooms_relay() {
     let mut stream = rooms.first_member._link.quic().open_uni().await.unwrap();
     stream.write_all(&veil_rendezvous::protocol::stream_header(session, 5).unwrap()).await.unwrap();
     // The server may refuse the stream as soon as it reads the header. Its stop then races these
-    // calls, so either outcome is a refusal. What matters is that nothing reaches the other room.
-    let _ = stream.write_all(b"other").await;
+    // calls, so a stop is a refusal too. Any other error, such as a lost connection, is a failure.
+    let sent = stream.write_all(b"other").await;
+    assert!(matches!(sent, Ok(()) | Err(quinn::WriteError::Stopped(_))), "{sent:?}");
     let _ = stream.finish();
     assert!(tokio::time::timeout(Duration::from_millis(200), rooms.second_host._link.quic().accept_uni()).await.is_err(),
         "the stream fallback has the same registration boundary");
