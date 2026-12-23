@@ -51,7 +51,7 @@ section explains who owns which data.
 | Memory errors | Rust, `unsafe` forbidden by default | `Cargo.toml` workspace lints |
 | Malformed input from the network | Parsers reject invalid input; fuzzing of the frame, app-message and UPnP parsers | `fuzz/`, `.github/workflows/fuzz.yml` |
 | Weak or misused cryptography | MLS via openmls with one ciphersuite, `MLS_128_DHKEMX25519_CHACHA20POLY1305_SHA256_Ed25519` (128-bit security level); RustCrypto, `ed25519-dalek` and `hpke` underneath; known-answer tests | `crates/veil-group/src/provider.rs`, [TRANSPARENCY.md §4](TRANSPARENCY.md#4-dependencies-and-licences), [ARCHITECTURE.md §5.1](ARCHITECTURE.md#51-layers) |
-| Vulnerable dependencies | cargo-deny advisories in CI and daily, Dependabot alerts (updates are made by hand) | `deny.toml`, `.github/workflows/audit.yml` |
+| Vulnerable dependencies | cargo-deny advisories in CI and daily, Dependabot alerts for crates, a weekly Dependabot pull request for actions | `deny.toml`, `.github/workflows/audit.yml` |
 | Code-level flaws | clippy with `-D warnings` and CodeQL, both required checks on `main` | `.github/workflows/ci.yml` (the `test` job), `.github/workflows/codeql.yml` |
 | Code-level flaws | SonarQube Cloud analyses pull requests and `main` (not a required check) | The [`UCSLabs_veil` project](https://sonarcloud.io/summary/new_code?id=UCSLabs_veil), run by SonarSource's GitHub app rather than a workflow; its badge is in the README |
 | Tampered updates or workflows | Signed release manifest, Authenticode, pinned actions, zizmor, tag-only release environment | [RELEASING.md](RELEASING.md), [CODE_SIGNING.md](CODE_SIGNING.md) |
