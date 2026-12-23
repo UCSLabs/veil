@@ -1,8 +1,12 @@
+# Routine update pull requests are off (each limit below is 0): Dependabot alerts tell us about
+# vulnerable dependencies, and updates are made by hand. The rest is kept for when they come back.
+#
 # Weekly update pull requests. Actions stay pinned to commit SHAs; Dependabot moves the SHA
 # and the version comment together.
 version: 2
 updates:
   - package-ecosystem: github-actions
+    open-pull-requests-limit: 0
     directory: /
     schedule:
       interval: weekly
@@ -16,10 +20,10 @@ updates:
         patterns:
           - "*"
   - package-ecosystem: cargo
+    open-pull-requests-limit: 0
     directory: /
     schedule:
       interval: weekly
-    open-pull-requests-limit: 5
     # A new release waits a week before it is proposed, so a compromised one has time to be noticed.
     cooldown:
       default-days: 7
