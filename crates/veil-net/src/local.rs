@@ -289,6 +289,7 @@ mod tests {
             index: Some(7),
             oper_status: if_addrs::IfOperStatus::Up,
             is_p2p: false,
+            mac_addr: None,
             #[cfg(windows)]
             adapter_name: "test".into(),
             addr: IfAddr::V4(if_addrs::Ifv4Addr {
@@ -384,6 +385,7 @@ mod tests {
             index: Some(7),
             oper_status: if_addrs::IfOperStatus::Up,
             is_p2p: false,
+            mac_addr: None,
             #[cfg(windows)]
             adapter_name: "test".into(),
             addr: IfAddr::V6(if_addrs::Ifv6Addr {
