@@ -27,13 +27,16 @@ Drawings: [`../ui-concept/`](../ui-concept/) and its [slide show](../ui-concept/
 | Home | Start (LAY-01) | New call |
 | Pre-join | Start, with the preview as the content | Join now |
 | Call | Workspace (LAY-03) | none: Leave is the danger action |
+| Calendar | Workspace (LAY-03) | New meeting |
 | People, Chat, Security | Side panel (LAY-04) | Admit, Send, none |
 | Effects, audio, video, More | Menus (MEN-01) | none |
 | Settings, Connection, Connection check | Page (LAY-02) | none |
 | Leave the call, Update, Nearby code | Dialog (LAY-05) | Hand over and leave, Update, Join |
 | Call ended, Removed, Not let in | Start, two choices (STA-02) | Rejoin or Home |
 
-Home's list is today's meetings (at most 3). Its status chip is the connection setup.
+Home's list is today's meetings (at most 3, including the due-meeting capsule; the capsule's
+Start or Join stays secondary so Home keeps one accent button, PRI-02). Its status chip is the
+connection setup.
 
 ## Action bar (the control bar)
 
@@ -50,7 +53,7 @@ Groups, left to right: **media** (microphone, camera, share screen, reactions) �
 
 | ID | Rule |
 |---|---|
-| VEIL-04 | Header: call title, lock (`success` when encrypted, opens Security), timer, and the Demo chip in demo calls. Nothing else. |
+| VEIL-04 | Header: call title, lock (`success` when encrypted, opens Security), timer, the Demo chip in demo calls, and a quiet, dismissible due-meeting reminder chip when a scheduled call is within five minutes of starting (or late grace) and there is room. Nothing else. |
 | VEIL-05 | Each person is a media card: avatar when the camera is off, name label with the crossed microphone when muted, named "Muted" for screen readers. "(You)" after your own name. |
 | VEIL-06 | Whoever is speaking gets the 2 px `success` ring. Never more than the active speakers. |
 | VEIL-07 | Tiles are never taller than 4:3. |
@@ -111,8 +114,8 @@ Where `veil-app` does not yet match the core and this profile:
   `ON_SELECTED`, `LINK`) that maps to no core token and bypasses `theme.rs`.
 - Demo calls draw a full-width banner (`screens/call.rs`), not the Demo chip (VEIL-08).
 - The call header also holds the connection report, the group and focus switch, stats, Invite
-  and People (`screens/call_top.rs`). VEIL-04 and LAY-03 allow only title, lock, timer and the
-  Demo chip.
+  and People (`screens/call_top.rs`). VEIL-04 and LAY-03 allow only title, lock, timer, the
+  Demo chip, and a due-meeting reminder chip.
 - Dark only. `theme.rs` has no light values, no `on-fill` token, and no System · Light · Dark
   setting (COL-06). The logo is fixed white (`LOGO`), so it would vanish in light (COL-07).
 - The concept drawings in `ui-concept/` are dark only. Draw light versions of the key screens
