@@ -12,7 +12,7 @@
 //! - Under the link, the host is warned when guests outside may not reach the call
 //!   ([`way_in`]), never before the router has answered.
 
-use eframe::egui::{self, Rect, RichText, pos2, vec2};
+use eframe::egui::{self, Rect, pos2, vec2};
 
 use crate::icons::Icon;
 use crate::model::{Action, Call, WayIn};
@@ -29,14 +29,17 @@ pub const USED: &str = "Your link was used. Copy a new one for the next person."
 /// is no use to a second guest.
 pub fn lifetime_text(call: &Call, now_unix: u64) -> String {
     if call.invite_until_end {
-        return String::from("One person per link, until the call ends.");
+        return crate::i18n::tr("One person per link, until the call ends.").to_owned();
     }
     if call.invite_expires == 0 {
-        return String::from("One person per link.");
+        return crate::i18n::tr("One person per link.").to_owned();
     }
     match call.invite_expires.saturating_sub(now_unix) {
-        0..60 => String::from("One person per link. Expires in under a minute."),
-        left => format!("One person per link. Expires in {} min.", left.div_ceil(60)),
+        0..60 => crate::i18n::tr("One person per link. Expires in under a minute.").to_owned(),
+        left => crate::i18n::plural(
+            "One person per link. Expires in {n} min.|One person per link. Expires in {n} min.",
+            left.div_ceil(60) as usize,
+        ),
     }
 }
 
@@ -58,10 +61,12 @@ pub fn lifetime(
         ui.spacing_mut().item_spacing.y = theme::GAP;
         let width = ui.available_width();
         let text = lifetime_text(&view.call, now_unix());
-        ui.label(RichText::new(text).small().color(MUTED));
+        crate::i18n::ui_label(ui, &text, |rt| rt.small().color(MUTED));
         nearby_code(view, ui);
-        let qr = Choice::new(None, "QR code", Tone::Quiet).hint(QR_HINT);
-        let full = Choice::new(Some(Icon::Link), "Full link", Tone::Quiet).hint(FULL_HINT);
+        let qr = Choice::new(None, crate::i18n::tr("QR code"), Tone::Quiet)
+            .hint(crate::i18n::tr(QR_HINT));
+        let full = Choice::new(Some(Icon::Link), crate::i18n::tr("Full link"), Tone::Quiet)
+            .hint(crate::i18n::tr(FULL_HINT));
         let (show_qr, copy_full) =
             match extras(view.call.demo, view.call.invite != view.call.invite_full) {
                 Extras::Both => {
@@ -79,14 +84,19 @@ pub fn lifetime(
             view.copy_full_invite(ui.ctx());
         }
         let mut until_end = view.call.invite_until_end;
-        let keep = switch(ui, &mut until_end, "Keep until the call ends").on_hover_text(
-            if view.call.lobby_on {
+        let keep = crate::i18n::hover_text(
+            switch(
+                ui,
+                &mut until_end,
+                crate::i18n::tr("Keep until the call ends"),
+            ),
+            crate::i18n::tr(if view.call.lobby_on {
                 "Links work until the call ends instead of expiring. Each link still lets one \
-                 person in, and you still admit them. Changing this makes a new link."
+                     person in, and you still admit them. Changing this makes a new link."
             } else {
                 "Links work until the call ends instead of expiring. Each link still lets one \
-                 person in. Changing this makes a new link."
-            },
+                     person in. Changing this makes a new link."
+            }),
         );
         if keep.changed() {
             view.call.invite_until_end = until_end;
@@ -100,12 +110,13 @@ fn nearby_code(view: &CallView, ui: &mut egui::Ui) {
     if view.call.nearby_code.is_empty() {
         return;
     }
-    ui.label(
-        RichText::new(format!("Nearby code {}", view.call.nearby_code)).font(theme::bold(14.0)),
-    )
-    .on_hover_text(
-        "Guests who find this call nearby type this code to get the invite. Tell it only to \
-         people you want to invite.",
+    let nearby = crate::i18n::trf("Nearby code {code}", &[("code", &view.call.nearby_code)]);
+    crate::i18n::hover_text(
+        crate::i18n::ui_label(ui, &nearby, |rt| rt.font(theme::bold(14.0))),
+        crate::i18n::tr(
+            "Guests who find this call nearby type this code to get the invite. Tell it only to \
+             people you want to invite.",
+        ),
     );
 }
 
@@ -142,8 +153,8 @@ pub fn way_in(ui: &mut egui::Ui, way_in: &WayIn) {
     let (first, why, guide) = match way_in {
         WayIn::NotNeeded | WayIn::Confirmed => return,
         WayIn::Checking => {
-            let text = "Checking how guests can reach you…";
-            ui.label(RichText::new(text).small().color(MUTED));
+            let text = crate::i18n::tr("Checking how guests can reach you…");
+            crate::i18n::ui_label(ui, text, |rt| rt.small().color(MUTED));
             return;
         }
         WayIn::Ipv6Only { confirmed, guide } => (
@@ -162,12 +173,15 @@ pub fn way_in(ui: &mut egui::Ui, way_in: &WayIn) {
         ),
     };
     let (why, tip) = match guide {
-        Some(guide) => (why, guide.as_str()),
-        None => (PORT_OPENING_OFF, PORT_OPENING_OFF),
+        Some(guide) => (crate::i18n::tr(why), crate::i18n::tr(guide.as_str())),
+        None => (
+            crate::i18n::tr(PORT_OPENING_OFF),
+            crate::i18n::tr(PORT_OPENING_OFF),
+        ),
     };
-    let text = format!("{first} {why}");
-    ui.label(RichText::new(text).small().color(theme::WARN))
-        .on_hover_text(tip);
+    let text = format!("{} {why}", crate::i18n::tr(first));
+    let label = crate::i18n::ui_label(ui, &text, |rt| rt.small().color(theme::WARN));
+    crate::i18n::hover_text(label, tip);
 }
 
 /// The prompt's height before it has been measured once.
@@ -197,20 +211,28 @@ pub fn card(view: &mut CallView, ui: &mut egui::Ui, area: Rect) {
         vec2(width, height),
     );
     let (mut copy, mut show_qr) = (false, false);
-    let hint = format!("Copy {}", view.call.invite);
+    let hint = crate::i18n::trf("Copy {invite}", &[("invite", &view.call.invite)]);
     let shown = ui.scope_builder(egui::UiBuilder::new().max_rect(rect), |ui| {
         ui.vertical_centered(|ui| {
             ui.spacing_mut().item_spacing.y = theme::GAP;
-            ui.label(RichText::new("Waiting for others to join").font(theme::bold(15.0)));
+            crate::i18n::ui_label(ui, crate::i18n::tr("Waiting for others to join"), |rt| {
+                rt.font(theme::bold(15.0))
+            });
             let text = lifetime_text(&view.call, now_unix());
-            ui.label(RichText::new(text).small().color(MUTED));
+            crate::i18n::ui_label(ui, &text, |rt| rt.small().color(MUTED));
             nearby_code(view, ui);
             ui.add_space(theme::GAP / 2.0);
-            let copy_btn = Choice::new(Some(Icon::Copy), "Copy link", Tone::Primary).hint(&hint);
+            let copy_btn = Choice::new(
+                Some(Icon::Copy),
+                crate::i18n::tr("Copy link"),
+                Tone::Primary,
+            )
+            .hint(&hint);
             if view.call.demo {
                 copy = one(ui, copy_btn, half(width)).clicked();
             } else {
-                let qr = Choice::new(None, "QR code", Tone::Quiet).hint(QR_HINT);
+                let qr = Choice::new(None, crate::i18n::tr("QR code"), Tone::Quiet)
+                    .hint(crate::i18n::tr(QR_HINT));
                 let (a, b) = pair(ui, width, qr, copy_btn);
                 (show_qr, copy) = (a.clicked(), b.clicked());
             }
@@ -245,6 +267,8 @@ mod tests {
 
     #[test]
     fn the_time_left_rounds_up_to_whole_minutes() {
+        let _guard = crate::i18n::lock_lang_for_test();
+        let _lang = crate::i18n::LangGuard::set(crate::i18n::Lang::En);
         assert_eq!(
             lifetime_text(&call(4_600, false), 1_000),
             "One person per link. Expires in 60 min."
@@ -266,11 +290,16 @@ mod tests {
 
     #[test]
     fn until_the_call_ends_shows_no_countdown() {
+        let _guard = crate::i18n::lock_lang_for_test();
+        let _lang = crate::i18n::LangGuard::set(crate::i18n::Lang::En);
         assert_eq!(
             lifetime_text(&call(9_999_999, true), 1_000),
             "One person per link, until the call ends."
         );
-        assert_eq!(lifetime_text(&call(0, false), 1_000), "One person per link.");
+        assert_eq!(
+            lifetime_text(&call(0, false), 1_000),
+            "One person per link."
+        );
     }
 
     #[test]
@@ -285,5 +314,23 @@ mod tests {
     fn the_prompt_is_centred_but_never_above_the_stage() {
         assert_eq!(card_top(0.0, 1000.0, 300.0), 350.0);
         assert_eq!(card_top(100.0, 400.0, 300.0), 100.0 + theme::GAP);
+    }
+
+    #[test]
+    fn hebrew_lifetime_text_uses_singular_for_one_minute() {
+        let _guard = crate::i18n::lock_lang_for_test();
+        let _lang = crate::i18n::LangGuard::set(crate::i18n::Lang::He);
+        assert_eq!(
+            lifetime_text(&call(4_600, false), 4_540),
+            "אדם אחד לקישור. יפוג בעוד דקה."
+        );
+        assert_eq!(
+            lifetime_text(&call(4_600, false), 4_480),
+            "אדם אחד לקישור. יפוג בעוד 2 דקות."
+        );
+        assert_eq!(
+            lifetime_text(&call(4_600, false), 4_300),
+            "אדם אחד לקישור. יפוג בעוד 5 דקות."
+        );
     }
 }

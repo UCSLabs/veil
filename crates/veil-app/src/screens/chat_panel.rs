@@ -11,7 +11,7 @@
 use std::sync::Arc;
 use std::time::Instant;
 
-use eframe::egui::{self, Align, Button, Key, Layout, RichText, ScrollArea, TextEdit};
+use eframe::egui::{self, Align, Button, Key, Layout, ScrollArea, TextEdit};
 
 use crate::chat::{Message, PICKER, QUICK_REACTIONS, Reaction, Reactor};
 use crate::emoji_text;
@@ -30,20 +30,26 @@ const PHONE: bool = cfg!(target_os = "android");
 
 pub fn show(view: &mut CallView, ui: &mut egui::Ui, now: Instant) {
     if view.call.demo {
-        ui.label(
-            RichText::new("Demo: messages stay here.")
-                .small()
-                .color(theme::WARN),
-        );
+        crate::i18n::ui_label(ui, crate::i18n::tr("Demo: messages stay here."), |rt| {
+            rt.small().color(theme::WARN)
+        });
     } else if !PHONE {
         // The phone's call bar already says Encrypted.
-        ui.label(RichText::new("Encrypted").small().color(MUTED))
-            .on_hover_text(
-                "Sent to everyone in the call, encrypted on your device. \
-             Relays and forwarders cannot read it. Not kept after the call.",
-            );
+        let enc = crate::i18n::ui_label(ui, crate::i18n::tr("Encrypted"), |rt| {
+            rt.small().color(MUTED)
+        });
+        crate::i18n::hover_text(
+            enc,
+            crate::i18n::tr(
+                "Sent to everyone in the call, encrypted on your device. Relays and forwarders cannot read it. Not kept after the call.",
+            ),
+        );
     }
-    let input_h = if cfg!(target_os = "android") { 48.0 } else { 44.0 };
+    let input_h = if cfg!(target_os = "android") {
+        48.0
+    } else {
+        44.0
+    };
     let list_h = (ui.available_height() - input_h - 8.0).max(80.0);
     let mut react = None;
     ScrollArea::vertical()
@@ -55,10 +61,14 @@ pub fn show(view: &mut CallView, ui: &mut egui::Ui, now: Instant) {
                 if PHONE {
                     ui.add_space(list_h * 0.4);
                     ui.vertical_centered(|ui| {
-                        ui.label(RichText::new("No messages yet").size(15.0).color(MUTED))
+                        crate::i18n::ui_label(ui, crate::i18n::tr("No messages yet"), |rt| {
+                            rt.size(15.0).color(MUTED)
+                        })
                     });
                 } else {
-                    ui.label(RichText::new("No messages yet.").color(MUTED));
+                    crate::i18n::ui_label(ui, crate::i18n::tr("No messages yet."), |rt| {
+                        rt.color(MUTED)
+                    });
                 }
             }
             for message in &view.call.chat {
@@ -71,24 +81,39 @@ pub fn show(view: &mut CallView, ui: &mut egui::Ui, now: Instant) {
         view.call.react(id, &emoji);
     }
     ui.add_space(8.0);
-    ui.horizontal(|ui| {
+    crate::i18n::row(ui, Align::Center, |ui| {
         // The phone holds field, emoji and send inside one rounded pill, like iMessage.
         let input_width = (ui.available_width() - if PHONE { 88.0 } else { 76.0 }).max(1.0);
         if PHONE {
             ui.spacing_mut().item_spacing.x = 0.0;
-            let pill = egui::Rect::from_min_size(ui.cursor().min, egui::vec2(ui.available_width(), 48.0));
+            let pill = egui::Rect::from_min_size(
+                ui.available_rect_before_wrap().min,
+                egui::vec2(ui.available_width(), 48.0),
+            );
             ui.painter().rect_filled(pill, 24.0, theme::SURFACE);
             // Inset the text inside the pill. The field's own margin is not applied when it
             // is sized with `add_sized`, so the space is added outside it.
             ui.add_space(18.0);
         }
-        let input_width = if PHONE { (input_width - 18.0).max(1.0) } else { input_width };
+        let input_width = if PHONE {
+            (input_width - 18.0).max(1.0)
+        } else {
+            input_width
+        };
         let mut layouter = draft_layouter;
+        let hint_logical = crate::i18n::tr("Type a message");
+        let input_align = if crate::i18n::is_rtl() {
+            egui::Align2::RIGHT_CENTER
+        } else {
+            egui::Align2::LEFT_CENTER
+        };
+        let chat_font = input_font(ui);
+        let hint = crate::i18n::rich_widget(ui, hint_logical, |rt| rt.font(chat_font.clone()));
         let mut edit = TextEdit::singleline(&mut view.draft)
-            .hint_text("Type a message")
-            .font(theme::chat_font(ui))
+            .hint_text(hint)
+            .font(chat_font)
             .layouter(&mut layouter)
-            .align(egui::Align2::LEFT_CENTER)
+            .align(input_align)
             .char_limit(veil_call::app_msg::MAX_CHAT_CHARS)
             .desired_width(input_width);
         if PHONE {
@@ -97,14 +122,23 @@ pub fn show(view: &mut CallView, ui: &mut egui::Ui, now: Instant) {
                 .margin(egui::Margin::symmetric(18, 0));
         }
         let field = ui.add_sized(
-            [input_width, if cfg!(target_os = "android") { 48.0 } else { 24.0 }],
+            [
+                input_width,
+                if cfg!(target_os = "android") {
+                    48.0
+                } else {
+                    24.0
+                },
+            ],
             edit,
         );
+        crate::i18n::set_text_edit_hint(ui, &field, hint_logical);
         let entered = field.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter));
+        let emoji_lbl = crate::i18n::tr("Emoji");
         let emoji = if PHONE {
-            round(ui, Icon::Emoji, "Emoji", None)
+            round(ui, Icon::Emoji, emoji_lbl, None)
         } else {
-            widgets::icon_button(ui, Icon::Emoji, "Emoji")
+            widgets::icon_button(ui, Icon::Emoji, emoji_lbl)
         };
         if let Some(picked) = picker(&emoji) {
             if view.draft.chars().count() < veil_call::app_msg::MAX_CHAT_CHARS {
@@ -112,12 +146,18 @@ pub fn show(view: &mut CallView, ui: &mut egui::Ui, now: Instant) {
             }
             field.request_focus();
         }
+        let send_lbl = crate::i18n::tr("Send message");
         let send = if PHONE {
             // An accent circle once there is something to send, as in iMessage.
             let ready = !view.draft.trim().is_empty();
-            round(ui, Icon::Send, "Send message", ready.then_some(crate::mobile::widgets::PRIMARY))
+            round(
+                ui,
+                Icon::Send,
+                send_lbl,
+                ready.then_some(crate::mobile::widgets::PRIMARY),
+            )
         } else {
-            widgets::icon_button(ui, Icon::Send, "Send message")
+            widgets::icon_button(ui, Icon::Send, send_lbl)
         };
         if send.clicked() || entered {
             view.call.send(&view.draft, now);
@@ -141,7 +181,7 @@ fn round(ui: &mut egui::Ui, icon: Icon, text: &str, fill: Option<egui::Color32>)
         None => MUTED,
     };
     icon.paint(ui.painter(), centre, 20.0, ink);
-    response.on_hover_text(text)
+    crate::i18n::hover_text(response, text)
 }
 
 /// One message with its reactions. Returns the reaction you chose, if any.
@@ -152,19 +192,24 @@ fn message_row(ui: &mut egui::Ui, message: &Message) -> Option<(u64, String)> {
         Layout::top_down(Align::Min)
     };
     ui.with_layout(layout, |ui| {
-        let who = if message.mine { "You" } else { &message.from };
-        ui.label(
-            RichText::new(format!("{who} · {}", clock(message.at)))
-                .small()
-                .color(MUTED),
-        );
+        let who = if message.mine {
+            crate::i18n::tr("You")
+        } else {
+            &message.from
+        };
+        let meta = format!("{who} · {}", clock(message.at));
+        crate::i18n::ui_label(ui, &meta, |rt| rt.small().color(MUTED));
         // The phone uses solid, rounder bubbles in the iMessage manner.
         let fill = match (message.mine, PHONE) {
             (true, true) => crate::mobile::widgets::PRIMARY,
             (true, false) => theme::ACCENT.gamma_multiply(0.35),
             (false, _) => RAISED,
         };
-        let max = if PHONE { ui.available_width() * 0.75 } else { 250.0 };
+        let max = if PHONE {
+            ui.available_width() * 0.75
+        } else {
+            250.0
+        };
         let bubble = egui::Frame::new()
             .fill(fill)
             .corner_radius(egui::CornerRadius::same(if PHONE { 18 } else { 8 }))
@@ -184,9 +229,10 @@ fn message_row(ui: &mut egui::Ui, message: &Message) -> Option<(u64, String)> {
             })
             .response;
         let id = message.id?;
-        let bubble = ui
-            .interact(bubble.rect, bubble.id.with("react"), egui::Sense::click())
-            .on_hover_text("Click to react");
+        let bubble = crate::i18n::hover_text(
+            ui.interact(bubble.rect, bubble.id.with("react"), egui::Sense::click()),
+            crate::i18n::tr("Click to react"),
+        );
         let mut chosen = quick_reactions(&bubble).map(|emoji| (id, emoji.to_string()));
         if !message.reactions.is_empty() {
             ui.horizontal_wrapped(|ui| {
@@ -240,7 +286,14 @@ fn picker(button: &egui::Response) -> Option<&'static str> {
                         if emoji_button(ui, emoji, 18.0).clicked() {
                             chosen = Some(*emoji);
                         }
-                        if (i + 1) % if cfg!(target_os = "android") { 6 } else { PICKER_COLUMNS } == 0 {
+                        if (i + 1)
+                            % if cfg!(target_os = "android") {
+                                6
+                            } else {
+                                PICKER_COLUMNS
+                            }
+                            == 0
+                        {
                             ui.end_row();
                         }
                     }
@@ -249,13 +302,22 @@ fn picker(button: &egui::Response) -> Option<&'static str> {
     chosen
 }
 
+/// Returns the font used for both the chat input text and its placeholder hint.
+fn input_font(ui: &egui::Ui) -> egui::FontId {
+    let mut font = theme::chat_font(ui);
+    if PHONE {
+        font.size = 16.0;
+    }
+    font
+}
+
 fn body_size(ui: &egui::Ui) -> f32 {
     egui::TextStyle::Body.resolve(ui.style()).size
 }
 
 /// Lays out the message box like a sent message, so emoji typed or picked show in colour.
 fn draft_layouter(ui: &egui::Ui, text: &dyn egui::TextBuffer, _wrap: f32) -> Arc<egui::Galley> {
-    let size = if PHONE { 16.0 } else { body_size(ui) };
+    let size = input_font(ui).size;
     let mut job = emoji_text::job(text.as_str(), size, ui.visuals().text_color());
     job.keep_trailing_whitespace = true;
     ui.fonts_mut(|f| f.layout_job(job))
@@ -263,7 +325,11 @@ fn draft_layouter(ui: &egui::Ui, text: &dyn egui::TextBuffer, _wrap: f32) -> Arc
 
 fn emoji_button(ui: &mut egui::Ui, emoji: &str, size: f32) -> egui::Response {
     let button = Button::new(emoji_text::job(emoji, size, egui::Color32::PLACEHOLDER)).frame(false);
-    if cfg!(target_os = "android") { ui.add_sized([48.0, 48.0], button) } else { ui.add(button) }
+    if cfg!(target_os = "android") {
+        ui.add_sized([48.0, 48.0], button)
+    } else {
+        ui.add(button)
+    }
 }
 
 /// A reaction under a message: the emoji and how many chose it, highlighted if you did,
@@ -277,17 +343,17 @@ fn chip(ui: &mut egui::Ui, reaction: &Reaction) -> egui::Response {
         .iter()
         .map(|(who, name)| {
             if *who == Reactor::You {
-                "You"
+                crate::i18n::tr("You")
             } else {
                 name.as_str()
             }
         })
         .collect();
     let tip = names.join(", ");
-    ui.add(
+    let response = ui.add(
         Button::new(text)
             .selected(reaction.includes_you())
             .corner_radius(egui::CornerRadius::same(10)),
-    )
-    .on_hover_text(tip)
+    );
+    crate::i18n::hover_text(response, &tip)
 }

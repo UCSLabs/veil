@@ -5073,6 +5073,7 @@ dependencies = [
  "serde_json",
  "sha2",
  "tokio",
+ "unicode-segmentation",
  "ureq",
  "veil-call",
  "veil-forward",

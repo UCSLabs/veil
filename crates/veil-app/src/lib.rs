@@ -27,6 +27,7 @@ mod engine;
 mod firewall;
 mod framing;
 mod handover_ui;
+mod i18n;
 mod icons;
 mod invite_qr;
 mod json_file;

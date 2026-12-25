@@ -12,11 +12,13 @@
 #![allow(unsafe_code)]
 
 mod camera;
+mod locale;
 mod pick;
 mod screen;
 mod system_sound;
 
 pub use camera::{AvCamera, CameraInfo, cameras};
+pub use locale::preferred_languages;
 pub use pick::pick_file;
 pub use screen::{may_capture_screen, window_exists};
 pub use system_sound::{SckAudio, sck_audio_support};
