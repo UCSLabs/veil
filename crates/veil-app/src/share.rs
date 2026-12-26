@@ -41,19 +41,18 @@ use crate::convert::{Rgba, nv12_to_rgba};
 use crate::engine::Captured;
 use crate::media::{Worker, lock};
 
+mod preview;
 mod sound;
 mod thumbnails;
 
 pub use sound::{SoundShare, SoundState, SoundSupport};
 
-use thumbnails::{browse_loop, shrink};
+use preview::preview_loop;
+use thumbnails::browse_loop;
 
 const SHARE_FPS: u32 = 30;
-const PREVIEW_EVERY: Duration = Duration::from_millis(200);
 /// Your own view of a picture wider than this is halved.
 const PREVIEW_WIDTH: u32 = 960;
-/// The largest size of the area preview, in pixels.
-const PREVIEW_BOX: (u32, u32) = (1_280, 720);
 /// Attempts to keep the floating bar out of captures: about five seconds' worth.
 const MAX_BAR_TRIES: u32 = 50;
 /// How long a failing source may show nothing before sharing stops.
@@ -555,25 +554,6 @@ fn next_picture(capture: &ScreenCapture, crop: Option<Crop>, nv12: &mut Vec<u8>)
     match (screen::to_nv12(&picture, region, nv12), size) {
         (Ok(()), (Ok(width), Ok(height))) => Next::Fresh(width, height),
         _ => Next::Failed,
-    }
-}
-
-fn preview_loop(state: &State, ctx: &egui::Context, stop: &AtomicBool, source: ScreenSource) {
-    let Ok(capture) = ScreenCapture::open(source) else {
-        *lock(&state.error) = Some(CANNOT_CAPTURE.to_string());
-        ctx.request_repaint();
-        return;
-    };
-    while !stop.load(Ordering::Relaxed) {
-        match capture.grab() {
-            Ok(Some(picture)) => {
-                *lock(&state.preview) = Some(shrink(&picture, PREVIEW_BOX));
-                ctx.request_repaint();
-            }
-            Ok(None) => {}
-            Err(_) => *lock(&state.error) = Some(CANNOT_CAPTURE.to_string()),
-        }
-        wait(PREVIEW_EVERY, stop);
     }
 }
 
