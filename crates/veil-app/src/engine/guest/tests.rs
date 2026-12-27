@@ -111,7 +111,6 @@ async fn clicks_wait_for_the_link_up_and_only_the_newest_switch_counts() {
     for action in [
         Action::AvailableToHost(false),
         Action::Hand(true),
-        Action::Admit(4),
         Action::AvailableToHost(true),
         Action::Mute(2),
         Action::Hand(false),
@@ -126,7 +125,48 @@ async fn clicks_wait_for_the_link_up_and_only_the_newest_switch_counts() {
     let result = link_up(pending(), &mut events, &mut commands, &mut held, None).await;
     assert_eq!(result, Ok(Flow::Leave));
     assert_eq!((held.available, held.hand), (Some(true), Some(false)));
-    assert_eq!(held.asks, [Action::Admit(4), Action::Mute(2)]);
+    assert_eq!(held.asks, [Action::Mute(2)]);
+}
+
+/// What a guest still sends after a link-up in which the person chose `actions`.
+pub(in crate::engine) async fn sent_after_link_up(actions: Vec<Action>) -> Vec<Action> {
+    link_up_with(actions, None).await.asks.into()
+}
+
+/// Link-up state once each of `actions` was taken in.
+async fn link_up_with(actions: Vec<Action>, shared: Option<&Shared>) -> Held {
+    let (_event_tx, mut events, command_tx, mut commands) = channels();
+    let actions = actions.into_iter().map(Command::Act);
+    for command in actions.chain([Command::Leave]) {
+        command_tx.send(command).map_err(|_| "closed").unwrap();
+    }
+    let mut held = Held::default();
+    let result = link_up(pending(), &mut events, &mut commands, &mut held, shared).await;
+    assert_eq!(result, Ok(Flow::Leave));
+    held
+}
+
+#[tokio::test]
+async fn a_lobby_choice_is_never_sent_late_and_the_person_is_told() {
+    for choice in [Action::Admit(4), Action::Decline(4)] {
+        let shared = Shared::new(eframe::egui::Context::default());
+        let held = link_up_with(vec![choice, Action::Mute(2)], Some(&shared)).await;
+        assert_eq!(held.asks, [Action::Mute(2)]);
+        assert!(held.undecided);
+        let notice = crate::media::lock(&shared.view).handover.notice.clone();
+        assert_eq!(notice.as_deref(), Some(UNDECIDED));
+    }
+}
+
+#[tokio::test]
+async fn withdrawing_a_waiting_verify_ask_works_with_no_place_left() {
+    let mut actions = vec![Action::Mute(2); HELD_CHAT - 1];
+    actions.extend([Action::AskVerify(3), Action::AnswerVerify(3, false)]);
+    let asks = sent_after_link_up(actions).await;
+    assert_eq!(asks, vec![Action::Mute(2); HELD_CHAT - 1]);
+    // One that left before the link-up still has to be withdrawn at the other side.
+    let sent = sent_after_link_up(vec![Action::AnswerVerify(3, false)]).await;
+    assert_eq!(sent, [Action::AnswerVerify(3, false)]);
 }
 
 #[tokio::test]

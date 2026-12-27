@@ -167,6 +167,8 @@ pub struct Session {
     roles: crate::engine::moderation::Roles,
     /// Host: moderators' checked requests, until `host.rs` carries them out.
     requests: Vec<veil_call::Moderation>,
+    /// Moderating guest: who the host last said waits, for [`Session::show_lobby_again`].
+    waiting: Vec<PublicId>,
 }
 
 impl Session {
@@ -211,6 +213,7 @@ impl Session {
             pipes,
             roles: Self::roles(host, identity.public()),
             requests: Vec::new(),
+            waiting: Vec::new(),
         }
     }
 

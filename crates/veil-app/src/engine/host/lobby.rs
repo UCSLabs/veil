@@ -94,6 +94,32 @@ mod tests {
         assert_eq!(session.name_for(&BO), "Bo");
     }
 
+    /// The host declines Ana, she knocks again, and only then does a moderator's Admit, chosen
+    /// for the first knock while links were being made, get its turn.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn an_admit_from_before_a_decline_never_answers_the_next_knock() {
+        let mut call = Call::start().await;
+        let (host, session) = (&call.host, &mut call.session);
+        let mut knocks = Knocks::new();
+        let moderator = session.ids.id(MODERATOR);
+        session.set_moderator(moderator, true).await;
+        arrive(session, &mut knocks, ANA, "Ana");
+        let id = session.ids.id(ANA);
+        let late = crate::engine::guest::tests::sent_after_link_up(vec![Action::Admit(id)]).await;
+
+        moderated::act(host, session, &mut knocks, Action::Decline(id)).await;
+        assert!(rows(session).is_empty());
+        arrive(session, &mut knocks, ANA, "Ana");
+        for action in late {
+            assert_eq!(action, Action::Admit(id));
+            let admit = AppMessage::Moderate(Moderation::Admit(ANA.0));
+            session.on_moderation(MODERATOR, &admit);
+        }
+        moderated::carry_out(host, session, &mut knocks).await;
+        assert_eq!(rows(session), [ANA], "the second knock still waits for a decision");
+        assert_eq!(knocks.len(), 1);
+    }
+
     #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
     async fn letting_someone_in_clears_the_row_and_keeps_the_name() {
         let mut call = Call::start().await;

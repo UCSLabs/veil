@@ -237,6 +237,9 @@ pub async fn run(
     // The presence keeps retrying a helper that blipped at join; keep its row current.
     let mut helper_tick = tokio::time::interval(std::time::Duration::from_secs(2));
     loop {
+        if std::mem::take(&mut held.undecided) {
+            session.show_lobby_again();
+        }
         // What arrived during a link-up comes first, so nothing overtakes it.
         let next = if let Some(event) = held.events.pop_front() {
             Next::Event(event)
@@ -382,6 +385,7 @@ async fn ask(session: &mut Session, action: &Action) {
 /// unlimited stream of events into this deque. Overflow ends the call without skipping keys.
 const HELD_EVENTS: usize = veil_call::EVENT_BACKLOG;
 const HELD_CHAT: usize = 64;
+const UNDECIDED: &str = "Still connecting to others, so your lobby choice was not sent. Choose again.";
 const LINK_UP_OVERLOAD: &str =
     "The call became too busy while connecting. Join again with a new invite.";
 
@@ -393,8 +397,12 @@ struct Held {
     chat: VecDeque<Action>,
     /// Only the newest hand state matters.
     hand: Option<bool>,
-    /// What [`is_ask`] accepts, oldest first.
+    /// What [`is_ask`] accepts, oldest first, but no lobby decision (see `undecided`).
     asks: VecDeque<Action>,
+    /// A moderator's Admit or Decline was dropped, so the lobby must show who still waits.
+    /// It is never sent later: a request names only the device, and by then the host may have
+    /// answered that knock and the same device knocked again.
+    undecided: bool,
     /// Only the newest Available to host choice matters.
     available: Option<bool>,
 }
@@ -425,6 +433,25 @@ impl Held {
         }
         self.chat.push_back(said);
         Ok(())
+    }
+
+    /// Keeps what [`is_ask`] accepts. A lobby decision is dropped and said so.
+    fn ask(&mut self, action: Action, shared: Option<&Shared>) {
+        match action {
+            Action::Admit(_) | Action::Decline(_) => {
+                self.undecided = true;
+                if let Some(shared) = shared {
+                    shared.update(|view| view.handover.notice = Some(UNDECIDED.into()));
+                }
+            }
+            // Withdrawing an ask that has not left yet needs no message, and no free place.
+            Action::AnswerVerify(id, false) if self.asks.contains(&Action::AskVerify(id)) => {
+                self.asks.retain(|a| *a != Action::AskVerify(id));
+            }
+            // A person clicks far fewer; past the limit a click is dropped, not the call.
+            _ if self.asks.len() < HELD_CHAT => self.asks.push_back(action),
+            _ => {}
+        }
     }
 }
 
@@ -529,10 +556,7 @@ async fn link_up(
                 }
                 Some(Command::Act(Action::Hand(raised))) => held.hand = Some(raised),
                 Some(Command::Act(Action::AvailableToHost(on))) => held.available = Some(on),
-                // A person clicks far fewer; past the limit a click is dropped, not the call.
-                Some(Command::Act(action)) if is_ask(&action) && held.asks.len() < HELD_CHAT => {
-                    held.asks.push_back(action);
-                }
+                Some(Command::Act(action)) if is_ask(&action) => held.ask(action, evidence),
                 Some(Command::Act(_)) => {}
             },
         }
@@ -599,4 +623,4 @@ fn join_error(e: &CallError, nothing_reachable: bool) -> String {
 }
 
 #[cfg(test)]
-mod tests;
+pub(in crate::engine) mod tests;

@@ -79,7 +79,10 @@ impl Session {
             Effect::None => {}
             Effect::MuteYou(_) => self.shared.push_said(from, Said::MuteYou),
             Effect::Moderators => self.show_roles(),
-            Effect::Waiting(devices) => self.show_waiting(&devices),
+            Effect::Waiting(devices) => {
+                self.show_waiting(&devices);
+                self.waiting = devices;
+            }
             Effect::Request(request) => self.requests.push(request),
         }
     }
@@ -109,6 +112,13 @@ impl Session {
                 view.lobby.clear();
             }
         });
+    }
+
+    /// Puts back rows a choice took off the screen but that never went to the host.
+    pub fn show_lobby_again(&mut self) {
+        let waiting = std::mem::take(&mut self.waiting);
+        self.show_waiting(&waiting);
+        self.waiting = waiting;
     }
 
     /// A moderating guest shows the host's lobby, keeping how long each has waited.

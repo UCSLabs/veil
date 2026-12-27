@@ -19,9 +19,10 @@ All notable changes to Veil. Dates are dd/mm/yyyy.
 ### Fixed
 
 - **A guest's clicks are no longer lost while links are being made.** While Veil was still
-  connecting to other people, a moderator's admit, decline, mute or remove, an ask to verify
-  and Available to host did nothing. Available to host even showed as on, but the host never
-  heard of it. They now wait until the links are made.
+  connecting to other people, a moderator's mute or remove, an ask to verify and Available to
+  host did nothing. Available to host even showed as on, but the host never heard of it. They
+  now wait until the links are made. An admit or decline is not sent late, because the person
+  may have been answered and knocked again: Veil says so and shows them in the lobby again.
 - **A guest who stops waiting, or whom a moderator declines, leaves the lobby.** The row used
   to stay on the host's screen. Their name is forgotten too.
 - **A member whose address changed is still reached directly.** A helper kept telling others
