@@ -1,4 +1,9 @@
-//! Hebrew (`he.tsv`) catalog parsing, message lookup, placeholder formatting, and CLDR plurals.
+//! Hebrew catalog parsing, message lookup, placeholder formatting, and CLDR plurals.
+//!
+//! The catalog is `he.tsv` and, while the screens are redrawn (UI-01), one file per flow under
+//! `he/`, so work side by side never changes the same file. Two files may hold the same row only
+//! with the same translation (`flow_tests.rs`).
+//! shortcut: twelve files, fold `he/` back into `he.tsv` when UI-01 closes.
 
 use std::borrow::Cow;
 use std::collections::HashMap;
@@ -6,7 +11,21 @@ use std::sync::OnceLock;
 
 use super::locale::{Lang, current};
 
-pub(crate) const HE_TSV: &str = include_str!("he.tsv");
+/// Every file of the Hebrew catalog, with its name for error messages.
+pub(crate) const HE_FILES: [(&str, &str); 12] = [
+    ("he.tsv", include_str!("he.tsv")),
+    ("he/home.tsv", include_str!("he/home.tsv")),
+    ("he/settings.tsv", include_str!("he/settings.tsv")),
+    ("he/nearby.tsv", include_str!("he/nearby.tsv")),
+    ("he/calendar.tsv", include_str!("he/calendar.tsv")),
+    ("he/prejoin.tsv", include_str!("he/prejoin.tsv")),
+    ("he/joining.tsv", include_str!("he/joining.tsv")),
+    ("he/call.tsv", include_str!("he/call.tsv")),
+    ("he/panels.tsv", include_str!("he/panels.tsv")),
+    ("he/menus.tsv", include_str!("he/menus.tsv")),
+    ("he/sharing.tsv", include_str!("he/sharing.tsv")),
+    ("he/leaving.tsv", include_str!("he/leaving.tsv")),
+];
 
 struct Catalog {
     plain: HashMap<&'static str, &'static str>,
@@ -38,9 +57,22 @@ pub(crate) fn unescape(raw: &str) -> Cow<'_, str> {
     Cow::Owned(out)
 }
 
-pub(crate) fn parse_entries(
-    tsv: &'static str,
-) -> (Vec<(&'static str, &'static str, &'static str)>, Vec<String>) {
+/// A row: its context (empty or `@plural`), the English and the Hebrew, still escaped.
+pub(crate) type Entry = (&'static str, &'static str, &'static str);
+
+/// Every row of every file, and what is wrong with the rows that cannot be read.
+pub(crate) fn he_entries() -> (Vec<Entry>, Vec<String>) {
+    let mut entries = Vec::new();
+    let mut errors = Vec::new();
+    for (name, tsv) in HE_FILES {
+        let (rows, wrong) = parse_entries(tsv);
+        entries.extend(rows);
+        errors.extend(wrong.into_iter().map(|why| format!("{name} {why}")));
+    }
+    (entries, errors)
+}
+
+pub(crate) fn parse_entries(tsv: &'static str) -> (Vec<Entry>, Vec<String>) {
     let mut entries = Vec::new();
     let mut errors = Vec::new();
     for (idx, line) in tsv.lines().enumerate() {
@@ -70,9 +102,9 @@ fn leaked_str(s: Cow<'static, str>) -> &'static str {
 fn he_catalog() -> &'static Catalog {
     static HE: OnceLock<Catalog> = OnceLock::new();
     HE.get_or_init(|| {
-        let (entries, errors) = parse_entries(HE_TSV);
+        let (entries, errors) = he_entries();
         if !errors.is_empty() {
-            crate::note!("he.tsv: {} malformed row(s): {errors:?}", errors.len());
+            crate::note!("Hebrew catalog: {} malformed row(s): {errors:?}", errors.len());
         }
         let mut plain = HashMap::with_capacity(entries.len());
         let mut plurals = HashMap::new();

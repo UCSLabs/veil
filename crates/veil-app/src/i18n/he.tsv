@@ -1,5 +1,6 @@
 # Clean-room Hebrew translation catalog for Veil (UCSLabs/veil).
 # Columns: context<TAB>source<TAB>target
+# The redesign flows (#172 to #182) add rows to their own file under `he/`, not here.
 	A code is from before someone joined or left. Ask for a new one.	הקוד הוא מלפני הצטרפות או עזיבה של משתתף. יש לבקש קוד חדש.
 	A fixed UDP port for hosting. Use 1 to 65535, or leave blank to choose a free port. Needed for manual router port forwarding.	פורט UDP קבוע לאירוח. יש להזין ערך מ-1 עד 65535, או להשאיר ריק לבחירת פורט פנוי. נדרש להפניית פורטים ידנית בנתב.
 	A fixed UDP port for hosting. Use 1 to 65535, or leave blank to choose a free port. Your own rendezvous and forwarder use the next two ports, so allow all three in a firewall or router.	פורט UDP קבוע לאירוח. יש להזין ערך מ-1 עד 65535, או להשאיר ריק לבחירת פורט פנוי. שרתי הניווט והממסר המובנים משתמשים בשני הפורטים הבאים, ולכן יש לאפשר את שלושתם בחומת האש או בנתב.
@@ -272,6 +273,7 @@
 	Hide servers and ports	הסתרת שרתים ופורטים
 	Hide this bar. You keep sharing; change or stop it from the call window.	הסתרת סרגל זה. השיתוף נמשך; ניתן לשנות או להפסיק אותו מחלון השיחה.
 	Holds the whole invitation, so no server is needed to read it. Scan it with a phone, then paste the text into Veil.	מכיל את ההזמנה המלאה, ללא צורך בשרת לקריאתה. יש לסרוק בטלפון ולהדביק את הטקסט אל Veil.
+	Home	דף הבית
 	Host	מארח
 	Host admission	אישור מארח
 	Host connection	חיבור למארח
@@ -632,8 +634,11 @@
 	The check stopped. Try again.	הבדיקה נעצרה. יש לנסות שנית.
 	The full invitation is not ready yet.	ההזמנה המלאה עדיין אינה מוכנה.
 	The host declined admission	המארח דחה את בקשת הכניסה
+	The host did not let you in.	המארח לא אישר את הכניסה.
+	The host ended the call.	המארח סיים את השיחה.
 	The host lets you in.	המארח מאשר את הכניסה.
 	The host removed this device	המארח הסיר מכשיר זה
+	The host removed you from the call.	המארח הסיר אותך מהשיחה.
 	The host will decide when to let you in.	המארח יחליט מתי לאשר את הכניסה.
 	The invite link is not ready yet.	קישור ההזמנה עדיין אינו מוכן.
 	The last Test these settings in Connection.	תוצאת בדיקת ההגדרות האחרונה בחיבור.

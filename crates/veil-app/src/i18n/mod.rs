@@ -14,7 +14,7 @@ mod ui;
 use std::sync::OnceLock;
 
 #[cfg(test)]
-pub(crate) use catalog::{HE_TSV, parse_entries, tr_in, unescape};
+pub(crate) use catalog::{HE_FILES, he_entries, parse_entries, tr_in, unescape};
 pub use catalog::{plural, tr, trf};
 pub use locale::{Lang, current, init_from_preference, is_rtl};
 #[cfg(test)]
@@ -56,6 +56,8 @@ impl Drop for LangGuard {
     }
 }
 
+#[cfg(test)]
+mod flow_tests;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]

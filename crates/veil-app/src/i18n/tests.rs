@@ -63,17 +63,12 @@ fn bidi_visual_order_handles_mixed_runs_brackets_and_graphemes() {
 
 #[test]
 fn hebrew_catalog_parses_cleanly_without_duplicates_or_bidi_controls() {
-    let (entries, errors) = parse_entries(HE_TSV);
+    let (entries, errors) = he_entries();
     assert!(errors.is_empty(), "TSV parse errors: {errors:?}");
     assert!(entries.len() > 600, "unexpectedly small catalog");
 
-    let mut seen: HashSet<(&str, &str)> = HashSet::new();
     for (ctx, src, tgt) in &entries {
         assert!(!tgt.trim().is_empty(), "empty target for {src:?}");
-        assert!(
-            seen.insert((ctx, src)),
-            "duplicate entry: ({ctx:?}, {src:?})"
-        );
         assert!(
             !tgt.chars()
                 .any(|c| matches!(c, '\u{200E}' | '\u{200F}' | '\u{202A}'..='\u{202E}' | '\u{2066}'..='\u{2069}')),
@@ -179,7 +174,7 @@ fn hebrew_plural_follows_cldr_forms_including_many() {
 #[test]
 fn every_source_i18n_key_exists_in_hebrew_catalog() {
     let manifest = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
-    let (entries, errors) = parse_entries(HE_TSV);
+    let (entries, errors) = he_entries();
     assert!(errors.is_empty(), "TSV parse errors: {errors:?}");
     let mut plain = HashMap::new();
     let mut plurals = HashSet::new();
@@ -646,7 +641,7 @@ fn placeholders(s: &str) -> HashSet<String> {
     out
 }
 
-fn collect_rs_files(dir: &Path) -> Vec<std::path::PathBuf> {
+pub(super) fn collect_rs_files(dir: &Path) -> Vec<std::path::PathBuf> {
     fn walk(dir: &Path, out: &mut Vec<std::path::PathBuf>) {
         if let Ok(entries) = std::fs::read_dir(dir) {
             for entry in entries.flatten() {
@@ -677,7 +672,7 @@ fn sentence_count(s: &str) -> usize {
         .count()
 }
 
-fn module_path_for_file(manifest: &Path, file: &Path) -> String {
+pub(super) fn module_path_for_file(manifest: &Path, file: &Path) -> String {
     let rel = file.strip_prefix(manifest).unwrap_or(file);
     let mut parts: Vec<String> = rel
         .components()
@@ -696,7 +691,7 @@ fn module_path_for_file(manifest: &Path, file: &Path) -> String {
 
 /// Strips `//` line comments, nested `/* */` block comments, and char literals (`'x'`, `'"'`)
 /// while keeping string literals (`"..."`, `r#"..."#`) and lifetime tokens (`'static`) intact.
-fn strip_comments_and_char_literals(src: &str) -> String {
+pub(super) fn strip_comments_and_char_literals(src: &str) -> String {
     let bytes = src.as_bytes();
     let mut out = String::with_capacity(src.len());
     let mut i = 0usize;
@@ -804,7 +799,7 @@ fn char_literal_end(rest: &str) -> Option<usize> {
     }
 }
 
-fn collect_const_strs(src: &str, mod_path: &str, out: &mut HashMap<String, Vec<(String, String)>>) {
+pub(super) fn collect_const_strs(src: &str, mod_path: &str, out: &mut HashMap<String, Vec<(String, String)>>) {
     let mut idx = 0;
     while let Some(pos) = src[idx..].find("const ") {
         let after = &src[idx + pos + "const ".len()..];
@@ -898,7 +893,7 @@ fn extract_call_first_args(src: &str, kind: &str) -> Vec<String> {
     out
 }
 
-fn resolve_keys_in_expr(
+pub(super) fn resolve_keys_in_expr(
     expr: &str,
     caller_mod: &str,
     const_strs: &HashMap<String, Vec<(String, String)>>,
