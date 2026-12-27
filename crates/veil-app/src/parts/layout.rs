@@ -2,9 +2,8 @@
 //! runs, and the ring that shows keyboard focus.
 //!
 //! Invariants:
-//! - [`rtl`] is the only place that reads the direction. It follows the layout of the `ui`, so
-//!   a mirrored screen mirrors its parts. A plainly centred column always reads left to right
-//!   in egui: containers here set `Align::Min` or `Align::Max` and centre by hand instead.
+//! - [`rtl`] is the only place that reads the direction. It follows the language, not the
+//!   layout of the `ui`: a corner laid out from the end would otherwise turn its contents round.
 //! - The form is a fact about the device, not the width of the window.
 
 use eframe::egui::{
@@ -54,9 +53,9 @@ pub fn set_form(ctx: &egui::Context, form: Form) {
     ctx.data_mut(|data| data.insert_temp(form_id(), form));
 }
 
-/// Whether this `ui` runs right to left.
-pub fn rtl(ui: &Ui) -> bool {
-    ui.layout().prefer_right_to_left()
+/// Whether the language in use reads right to left.
+pub fn rtl() -> bool {
+    crate::i18n::is_rtl()
 }
 
 /// A column whose content starts at the reading edge.
@@ -75,7 +74,7 @@ pub fn across(rtl: bool) -> Layout {
 
 /// Runs `add` in a row across the full width, `height` tall, in the reading direction.
 pub fn bar<R>(ui: &mut Ui, height: f32, add: impl FnOnce(&mut Ui) -> R) -> R {
-    let layout = across(rtl(ui));
+    let layout = across(rtl());
     let size = egui::vec2(ui.available_width(), height);
     ui.allocate_ui_with_layout(size, layout, |ui| {
         ui.set_min_size(size);
@@ -93,10 +92,10 @@ pub struct Lane {
 }
 
 impl Lane {
-    pub fn new(ui: &Ui, rect: Rect, pad: f32) -> Self {
+    pub fn new(rect: Rect, pad: f32) -> Self {
         Self {
             rest: rect.shrink2(egui::vec2(pad.min(rect.width() / 2.0), 0.0)),
-            rtl: rtl(ui),
+            rtl: rtl(),
         }
     }
 
@@ -174,7 +173,7 @@ pub fn paint_tick(painter: &egui::Painter, centre: Pos2, colour: Color32) {
 
 /// A small arrow head. `back` points to the start of the line, otherwise to its end.
 pub fn paint_chevron(ui: &Ui, centre: Pos2, back: bool, colour: Color32) {
-    let tip = if back == rtl(ui) { 2.5 } else { -2.5 };
+    let tip = if back == rtl() { 2.5 } else { -2.5 };
     let stroke = Stroke::new(1.6, colour);
     let point = pos2(centre.x + tip, centre.y);
     for y in [-4.5, 4.5] {
@@ -184,8 +183,8 @@ pub fn paint_chevron(ui: &Ui, centre: Pos2, back: bool, colour: Color32) {
 }
 
 /// The two halves of a row with `S3` between them, as (start, end).
-pub fn halves(ui: &Ui, row: Rect) -> (Rect, Rect) {
+pub fn halves(row: Rect) -> (Rect, Rect) {
     let each = ((row.width() - S3) / 2.0).max(0.0);
-    let mut lane = Lane::new(ui, row, 0.0);
+    let mut lane = Lane::new(row, 0.0);
     (lane.start(each), lane.end(each))
 }

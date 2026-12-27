@@ -16,6 +16,7 @@ const KNOB: f32 = 20.0;
 /// A switch on its own, named `name`. In a list, use `Row::switch` instead, where the whole
 /// row can be pressed.
 pub fn switch(ui: &mut Ui, on: &mut bool, name: &str) -> Response {
+    let name = text::words(name);
     let height = form(ui.ctx()).target();
     let sense = if ui.is_enabled() {
         Sense::click()
@@ -44,7 +45,7 @@ pub fn paint_switch(ui: &Ui, track: Rect, on: bool, enabled: bool) {
     let painter = ui.painter();
     painter.rect_filled(track, 13, fill);
     let inset = track.height() / 2.0;
-    let x = if on != rtl(ui) {
+    let x = if on != rtl() {
         track.right() - inset
     } else {
         track.left() + inset
@@ -56,6 +57,8 @@ pub fn paint_switch(ui: &Ui, track: Rect, on: bool, enabled: bool) {
 /// Two to four short options in one bar, `chosen` being the index of the current one.
 /// `name` says what is being chosen. Returns true when the choice changed.
 pub fn segmented(ui: &mut Ui, name: &str, options: &[&str], chosen: &mut usize) -> bool {
+    let name = text::words(name);
+    let options: Vec<&str> = options.iter().map(|option| text::words(option)).collect();
     let height = form(ui.ctx()).pick(36.0, 44.0);
     let words: Vec<_> = options
         .iter()
@@ -67,7 +70,7 @@ pub fn segmented(ui: &mut Ui, name: &str, options: &[&str], chosen: &mut usize) 
     let (track, _) = ui.allocate_exact_size(vec2(ui.available_width(), height), Sense::hover());
     ui.painter().rect_filled(track, R_SM, TILE);
     let each = (track.width() - 2.0 * S1) / options.len().max(1) as f32;
-    let mut lane = Lane::new(ui, track, S1);
+    let mut lane = Lane::new(track, S1);
     let mut changed = false;
     for (index, option) in options.iter().enumerate() {
         let part = lane.start(each);
@@ -108,5 +111,5 @@ pub fn segmented(ui: &mut Ui, name: &str, options: &[&str], chosen: &mut usize) 
 /// A level from 0 to `max`, where 1 is normal. Drag, click, or use the arrow keys.
 pub fn level(ui: &mut Ui, name: &str, value: &mut f32, max: f32) -> Response {
     let size = vec2(ui.available_width(), form(ui.ctx()).target());
-    crate::screens::call_menus::slider_sized(ui, value, max, size, name)
+    crate::screens::call_menus::slider_sized(ui, value, max, size, text::words(name))
 }

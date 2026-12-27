@@ -27,6 +27,9 @@ pub struct Bench {
 impl Bench {
     #[allow(clippy::expect_used)]
     pub fn new(form: Form, mirrored: bool) -> Self {
+        use crate::i18n::{Lang, set_current};
+        // The language belongs to the test's own thread.
+        set_current(if mirrored { Lang::He } else { Lang::En });
         let ctx = egui::Context::default();
         let found = crate::theme::load_fonts(&ctx).expect("Windows UI fonts");
         crate::icons::set_segoe(found.segoe_icons);
@@ -67,7 +70,8 @@ impl Bench {
         }
     }
 
-    /// Draws one frame, with a 16 point margin and the bench's reading direction.
+    /// Draws one frame, with a 16 point margin and the bench's reading direction. A mirrored
+    /// bench draws in Hebrew.
     pub fn frame(&mut self, mut add: impl FnMut(&mut Ui)) -> egui::FullOutput {
         let input = egui::RawInput {
             screen_rect: Some(Rect::from_min_size(Pos2::ZERO, self.size)),
@@ -123,9 +127,10 @@ pub fn nodes(output: &egui::FullOutput) -> Vec<Node> {
         .collect()
 }
 
-/// The one node called `name`.
+/// The one node called `name`, given in English whatever language it was drawn in.
 #[allow(clippy::panic)]
 pub fn named<'a>(nodes: &'a [Node], name: &str) -> &'a Node {
+    let name = crate::i18n::tr(name);
     let found: Vec<_> = nodes.iter().filter(|node| node.name == name).collect();
     match found[..] {
         [one] => one,

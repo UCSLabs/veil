@@ -17,10 +17,11 @@ pub fn avatar(ui: &mut Ui, diameter: f32, name: &str, id: &[u8]) -> Response {
 pub fn paint_avatar(ui: &Ui, centre: Pos2, diameter: f32, name: &str, id: &[u8]) {
     let painter = ui.painter();
     painter.circle_filled(centre, diameter / 2.0, theme::person_colour(id));
-    painter.text(
+    crate::i18n::paint_visual_text(
+        painter,
         centre,
         eframe::egui::Align2::CENTER_CENTER,
-        theme::initials(name),
+        &theme::initials(name),
         theme::bold(diameter * 0.36),
         ON_FILL,
     );

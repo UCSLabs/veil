@@ -174,10 +174,10 @@ fn a_row_mirrors_with_the_reading_direction() {
     for mirrored in [false, true] {
         let mut bench = Bench::new(Form::Desktop, mirrored);
         let output = bench.frame(|ui| {
-            group(ui, |ui| Row::new("Speaker").value("Headset").nav(ui));
+            group(ui, |ui| Row::named("Desk").value("Lamp").nav(ui));
         });
-        let label = painted(&output, "Speaker").map(|rect| rect.center().x);
-        let value = painted(&output, "Headset").map(|rect| rect.center().x);
+        let label = painted(&output, "Desk").map(|rect| rect.center().x);
+        let value = painted(&output, "Lamp").map(|rect| rect.center().x);
         assert!(label.is_some() && value.is_some());
         assert_eq!(label < value, !mirrored);
     }

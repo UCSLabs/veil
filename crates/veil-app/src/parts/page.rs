@@ -38,7 +38,7 @@ pub enum Part {
 /// for each [`Part`], so it can borrow the app for both. `id` names the screen: its height is
 /// remembered, so it settles one frame after it first shows.
 pub fn start(ui: &mut Ui, id: &str, width: f32, mut draw: impl FnMut(&mut Ui, Part)) {
-    let mirrored = rtl(ui);
+    let mirrored = rtl();
     let form = form(ui.ctx());
     let page = Frame::new().fill(PAGE);
     if form == Form::Phone {
@@ -114,7 +114,7 @@ pub fn top_space(available: f32, content: f32) -> f32 {
 /// A page with a title that scrolls, such as Settings. `back` is where the arrow goes, such as
 /// "Home". Returns true when it was pressed.
 pub fn page(ui: &mut Ui, id: &str, title: &str, back: &str, add: impl FnOnce(&mut Ui)) -> bool {
-    let mirrored = rtl(ui);
+    let mirrored = rtl();
     let form = form(ui.ctx());
     CentralPanel::default()
         .frame(Frame::new().fill(PAGE).inner_margin(Margin::same(S4 as i8)))
@@ -141,6 +141,7 @@ pub fn page(ui: &mut Ui, id: &str, title: &str, back: &str, add: impl FnOnce(&mu
 
 /// An arrow and the name of the screen it goes back to.
 pub fn back_link(ui: &mut Ui, to: &str) -> Response {
+    let to = text::words(to);
     let height = form(ui.ctx()).target();
     let words = text::line(
         ui,
@@ -156,7 +157,7 @@ pub fn back_link(ui: &mut Ui, to: &str) -> Response {
     } else {
         MUTED
     };
-    let mut lane = Lane::new(ui, rect, S1);
+    let mut lane = Lane::new(rect, S1);
     paint_chevron(ui, lane.start(8.0).center(), true, ink);
     lane.start(S3);
     text::paint(ui, lane.rest(), words, Place::Start, ink);
@@ -173,7 +174,7 @@ pub fn side_panel(
     close: &str,
     add: impl FnOnce(&mut Ui),
 ) -> bool {
-    let mirrored = rtl(ui);
+    let mirrored = rtl();
     let draw = |ui: &mut Ui| {
         ui.with_layout(column(mirrored), |ui| {
             let open = bar(ui, form(ui.ctx()).pick(40.0, 44.0), |ui| {

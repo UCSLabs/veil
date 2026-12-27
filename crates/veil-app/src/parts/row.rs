@@ -35,7 +35,7 @@ pub fn inset_group<R>(ui: &mut Ui, add: impl FnOnce(&mut Ui) -> R) -> R {
 }
 
 fn block<R>(ui: &mut Ui, fill: Color32, add: impl FnOnce(&mut Ui) -> R) -> R {
-    let layout = column(rtl(ui));
+    let layout = column(rtl());
     Frame::new()
         .fill(fill)
         .corner_radius(CornerRadius::same(R_MD))
@@ -75,6 +75,12 @@ pub struct Row<'a> {
 
 impl<'a> Row<'a> {
     pub fn new(label: &'a str) -> Self {
+        Self::named(text::words(label))
+    }
+
+    /// A row for something with a name that someone chose, such as a person or a saved setup.
+    /// The name is never translated.
+    pub fn named(label: &'a str) -> Self {
         Self {
             label,
             detail: "",
@@ -93,19 +99,19 @@ impl<'a> Row<'a> {
 
     /// A short second line. Prefer a [`Row::hint`]: most rows need no second line.
     pub fn detail(mut self, detail: &'a str) -> Self {
-        self.detail = detail;
+        self.detail = text::words(detail);
         self
     }
 
     /// The current choice, muted, at the end of the row.
     pub fn value(mut self, value: &'a str) -> Self {
-        self.value = value;
+        self.value = text::words(value);
         self
     }
 
     /// The tooltip, for the explanation that is not on screen.
     pub fn hint(mut self, hint: &'a str) -> Self {
-        self.hint = hint;
+        self.hint = text::words(hint);
         self
     }
 
@@ -215,7 +221,7 @@ impl<'a> Row<'a> {
                 ui.painter().rect_filled(rect, radius, fill);
             }
             if grouped && !first {
-                let mut line = Lane::new(ui, rect, 0.0);
+                let mut line = Lane::new(rect, 0.0);
                 line.start(pad);
                 let line = line.rest();
                 ui.painter()
@@ -226,7 +232,7 @@ impl<'a> Row<'a> {
                 (true, true) => (theme::DANGER_TEXT, theme::DANGER_TEXT),
                 (true, false) => (TEXT, MUTED),
             };
-            let mut lane = Lane::new(ui, rect, pad);
+            let mut lane = Lane::new(rect, pad);
             if let Some(icon) = self.icon {
                 let at = lane.start(ICON).center();
                 icon.paint(ui.painter(), at, ICON, quiet);
@@ -248,14 +254,13 @@ impl<'a> Row<'a> {
             }
             focus_ring_inside(ui, &response, rect, if grouped { R_MD } else { R_XS });
         }
-        match (self.hint.is_empty(), cut) {
-            (true, false) => response,
-            (true, true) => response.on_hover_text(format!("{} {}", self.label, self.value)),
-            (false, false) => response.on_hover_text(self.hint),
-            (false, true) => {
-                response.on_hover_text(format!("{} {}\n{}", self.label, self.value, self.hint))
-            }
-        }
+        let tip = match (self.hint.is_empty(), cut) {
+            (true, false) => return response,
+            (true, true) => format!("{} {}", self.label, self.value),
+            (false, false) => self.hint.to_owned(),
+            (false, true) => format!("{} {}\n{}", self.label, self.value, self.hint),
+        };
+        crate::i18n::hover_text(response, &tip)
     }
 }
 

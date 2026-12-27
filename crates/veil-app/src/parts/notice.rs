@@ -25,7 +25,8 @@ fn announce(ctx: &egui::Context, id: Id) {
 /// action bar. The caller shows it for as long as it should stay. Returns true when `action`,
 /// the one thing to do about it, was pressed.
 pub fn toast(ui: &Ui, id: &str, message: &str, action: Option<&str>, above: f32) -> bool {
-    let mirrored = rtl(ui);
+    let message = text::words(message);
+    let mirrored = rtl();
     let room = ui.ctx().content_rect().width() - 2.0 * S4;
     egui::Area::new(Id::unique(("veil-toast", id)))
         .order(Order::Foreground)
@@ -70,7 +71,8 @@ pub fn card<R>(
     detail: &str,
     add: impl FnOnce(&mut Ui) -> R,
 ) -> R {
-    let layout = column(rtl(ui));
+    let (title, detail) = (text::words(title), text::words(detail));
+    let layout = column(rtl());
     Frame::new()
         .fill(TILE)
         .corner_radius(R_MD)
@@ -85,7 +87,7 @@ pub fn card<R>(
                 let (rect, response) = ui.allocate_exact_size(size, Sense::hover());
                 response.widget_info(|| WidgetInfo::labeled(Role::Label, true, title));
                 announce(ui.ctx(), response.id);
-                let mut lane = Lane::new(ui, rect, 0.0);
+                let mut lane = Lane::new(rect, 0.0);
                 let icon = match meaning {
                     Meaning::Good | Meaning::New => Icon::Info,
                     Meaning::Warn | Meaning::Bad => Icon::Warn,

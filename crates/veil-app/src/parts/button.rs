@@ -53,7 +53,7 @@ pub struct Button<'a> {
 impl<'a> Button<'a> {
     fn new(label: &'a str, kind: Kind) -> Self {
         Self {
-            label,
+            label: text::words(label),
             kind,
             icon: None,
             hint: "",
@@ -86,7 +86,7 @@ impl<'a> Button<'a> {
 
     /// The tooltip. Give one when the button can be disabled, saying why.
     pub fn hint(mut self, hint: &'a str) -> Self {
-        self.hint = hint;
+        self.hint = text::words(hint);
         self
     }
 
@@ -185,7 +185,7 @@ impl<'a> Button<'a> {
         if self.hint.is_empty() {
             response
         } else {
-            response.on_hover_text(self.hint)
+            crate::i18n::hover_text(response, self.hint)
         }
     }
 
@@ -194,10 +194,10 @@ impl<'a> Button<'a> {
         let words = text::wrapped(ui, self.label, Type::Button, rect.width() - 2.0 * S4 - slot);
         let content =
             Rect::from_center_size(rect.center(), vec2(words.size().x + slot, rect.height()));
-        let mut lane = Lane::new(ui, content, 0.0);
+        let mut lane = Lane::new(content, 0.0);
         if let Some(icon) = self.icon {
             let at = lane.start(slot);
-            let mut at = Lane::new(ui, at, 0.0);
+            let mut at = Lane::new(at, 0.0);
             icon.paint(ui.painter(), at.start(ICON).center(), ICON, ink);
         }
         text::paint(ui, lane.rest(), words, Place::Start, ink);
@@ -211,7 +211,7 @@ pub fn pair(ui: &mut Ui, other: Button<'_>, main: Button<'_>) -> (Response, Resp
     let each = ((width - theme::S3) / 2.0).max(0.0);
     let height = other.height(ui, each).max(main.height(ui, each));
     let (row, base) = ui.allocate_exact_size(vec2(width, height), Sense::hover());
-    let (start, end) = halves(ui, row);
+    let (start, end) = halves(row);
     let other = other.show_in(ui, start, base.id.with("other"));
     let main = main.show_in(ui, end, base.id.with("main"));
     (other, main)
@@ -234,6 +234,7 @@ pub fn danger_link(ui: &mut Ui, label: &str) -> Response {
 }
 
 fn text_action(ui: &mut Ui, label: &str, colour: Color32, centred: bool) -> Response {
+    let label = text::words(label);
     let words = text::wrapped(ui, label, Type::Secondary, ui.available_width() - 2.0 * S2);
     let height = form(ui.ctx()).target().max(words.size().y + S2);
     let sense = if ui.is_enabled() {

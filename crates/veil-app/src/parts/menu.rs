@@ -19,8 +19,7 @@ use crate::theme::{self, LINE, R_MD, R_XS, S1, S2, S3, SURFACE, TEXT, Type};
 /// The usual width of a menu. It holds a device name.
 pub const WIDTH: f32 = 280.0;
 
-/// Shows a menu named `name` from `anchor`, `width` wide, while it is open. `ui` gives the
-/// reading direction.
+/// Shows a menu named `name` from `anchor`, `width` wide, while it is open.
 pub fn menu<R>(
     ui: &Ui,
     anchor: &Response,
@@ -28,7 +27,7 @@ pub fn menu<R>(
     width: f32,
     add: impl FnOnce(&mut Ui) -> R,
 ) -> Option<R> {
-    let mirrored = rtl(ui);
+    let mirrored = rtl();
     let row = form(ui.ctx()).pick(38.0, 48.0);
     let screen = ui.ctx().content_rect().size();
     let width = width.min(screen.x - 2.0 * theme::S4);
@@ -38,7 +37,7 @@ pub fn menu<R>(
         (RectAlign::BOTTOM_START, RectAlign::TOP_START)
     };
     egui::Popup::menu(anchor)
-        .accessible_name(name)
+        .accessible_name(text::words(name))
         .close_behavior(PopupCloseBehavior::CloseOnClickOutside)
         .align(below)
         .align_alternatives(&[
@@ -74,20 +73,21 @@ pub fn menu<R>(
 
 /// A small heading over the rows that follow.
 pub fn heading(ui: &mut Ui, label: &str) {
+    let label = text::words(label);
     ui.add_space(S1);
     let width = ui.available_width();
     let words = text::line(ui, &label.to_uppercase(), Type::Section, width - 2.0 * S3);
     let (rect, response) =
         ui.allocate_exact_size(vec2(width, words.size().y + 2.0 * S1 + S1), Sense::hover());
     response.widget_info(|| WidgetInfo::labeled(Role::Heading, true, label));
-    let inside = Lane::new(ui, rect, S3).rest();
+    let inside = Lane::new(rect, S3).rest();
     text::paint(ui, inside, words, Place::Start, theme::MUTED);
 }
 
 /// A hairline between two kinds of row.
 pub fn separator(ui: &mut Ui) {
     let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 13.0), Sense::hover());
-    let line = Lane::new(ui, rect, S3).rest();
+    let line = Lane::new(rect, S3).rest();
     ui.painter()
         .hline(line.x_range(), rect.center().y, Stroke::new(1.0, LINE));
 }
@@ -95,6 +95,7 @@ pub fn separator(ui: &mut Ui) {
 /// The top of a menu's second page: an arrow back and the page's title. `hint` is what the
 /// arrow does, such as "Back".
 pub fn back(ui: &mut Ui, title: &str, hint: &str) -> Response {
+    let (title, hint) = (text::words(title), text::words(hint));
     let width = ui.available_width();
     let words = text::line(ui, title, Type::Button, width - 2.0 * S3 - 24.0);
     let height = ui.spacing().interact_size.y.max(words.size().y + 2.0 * S2);
@@ -104,10 +105,10 @@ pub fn back(ui: &mut Ui, title: &str, hint: &str) -> Response {
     let clear = egui::Color32::TRANSPARENT;
     let fill = fill_for(&response, clear, theme::RAISED_HOVER, theme::RAISED_PRESSED);
     ui.painter().rect_filled(rect, R_XS, fill);
-    let mut lane = Lane::new(ui, rect, S3);
+    let mut lane = Lane::new(rect, S3);
     paint_chevron(ui, lane.start(12.0).center(), true, theme::MUTED);
     lane.start(S3);
     text::paint(ui, lane.rest(), words, Place::Start, TEXT);
     focus_ring_inside(ui, &response, rect, R_XS);
-    response.on_hover_text(hint)
+    crate::i18n::hover_text(response, hint)
 }

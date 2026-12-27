@@ -10,6 +10,7 @@ use eframe::egui::{Response, Role, Sense, Ui, WidgetInfo, pos2, vec2};
 
 use super::chip::{Meaning, paint_dot};
 use super::layout::{Lane, fill_for, focus_ring, form};
+use super::text;
 use crate::icons::Icon;
 use crate::theme::{self, MUTED, R_SM, RAISED, TEXT};
 
@@ -47,6 +48,7 @@ pub struct IconButton<'a> {
 
 impl<'a> IconButton<'a> {
     pub fn new(icon: Icon, name: &'a str) -> Self {
+        let name = text::words(name);
         Self {
             icon,
             name,
@@ -80,13 +82,13 @@ impl<'a> IconButton<'a> {
 
     /// A tooltip that says more than the name, such as why it is disabled.
     pub fn hint(mut self, hint: &'a str) -> Self {
-        self.hint = hint;
+        self.hint = text::words(hint);
         self
     }
 
     /// A dot in the corner, with the words a screen reader adds to the name.
     pub fn dot(mut self, dot: Option<(Meaning, &'a str)>) -> Self {
-        self.dot = dot;
+        self.dot = dot.map(|(meaning, words)| (meaning, text::words(words)));
         self
     }
 
@@ -169,11 +171,11 @@ impl<'a> IconButton<'a> {
                 self.icon.paint(painter, rect.center(), glyph, ink);
             }
             if let Some((meaning, _)) = self.dot {
-                let corner = Lane::new(ui, rect, 0.0).end(18.0);
+                let corner = Lane::new(rect, 0.0).end(18.0);
                 paint_dot(ui, pos2(corner.center().x, rect.top() + 9.0), meaning);
             }
             focus_ring(ui, &response, rect, R_SM);
         }
-        response.on_hover_text(self.hint)
+        crate::i18n::hover_text(response, self.hint)
     }
 }

@@ -37,7 +37,7 @@ impl<'a> Field<'a> {
     pub fn new(value: &'a mut String, name: &'a str) -> Self {
         Self {
             value,
-            name,
+            name: text::words(name),
             hint: "",
             error: None,
             submit: None,
@@ -48,19 +48,19 @@ impl<'a> Field<'a> {
 
     /// Muted words inside the empty field.
     pub fn hint(mut self, hint: &'a str) -> Self {
-        self.hint = hint;
+        self.hint = text::words(hint);
         self
     }
 
     /// What is wrong with the value, if anything.
     pub fn error(mut self, error: Option<&'a str>) -> Self {
-        self.error = error;
+        self.error = error.map(text::words);
         self
     }
 
     /// A button at the end of the field, such as "Join".
     pub fn submit(mut self, label: &'a str, enabled: bool) -> Self {
-        self.submit = Some((label, enabled));
+        self.submit = Some((text::words(label), enabled));
         self
     }
 
@@ -77,7 +77,7 @@ impl<'a> Field<'a> {
     }
 
     pub fn show(mut self, ui: &mut Ui) -> Entered {
-        let layout = column(rtl(ui));
+        let layout = column(rtl());
         ui.with_layout(layout, |ui| {
             ui.spacing_mut().item_spacing.y = S1 + 2.0;
             let entered = self.input(ui);
@@ -95,7 +95,7 @@ impl<'a> Field<'a> {
         let height = form(ui.ctx()).pick(44.0, 52.0).max(line + 2.0 * S3);
         let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), height), Sense::hover());
         ui.painter().rect_filled(rect, R_SM, RAISED);
-        let mut lane = Lane::new(ui, rect, S1);
+        let mut lane = Lane::new(rect, S1);
         let button = self.submit.map(|(label, enabled)| {
             let words = text::line(ui, label, Type::Button, rect.width() / 2.0);
             let place = lane.end(words.size().x + 2.0 * theme::S4);
@@ -108,7 +108,7 @@ impl<'a> Field<'a> {
         }
         let room = lane.rest();
         let place = Rect::from_center_size(room.center(), vec2(room.width(), line));
-        let align = if rtl(ui) {
+        let align = if rtl() {
             egui::Align2::RIGHT_CENTER
         } else {
             egui::Align2::LEFT_CENTER
@@ -117,11 +117,9 @@ impl<'a> Field<'a> {
             .id_salt(("field", self.name))
             .font(font)
             .text_color(TEXT)
-            .hint_text(
-                egui::RichText::new(self.hint)
-                    .font(text::font(ui, Type::Body))
-                    .color(MUTED),
-            )
+            .hint_text(crate::i18n::rich_widget(ui, self.hint, |hint| {
+                hint.font(text::font(ui, Type::Body)).color(MUTED)
+            }))
             .password(self.secret)
             .char_limit(self.limit)
             .align(align)
@@ -132,6 +130,7 @@ impl<'a> Field<'a> {
         // An input is otherwise at least as tall as a control, and would sit too low.
         inside.spacing_mut().interact_size.y = 0.0;
         let response = inside.add_sized(place.size(), edit);
+        crate::i18n::set_text_edit_hint(ui, &response, self.hint);
         let name = match self.error {
             Some(error) => format!("{}, {error}", self.name),
             None => self.name.to_owned(),

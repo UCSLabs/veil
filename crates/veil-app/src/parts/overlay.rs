@@ -32,9 +32,10 @@ pub fn overlay(
     width: f32,
     add: impl FnOnce(&mut Ui),
 ) -> bool {
+    let title = text::words(title);
     let ctx = ui.ctx();
     let form = form(ctx);
-    let mirrored = rtl(ui);
+    let mirrored = rtl();
     let screen = ctx.content_rect();
     let id = Id::unique(("veil-overlay", id));
     let (inner, frame) = match form {
@@ -113,7 +114,7 @@ fn head(ui: &mut Ui, form: Form, title: &str, close: &str) -> bool {
     let mut corner = ui.new_child(
         egui::UiBuilder::new()
             .max_rect(rect)
-            .layout(across(rtl(ui) == from_start)),
+            .layout(across(rtl() == from_start)),
     );
     match form {
         Form::Desktop => IconButton::new(Icon::Close, close)

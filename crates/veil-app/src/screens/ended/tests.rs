@@ -1,5 +1,7 @@
 use super::*;
+use crate::i18n::tr;
 use crate::parts::layout::Form;
+use crate::parts::missed;
 use crate::parts::testing::{Bench, named};
 
 fn sample(reason: &str) -> Ended {
@@ -52,5 +54,22 @@ fn each_button_does_what_it_says() {
             bench.frame(|ui| pressed = draw(ui, &ended));
             assert_eq!(pressed, Some(wanted));
         }
+    }
+}
+
+#[test]
+fn hebrew_says_everything_but_the_title() {
+    for form in [Form::Desktop, Form::Phone] {
+        missed::take();
+        let mut bench = Bench::new(form, true);
+        let found = bench.nodes(|ui| {
+            draw(ui, &sample("The host removed you from the call."));
+        });
+        for name in ["The host removed you from the call.", "Back to home"] {
+            assert_ne!(tr(name), name);
+            named(&found, name);
+        }
+        named(&found, "Connection report");
+        assert_eq!(missed::take(), ["Weekly sync · 24:10"]);
     }
 }

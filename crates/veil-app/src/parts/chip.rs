@@ -42,6 +42,7 @@ pub fn paint_dot(ui: &Ui, centre: Pos2, meaning: Meaning) {
 /// A dot with a short label that can be pressed, such as Home's connection setup. The hint
 /// holds the detail.
 pub fn status(ui: &mut Ui, label: &str, meaning: Meaning, hint: &str) -> Response {
+    let (label, hint) = (text::words(label), text::words(hint));
     let form = form(ui.ctx());
     let room = ui.available_width() - 2.0 * S3 - 8.0 - S2;
     let words = text::line(ui, label, Type::Secondary, room);
@@ -54,16 +55,17 @@ pub fn status(ui: &mut Ui, label: &str, meaning: Meaning, hint: &str) -> Respons
     let fill = fill_for(&response, SURFACE, theme::RAISED, theme::RAISED_PRESSED);
     let radius = (drawn / 2.0) as u8;
     ui.painter().rect_filled(chip, radius, fill);
-    let mut lane = Lane::new(ui, chip, S3);
+    let mut lane = Lane::new(chip, S3);
     paint_dot(ui, lane.start(8.0).center(), meaning);
     lane.start(S2);
     text::paint(ui, lane.rest(), words, Place::Start, TEXT);
     focus_ring(ui, &response, chip, radius);
-    response.on_hover_text(hint)
+    crate::i18n::hover_text(response, hint)
 }
 
 /// A small fixed chip that warns, such as "Demo" (VEIL-08). It cannot be pressed.
 pub fn warning(ui: &mut Ui, label: &str, hint: &str) -> Response {
+    let (label, hint) = (text::words(label), text::words(hint));
     let words = text::line(ui, label, Type::Small, ui.available_width() - 2.0 * S3);
     let size = vec2(
         words.size().x + 2.0 * S3,
@@ -74,5 +76,5 @@ pub fn warning(ui: &mut Ui, label: &str, hint: &str) -> Response {
     let radius = (rect.height() / 2.0) as u8;
     ui.painter().rect_filled(rect, radius, theme::WARN_TINT);
     text::paint(ui, rect, words, Place::Middle, theme::WARN);
-    response.on_hover_text(hint)
+    crate::i18n::hover_text(response, hint)
 }

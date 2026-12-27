@@ -353,7 +353,7 @@ pub(crate) fn slider_sized(
     size: egui::Vec2,
     label: &str,
 ) -> Response {
-    let rtl = crate::parts::layout::rtl(ui);
+    let rtl = crate::parts::layout::rtl();
     let (rect, mut response) = ui.allocate_exact_size(size, Sense::click_and_drag());
     let track = Rect::from_min_max(
         pos2(rect.left() + KNOB, rect.center().y - 2.0),
