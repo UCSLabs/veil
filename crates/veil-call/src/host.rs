@@ -95,6 +95,9 @@ pub enum HostEvent {
     },
     /// A member left or was removed.
     Left(PublicId),
+    /// A joiner's link closed, or the host removed it, after its knock and before it joined.
+    /// It no longer waits. A joiner the host declined or refused gets no such event.
+    LeftLobby(PublicId),
     /// A joiner was turned away before or while joining, for example with a used invite.
     Refused(PublicId, RefuseReason),
     /// A new epoch started. Replace the media pipeline's frame keys.
@@ -454,7 +457,9 @@ impl Actor {
             }
             Err(GroupError::NotMember) => {
                 self.links.remove(&device);
-                self.lobby.forget(&device);
+                if self.lobby.forget(&device) {
+                    self.emit(HostEvent::LeftLobby(device));
+                }
             }
             Err(e) => self.emit(HostEvent::Error(e)),
         }

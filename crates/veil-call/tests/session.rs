@@ -202,6 +202,36 @@ async fn declined_joiner_is_told_so() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn the_host_hears_when_a_waiting_guest_gives_up() {
+    let mut call = start_call().await;
+    let invite = call.invite().await;
+    let identity = Identity::generate();
+    let device = identity.public();
+    let node = Node::bind(&identity, localhost()).unwrap();
+    let node = CallNode::for_invite(&identity, node, &invite).await;
+    let joining = tokio::spawn(async move {
+        let _ = join(&node, &invite).await;
+    });
+    loop {
+        match within(call.events.recv()).await.unwrap() {
+            HostEvent::Knock(knocker, _) => break assert_eq!(knocker, device),
+            HostEvent::Error(e) => panic!("host error: {e}"),
+            _ => {}
+        }
+    }
+    // Leaving the lobby drops the joiner and its node.
+    joining.abort();
+    loop {
+        match within(call.events.recv()).await.unwrap() {
+            HostEvent::LeftLobby(gone) => break assert_eq!(gone, device),
+            HostEvent::Left(_) => panic!("it never joined"),
+            HostEvent::Error(e) => panic!("host error: {e}"),
+            _ => {}
+        }
+    }
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn an_invite_admits_one_device_only() {
     let mut call = start_call().await;
     let invite = call.invite().await;

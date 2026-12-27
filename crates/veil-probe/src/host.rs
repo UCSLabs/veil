@@ -77,6 +77,7 @@ pub async fn run(mut args: HostArgs) -> Result<(), String> {
                     print_invite(&host, &args).await?;
                 }
                 Some(HostEvent::Left(device)) => println!("{} left", short(&device)),
+                Some(HostEvent::LeftLobby(device)) => println!("{} left before joining", short(&device)),
                 Some(HostEvent::Refused(device, reason)) => {
                     println!("turned {} away: {reason:?}", short(&device));
                 }

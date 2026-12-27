@@ -201,6 +201,7 @@ mod tests {
                 | HostEvent::Entered(_, _)
                 | HostEvent::Joined { .. }
                 | HostEvent::Left(_)
+                | HostEvent::LeftLobby(_)
                 | HostEvent::Addresses { .. }
                 | HostEvent::PlanChecked { .. }
                 | HostEvent::Refused(..) => {}

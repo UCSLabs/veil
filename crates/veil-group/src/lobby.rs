@@ -187,9 +187,10 @@ impl Lobby {
     }
 
     /// Frees the seat of a joiner whose link closed before it joined the group.
-    pub fn forget(&mut self, device: &PublicId) {
-        self.waiting.remove(device);
-        self.approved.remove(device);
+    /// Returns whether it had one.
+    pub fn forget(&mut self, device: &PublicId) -> bool {
+        let waiting = self.waiting.remove(device);
+        self.approved.remove(device) || waiting
     }
 
     /// Adds an approved joiner from its `Control::KeyPackage`. Send the commit to existing
