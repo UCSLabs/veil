@@ -6,9 +6,11 @@
 use crate::app::VeilApp;
 use crate::framing;
 use crate::model::Participant;
-use crate::theme;
+use crate::theme::{self, S6};
 use crate::widgets::{self, Tile};
-use eframe::egui::{self, Color32, CornerRadius, Rect, pos2, vec2};
+use eframe::egui::{
+    self, Align, Color32, CornerRadius, Rect, Role, Stroke, StrokeKind, WidgetInfo, pos2, vec2,
+};
 
 /// Where the head sits in a crop that is shorter than the picture: a little above middle.
 const HEAD_HEIGHT: f32 = 0.42;
@@ -48,18 +50,17 @@ fn centre(ui: &egui::Ui, app: &VeilApp, person: &Participant) -> Option<[f32; 2]
     Some([glide("x", x), glide("y", y)])
 }
 
+/// How a tile is dressed.
+#[derive(Clone, Copy)]
+pub struct Look {
+    /// Where the name goes, at the top or the bottom, or nowhere.
+    pub name: Option<Align>,
+    /// It lies over someone else's picture, so it needs an edge of its own.
+    pub floating: bool,
+}
+
 /// Paints `person` filling `rect`, with the card rule's marks (`widgets::card_marks`).
-/// `small` tiles drop the name tag when short and on your own picture, the FaceTime way;
-/// `ring` shows the speaking ring.
-pub fn tile(
-    ui: &egui::Ui,
-    painter: &egui::Painter,
-    app: &VeilApp,
-    rect: Rect,
-    person: &Participant,
-    small: bool,
-    ring: bool,
-) {
+pub fn tile(ui: &egui::Ui, app: &VeilApp, rect: Rect, person: &Participant, look: Look) {
     app.framing.want();
     let tile = Tile {
         name: &person.name,
@@ -73,19 +74,52 @@ pub fn tile(
     match tile.video {
         Some((texture, size)) => {
             let uv = cover_uv(size, rect, centre(ui, app, person));
-            painter.add(
+            ui.painter().add(
                 egui::epaint::RectShape::filled(rect, radius, Color32::WHITE)
                     .with_texture(texture, uv),
             );
         }
         None => {
-            painter.rect_filled(rect, radius, theme::TILE);
-            let r = (rect.height() * 0.2).clamp(14.0, 64.0);
-            widgets::avatar(painter, rect.center(), r, tile.name);
+            let fill = if look.floating {
+                theme::RAISED
+            } else {
+                theme::TILE
+            };
+            ui.painter().rect_filled(rect, radius, fill);
+            let mut above = rect;
+            if look.name == Some(Align::Max) && rect.height() < 108.0 {
+                // The name would cover the avatar on a card this low.
+                above.max.y -= S6;
+            }
+            tile.paint_avatar(ui, above, &person.id.to_le_bytes());
         }
     }
-    let name = !small || (!person.is_you && rect.height() >= 120.0);
-    widgets::card_marks(painter, rect, &tile, ring && person.speaking, name);
+    if look.floating {
+        let edge = Stroke::new(1.0, theme::LINE);
+        ui.painter()
+            .rect_stroke(rect, radius, edge, StrokeKind::Inside);
+    }
+    widgets::card_marks(ui, rect, &tile, person.speaking, look.name);
+}
+
+/// Tells a screen reader who a tile is, with what its marks show.
+pub fn describe(response: &egui::Response, person: &Participant) {
+    response.widget_info(|| {
+        let mut said = if person.is_you {
+            crate::i18n::trf("{name} (You)", &[("name", &person.name)])
+        } else {
+            person.name.clone()
+        };
+        for (shown, words) in [
+            (person.muted, crate::i18n::tr("muted")),
+            (person.hand_raised, crate::i18n::tr("hand raised")),
+        ] {
+            if shown {
+                said = format!("{said}, {words}");
+            }
+        }
+        WidgetInfo::labeled(Role::Image, true, said)
+    });
 }
 
 #[cfg(test)]

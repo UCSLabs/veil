@@ -1,14 +1,20 @@
-//! The phone call screen's control bar: mute, video, share, flip and leave. What Share opens,
-//! and the strip that shows a share's sound, are in `share.rs`.
+//! The phone's floating call bar: microphone, camera, chat, people, more and leave. Share is in
+//! the header. What it opens, and the strip that shows a share's sound, are in `share.rs`.
+//!
+//! Invariant: six 48-point buttons fit a phone 360 points wide, so the gaps give way first.
 
-use eframe::egui::{self, Margin};
+use eframe::egui::{self, Color32, Frame, Margin, Role, Sense, WidgetInfo, vec2};
 
-use super::share;
-use super::widgets as w;
+use super::{more, share};
 use crate::app::VeilApp;
 use crate::icons::Icon;
+use crate::parts::icon_button::{IconButton, Place};
+use crate::parts::layout::{across, fill_for, focus_ring, rtl};
 use crate::screens::{call::CallView, controls};
-use crate::theme;
+use crate::theme::{self, ON_FILL, PAGE, R_SM, S2, S3, S4};
+
+const SIDE: f32 = 48.0;
+const BUTTONS: f32 = 6.0;
 
 /// Draws the control bar and the share sheet. False once Leave is pressed.
 pub fn show(view: &mut CallView, app: &mut VeilApp, ui: &mut egui::Ui) -> bool {
@@ -16,62 +22,26 @@ pub fn show(view: &mut CallView, app: &mut VeilApp, ui: &mut egui::Ui) -> bool {
     let mut sheet = share::current(view, app, &ctx);
     let mut stay = true;
     egui::Panel::bottom("mobile-call-controls")
-        .frame(
-            egui::Frame::new()
-                .fill(theme::SURFACE)
-                .inner_margin(Margin::same(12)),
-        )
+        .show_separator_line(false)
+        .frame(Frame::new().fill(PAGE).inner_margin(Margin {
+            left: S4 as i8,
+            right: S4 as i8,
+            top: S2 as i8,
+            bottom: S4 as i8,
+        }))
         .show(ui, |ui| {
             share::strip(app, ui);
-            let rtl = crate::i18n::is_rtl();
-            ui.columns(5, |columns| {
-                let slot = |idx: usize| if rtl { 4 - idx } else { idx };
-                let mic = app.media.mic_on();
-                let label = crate::i18n::tr(if mic { "Mute" } else { "Unmute" });
-                if w::call_control(&mut columns[slot(0)], Icon::Mic, label, !mic, false).clicked() {
-                    controls::toggle_mic(app);
-                }
-                let camera = app.media.camera_on();
-                let label = crate::i18n::tr(if camera { "Stop video" } else { "Start video" });
-                if w::call_control(&mut columns[slot(1)], Icon::Video, label, !camera, false)
-                    .clicked()
-                {
-                    controls::toggle_camera(app);
-                }
-                let sharing = app.share.is_sharing();
-                let label = crate::i18n::tr(if sharing { "Stop share" } else { "Share" });
-                if w::call_control(&mut columns[slot(2)], Icon::Share, label, false, sharing)
-                    .clicked()
-                {
-                    if sharing {
-                        app.share.stop();
-                        view.notify(crate::i18n::tr("Screen sharing stopped."));
-                    } else if sheet.is_none() {
-                        sheet = Some(share::Sheet::Asking { with_sound: false });
-                    }
-                }
-                if w::call_control(
-                    &mut columns[slot(3)],
-                    Icon::Refresh,
-                    crate::i18n::tr("Flip"),
-                    false,
-                    false,
-                )
-                .clicked()
-                {
-                    super::call::flip(app);
-                }
-                if w::call_control(
-                    &mut columns[slot(4)],
-                    Icon::Leave,
-                    crate::i18n::tr("Leave"),
-                    false,
-                    true,
-                )
-                .clicked()
-                {
-                    stay = false;
-                }
+            controls::group(ui, |ui| {
+                let gap = (ui.available_width() - BUTTONS * SIDE) / (BUTTONS - 1.0);
+                ui.allocate_ui_with_layout(vec2(ui.available_width(), SIDE), across(rtl()), |ui| {
+                    ui.spacing_mut().item_spacing.x = gap.clamp(0.0, S3);
+                    controls::mic(app, ui);
+                    controls::camera(app, ui);
+                    controls::chat(view, "Chat", ui);
+                    controls::people(view, "People and lobby", ui);
+                    more::button(view, app, ui);
+                    stay = !leave(ui);
+                });
             });
         });
     if !stay {
@@ -79,4 +49,41 @@ pub fn show(view: &mut CallView, app: &mut VeilApp, ui: &mut egui::Ui) -> bool {
     }
     share::remember(&ctx, sheet);
     stay
+}
+
+/// Shares the screen or stops it, for the header. Starting asks about sound first.
+pub fn share_button(view: &mut CallView, app: &mut VeilApp, ui: &mut egui::Ui) {
+    let sharing = app.share.is_sharing();
+    let name = if sharing { "Stop share" } else { "Share" };
+    let button = IconButton::new(Icon::Share, name)
+        .place(Place::Corner)
+        .selected(sharing);
+    if !button.show(ui).clicked() {
+        return;
+    }
+    if sharing {
+        app.share.stop();
+        view.notify(crate::i18n::tr("Screen sharing stopped."));
+        return;
+    }
+    let ctx = ui.ctx().clone();
+    if share::current(view, app, &ctx).is_none() {
+        share::remember(&ctx, Some(share::Sheet::Asking { with_sound: false }));
+    }
+}
+
+/// Leave, with only its icon. True when pressed.
+///
+/// shortcut: the shared icon button has no red style; use it here once it has one.
+fn leave(ui: &mut egui::Ui) -> bool {
+    let name = crate::i18n::tr("Leave");
+    let (rect, response) = ui.allocate_exact_size(vec2(SIDE, SIDE), Sense::click());
+    response.widget_info(|| WidgetInfo::labeled(Role::Button, ui.is_enabled(), name));
+    let (rest, hovered, pressed): (Color32, _, _) =
+        (theme::DANGER, theme::DANGER_HOVER, theme::DANGER_PRESSED);
+    let fill = fill_for(&response, rest, hovered, pressed);
+    ui.painter().rect_filled(rect, R_SM, fill);
+    Icon::Leave.paint(ui.painter(), rect.center(), 20.0, ON_FILL);
+    focus_ring(ui, &response, rect, R_SM);
+    crate::i18n::hover_text(response, name).clicked()
 }

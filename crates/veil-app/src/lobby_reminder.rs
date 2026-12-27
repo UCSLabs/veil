@@ -1,6 +1,6 @@
 //! A reminder in the call when someone has waited in the lobby for a while.
 //!
-//! Purpose: the People badge and the system notification (`lobby_alert.rs`) are easy to miss
+//! Purpose: the notice on the stage and the system notification (`lobby_alert.rs`) are easy to miss
 //! while the host is talking. Once someone has waited [`AFTER`], the host sees a dialog with
 //! Admit and Decline.
 //!
@@ -19,9 +19,10 @@ use std::time::{Duration, Instant};
 use eframe::egui;
 
 use crate::model::clock;
+use crate::parts::button::{Button, pair};
+use crate::parts::{overlay::overlay, text};
 use crate::screens::call::CallView;
-use crate::screens::dialog::{self, Choice};
-use crate::widgets::Tone;
+use crate::theme::{TEXT, Type};
 
 /// How long someone waits before the host is reminded.
 pub const AFTER: Duration = Duration::from_secs(30);
@@ -56,6 +57,11 @@ impl Reminder {
         self.open
     }
 
+    /// Whether the dialog is asking about someone.
+    pub fn is_open(&self) -> bool {
+        self.open.is_some()
+    }
+
     /// The host closed the dialog without choosing.
     pub fn dismiss(&mut self) {
         self.open = None;
@@ -63,7 +69,7 @@ impl Reminder {
 }
 
 /// Shows the reminder for the host, and acts on Admit or Decline.
-pub fn show(view: &mut CallView, ctx: &egui::Context, now: Instant) {
+pub fn show(view: &mut CallView, ui: &egui::Ui, now: Instant) {
     let lobby: Vec<(u32, Instant)> = if view.call.is_host && view.call.lobby_on {
         view.call.lobby.iter().map(|w| (w.id, w.since)).collect()
     } else {
@@ -78,19 +84,19 @@ pub fn show(view: &mut CallView, ctx: &egui::Context, now: Instant) {
     let name = waiting.name.clone();
     let waited = clock(now.saturating_duration_since(waiting.since));
     let safety = waiting.safety.clone();
-    let width = dialog::width(ctx.content_rect().width(), 360.0);
     let mut choice = None;
-    let open = dialog::show(
-        ctx,
+    let open = overlay(
+        ui,
         "lobby-reminder",
-        crate::i18n::tr("Still waiting"),
-        width,
+        "Still waiting",
+        "Close",
+        400.0,
         |ui| {
             let prompt = crate::i18n::trf(
                 "{name} has waited {waited}.",
                 &[("name", &name), ("waited", &waited)],
             );
-            let line = crate::i18n::label(ui, &prompt);
+            let line = text::centred(ui, &prompt, Type::Body, TEXT);
             if !safety.is_empty() {
                 let safety_tip = crate::i18n::trf(
                     "Safety number: {safety}\nCompare it with them before letting them in.",
@@ -98,14 +104,10 @@ pub fn show(view: &mut CallView, ctx: &egui::Context, now: Instant) {
                 );
                 crate::i18n::hover_text(line, &safety_tip);
             }
-            let (decline, admit) = dialog::pair(
+            let (decline, admit) = pair(
                 ui,
-                width,
-                Choice::new(None, crate::i18n::tr("Decline"), Tone::Quiet)
-                    .hint(crate::i18n::tr("Turns them away.")),
-                Choice::new(None, crate::i18n::tr("Admit"), Tone::Primary).hint(crate::i18n::tr(
-                    "Lets them into the call. A new key epoch starts.",
-                )),
+                Button::secondary("Decline").hint("Turns them away."),
+                Button::primary("Admit").hint("Lets them into the call. A new key epoch starts."),
             );
             if admit.clicked() {
                 choice = Some(true);
