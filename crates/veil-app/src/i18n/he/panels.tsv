@@ -1,2 +1,8 @@
 # Side panels (#179): Hebrew for words this redesign flow adds. Only #179 edits this file.
 # Columns: context<TAB>source<TAB>target
+	Waiting · {time}	בהמתנה · {time}
+	In this call · {n}	בשיחה זו · {n}
+	Only people in this call can see or hear it.	רק מי שנמצא בשיחה זו יכול לראות או לשמוע אותה.
+	Only people in this call. Not kept after it ends.	רק למי שנמצא בשיחה זו. לא נשמר לאחר סיומה.
+	hand raised	יד מורמת
+	Guests with a valid link join straight away, without you admitting them.	אורחים עם קישור תקף מצטרפים מיד, ללא אישור כניסה.

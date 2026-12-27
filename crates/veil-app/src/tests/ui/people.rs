@@ -1,6 +1,8 @@
 //! The People panel: the lobby, admitting and removing.
 
-use super::{hosting, live, waiting};
+use eframe::egui::{Key, Modifiers, PointerButton, vec2};
+
+use super::{Page, hosting, live, name_of, waiting};
 use crate::model::Action;
 
 #[test]
@@ -8,7 +10,7 @@ fn admit_and_decline_act_on_the_person_beside_them() {
     let mut call = live(true, &["Ana"]);
     call.lobby.push(waiting(8, "Priya"));
     let mut page = hosting(call);
-    page.expect("Waiting in the lobby (1)");
+    page.expect("Waiting · 0");
     page.expect("New device");
     page.click("Admit");
     assert_eq!(page.asked(), [Action::Admit(8)]);
@@ -17,7 +19,7 @@ fn admit_and_decline_act_on_the_person_beside_them() {
     page.settle();
     page.click("Decline");
     assert_eq!(page.asked(), [Action::Decline(9)]);
-    page.expect_none("Waiting in the lobby");
+    page.expect_none("Waiting ·");
 }
 
 #[test]
@@ -74,4 +76,67 @@ fn lobby_alerts_are_kept_for_the_app() {
     assert!(page.app.lobby_alerts);
     page.click("Alerts");
     assert!(!page.app.lobby_alerts);
+}
+
+#[test]
+fn a_right_click_on_the_name_itself_opens_the_menu() {
+    let mut page = hosting(live(true, &["Ana"]));
+    let name = page.centre("Ana");
+    for at in [name, name - vec2(110.0, 0.0), name + vec2(70.0, 0.0)] {
+        page.click_at(at, PointerButton::Secondary);
+        page.expect("Mute for me");
+        page.press(Modifiers::NONE, Key::Escape);
+        page.expect_none("Mute for me");
+    }
+}
+
+#[test]
+fn a_long_lobby_name_is_never_cut_so_its_key_always_shows() {
+    let long = "Someone with a very long name that keeps going (9f8e7d6c)";
+    for size in [vec2(1280.0, 1000.0), vec2(1024.0, 1000.0)] {
+        let mut call = live(true, &["Ana", long]);
+        call.lobby.push(waiting(8, long));
+        let mut page = hosting(call);
+        page.size = size;
+        page.settle();
+        let whole = page.painted.iter().filter(|line| *line == long).count();
+        assert!(whole >= 2, "waiting and in the call: {:?}", page.painted);
+        page.fits();
+    }
+}
+
+#[test]
+fn whoever_has_waited_longest_is_first() {
+    let mut call = live(true, &["Ana"]);
+    let mut late = waiting(8, "Late");
+    late.since += std::time::Duration::from_secs(30);
+    call.lobby.push(late);
+    call.lobby.push(waiting(9, "Early"));
+    let mut page = hosting(call);
+    page.click("Admit");
+    assert_eq!(page.asked(), [Action::Admit(9)]);
+}
+
+impl Page {
+    /// Nothing named runs off the side of the page.
+    #[track_caller]
+    pub fn fits(&self) {
+        for node in &self.nodes {
+            let (Some(name), Some(at)) = (name_of(node), node.bounds()) else {
+                continue;
+            };
+            let inside = at.x0 >= -0.5 && at.x1 <= f64::from(self.size.x) + 0.5;
+            assert!(inside, "{name:?} runs off the page: {at:?}");
+        }
+    }
+
+    /// Draws all text `scale` times its normal size, as the text size setting does.
+    pub fn larger_text(&mut self, scale: f32) {
+        self.ctx.all_styles_mut(|style| {
+            for font in style.text_styles.values_mut() {
+                font.size *= scale;
+            }
+        });
+        self.settle();
+    }
 }
