@@ -545,11 +545,7 @@ impl eframe::App for VeilApp {
             }
             Screen::Ended(ended) => {
                 self.screen = Screen::Ended(ended);
-                if cfg!(target_os = "android") {
-                    crate::mobile::ended(self, ui);
-                } else {
-                    crate::screens::ended::show(self, ui);
-                }
+                crate::screens::ended::show(self, ui);
             }
         }
         if ctx.input_mut(|i| i.consume_shortcut(&crate::shortcuts::REPORT)) {

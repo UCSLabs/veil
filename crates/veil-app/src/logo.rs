@@ -24,6 +24,8 @@ const WAVES: usize = 3;
 /// Geometry in units of the half-width, as in `tools/make-icons.py`.
 const DISC: f32 = 0.533;
 const RING_WIDTH: f32 = 0.109;
+/// The rings of the mark at rest: radius and opacity.
+const STILL: [(f32, f32); 2] = [(0.739, 0.65), (0.946, 0.38)];
 const V: [(f32, f32); 3] = [(-0.207, -0.152), (0.0, 0.207), (0.207, -0.152)];
 const V_WIDTH: f32 = 0.185;
 /// Where a wave's centre line starts and ends.
@@ -51,6 +53,24 @@ pub fn animated(ui: &egui::Ui, rect: egui::Rect, behind: Color32) {
             Stroke::new(RING_WIDTH * unit, LOGO.gamma_multiply(alpha)),
         );
     }
+    disc(&painter, centre, unit, behind);
+    ui.ctx().request_repaint_after(Duration::from_millis(33));
+}
+
+/// Draws the mark at rest in `rect`, with its two rings, where nothing is going on.
+pub fn still(ui: &egui::Ui, rect: egui::Rect, behind: Color32) {
+    let painter = ui.painter_at(rect.expand(1.0));
+    let unit = rect.width().min(rect.height()) / 2.0;
+    for (radius, alpha) in STILL {
+        let ring = Stroke::new(RING_WIDTH * unit, LOGO.gamma_multiply(alpha));
+        // egui draws a circle's stroke outside its radius; `STILL` gives the middle.
+        painter.circle_stroke(rect.center(), (radius - RING_WIDTH / 2.0) * unit, ring);
+    }
+    disc(&painter, rect.center(), unit, behind);
+}
+
+/// The disc with the V cut out of it.
+fn disc(painter: &egui::Painter, centre: Pos2, unit: f32, behind: Color32) {
     painter.circle_filled(centre, DISC * unit, LOGO);
     let points: Vec<Pos2> = V.iter().map(|&(x, y)| centre + vec2(x, y) * unit).collect();
     let width = V_WIDTH * unit;
@@ -59,7 +79,6 @@ pub fn animated(ui: &egui::Ui, rect: egui::Rect, behind: Color32) {
         // Round caps and a round join, as in the icon.
         painter.circle_filled(point, width / 2.0, behind);
     }
-    ui.ctx().request_repaint_after(Duration::from_millis(33));
 }
 
 /// Each wave's radius and opacity at `time` seconds. A wave fades in just off the disc,

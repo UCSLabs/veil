@@ -3,7 +3,6 @@
 mod call;
 mod call_bar;
 mod effects;
-mod ended;
 mod focus;
 mod home;
 mod invite;
@@ -24,7 +23,6 @@ use eframe::egui::{self, Align, Layout, Margin, Rect, Sense, vec2};
 use widgets as w;
 
 pub use call::show as call;
-pub use ended::show as ended;
 pub use home::home;
 pub use prejoin::prejoin;
 
