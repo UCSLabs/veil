@@ -32,7 +32,8 @@ pub(super) fn preview_loop(
         return;
     };
     while !stop.load(Ordering::Relaxed) {
-        if show_preview(state, capture.grab()) {
+        let grabbed = capture.grab();
+        if show_preview(state, stop, grabbed) {
             ctx.request_repaint();
         }
         wait(PREVIEW_EVERY, stop);
@@ -43,7 +44,17 @@ pub(super) fn preview_loop(
 ///
 /// A failure can pass: on Windows a capture fails while its window is being resized. So the
 /// next picture takes the message away again.
-fn show_preview(state: &State, grabbed: Result<Option<Grabbed>, MediaError>) -> bool {
+///
+/// Does nothing once `stop` is set: a slow capture can end after the next preview has started,
+/// and the picture and the message are then that preview's.
+fn show_preview(
+    state: &State,
+    stop: &AtomicBool,
+    grabbed: Result<Option<Grabbed>, MediaError>,
+) -> bool {
+    if stop.load(Ordering::Relaxed) {
+        return false;
+    }
     match grabbed {
         Ok(Some(picture)) => {
             *lock(&state.preview_error) = None;
@@ -62,6 +73,8 @@ mod tests {
     use super::super::CHOOSER_FAILED;
     use super::*;
 
+    static GOING: AtomicBool = AtomicBool::new(false);
+
     fn picture() -> Result<Option<Grabbed>, MediaError> {
         Ok(Some(Grabbed {
             width: 1,
@@ -77,12 +90,12 @@ mod tests {
     #[test]
     fn a_preview_that_recovers_takes_its_message_away() {
         let state = State::default();
-        assert!(show_preview(&state, failed()));
-        assert!(!show_preview(&state, failed()), "already said");
+        assert!(show_preview(&state, &GOING, failed()));
+        assert!(!show_preview(&state, &GOING, failed()), "already said");
         assert_eq!(state.shown_error().as_deref(), Some(CANNOT_CAPTURE));
-        assert!(!show_preview(&state, Ok(None)));
+        assert!(!show_preview(&state, &GOING, Ok(None)));
         assert!(state.shown_error().is_some(), "no picture yet");
-        assert!(show_preview(&state, picture()));
+        assert!(show_preview(&state, &GOING, picture()));
         assert_eq!(state.shown_error(), None);
         assert!(lock(&state.preview).is_some());
     }
@@ -90,11 +103,23 @@ mod tests {
     #[test]
     fn a_message_from_elsewhere_outlasts_a_preview_that_fails_and_recovers() {
         let state = State::default();
-        show_preview(&state, failed());
+        show_preview(&state, &GOING, failed());
         *lock(&state.error) = Some(CHOOSER_FAILED.to_string());
-        show_preview(&state, failed());
+        show_preview(&state, &GOING, failed());
         assert_eq!(state.shown_error().as_deref(), Some(CHOOSER_FAILED));
-        show_preview(&state, picture());
+        show_preview(&state, &GOING, picture());
         assert_eq!(state.shown_error().as_deref(), Some(CHOOSER_FAILED));
+    }
+
+    #[test]
+    fn a_stopped_preview_leaves_the_next_ones_message_and_picture() {
+        let (state, stopped) = (State::default(), AtomicBool::new(true));
+        *lock(&state.preview_error) = Some(CANNOT_CAPTURE.to_string());
+        assert!(!show_preview(&state, &stopped, picture()));
+        assert_eq!(state.shown_error().as_deref(), Some(CANNOT_CAPTURE));
+        assert!(lock(&state.preview).is_none());
+        *lock(&state.preview_error) = None;
+        assert!(!show_preview(&state, &stopped, failed()));
+        assert_eq!(state.shown_error(), None);
     }
 }
