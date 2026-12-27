@@ -106,6 +106,30 @@ async fn other_arrivals_wait_in_order_until_the_link_up_ends() {
 }
 
 #[tokio::test]
+async fn clicks_wait_for_the_link_up_and_only_the_newest_switch_counts() {
+    let (_event_tx, mut events, command_tx, mut commands) = channels();
+    for action in [
+        Action::AvailableToHost(false),
+        Action::Hand(true),
+        Action::Admit(4),
+        Action::AvailableToHost(true),
+        Action::Mute(2),
+        Action::Hand(false),
+    ] {
+        let sent = command_tx.send(Command::Act(action));
+        sent.map_err(|_| "closed").unwrap();
+    }
+    let mut held = Held::default();
+    // Commands keep their order, so leaving last means every choice above was taken in.
+    let left = command_tx.send(Command::Leave);
+    left.map_err(|_| "closed").unwrap();
+    let result = link_up(pending(), &mut events, &mut commands, &mut held, None).await;
+    assert_eq!(result, Ok(Flow::Leave));
+    assert_eq!((held.available, held.hand), (Some(true), Some(false)));
+    assert_eq!(held.asks, [Action::Admit(4), Action::Mute(2)]);
+}
+
+#[tokio::test]
 async fn a_continuous_event_producer_cannot_grow_link_up_storage() {
     let (event_tx, mut events, _command_tx, mut commands) = channels();
     let producer = tokio::spawn(async move {

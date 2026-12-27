@@ -411,7 +411,10 @@ fn spare_port() -> u16 {
 }
 
 #[cfg(test)]
+#[allow(clippy::unwrap_used, clippy::panic)]
 mod tests {
+    mod router;
+
     use super::*;
 
     #[test]
