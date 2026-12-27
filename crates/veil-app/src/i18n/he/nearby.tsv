@@ -1,2 +1,13 @@
 # Nearby (#174): Hebrew for words this redesign flow adds. Only #174 edits this file.
 # Columns: context<TAB>source<TAB>target
+	Anyone on this network can announce a call. The host still admits you.	כל מכשיר ברשת זו יכול לפרסם שיחה. המארח עדיין מאשר את הכניסה.
+	Before you join	לפני ההצטרפות
+	Call {label}	שיחה {label}
+	Couldn't get the invite. Try again.	לא ניתן היה לקבל את ההזמנה. יש לנסות שוב.
+	Couldn't search this network. Check your Wi-Fi.	לא ניתן היה לחפש ברשת זו. יש לבדוק את ה-Wi-Fi.
+	Nearby calls	שיחות בקרבת מקום
+	Nearby code	קוד מקומי
+	The invite is not valid or has expired. Ask the host.	ההזמנה אינה תקפה או שתוקפה פג. יש לפנות למארח.
+	Type the code on the host's screen.	יש להקליד את הקוד המופיע על מסך המארח.
+	Wrong code, or the call has closed. Ask the host.	קוד שגוי, או שהשיחה נסגרה. יש לפנות למארח.
+	You have not verified this host	מארח זה טרם אומת
