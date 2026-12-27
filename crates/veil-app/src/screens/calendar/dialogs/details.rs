@@ -1,17 +1,23 @@
 //! Review, start, join or share the selected occurrence.
 
-use eframe::egui::{self, Align, CornerRadius, Layout, RichText, TextEdit};
+use eframe::egui::{Frame, Margin, Sense, Ui, vec2};
 
-use super::{editor::edit, field_label, reminder_combo, reminder_label};
+use super::{editor::edit, reminder_row};
 use crate::app::VeilApp;
 use crate::calendar;
+use crate::i18n::{tr, trf};
 use crate::icons::Icon;
-use crate::screens::calendar::{begin, blocks, files::save_ics};
-use crate::screens::{dialog, home};
-use crate::theme::{self, MUTED};
-use crate::widgets::{Tone, pill};
+use crate::parts::button::{Button, Size, danger_link, pair};
+use crate::parts::icon_button::IconButton;
+use crate::parts::layout::{Lane, column, rtl};
+use crate::parts::overlay::{self, overlay};
+use crate::parts::row::inset_group;
+use crate::parts::text;
+use crate::screens::calendar::{begin, blocks, end, files::save_ics, news, reminder, words};
+use crate::screens::home;
+use crate::theme::{MUTED, R_MD, S1, S4, S5, TEXT, TILE, Type};
 
-pub(super) fn show(app: &mut VeilApp, ctx: &egui::Context, width: f32) {
+pub(super) fn show(app: &mut VeilApp, ui: &Ui) {
     let Some((id, day)) = app.calendar_view.open else {
         return;
     };
@@ -20,7 +26,7 @@ pub(super) fn show(app: &mut VeilApp, ctx: &egui::Context, width: f32) {
         return;
     };
     let twelve = app.calendar.settings.twelve_hour;
-    let (start, end) = calendar::occurrence_times(&event, day);
+    let (start, finish) = calendar::occurrence_times(&event, day);
     let hosting = calendar::hosting(&event);
     #[derive(PartialEq)]
     enum Act {
@@ -33,136 +39,90 @@ pub(super) fn show(app: &mut VeilApp, ctx: &egui::Context, width: f32) {
         Delete,
     }
     let mut act = Act::None;
-    let mut reminder = event.reminder_minutes;
+    let mut remind = event.reminder_minutes;
     let view = &mut app.calendar_view;
     let name = &mut app.name;
-    let open = dialog::show(ctx, "calendar-details", &event.title, width, |ui| {
-        ui.label(
-            RichText::new(blocks::when(start, end, event.all_day, twelve)).font(theme::bold(14.0)),
-        );
-        let host = event
-            .organizer
-            .as_ref()
-            .map(|a| a.name.clone())
-            .unwrap_or_default();
-        let who = match (hosting, host.is_empty()) {
-            (true, _) => String::from("You host this meeting."),
-            (false, false) => format!("{host} hosts this meeting."),
-            (false, true) => String::from("Sent to you as a calendar file."),
-        };
-        ui.label(RichText::new(who).color(MUTED));
-        let people = calendar::people(&event);
-        if !people.is_empty() {
-            ui.label(RichText::new(format!("With: {}", people.join(", "))).color(MUTED));
+    let series = event.recurrence.is_some();
+    let delete = if series {
+        "Delete series"
+    } else {
+        "Delete meeting"
+    };
+    let width = overlay::DIALOG;
+    let open = overlay(ui, "calendar-details", "Meeting", "Close", width, |ui| {
+        if title(ui, &event.title, hosting && !view.confirm_delete) {
+            act = Act::Edit;
+        }
+        let when = words::when(start, finish, event.all_day, twelve, calendar::today());
+        fact(ui, Some(Icon::Calendar), &when, blocks::colour_of(&event));
+        if view.confirm_delete {
+            let question = if series {
+                "Every occurrence goes from your calendar."
+            } else {
+                "It goes from your calendar."
+            };
+            text::muted(ui, question, Type::Secondary);
+            let (keep, remove) = pair(ui, Button::secondary("Cancel"), Button::danger(delete));
+            if keep.clicked() {
+                view.confirm_delete = false;
+            }
+            if remove.clicked() {
+                act = Act::Delete;
+            }
+            return;
+        }
+        let who = words::host_and_people(&event);
+        fact(ui, None, &who, blocks::colour_of(&event));
+        if !event.description.trim().is_empty() {
+            notes(ui, event.description.trim());
         }
         if !hosting {
-            let label = field_label(ui, "Your reminder");
-            reminder_combo(ui, "received-reminder", label.id, &mut reminder, width);
-        } else if let Some(reminder) = event.reminder_minutes {
-            ui.label(
-                RichText::new(format!("Reminder: {}", reminder_label(Some(reminder))))
-                    .small()
-                    .color(MUTED),
+            inset_group(ui, |ui| reminder_row(ui, &mut remind, ""));
+        } else if event.reminder_minutes.is_some() {
+            let when = words::reminder(event.reminder_minutes);
+            text::muted(
+                ui,
+                &trf("Reminder: {when}", &[("when", &when)]),
+                Type::Small,
             );
         }
-        if !event.description.trim().is_empty() {
-            egui::Frame::new()
-                .fill(theme::RAISED)
-                .corner_radius(CornerRadius::same(theme::RADIUS))
-                .inner_margin(egui::Margin::same(10))
-                .show(ui, |ui| {
-                    ui.set_width(width - 20.0);
-                    ui.with_layout(Layout::top_down(Align::Min), |ui| {
-                        ui.label(event.description.trim());
-                    });
-                });
-        }
-        ui.add_space(4.0);
         if view.ask_name {
-            let label = field_label(ui, "Your name");
-            ui.add(
-                TextEdit::singleline(name)
-                    .hint_text("How others see you")
-                    .char_limit(veil_call::app_msg::MAX_NAME_CHARS)
-                    .desired_width(width),
-            )
-            .labelled_by(label.id);
+            reminder::name_field(ui, name);
         }
+        ui.add_space(S1);
         if hosting {
-            let start = pill(ui, Some(Icon::Video), "Start call", Tone::Primary, width)
-                .on_hover_text("Opens the pre-join screen. Veil makes a fresh invite link there for you to send.");
-            if start.clicked() {
+            let start = Button::primary("Start call")
+                .icon(Icon::Video)
+                .size(Size::Screen)
+                .wide()
+                .hint("Opens the pre-join screen. Veil makes a fresh invite link there for you to send.");
+            if start.show(ui).clicked() {
                 act = Act::Start;
             }
         } else {
-            let label = field_label(ui, "Invite link from the host");
-            let field = ui
-                .add(
-                    TextEdit::singleline(&mut view.invite)
-                        .hint_text("Paste the link they send when it starts (veil:...)")
-                        .desired_width(width),
-                )
-                .labelled_by(label.id);
-            let entered = field.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
-            let join = ui
-                .add_enabled_ui(!view.invite.trim().is_empty(), |ui| {
-                    pill(ui, Some(Icon::Link), "Join", Tone::Primary, width)
-                })
-                .inner;
-            if join.clicked() || (entered && !view.invite.trim().is_empty()) {
+            let (_, entered) = reminder::invite_field(ui, &mut view.invite);
+            let ready = !view.invite.trim().is_empty();
+            if reminder::join_button(ui, &view.invite) || (entered && ready) {
                 act = Act::Join;
             }
         }
-        let (copy, save) = dialog::pair(
-            ui,
-            width,
-            dialog::Choice::new(Some(Icon::Copy), "Copy invitation", Tone::Quiet)
-                .hint("Copies the meeting as text to paste into a chat or email. It holds no invite link."),
-            dialog::Choice::new(Some(Icon::Send), "Save .ics", Tone::Quiet)
-                .hint("Saves a calendar file to send to the people in the meeting."),
+        let copy = Button::secondary("Copy invitation").icon(Icon::Copy).hint(
+            "Copies the meeting as text to paste into a chat or email. It holds no invite link.",
         );
+        let save = Button::secondary("Save .ics")
+            .hint("Saves a calendar file to send to the people in the meeting.");
+        let (copy, save) = pair(ui, copy, save);
         if copy.clicked() {
             act = Act::Copy;
         }
         if save.clicked() {
             act = Act::Save;
         }
-        let delete_label = if event.recurrence.is_some() {
-            "Delete series"
-        } else {
-            "Delete"
-        };
-        ui.horizontal(|ui| {
-            if hosting && ui.link("Edit").clicked() {
-                act = Act::Edit;
-            }
-            if ui
-                .add(
-                    egui::Button::new(RichText::new(delete_label).color(theme::DANGER_TEXT))
-                        .frame(false),
-                )
-                .clicked()
-            {
-                act = Act::Delete;
-            }
-            if view.confirm_delete && ui.link("Cancel").clicked() {
-                view.confirm_delete = false;
-            }
-        });
-        if view.confirm_delete {
-            ui.label(
-                RichText::new(if event.recurrence.is_some() {
-                    "Click Delete series again to remove every occurrence from your calendar."
-                } else {
-                    "Click Delete again to remove this meeting from your calendar."
-                })
-                .color(MUTED),
-            );
-        }
         if let Some(notice) = &view.dialog_notice {
-            ui.with_layout(Layout::top_down(Align::Min), |ui| {
-                ui.label(RichText::new(notice).color(MUTED));
-            });
+            news(ui, &words::said(notice));
+        }
+        if danger_link(ui, delete).clicked() {
+            act = Act::Delete;
         }
     });
     if !open {
@@ -173,9 +133,9 @@ pub(super) fn show(app: &mut VeilApp, ctx: &egui::Context, width: f32) {
         view.ask_name = false;
         return;
     }
-    if reminder != event.reminder_minutes {
-        app.calendar_view.dialog_notice = match app.calendar.set_received_reminder(id, reminder) {
-            Ok(()) => Some(String::from("Reminder saved.")),
+    if remind != event.reminder_minutes {
+        app.calendar_view.dialog_notice = match app.calendar.set_received_reminder(id, remind) {
+            Ok(()) => Some(tr("Reminder saved.").to_owned()),
             Err(problem) => Some(problem),
         };
         return;
@@ -199,8 +159,8 @@ pub(super) fn show(app: &mut VeilApp, ctx: &egui::Context, width: f32) {
         }
         Act::Copy => match app.calendar.invitation(id, day) {
             Some(text) => {
-                ctx.copy_text(text);
-                String::from("Invitation copied.")
+                ui.ctx().copy_text(text);
+                tr("Invitation copied.").to_owned()
             }
             None => String::from("That meeting is no longer in your calendar."),
         },
@@ -228,4 +188,59 @@ pub(super) fn show(app: &mut VeilApp, ctx: &egui::Context, width: f32) {
         },
     };
     app.calendar_view.dialog_notice = Some(said);
+}
+
+/// The meeting's own title, with the way to change it. Returns whether that was pressed.
+fn title(ui: &mut Ui, title: &str, can_edit: bool) -> bool {
+    let width = ui.available_width();
+    let edit = if can_edit { 40.0 } else { 0.0 };
+    let words = text::wrapped(ui, title, Type::Panel, width - edit);
+    let size = vec2(width, words.size().y.max(32.0));
+    let (row, response) = ui.allocate_exact_size(size, Sense::hover());
+    response.widget_info(|| {
+        eframe::egui::WidgetInfo::labeled(eframe::egui::Role::Heading, true, title)
+    });
+    let mut lane = Lane::new(row, 0.0);
+    let corner = lane.end(edit);
+    text::paint(ui, lane.rest(), words, text::Place::Start, TEXT);
+    let edit = IconButton::new(Icon::Edit, "Edit meeting");
+    can_edit && edit.show(&mut end(ui, corner)).clicked()
+}
+
+/// A line about the meeting, after an icon or the mark of whose it is.
+fn fact(ui: &mut Ui, icon: Option<Icon>, line: &str, mark: eframe::egui::Color32) {
+    let indent = S5 + S1;
+    let width = ui.available_width();
+    let words = text::wrapped(ui, line, Type::Body, width - indent);
+    let first = text::line(ui, line, Type::Body, width).size().y;
+    let (row, response) = ui.allocate_exact_size(vec2(width, words.size().y), Sense::hover());
+    response
+        .widget_info(|| eframe::egui::WidgetInfo::labeled(eframe::egui::Role::Label, true, line));
+    let mut lane = Lane::new(row, 0.0);
+    let mut at = lane.start(S4).center();
+    at.y = row.top() + first / 2.0;
+    match icon {
+        Some(icon) => {
+            icon.paint(ui.painter(), at, S4, MUTED);
+        }
+        None => {
+            ui.painter().circle_filled(at, 4.0, mark);
+        }
+    }
+    lane.start(indent - S4);
+    text::paint(ui, lane.rest(), words, text::Place::Start, TEXT);
+}
+
+/// What the host wrote, as it is.
+fn notes(ui: &mut Ui, notes: &str) {
+    Frame::new()
+        .fill(TILE)
+        .corner_radius(R_MD)
+        .inner_margin(Margin::same(S4 as i8))
+        .show(ui, |ui| {
+            ui.with_layout(column(rtl()), |ui| {
+                ui.set_width(ui.available_width());
+                text::name(ui, notes, Type::Secondary);
+            });
+        });
 }

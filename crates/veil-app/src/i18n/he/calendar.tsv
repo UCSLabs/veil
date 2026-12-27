@@ -1,2 +1,177 @@
 # Calendar (#175): Hebrew for words this redesign flow adds. Only #175 edits this file.
 # Columns: context<TAB>source<TAB>target
+	12-hour clock	שעון 12 שעות
+	A meeting lasts from 5 minutes to a day.	פגישה נמשכת בין 5 דקות ליממה.
+	A meeting with an over-long or malformed ID was left out.	פגישה עם מזהה ארוך מדי או פגום לא יובאה.
+	Add a title	הוספת כותרת
+	Add notes	הוספת הערות
+	Added {added} and updated {updated}.	נוספו {added} ועודכנו {updated}.
+	Adds the meetings in a calendar file you were sent.	הוספת הפגישות מקובץ יומן שהתקבל.
+	Agenda, links, anything people need	סדר יום, קישורים וכל מידע נחוץ
+	All day	כל היום
+	An update was skipped because it has no matching organizer. A meeting ID alone cannot confirm which meeting to replace.	עדכון דולג כי אין לו מארגן תואם. מזהה פגישה לבדו אינו מוכיח איזו פגישה יש להחליף.
+	Another Veil instance is using the calendar. Try again shortly.	חלון אחר של Veil משתמש ביומן. יש לנסות שוב בעוד רגע.
+	Apr	אפר׳
+	April	אפריל
+	At the start	בתחילת הפגישה
+	Aug	אוג׳
+	August	אוגוסט
+	Book	קביעה
+	Book {time}	קביעה ל-{time}
+	Calendar	יומן
+	Calendar (.ics)	יומן (ICS)
+	Calendar settings	הגדרות היומן
+	Choose a date	בחירת תאריך
+	Choose a date and enter a time such as 09:30.	יש לבחור תאריך ולהזין שעה, למשל 09:30.
+	Choose a date and enter a time such as 9:30 AM.	יש לבחור תאריך ולהזין שעה, למשל 9:30 AM.
+	Coming up	בקרוב
+	Copies the meeting as text to paste into a chat or email. It holds no invite link.	העתקת הפגישה כטקסט להדבקה בצ׳אט או בדוא״ל. ההעתקה אינה כוללת קישור הזמנה.
+	Copy invitation	העתקת ההזמנה
+	Date	תאריך
+	Date (YYYY-MM-DD)	תאריך (YYYY-MM-DD)
+	Day	יום
+	Days	ימים
+	Days in view	ימים בתצוגה
+	Dec	דצמ׳
+	December	דצמבר
+	Delete meeting	מחיקת הפגישה
+	Delete series	מחיקת הסדרה
+	Discard changes	ביטול השינויים
+	Discard your changes to this meeting?	לבטל את השינויים בפגישה זו?
+	Dismiss meeting reminder	סגירת תזכורת הפגישה
+	Display	תצוגה
+	Edit meeting	עריכת פגישה
+	Ends {time}	סיום: {time}
+	Every occurrence goes from your calendar.	כל מופעי הפגישה יוסרו מהיומן.
+	Feb	פבר׳
+	February	פברואר
+	Finish the open file dialog first.	יש לסיים תחילה את חלון הקבצים הפתוח.
+	First day of the week	היום הראשון בשבוע
+	Fri	ו׳
+	Friday	יום שישי
+	From	משעה
+	From {name}	מאת {name}
+	Give the meeting a title.	יש לתת כותרת לפגישה.
+	Has meetings	יש פגישות
+	Import .ics	ייבוא קובץ ICS
+	Import a meeting	ייבוא פגישה
+	Invitation copied.	ההזמנה הועתקה.
+	Invite link from the host	קישור הזמנה מהמארח
+	It goes from your calendar.	הפגישה תוסר מהיומן.
+	Jan	ינו׳
+	January	ינואר
+	Join meeting	הצטרפות לפגישה
+	Jul	יולי
+	July	יולי
+	Jun	יוני
+	June	יוני
+	Just started	התחילה זה עתה
+	Keep editing	המשך עריכה
+	Length	משך
+	Mar	מרץ
+	March	מרץ
+	May	מאי
+	Meeting	פגישה
+	Mon	ב׳
+	Monday	יום שני
+	Names, separated by commas	שמות, מופרדים בפסיקים
+	New meeting	פגישה חדשה
+	New meeting, {day}, {time}	פגישה חדשה, {day}, {time}
+	New meetings	פגישות חדשות
+	Next day	היום הבא
+	Next month	החודש הבא
+	Next week	השבוע הבא
+	No meetings added or updated.	לא נוספו או עודכנו פגישות.
+	Notes	הערות
+	Nothing in the next two weeks.	אין פגישות בשבועיים הקרובים.
+	Nov	נוב׳
+	November	נובמבר
+	Now	עכשיו
+	Oct	אוק׳
+	October	אוקטובר
+	Only the first {MAX_IMPORT} meetings were read. Split the file to import the rest.	נקראו רק {MAX_IMPORT} הפגישות הראשונות. יש לפצל את הקובץ כדי לייבא את השאר.
+	Opens the pre-join screen. Veil makes a fresh invite link there for you to send.	פתיחת מסך ההכנה לשיחה. Veil יוצרת בו קישור הזמנה חדש לשליחה.
+	Previous day	היום הקודם
+	Previous month	החודש הקודם
+	Previous week	השבוע הקודם
+	Remind me	תזכורת
+	Reminder saved.	התזכורת נשמרה.
+	Reminder: {when}	תזכורת: {when}
+	Sat	ש׳
+	Saturday	יום שבת
+	Save	שמירה
+	Save .ics	שמירת קובץ ICS
+	Save calendar file	שמירת קובץ יומן
+	Saved {path}. Send it to the people in the meeting.	נשמר ב-{path}. יש לשלוח את הקובץ למשתתפי הפגישה.
+	Saves a calendar file to send to the people in the meeting.	שמירת קובץ יומן לשליחה למשתתפי הפגישה.
+	Sent to you	התקבלה כקובץ
+	Sep	ספט׳
+	September	ספטמבר
+	Shows in Veil at most 5 minutes before. A calendar file keeps the time chosen in it.	התזכורת מוצגת ב-Veil עד 5 דקות לפני הפגישה. קובץ יומן שומר על המועד שנבחר בו.
+	Skipped {n}.	דילוג על {n}.
+	Start	התחלה
+	Started {n} min ago	התחילה לפני {n} דק׳
+	Starting now	מתחילה כעת
+	Sun	א׳
+	Sunday	יום ראשון
+	That file has no meetings in it.	אין פגישות בקובץ.
+	That file is not a calendar (.ics) file.	הקובץ אינו קובץ יומן (ICS).
+	That file is too large for a calendar file.	הקובץ גדול מדי עבור קובץ יומן.
+	That meeting is no longer in your calendar.	הפגישה כבר אינה ביומן.
+	The file could not be saved.	לא ניתן לשמור את הקובץ.
+	The file could not be saved: {why}	לא ניתן לשמור את הקובץ: {why}
+	The file could not be saved: {why}. Choose a filename ending in .ics in the save dialog.	לא ניתן לשמור את הקובץ: {why}. יש לבחור בחלון השמירה שם קובץ עם הסיומת ICS.
+	The host sends it when the meeting starts.	המארח שולח אותו עם תחילת הפגישה.
+	The time one step of the grid stands for.	משך הזמן של כל שורה בלוח.
+	This meeting changed elsewhere. Copy any edits you want to keep, then reopen the meeting.	הפגישה השתנתה במקום אחר. יש להעתיק את העריכות שברצונך לשמור ולפתוח את הפגישה מחדש.
+	This version of Veil cannot open calendar format {version}. {FILE} was left in place.	גרסה זו של Veil אינה יכולה לפתוח יומן בתבנית {version}. הקובץ {FILE} נשאר במקומו.
+	Thu	ה׳
+	Thursday	יום חמישי
+	Time scale	מרווח זמן
+	Title	כותרת
+	To	עד שעה
+	Today	היום
+	Today {time}	היום {time}
+	Tue	ג׳
+	Tuesday	יום שלישי
+	Wed	ד׳
+	Wednesday	יום רביעי
+	Week	שבוע
+	Week leaves out the other days.	תצוגת השבוע אינה כוללת את שאר הימים.
+	Week numbers	מספרי שבועות
+	Working days	ימי עבודה
+	Working days only	ימי עבודה בלבד
+	Working hours	שעות עבודה
+	You host	באירוח שלי
+	Your calendar changed in another Veil instance. Veil reloaded it. Review the latest calendar before retrying this change.	היומן השתנה בחלון אחר של Veil. הוא נטען מחדש. יש לבדוק את היומן העדכני לפני ניסיון חוזר.
+	Your calendar could not be locked: {why}	לא ניתן לנעול את היומן: {why}
+	Your calendar could not be saved: {why}	לא ניתן לשמור את היומן: {why}
+	Your calendar holds {MAX_EVENTS} meetings. Delete some to add another.	ביומן יש {MAX_EVENTS} פגישות. יש למחוק חלק מהן כדי להוסיף פגישה.
+	Your calendar holds {MAX_EVENTS} meetings. Delete some to add the rest.	ביומן יש {MAX_EVENTS} פגישות. יש למחוק חלק מהן כדי להוסיף את השאר.
+	Your calendar is full. Delete old meetings or shorten long notes, then try again.	היומן מלא. יש למחוק פגישות ישנות או לקצר הערות ארוכות ולנסות שוב.
+	Your saved calendar changed and could not be reloaded. Restart Veil to check it before saving.	היומן השמור השתנה ולא ניתן לטעון אותו מחדש. יש להפעיל מחדש את Veil ולבדוק אותו לפני שמירה.
+	Your saved calendar could not be checked: {why}	לא ניתן לבדוק את היומן השמור: {why}
+	Your saved calendar could not be read ({why}) and recovery could not acquire the lock ({locked}). {FILE} was left in place. Restart Veil to retry recovery.	לא ניתן לקרוא את היומן השמור ({why}), והשחזור לא הצליח לנעול אותו ({locked}). הקובץ {FILE} נשאר במקומו. יש להפעיל מחדש את Veil כדי לנסות שוב.
+	Your saved calendar could not be read ({why}) or set aside ({moved}). Move {FILE} out of Veil's folder, then restart Veil.	לא ניתן לקרוא את היומן השמור ({why}) או להעביר אותו הצידה ({moved}). יש להוציא את {FILE} מתיקיית Veil ולהפעיל אותה מחדש.
+	Your saved calendar could not be read ({why}). It was kept as {kept} in Veil's folder.	לא ניתן לקרוא את היומן השמור ({why}). הוא נשמר בשם {kept} בתיקיית Veil.
+	Your saved calendar could not be read ({why}). {FILE} was left in place. Restart Veil to try again.	לא ניתן לקרוא את היומן השמור ({why}). הקובץ {FILE} נשאר במקומו. יש להפעיל מחדש את Veil כדי לנסות שוב.
+	Your saved calendar holds more than {MAX_EVENTS} meetings. Reduce the count in {FILE} or move the file before restarting Veil.	ביומן השמור יש יותר מ-{MAX_EVENTS} פגישות. יש לצמצם את מספרן בקובץ {FILE} או להעביר את הקובץ לפני הפעלה מחדש של Veil.
+	in {n} h	בעוד {n} שע׳
+	in {n} min	בעוד {n} דק׳
+	{date} {year}	{date} {year}
+	{days}, all day	{days}, כל היום
+	{day} {month}	{day} ב{month}
+	{day}, {time}	{day} בשעה {time}
+	{from} – {to}	{from} עד {to}
+	{from} – {to} {month}	{from} עד {to} ב{month}
+	{h} h {m} min	{h} שע׳ ו-{m} דק׳
+	{month} {year}	{month} {year}
+	{n} h	{n} שע׳
+	{n} min	{n} דק׳
+	{n} min before	{n} דק׳ לפני
+	{time} (next day)	{time} (למחרת)
+	{time} · {date}	{time} ביום {date}
+	{weekday} {date}	{weekday} {date}
+@plural	in {n} day|in {n} days	בעוד יום|בעוד יומיים|בעוד {n} ימים|בעוד {n} ימים
+@plural	Added {n} meeting.|Added {n} meetings.	נוספה פגישה אחת.|נוספו 2 פגישות.|נוספו {n} פגישות.
+@plural	Updated {n} meeting.|Updated {n} meetings.	עודכנה פגישה אחת.|עודכנו 2 פגישות.|עודכנו {n} פגישות.
