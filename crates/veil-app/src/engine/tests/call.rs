@@ -288,8 +288,13 @@ async fn a_used_invite_lets_nobody_else_in() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn with_the_lobby_off_a_guest_comes_straight_in() {
     let mut host = hosting(local()).await;
+    let old = host.call.invite_full.clone();
     host.engine.act(Action::Lobby(false));
-    host.until("lobby off", |c| !c.lobby_on).await;
+    // The switch shows off at once, before the gate is. A knock in between waits as usual. The
+    // host takes choices in order, so once this link is new, the gate has changed too.
+    host.engine.act(Action::InviteUntilEnd(true));
+    host.until("a link made after the switch", |c| c.invite_full != old).await;
+    assert!(!host.call.lobby_on);
     let first = host.call.invite_full.clone();
     let mut guest = Side::guest("Gil", &host, local());
     guest.until("the call", |c| c.status == CallStatus::Live && c.participants.len() == 2).await;
