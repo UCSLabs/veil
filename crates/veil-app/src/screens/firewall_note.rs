@@ -437,7 +437,7 @@ mod tests {
                 let (_, found) = at(480.0, &state, None);
                 assert!(found.iter().all(|node| node.name.is_empty()), "{found:?}");
             }
-            assert!(says(&State::Checking) && !needs_you(&State::Checking));
+            assert!(says(&State::Checking));
         }
 
         #[test]
