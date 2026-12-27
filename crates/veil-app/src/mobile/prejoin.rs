@@ -1,234 +1,217 @@
-//! The phone Start a call and Join a call screen.
+//! The phone's screen before a call.
 //!
-//! The camera preview takes all the space the controls leave, so the screen never scrolls.
-//! Below it sit four round controls (mute, video, mirror, data use) and the main action.
-//! Nothing explains itself on screen: detail lives in tooltips. Spacing keeps an 8/16 rhythm.
-use super::{EDGE, action, app_bar, call::flip, more::data_menu, widgets as w};
-use crate::app::VeilApp;
-use crate::data_use::DataUse;
-use crate::icons::Icon;
-use crate::screens::{controls, effects};
-use crate::theme;
-use crate::widgets::{self as shared, Tile, Tone};
-use eframe::egui::{self, Margin, Rect, Sense, UiBuilder, vec2};
+//! The preview takes all the space the controls leave, so the screen never scrolls. Below it
+//! sit four buttons (microphone, camera, effects, options), one quiet line and the main action,
+//! in reach of a thumb. Effects and Options are sheets. The preview, the buttons and what is
+//! said about a device that does not work are shared with the desktop
+//! (`screens/prejoin/preview.rs`).
+//!
+//! Invariant: a sheet belongs to one visit. Android's Back leaves this screen from under an
+//! open sheet, so a sheet not drawn in the last frame does not come back.
+
 use std::time::Duration;
 
-fn margin(top: i8, bottom: i8) -> Margin {
-    Margin {
-        left: EDGE,
-        right: EDGE,
-        top,
-        bottom,
-    }
+use eframe::egui::{
+    self, CentralPanel, Frame, Id, Margin, Panel, Rect, Sense, Ui, UiBuilder, vec2,
+};
+
+use super::call::flip;
+use crate::app::VeilApp;
+use crate::icons::Icon;
+use crate::parts::button::{Button, Size};
+use crate::parts::icon_button::{IconButton, Place};
+use crate::parts::layout::{Lane, across, column, rtl};
+use crate::parts::overlay::{DIALOG, overlay};
+use crate::parts::page::back_link;
+use crate::parts::row::inset_group;
+use crate::parts::text;
+use crate::screens::prejoin::options;
+use crate::screens::prejoin::preview::{self, Devices};
+use crate::theme::{self, S2, S3, S4, S5, S6, Type};
+use crate::widgets::{self as shared, Tile};
+
+const BUTTON: f32 = 48.0;
+const BAR: f32 = 44.0;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Sheet {
+    Effects,
+    Options,
 }
 
-pub fn prejoin(app: &mut VeilApp, ui: &mut egui::Ui, host: bool) {
-    let (back, _) = app_bar(
-        ui,
-        "mobile-prejoin-bar",
-        crate::i18n::tr(if host { "Start a call" } else { "Join a call" }),
-        true,
-        false,
-    );
-    if back {
-        app.go_home();
-        return;
-    }
+/// The open sheet, and the pass it was last drawn in.
+type Open = Option<(Sheet, u64)>;
+
+pub fn prejoin(app: &mut VeilApp, ui: &mut Ui, host: bool) {
     #[cfg(target_os = "android")]
     if veil_media::ffi::android::resumed() {
         let (camera, mic) = veil_media::ffi::android::permission_state();
         app.media.set_camera(app.want_camera && camera);
         app.media.set_mic(app.want_mic && mic);
     }
-    egui::Panel::bottom("mobile-join-action")
-        .frame(
-            egui::Frame::new()
-                .fill(theme::PAGE)
-                .inner_margin(margin(8, 16)),
-        )
-        .show_separator_line(false)
-        .show(ui, |ui| {
+    let devices = Devices::of(&app.media);
+    draw(app, ui, host, &devices);
+}
+
+/// Draws the screen with the devices as given, so a test can show any of them.
+fn draw(app: &mut VeilApp, ui: &mut Ui, host: bool, devices: &Devices) {
+    let key = Id::unique("mobile-prejoin-sheet");
+    let pass = ui.ctx().cumulative_pass_nr();
+    let open: Open = ui.ctx().data(|d| d.get_temp(key)).unwrap_or_default();
+    let mut sheet = open
+        .filter(|(_, last)| pass.saturating_sub(*last) <= 1)
+        .map(|(sheet, _)| sheet);
+
+    if header(app, ui, host) {
+        app.go_home();
+        return;
+    }
+    let mut joining = false;
+    foot("mobile-join-action", S3, S6).show(ui, |ui| {
+        ui.with_layout(column(rtl()), |ui| {
             if let Some(why) = app.connection.config().conflict() {
-                w::label(ui, crate::i18n::tr(why), 13.0, false, theme::WARN);
-            } else if action(
-                ui,
-                Some(Icon::Video),
-                crate::i18n::tr(if host { "Start call" } else { "Join now" }),
-                Tone::Primary,
-            ) {
-                app.go_call(host);
+                text::coloured(ui, why, Type::Small, theme::WARN);
+            } else {
+                let label = if host { "Start call" } else { "Join now" };
+                joining = Button::primary(label)
+                    .size(Size::Screen)
+                    .wide()
+                    .show(ui)
+                    .clicked();
             }
         });
+    });
     // The controls sit in their own panel above the action, so the preview takes only the
     // space left over.
-    egui::Panel::bottom("mobile-prejoin-controls")
-        .frame(
-            egui::Frame::new()
-                .fill(theme::PAGE)
-                .inner_margin(margin(16, 8)),
-        )
-        .show_separator_line(false)
-        .show(ui, |ui| controls_row(app, ui));
-    egui::CentralPanel::default()
-        .frame(
-            egui::Frame::new()
-                .fill(theme::PAGE)
-                .inner_margin(margin(8, 0)),
-        )
+    foot("mobile-prejoin-controls", S5, S2).show(ui, |ui| {
+        ui.with_layout(column(rtl()), |ui| {
+            ui.spacing_mut().item_spacing.y = S4;
+            if let Some(pressed) = buttons(app, ui, devices) {
+                sheet = Some(pressed);
+            }
+            devices.joining_line(&app.name, ui);
+        });
+    });
+    CentralPanel::default()
+        .frame(Frame::new().fill(theme::PAGE).inner_margin(margin(S2, 0.0)))
         .show(ui, |ui| {
-            let tile = Tile {
-                name: &app.name,
-                video: app.preview_video(),
-                muted: !app.media.mic_on(),
-                speaking: false,
-                hand_raised: false,
-                is_you: true,
-            };
-            let rect = preview_card(ui, &tile);
-            let flip_pos = if crate::i18n::is_rtl() {
-                rect.left_top() + vec2(8.0, 8.0)
-            } else {
-                rect.right_top() + vec2(-56.0, 8.0)
-            };
-            let mut overlay = ui.new_child(
+            let (area, _) = ui.allocate_exact_size(ui.available_size(), Sense::hover());
+            let card = preview::card(app, ui, area, devices, 0.0);
+            let corner = Rect::from_min_size(card.min, vec2(card.width(), BAR + 2.0 * S2));
+            let corner = Lane::new(corner, S2).end(BAR);
+            let mut corner = ui.new_child(
                 UiBuilder::new()
-                    .id_salt("mobile-camera-flip")
-                    .max_rect(Rect::from_min_size(flip_pos, vec2(48.0, 48.0))),
+                    .max_rect(corner.shrink2(vec2(0.0, S2)))
+                    .layout(column(rtl())),
             );
-            if w::icon(
-                &mut overlay,
-                Icon::Refresh,
-                crate::i18n::tr("Switch camera"),
-                true,
-            )
-            .clicked()
-            {
+            let flipping = IconButton::new(Icon::Refresh, "Switch camera").place(Place::Corner);
+            if flipping.show(&mut corner).clicked() {
                 flip(app);
             }
         });
+    if let Some(shown) = sheet
+        && !show_sheet(app, ui, shown)
+    {
+        sheet = None;
+    }
+    let open: Open = sheet.map(|sheet| (sheet, pass));
+    ui.ctx().data_mut(|d| d.insert_temp(key, open));
+    if joining {
+        preview::join(app, host, devices);
+        return;
+    }
     ui.ctx().request_repaint_after(Duration::from_millis(100));
 }
 
-/// Mute (ringed by the microphone level), video, mirror and data use, then any errors.
-fn controls_row(app: &mut VeilApp, ui: &mut egui::Ui) {
-    let (c_mic, c_cam, c_mirror, c_data) = if crate::i18n::is_rtl() {
-        (3, 2, 1, 0)
-    } else {
-        (0, 1, 2, 3)
+fn margin(top: f32, bottom: f32) -> Margin {
+    Margin {
+        left: S4 as i8,
+        right: S4 as i8,
+        top: top as i8,
+        bottom: bottom as i8,
+    }
+}
+
+/// A panel at the foot of the screen, with no line above it.
+fn foot(id: &str, top: f32, bottom: f32) -> Panel {
+    Panel::bottom(Id::unique(id))
+        .frame(
+            Frame::new()
+                .fill(theme::PAGE)
+                .inner_margin(margin(top, bottom)),
+        )
+        .show_separator_line(false)
+}
+
+/// The way back at the start, and the title in the middle. True when Back was pressed.
+fn header(app: &VeilApp, ui: &mut Ui, host: bool) -> bool {
+    let title = match (app.demo, host) {
+        (true, _) => "Demo call",
+        (false, true) => "New call",
+        (false, false) => "Join a call",
     };
-    ui.columns(4, |columns| {
-        let mic = app.media.mic_on();
-        let mute = crate::i18n::hover_text(
-            w::call_control(
-                &mut columns[c_mic],
-                Icon::Mic,
-                crate::i18n::tr(if mic { "Mute" } else { "Unmute" }),
-                !mic,
-                false,
-            ),
-            crate::i18n::tr("The ring shows your microphone level"),
-        );
-        if mic {
-            w::level_ring(&columns[c_mic], &mute, app.level);
-        }
-        if mute.clicked() {
-            controls::toggle_mic(app);
-        }
-        let camera = app.media.camera_on();
-        if w::call_control(
-            &mut columns[c_cam],
-            Icon::Video,
-            crate::i18n::tr(if camera { "Stop video" } else { "Start video" }),
-            !camera,
-            false,
-        )
-        .clicked()
-        {
-            controls::toggle_camera(app);
-        }
-        let mirrored = app.media.mirror();
-        if crate::i18n::hover_text(
-            w::call_control(
-                &mut columns[c_mirror],
-                Icon::Mirror,
-                crate::i18n::tr(if mirrored { "Mirrored" } else { "Mirror" }),
-                false,
-                false,
-            ),
-            crate::i18n::tr(effects::MIRROR_HINT),
-        )
-        .clicked()
-        {
-            app.media.set_mirror(!mirrored);
-        }
-        let data = crate::i18n::hover_text(
-            w::call_control(
-                &mut columns[c_data],
-                Icon::Signal,
-                crate::i18n::tr(data_label(app.data_use.get())),
-                false,
-                false,
-            ),
-            crate::i18n::tr("Data use"),
-        );
-        data_menu(app, &data);
-    });
-    // shortcut: the effects rows (main's FX-01) keep their form layout; restyle them as
-    // round controls or a sheet in the next phone polish pass.
-    ui.add_space(16.0);
-    super::effects::section(app, ui);
-    if let Some(error) = app.media.camera_error() {
-        ui.add_space(8.0);
-        w::label(ui, crate::i18n::tr(&error), 13.0, false, theme::WARN);
-    }
-    if let Some(error) = app.media.mic_error() {
-        ui.add_space(8.0);
-        w::label(ui, crate::i18n::tr(&error), 13.0, false, theme::WARN);
-    }
-    #[cfg(target_os = "android")]
-    if !veil_media::ffi::android::permissions_ready() {
-        ui.add_space(8.0);
-        if action(
-            ui,
-            None,
-            crate::i18n::tr("Allow camera and microphone"),
-            Tone::Quiet,
-        ) {
-            veil_media::ffi::android::request_permissions();
-        }
-    }
+    Panel::top("mobile-prejoin-bar")
+        .frame(Frame::new().fill(theme::PAGE).inner_margin(margin(S2, 0.0)))
+        .show_separator_line(false)
+        .show(ui, |ui| {
+            let size = vec2(ui.available_width(), BAR);
+            let (bar, _) = ui.allocate_exact_size(size, Sense::hover());
+            let mut start = ui.new_child(UiBuilder::new().max_rect(bar).layout(across(rtl())));
+            let back = back_link(&mut start, "Home");
+            // Clear of the way back on both sides, so the title stays in the middle.
+            let beside = 2.0 * (back.rect.width() + S2);
+            let room = vec2((bar.width() - beside).max(1.0), BAR);
+            let room = Rect::from_center_size(bar.center(), room);
+            let words = text::wrapped(ui, crate::i18n::tr(title), Type::Sheet, room.width());
+            let place = Rect::from_center_size(room.center(), vec2(room.width(), words.size().y));
+            let mut middle = ui.new_child(UiBuilder::new().max_rect(place).layout(column(rtl())));
+            text::centred_heading(&mut middle, title, Type::Sheet);
+            back.clicked()
+        })
+        .inner
 }
 
-/// The short label under the data use control.
-fn data_label(choice: DataUse) -> &'static str {
-    match choice {
-        DataUse::Auto => "Auto data",
-        DataUse::Saver => "Data saver",
-        DataUse::AudioOnly => "Audio only",
+/// The four buttons. Returns the sheet one of them opens.
+fn buttons(app: &mut VeilApp, ui: &mut Ui, devices: &Devices) -> Option<Sheet> {
+    let size = vec2(ui.available_width(), BUTTON);
+    let (row, _) = ui.allocate_exact_size(size, Sense::hover());
+    let row = Rect::from_center_size(row.center(), vec2(4.0 * BUTTON + 3.0 * S4, BUTTON));
+    let mut ui = ui.new_child(UiBuilder::new().max_rect(row).layout(across(rtl())));
+    ui.spacing_mut().item_spacing.x = S4;
+    preview::mic_button(app, &mut ui, devices);
+    preview::camera_button(app, &mut ui, devices);
+    let mut sheet = None;
+    for (icon, name, opens) in [
+        (Icon::Effects, "Effects", Sheet::Effects),
+        (Icon::More, "Options", Sheet::Options),
+    ] {
+        let button = IconButton::new(icon, name).place(Place::Bar);
+        if button.show(&mut ui).clicked() {
+            sheet = Some(opens);
+        }
     }
+    sheet
 }
 
-/// The camera preview: the video fills the card, with an equal mild border on every side
-/// and the name over the picture. Returns the video's rect, for controls laid over it.
-fn preview_card(ui: &mut egui::Ui, tile: &Tile<'_>) -> Rect {
-    let (available, _) = ui.allocate_exact_size(ui.available_size(), Sense::hover());
-    video_card(ui, available, tile)
+/// Returns false once the person closes it.
+fn show_sheet(app: &mut VeilApp, ui: &Ui, sheet: Sheet) -> bool {
+    match sheet {
+        Sheet::Effects => overlay(ui, "prejoin-effects", "Effects", "Done", DIALOG, |ui| {
+            inset_group(ui, |ui| options::mirror(app, ui));
+            super::effects::section(app, ui);
+        }),
+        Sheet::Options => overlay(ui, "prejoin-options", "Options", "Done", DIALOG, |ui| {
+            text::section(ui, "Data use");
+            options::data_use(app, ui);
+        }),
+    }
 }
 
 /// Paints `tile` as a video card within `available` without allocating space: the shared
-/// card rule in `widgets::tile_card`, so the preview and the call look the same.
+/// card rule in `widgets::tile_card`, for the wait before a call (`waiting.rs`).
 pub(super) fn video_card(ui: &egui::Ui, available: Rect, tile: &Tile<'_>) -> Rect {
     shared::tile_card(ui, available, tile)
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn data_labels_stay_short() {
-        for choice in DataUse::ALL {
-            assert!(data_label(choice).len() <= 10, "{choice:?}");
-        }
-    }
-}
+#[cfg(all(test, windows))]
+mod tests;

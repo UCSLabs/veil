@@ -1,356 +1,296 @@
-//! Before joining: see yourself, check the microphone, choose whether to come in muted or
-//! with the camera off. One column: the preview, then a dock under it with the call bar's own
-//! Mute, Video and Effects buttons and their menus (`controls::media`), then Start and Back.
-//! A host whose firewall would block guests is told (`firewall_note.rs`), and
-//! before their first hosted call is asked once whether Veil may open a port on the router
-//! (`engine/router.rs`).
+//! Before joining, on the desktop: see yourself, choose whether to come in muted or with the
+//! camera off, then join. The preview is the screen (`prejoin/preview.rs`): the microphone and
+//! camera sit on it, with one quiet line of devices, your name, and the one main button under
+//! it. Everything else is under Options (`prejoin/options.rs`). A host is asked once about the
+//! router (`prejoin/router.rs`), and told above the button when the firewall would block guests
+//! (`firewall_note.rs`).
 //!
 //! Invariants:
-//! - The dock is the call bar's controls, so a setting chosen here looks and works the same
-//!   once the call starts. Nothing here opens a pop-up from inside another pop-up.
-//! - The preview shrinks to keep the dock and Start in the window; below the smallest preview
-//!   the page scrolls.
+//! - The preview gives up height so that everything under it stays in the window; below the
+//!   smallest preview the page scrolls.
+//! - Options is the only pop-up, so nothing opens from inside another.
 
-use eframe::egui::{self, Align, CornerRadius, Layout, Sense, Vec2, vec2};
+pub mod options;
+pub mod preview;
+mod router;
+
+use eframe::egui::{
+    self, CentralPanel, Frame, Id, Margin, Rect, Role, ScrollArea, Sense, Ui, UiBuilder, Vec2,
+    pos2, vec2,
+};
 
 use crate::app::VeilApp;
-use crate::icons::Icon;
-use crate::screens::controls;
-use crate::theme::{self, MUTED};
-use crate::widgets::{self, Tile, Tone, pill, pill_sized};
+use crate::firewall::{Profile, State};
+use crate::i18n::trf;
+use crate::parts::button::{Button, Size, centred_link};
+use crate::parts::field::Field;
+use crate::parts::layout::{across, column, rtl};
+use crate::parts::page;
+use crate::parts::text;
+use crate::screens::firewall_note;
+use crate::theme::{self, MUTED, S1, S3, S4, S5, S6, S8, S12, TEXT, Type};
+use preview::Devices;
 
-/// The title row (Back and the title) and the space under it.
-const HEADER_H: f32 = 48.0;
-const TITLE_ROW_H: f32 = 36.0;
-/// The space between the preview and the dock.
-const GAP: f32 = 12.0;
-/// The dock: one row of call bar buttons and its margins.
-const DOCK_H: f32 = 78.0;
-const DOCK_MARGIN_X: f32 = 12.0;
-/// The note under the dock and the space around it.
-const BELOW_H: f32 = 40.0;
 const MIN_PREVIEW_W: f32 = 320.0;
 const MAX_PREVIEW_W: f32 = 1200.0;
-/// Start, as tall as the media buttons beside it.
-const ACTION_W: f32 = 136.0;
-const ACTION_H: f32 = 58.0;
-/// Space between buttons in the dock.
-const DOCK_SPACING: f32 = 6.0;
-/// The space either side of the line between the media buttons and Start.
-const DIVIDER_PAD: f32 = 10.0;
-/// A line with its spacing.
-const DIVIDER_W: f32 = 2.0 * (DOCK_SPACING + DIVIDER_PAD) + 1.0;
-/// One row inside the dock: the media buttons, a line, Start.
-const ONE_ROW_W: f32 = controls::MEDIA_W + DIVIDER_W + ACTION_W;
+/// The most of the page's height, under the way back, that the preview takes.
+const PREVIEW_SHARE: f32 = 0.49;
+/// Everything but the preview, until it has been measured.
+const REST: f32 = 300.0;
+/// The host's rows, for the router and the firewall, are wider than the column, so the words
+/// and buttons fit on one line.
+const HOST_W: f32 = 480.0;
+/// The side of the microphone and camera buttons (`icon_button::Place::Bar`).
+const DEVICE: f32 = 46.0;
 
-/// The preview's width: as large as the window allows with the title, dock and note still
-/// in view, kept 16:9. Never wider than the window.
-fn preview_width(space: Vec2) -> f32 {
-    let by_height = (space.y - HEADER_H - GAP - DOCK_H - BELOW_H) * 16.0 / 9.0;
+/// The preview's width in `space`, where everything else takes `rest` of the height: as large
+/// as fits, kept 16:9, and never wider than the window.
+fn preview_width(space: Vec2, rest: f32) -> f32 {
+    let height = (space.y - rest).min(space.y * PREVIEW_SHARE);
     space
         .x
-        .min(by_height)
+        .min(height * 16.0 / 9.0)
         .clamp(MIN_PREVIEW_W, MAX_PREVIEW_W)
         .min(space.x)
 }
 
-pub fn show(app: &mut VeilApp, ui: &mut egui::Ui, host: bool) {
-    egui::CentralPanel::default()
-        .frame(
-            egui::Frame::new()
-                .fill(theme::PAGE)
-                .inner_margin(egui::Margin::same(32)),
-        )
+pub fn show(app: &mut VeilApp, ui: &mut Ui, host: bool) {
+    let devices = Devices::of(&app.media);
+    // Behind a public rendezvous the warning waits for the call: it matters only if the
+    // rendezvous does not answer (`host_status.rs`).
+    let ask = host && !app.demo && !app.firewall.behind_rendezvous();
+    let firewall = ask.then(|| (app.firewall.state(), app.firewall.profile()));
+    draw(app, ui, host, &devices, firewall.as_ref());
+}
+
+/// Draws the screen with the devices and the firewall as given, so a test can show any of them.
+pub(crate) fn draw(
+    app: &mut VeilApp,
+    ui: &mut Ui,
+    host: bool,
+    devices: &Devices,
+    firewall: Option<&(State, Option<Profile>)>,
+) {
+    let window = ui.max_rect().height();
+    let leaving = escape(ui);
+    let margin = Margin::symmetric(S6 as i8, S4 as i8);
+    CentralPanel::default()
+        .frame(Frame::new().fill(theme::PAGE).inner_margin(margin))
         .show(ui, |ui| {
-            let title = match (app.demo, host) {
-                (true, _) => crate::i18n::tr("Try a demo call"),
-                (false, true) => crate::i18n::tr("Start a call"),
-                (false, false) => crate::i18n::tr("Join a call"),
-            };
-            let space = ui.available_size();
-            let width = preview_width(space);
-            // The column's height depends on the notes under the dock, so it is measured and
-            // used to centre it next frame.
-            let height_id = ui.make_persistent_id("prejoin-height");
-            let last: f32 = ui.ctx().data(|d| d.get_temp(height_id)).unwrap_or(0.0);
-            let top = ((space.y - last) / 2.0).max(0.0);
-            egui::ScrollArea::vertical()
-                .id_salt("prejoin-page")
-                .show(ui, |ui| {
-                    ui.add_space(top);
-                    let column = ui.with_layout(Layout::top_down(Align::Center), |ui| {
-                        ui.allocate_ui_with_layout(
-                            vec2(width, 0.0),
-                            // One centre line for the title, preview, dock and notes.
-                            Layout::top_down(Align::Center),
-                            |ui| {
-                                ui.set_width(width);
-                                title_row(app, ui, title, width);
-                                ui.add_space(HEADER_H - TITLE_ROW_H);
-                                preview(app, ui, width);
-                                ui.add_space(GAP);
-                                dock(app, ui, host);
-                                ui.add_space(10.0);
-                                below(app, ui, host);
-                            },
-                        )
-                    });
-                    let height = column.response.rect.height();
-                    if (height - last).abs() > 0.5 {
-                        ui.ctx().data_mut(|d| d.insert_temp(height_id, height));
-                        ui.ctx().request_repaint();
-                    }
-                });
-        });
-}
-
-fn preview(app: &VeilApp, ui: &mut egui::Ui, width: f32) {
-    let (rect, _) = ui.allocate_exact_size(vec2(width, width * 9.0 / 16.0), Sense::hover());
-    let tile = Tile {
-        name: app.name.trim(),
-        video: app.preview_video(),
-        muted: !app.media.mic_on(),
-        speaking: app.media.mic_on() && app.level > 0.45,
-        hand_raised: false,
-        is_you: true,
-    };
-    widgets::tile(ui, rect, &tile);
-    let note = if !app.want_camera {
-        Some(crate::i18n::tr("Your camera is off"))
-    } else if app.media.camera_error().is_some() {
-        Some(crate::i18n::tr("Camera unavailable"))
-    } else if app.preview.is_none() {
-        Some(crate::i18n::tr("Starting camera…"))
-    } else {
-        None
-    };
-    if let Some(note) = note {
-        crate::i18n::paint_visual_text(
-            ui.painter(),
-            rect.center() + vec2(0.0, rect.height() * 0.3),
-            egui::Align2::CENTER_CENTER,
-            note,
-            egui::FontId::proportional(14.0),
-            MUTED,
-        );
-    }
-}
-
-/// The dock under the preview, as wide as its contents and centred: the call bar's media
-/// buttons, a thin line, then Start, as tall as they are. When the window is too narrow for
-/// one row, Start goes on a second row, each row centred.
-fn dock(app: &mut VeilApp, ui: &mut egui::Ui, host: bool) {
-    let one_row = ui.available_width() >= ONE_ROW_W + 2.0 * DOCK_MARGIN_X;
-    let inner_w = if one_row {
-        ONE_ROW_W
-    } else {
-        controls::MEDIA_W.max(ACTION_W)
-    };
-    // A box of the dock's exact width, so the centred column can centre it.
-    ui.allocate_ui_with_layout(
-        vec2(inner_w + 2.0 * DOCK_MARGIN_X, 0.0),
-        Layout::top_down(Align::Center),
-        |ui| {
-            egui::Frame::new()
-                .fill(theme::SURFACE)
-                .corner_radius(CornerRadius::same(12))
-                .inner_margin(egui::Margin::symmetric(DOCK_MARGIN_X as i8, 10))
-                .show(ui, |ui| {
-                    ui.set_width(inner_w);
-                    if one_row {
-                        row(ui, ONE_ROW_W, |ui| {
-                            controls::media(app, ui);
-                            divider(ui);
-                            start(app, ui, host);
+            ui.with_layout(column(rtl()), |ui| {
+                ui.spacing_mut().item_spacing.y = 0.0;
+                if page::back_link(ui, "Home").clicked() || leaving {
+                    app.go_home();
+                    return;
+                }
+                let space = ui.available_size();
+                ScrollArea::vertical()
+                    .id_salt("prejoin-page")
+                    .auto_shrink([false, false])
+                    .show(ui, |ui| {
+                        // What is under the preview changes with the notes and the text size,
+                        // so it is measured and used in the next frame.
+                        let key = Id::unique("prejoin-rest");
+                        let last: f32 = ui.ctx().data(|d| d.get_temp(key)).unwrap_or(REST);
+                        let width = preview_width(space, last + S5);
+                        let height = (width * 9.0 / 16.0).max(
+                            preview::least_height(ui, devices, width) + DEVICE + preview::FOOT,
+                        );
+                        // A little above the middle of the window, beside the way back.
+                        let above = page::top_space(window, last + height) * 0.8;
+                        ui.add_space((above - (window - space.y - S4)).max(S1));
+                        let top = ui.cursor().top();
+                        middle(ui, width, |ui| {
+                            contents(app, ui, host, vec2(width, height), devices, firewall);
                         });
-                    } else {
-                        row(ui, controls::MEDIA_W, |ui| controls::media(app, ui));
-                        ui.add_space(8.0);
-                        row(ui, ACTION_W, |ui| start(app, ui, host));
-                    }
-                });
-        },
-    );
-}
-
-/// A row `width` wide, centred in the dock.
-fn row(ui: &mut egui::Ui, width: f32, add: impl FnOnce(&mut egui::Ui)) {
-    ui.allocate_ui_with_layout(
-        vec2(width, 0.0),
-        crate::i18n::row_layout(Align::Center),
-        |ui| {
-            ui.spacing_mut().item_spacing.x = DOCK_SPACING;
-            add(ui);
-        },
-    );
-}
-
-/// The thin upright line between the media buttons and Start.
-fn divider(ui: &mut egui::Ui) {
-    ui.add_space(DIVIDER_PAD);
-    let (rect, _) = ui.allocate_exact_size(vec2(1.0, 36.0), Sense::hover());
-    ui.painter().rect_filled(rect, 0.0, theme::LINE);
-    ui.add_space(DIVIDER_PAD);
-}
-
-/// A back arrow at the left and the title centred over the preview, as in a Mac window's
-/// toolbar. Escape goes back too.
-fn title_row(app: &mut VeilApp, ui: &mut egui::Ui, title: &str, width: f32) {
-    let (rect, _) = ui.allocate_exact_size(vec2(width, TITLE_ROW_H), Sense::hover());
-    let mut centre = ui.new_child(
-        egui::UiBuilder::new()
-            .max_rect(rect)
-            .layout(Layout::centered_and_justified(egui::Direction::TopDown)),
-    );
-    crate::i18n::ui_label(&mut centre, title, |rt| rt.font(theme::bold(26.0)));
-    let corner_x = if crate::i18n::is_rtl() {
-        rect.right() - TITLE_ROW_H
-    } else {
-        rect.left()
-    };
-    let corner_rect = egui::Rect::from_min_size(
-        egui::pos2(corner_x, rect.top()),
-        vec2(TITLE_ROW_H, TITLE_ROW_H),
-    );
-    let mut corner = ui.new_child(
-        egui::UiBuilder::new()
-            .max_rect(corner_rect)
-            .layout(Layout::centered_and_justified(egui::Direction::TopDown)),
-    );
-    let back = widgets::icon_button(&mut corner, Icon::Back, crate::i18n::tr("Back"));
-    // A dialog over the page (the connection report) takes Escape for itself.
-    let dialog = ui.ctx().memory(|m| m.top_modal_layer()).is_some();
-    let escape =
-        ui.input(|i| i.key_pressed(egui::Key::Escape)) && !ui.ctx().any_popup_open() && !dialog;
-    if back.clicked() || escape {
-        app.go_home();
-    }
-}
-
-fn start(app: &mut VeilApp, ui: &mut egui::Ui, host: bool) {
-    let label = if host {
-        crate::i18n::tr("Start call")
-    } else {
-        crate::i18n::tr("Join now")
-    };
-    if pill_sized(
-        ui,
-        Some(Icon::Video),
-        label,
-        Tone::Primary,
-        ACTION_W,
-        ACTION_H,
-    )
-    .clicked()
-    {
-        app.go_call(host);
-    }
-}
-
-/// Who lets you in, then a host's firewall and router questions when they apply.
-fn below(app: &mut VeilApp, ui: &mut egui::Ui, host: bool) {
-    let note = match (app.demo, host) {
-        (true, _) => crate::i18n::tr("Other people are simulated."),
-        (false, true) => crate::i18n::tr("You let people in from the lobby."),
-        (false, false) => crate::i18n::tr("The host lets you in."),
-    };
-    crate::i18n::ui_label(ui, note, |rt| rt.small().color(MUTED));
-    if host && !app.demo {
-        persistent(app, ui);
-        // Behind a public rendezvous the warning waits for the call: it matters only if the
-        // rendezvous does not answer (`host_status.rs`).
-        if !app.firewall.behind_rendezvous() {
-            crate::screens::firewall_note::show(&app.firewall, ui);
-        }
-        router_question(app, ui);
-    }
-}
-
-/// For a host: the Persistent call switch (ADR 0010). Short label, detail in the tooltip.
-fn persistent(app: &mut VeilApp, ui: &mut egui::Ui) {
-    ui.add_space(8.0);
-    ui.allocate_ui(vec2(280.0, 0.0), |ui| {
-        let row = crate::screens::call_menus::switch_row(
-            ui,
-            &mut app.persistent_call,
-            crate::i18n::tr("Persistent call"),
-        );
-        crate::i18n::hover_text(row, crate::i18n::tr(crate::handover_ui::PERSISTENT_TIP));
-    });
-}
-
-/// Asked once, before the first call you host: may Veil open a port on your router? The
-/// answer is saved either way and can be changed in Settings > Connection.
-fn router_question(app: &mut VeilApp, ui: &mut egui::Ui) {
-    if app.connection.saved.asked_open_port || app.connection.saved.local_only {
-        return;
-    }
-    ui.add_space(8.0);
-    let question =
-        crate::i18n::ui_label(ui, crate::i18n::tr("Open a port on your router?"), |rt| {
-            rt.small().color(MUTED)
+                        let rest = ui.cursor().top() - top - height;
+                        ui.add_space(S4);
+                        if (rest - last).abs() > 0.5 {
+                            ui.ctx().data_mut(|d| d.insert_temp(key, rest));
+                            ui.ctx().request_repaint();
+                        }
+                    });
+            });
         });
-    crate::i18n::hover_text(question, crate::i18n::tr(super::connection::ROUTER_HELP));
-    let mut answer = None;
-    crate::i18n::row(ui, Align::Center, |ui| {
-        let half = (280.0 - ui.spacing().item_spacing.x) / 2.0;
-        let allow_btn = pill(ui, None, crate::i18n::tr("Allow"), Tone::Quiet, half);
-        if crate::i18n::hover_text(allow_btn, crate::i18n::tr(super::connection::ROUTER_HELP))
-            .clicked()
-        {
-            answer = Some(true);
-        }
-        let later_btn = pill(ui, None, crate::i18n::tr("Not now"), Tone::Quiet, half);
-        if crate::i18n::hover_text(
-            later_btn,
-            crate::i18n::tr("Change it any time in Settings > Connection."),
-        )
-        .clicked()
-        {
-            answer = Some(false);
-        }
+}
+
+/// Whether Escape asks to go back. A menu, the connection report or the name being typed takes
+/// it first. egui lets go of a field before the page sees the key, so that is remembered, and
+/// this comes before the menu is drawn, so `Context::any_popup_open` would not know of it yet.
+fn escape(ui: &Ui) -> bool {
+    let key = Id::unique("prejoin-typing");
+    let ctx = ui.ctx();
+    let typing = ctx.text_edit_focused();
+    let was_typing =
+        ctx.data_mut(|d| std::mem::replace(d.get_temp_mut_or_default::<bool>(key), typing));
+    let dialog = ctx.memory(|m| m.top_modal_layer()).is_some();
+    ui.input(|i| i.key_pressed(egui::Key::Escape))
+        && !(was_typing || dialog || egui::Popup::is_any_open(ctx))
+}
+
+/// A column `width` wide in the middle of this one.
+fn middle<R>(ui: &mut Ui, width: f32, add: impl FnOnce(&mut Ui) -> R) -> R {
+    let all = ui.available_rect_before_wrap();
+    let width = width.min(all.width());
+    let at = pos2(all.center().x - width / 2.0, all.top());
+    let rect = Rect::from_min_size(at, vec2(width, all.height()));
+    let build = UiBuilder::new().max_rect(rect).layout(column(rtl()));
+    ui.scope_builder(build, |ui| {
+        ui.spacing_mut().item_spacing.y = 0.0;
+        add(ui)
+    })
+    .inner
+}
+
+fn contents(
+    app: &mut VeilApp,
+    ui: &mut Ui,
+    host: bool,
+    size: Vec2,
+    devices: &Devices,
+    firewall: Option<&(State, Option<Profile>)>,
+) {
+    title(app, ui, host);
+    let (area, _) = ui.allocate_exact_size(size, Sense::hover());
+    let card = preview::card(app, ui, area, devices, DEVICE + preview::FOOT - S4);
+    let both = vec2(2.0 * DEVICE + preview::APART, DEVICE);
+    let at = pos2(
+        card.center().x,
+        card.bottom() - preview::FOOT - DEVICE / 2.0,
+    );
+    let build = UiBuilder::new()
+        .max_rect(Rect::from_center_size(at, both))
+        .layout(across(rtl()));
+    let mut over = ui.new_child(build);
+    over.spacing_mut().item_spacing.x = preview::APART;
+    preview::mic_button(app, &mut over, devices);
+    preview::camera_button(app, &mut over, devices);
+    ui.add_space(S5);
+    devices.line(app, ui);
+    ui.add_space(S6);
+
+    let nameless = app.name.trim().is_empty();
+    middle(ui, page::COLUMN, |ui| {
+        Field::new(&mut app.name, "Your name")
+            .hint("How others see you")
+            .limit(veil_call::app_msg::MAX_NAME_CHARS)
+            .error(nameless.then_some("Enter your name first."))
+            .show(ui);
     });
-    if let Some(yes) = answer {
-        let mut settings = app.connection.saved.clone();
-        settings.open_port = yes;
-        settings.asked_open_port = true;
-        if let Err(problems) = app.connection.save(settings.clone()) {
-            // A hand-edited file with a bad field: keep the answer for this run anyway.
-            crate::note!("router choice not saved: {problems:?}");
-            app.connection.saved = settings;
+    if host && !app.demo && router::asks(app) {
+        // Above the firewall, so the warning stays next to the button.
+        ui.add_space(S3);
+        middle(ui, HOST_W, |ui| router::question(app, ui));
+    }
+    firewall_slot(app, ui, firewall);
+    let (joining, link) = middle(ui, page::COLUMN, |ui| {
+        let (label, hint) = match (app.demo, host) {
+            (true, true) => ("Start call", ""),
+            (true, false) => ("Join now", ""),
+            (false, true) => ("Start call", "You let people in from the lobby."),
+            (false, false) => ("Join now", "The host lets you in."),
+        };
+        let button = Button::primary(label)
+            .hint(hint)
+            .size(Size::Screen)
+            .enabled(!nameless)
+            .wide();
+        let joining = button.show(ui).clicked();
+        ui.add_space(S3);
+        (joining, centred_link(ui, "Options"))
+    });
+    options::menu(app, ui, &link, host);
+    if joining {
+        preview::join(app, host, devices);
+    }
+}
+
+/// What this is: a new call, someone else's, the demo, or the meeting it was started from.
+fn title(app: &VeilApp, ui: &mut Ui, host: bool) {
+    let meeting = app
+        .calendar_view
+        .pending_call
+        .and_then(|(id, _)| app.calendar.get(id));
+    let mut note = None;
+    if let Some(event) = meeting {
+        preview::one_line(ui, &event.title, Type::Screen, TEXT, Role::Heading);
+        if host {
+            let people = crate::calendar::people(event).join(", ");
+            note = Some(if people.is_empty() {
+                crate::i18n::tr("You host").to_owned()
+            } else {
+                trf("You host · {people}", &[("people", &people)])
+            });
+        }
+    } else {
+        let title = match (app.demo, host) {
+            (true, _) => "Demo call",
+            (false, true) => "New call",
+            (false, false) => "Join a call",
+        };
+        text::centred_heading(ui, title, Type::Screen);
+        if app.demo {
+            note = Some(crate::i18n::tr("Other people are simulated.").to_owned());
         }
     }
+    if let Some(note) = note {
+        preview::one_line(ui, &note, Type::Small, MUTED, Role::Label);
+        ui.add_space(S3);
+    } else {
+        ui.add_space(S5);
+    }
+}
+
+/// The space between your name and the main button, with the firewall in it when it matters.
+/// One line fits in the usual space, so the button does not move while Veil is checking.
+fn firewall_slot(app: &VeilApp, ui: &mut Ui, firewall: Option<&(State, Option<Profile>)>) {
+    let top = ui.cursor().top();
+    let mut least = S3;
+    if let Some((state, profile)) = firewall.filter(|(state, _)| firewall_note::says(state)) {
+        ui.add_space(S3);
+        middle(ui, HOST_W, |ui| {
+            let pressed = firewall_note::note(ui, state, *profile, true);
+            firewall_note::act(&app.firewall, pressed, ui.ctx());
+        });
+        if firewall_note::needs_you(state) {
+            least = S8;
+        }
+    }
+    let used = ui.cursor().top() - top;
+    ui.add_space((S12 - used).max(least));
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    fn fits(space: Vec2, width: f32) -> bool {
-        HEADER_H + width * 9.0 / 16.0 + GAP + DOCK_H + BELOW_H <= space.y + 0.5
+    #[test]
+    fn the_reference_window_gets_the_drawn_preview() {
+        let width = preview_width(vec2(1232.0, 736.0), REST);
+        assert!((width - 640.0).abs() < 2.0, "{width}");
     }
 
     #[test]
     fn a_large_window_gets_the_largest_preview() {
-        assert_eq!(preview_width(vec2(2400.0, 1400.0)), MAX_PREVIEW_W);
+        assert_eq!(preview_width(vec2(2400.0, 1600.0), REST), MAX_PREVIEW_W);
     }
 
     #[test]
-    fn a_short_window_shrinks_the_preview_to_keep_the_dock_in_view() {
-        let space = vec2(1800.0, 700.0);
-        let width = preview_width(space);
-        assert!(width < MAX_PREVIEW_W);
-        assert!(fits(space, width));
+    fn a_short_window_shrinks_the_preview_to_keep_the_rest_in_view() {
+        let space = vec2(1800.0, 560.0);
+        let width = preview_width(space, REST);
+        assert!(width < space.x);
+        assert!(width * 9.0 / 16.0 + REST <= space.y + 0.5);
     }
 
     #[test]
     fn a_narrow_window_never_gets_a_wider_preview() {
-        assert_eq!(preview_width(vec2(300.0, 900.0)), 300.0);
-        assert_eq!(preview_width(vec2(500.0, 900.0)), 500.0);
+        assert_eq!(preview_width(vec2(300.0, 900.0), REST), 300.0);
+        assert_eq!(preview_width(vec2(500.0, 900.0), REST), 500.0);
     }
 
     #[test]
     fn a_tiny_window_keeps_the_smallest_preview_and_scrolls() {
-        assert_eq!(preview_width(vec2(1000.0, 300.0)), MIN_PREVIEW_W);
+        assert_eq!(preview_width(vec2(1000.0, 300.0), REST), MIN_PREVIEW_W);
     }
 }
