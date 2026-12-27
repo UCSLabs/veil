@@ -26,10 +26,15 @@ pub(super) fn preview_loop(
     stop: &AtomicBool,
     source: ScreenSource,
 ) {
-    let Ok(capture) = ScreenCapture::open(source) else {
-        *lock(&state.preview_error) = Some(CANNOT_CAPTURE.to_string());
-        ctx.request_repaint();
-        return;
+    let capture = match ScreenCapture::open(source) {
+        Ok(capture) => capture,
+        // Opening can be slow too, so a stopped preview stays silent here as well.
+        Err(why) => {
+            if show_preview(state, stop, Err(why)) {
+                ctx.request_repaint();
+            }
+            return;
+        }
     };
     while !stop.load(Ordering::Relaxed) {
         let grabbed = capture.grab();
@@ -45,8 +50,8 @@ pub(super) fn preview_loop(
 /// A failure can pass: on Windows a capture fails while its window is being resized. So the
 /// next picture takes the message away again.
 ///
-/// Does nothing once `stop` is set: a slow capture can end after the next preview has started,
-/// and the picture and the message are then that preview's.
+/// Does nothing once `stop` is set: a slow open or capture can end after the next preview has
+/// started, and the picture and the message are then that preview's.
 fn show_preview(
     state: &State,
     stop: &AtomicBool,
@@ -121,5 +126,17 @@ mod tests {
         *lock(&state.preview_error) = None;
         assert!(!show_preview(&state, &stopped, failed()));
         assert_eq!(state.shown_error(), None);
+    }
+
+    #[test]
+    fn a_source_that_does_not_open_says_so_only_while_its_preview_goes_on() {
+        let ctx = egui::Context::default();
+        // Nothing was picked in the desktop's chooser, so this cannot open on any system.
+        let gone = ScreenSource::Picked(u32::MAX);
+        let state = State::default();
+        preview_loop(&state, &ctx, &AtomicBool::new(true), gone);
+        assert_eq!(state.shown_error(), None, "the next preview's message slot");
+        preview_loop(&state, &ctx, &GOING, gone);
+        assert_eq!(state.shown_error().as_deref(), Some(CANNOT_CAPTURE));
     }
 }
