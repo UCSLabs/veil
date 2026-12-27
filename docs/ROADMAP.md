@@ -136,9 +136,10 @@ temporary connection identifiers require separate designs and measured overhead.
 | Distribution | Desktop packages and signed release manifests; local debug APKs | Reproducible Android CI, upgrade identity tests, OS signing and offline-verifiable installation guidance |
 
 Adapters must be evaluated behind these roles rather than making a new transport the product's
-identity. The earlier session raised an Iroh experiment; it remains a comparison/design task,
-not an adoption decision. Any candidate must demonstrate no mandatory public discovery/default
-relay, preserved pinned identities, Local only enforcement, bounded behaviour and acceptable
+identity. The Iroh comparison was done by reading on 27/12/2026: Veil keeps its own connection
+layer and looks at iroh again after its 2.0 release, under the conditions in
+[ADR 0011](adr/0011-keep-own-transport-revisit-iroh.md). Any candidate must demonstrate
+no mandatory public discovery/default relay, preserved pinned identities, Local only enforcement, bounded behaviour and acceptable
 mobile/recovery performance before migration is considered.
 
 ## Product journeys and failure states
@@ -455,6 +456,8 @@ retrieval, control and media. A media-only tunnel fails if joining still needs U
 framing, cancellation, queue/byte limits, stale video dropping and audio/control priority.
 Test IPv4/IPv6 resolution and connection failures without an external DNS requirement in Local
 only mode. Revalidate platform/library choices when the transport ADR is written.
+Compare iroh's relay over TCP 443, and test against its published relay faults
+([ADR 0011](adr/0011-keep-own-transport-revisit-iroh.md)).
 
 **Rollout:** Initially permit an explicit restricted-network selection with clear trade-offs;
 add automatic fallback only after its timeout/resource/privacy behaviour is measured. Never
@@ -496,8 +499,8 @@ quality gap found in the comparison. **Target:** 0.3.0. **Depends on:** DIAG-01,
   as hard ceilings the estimate cannot exceed.
 - Through a forwarder, the forwarder runs its own estimate per receiver and chooses layers
   from it, without reading content. Senders get aggregated feedback, not per-receiver detail.
-- Compare quinn's BBR option against a custom media controller in a small prototype before
-  choosing; record the choice in an ADR.
+- Compare quinn's BBR option, noq's BBR3 ([ADR 0011](adr/0011-keep-own-transport-revisit-iroh.md))
+  and a custom media controller in a small prototype before choosing; record the choice in an ADR.
 
 **Complete when:** Under scripted bandwidth drops (for example 4 to 1 to 0.5 Mbit/s) and
 added delay, measured runs show speech staying intelligible, median video recovery after a
@@ -553,7 +556,9 @@ Signal added post-quantum key agreement (PQXDH) and a post-quantum ratchet to it
   X-Wing) once `openmls` and its crypto provider support it, keeping Ed25519 signatures for
   now. Check the provider stays on permissively licensed primitives.
 - Transport: enable hybrid TLS 1.3 key exchange (X25519MLKEM768) in rustls for every QUIC
-  hop, so control traffic and invite fetches gain the same protection.
+  hop, so control traffic and invite fetches gain the same protection. noq's pure-Rust ML-KEM
+  for ring is one candidate; [ADR 0011](adr/0011-keep-own-transport-revisit-iroh.md)
+  lists the knock and fallback checks.
 - Negotiate the suite by protocol version. An older client fails clearly, never falls back
   silently to a classical-only call when both ends support the hybrid.
 - Record post-quantum signatures as a later step; harvest-now-decrypt-later affects key
