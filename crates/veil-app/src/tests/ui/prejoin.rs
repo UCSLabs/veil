@@ -243,16 +243,75 @@ fn checking_the_firewall_does_not_move_the_main_button() {
 }
 
 #[test]
-fn the_router_is_not_asked_about_here() {
+fn a_host_is_asked_once_about_the_router() {
+    for size in [vec2(1280.0, 800.0), vec2(360.0, 900.0)] {
+        for (answer, opens) in [("Allow", true), ("Not now", false)] {
+            let mut page = pre_join(true);
+            page.size = size;
+            page.settle();
+            assert!(!page.app.connection.saved.open_port, "off until yes");
+            page.expect("Open a port on your router?");
+            page.hover("Not now");
+            page.expect("Change it any time in Settings > Connection.");
+            page.click(answer);
+            let saved = &page.app.connection.saved;
+            assert!(saved.asked_open_port);
+            assert_eq!(saved.open_port, opens, "{answer}");
+            page.expect_none("Open a port on your router?");
+        }
+    }
+}
+
+#[test]
+fn the_router_question_explains_itself() {
     let mut page = pre_join(true);
+    for name in ["Open a port on your router?", "Allow"] {
+        page.hover(name);
+        page.expect(crate::screens::connection::ROUTER_HELP);
+    }
+}
+
+#[test]
+fn an_answer_that_cannot_be_saved_still_counts_for_this_run() {
+    let mut page = pre_join(true);
+    page.app.connection.saved.port = "not a port".into();
+    page.click("Allow");
+    let saved = &page.app.connection.saved;
+    assert!(saved.open_port && saved.asked_open_port);
     page.expect_none("Open a port on your router?");
-    page.click("Options");
+}
+
+#[test]
+fn a_local_only_host_and_the_demo_are_not_asked_about_the_router() {
+    let mut page = pre_join(true);
+    page.app.connection.saved.local_only = true;
+    page.settle();
+    page.expect("Start call");
     page.expect_none("Open a port on your router?");
+
+    page.app.connection.saved.local_only = false;
+    page.app.demo = true;
+    page.settle();
+    page.expect_none("Open a port on your router?");
+}
+
+#[test]
+fn the_router_question_stands_above_the_firewall_warning() {
+    let page = drawn(|app, ui| {
+        let blocked = (State::Blocked(Profile::Private), Some(Profile::Private));
+        let off = devices(Device::Off, Device::Off);
+        draw(app, ui, true, &off, Some(&blocked));
+    });
+    let question = page.centre("Open a port on your router?").y;
+    let warning = page.centre("Your firewall may block guests").y;
+    assert!((question - page.centre("Not now").y).abs() < 2.0, "one row");
+    assert!(question < warning && warning < page.centre("Start call").y);
 }
 
 #[test]
 fn a_guest_sees_none_of_the_hosts_choices() {
     let mut page = pre_join(false);
+    page.expect_none("Open a port on your router?");
     page.click("Options");
     page.expect("Speaker");
     page.expect_none("Keep going if I leave");
@@ -339,11 +398,11 @@ fn the_keyboard_goes_into_a_page_of_options_and_back() {
         let at = page.ctx.read_response(id).expect("drawn").rect.center();
         assert!((at.y - page.centre(name).y).abs() < 4.0, "{name}");
     };
-    for _ in 0..12 {
+    for _ in 0..20 {
         page.press(Modifiers::NONE, Key::Tab);
         let id = page.ctx.memory(|m| m.focused());
         let at = id.and_then(|id| page.ctx.read_response(id));
-        if at.is_some_and(|r| (r.rect.center().y - page.centre("Effects, None").y).abs() < 1.0) {
+        if at.is_some_and(|r| r.rect.center().distance(page.centre("Effects, None")) < 1.0) {
             break;
         }
     }
@@ -395,7 +454,7 @@ fn small_windows_keep_everything_in_reach() {
 fn tab_goes_through_the_page_in_reading_order() {
     let mut page = pre_join(true);
     let mut order = Vec::new();
-    for _ in 0..6 {
+    for _ in 0..8 {
         page.press(Modifiers::NONE, Key::Tab);
         let focused = page.ctx.memory(|m| m.focused()).expect("something");
         let at = page
@@ -411,6 +470,8 @@ fn tab_goes_through_the_page_in_reading_order() {
         "Microphone",
         "Camera",
         "Your name",
+        "Allow",
+        "Not now",
         "Start call",
         "Options",
     ];

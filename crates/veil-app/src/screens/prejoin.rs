@@ -1,8 +1,9 @@
 //! Before joining, on the desktop: see yourself, choose whether to come in muted or with the
 //! camera off, then join. The preview is the screen (`prejoin/preview.rs`): the microphone and
 //! camera sit on it, with one quiet line of devices, your name, and the one main button under
-//! it. Everything else is under Options (`prejoin/options.rs`). A host whose firewall would
-//! block guests is told above the button (`firewall_note.rs`).
+//! it. Everything else is under Options (`prejoin/options.rs`). A host is asked once about the
+//! router (`prejoin/router.rs`), and told above the button when the firewall would block guests
+//! (`firewall_note.rs`).
 //!
 //! Invariants:
 //! - The preview gives up height so that everything under it stays in the window; below the
@@ -11,6 +12,7 @@
 
 pub mod options;
 pub mod preview;
+mod router;
 
 use eframe::egui::{
     self, CentralPanel, Frame, Id, Margin, Rect, Role, ScrollArea, Sense, Ui, UiBuilder, Vec2,
@@ -35,8 +37,9 @@ const MAX_PREVIEW_W: f32 = 1200.0;
 const PREVIEW_SHARE: f32 = 0.49;
 /// Everything but the preview, until it has been measured.
 const REST: f32 = 300.0;
-/// The firewall's row is wider than the column, so its words and button fit on one line.
-const FIREWALL_W: f32 = 480.0;
+/// The host's rows, for the router and the firewall, are wider than the column, so the words
+/// and buttons fit on one line.
+const HOST_W: f32 = 480.0;
 /// The side of the microphone and camera buttons (`icon_button::Place::Bar`).
 const DEVICE: f32 = 46.0;
 
@@ -174,6 +177,11 @@ fn contents(
             .error(nameless.then_some("Enter your name first."))
             .show(ui);
     });
+    if host && !app.demo && router::asks(app) {
+        // Above the firewall, so the warning stays next to the button.
+        ui.add_space(S3);
+        middle(ui, HOST_W, |ui| router::question(app, ui));
+    }
     firewall_slot(app, ui, firewall);
     let (joining, link) = middle(ui, page::COLUMN, |ui| {
         let (label, hint) = match (app.demo, host) {
@@ -240,7 +248,7 @@ fn firewall_slot(app: &VeilApp, ui: &mut Ui, firewall: Option<&(State, Option<Pr
     let mut least = S3;
     if let Some((state, profile)) = firewall.filter(|(state, _)| firewall_note::says(state)) {
         ui.add_space(S3);
-        middle(ui, FIREWALL_W, |ui| {
+        middle(ui, HOST_W, |ui| {
             let pressed = firewall_note::note(ui, state, *profile, true);
             firewall_note::act(&app.firewall, pressed, ui.ctx());
         });
