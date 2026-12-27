@@ -2,8 +2,8 @@
 //!
 //! Purpose: captures the picked source a few times a second for the area step.
 //!
-//! Invariant: a failure message goes away when the source can be captured again, but only a
-//! message this preview put there.
+//! Invariant: the preview writes only `State::preview_error`, so when the source can be captured
+//! again it takes away its own message and never one from the share, the picker or the chooser.
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
@@ -27,13 +27,12 @@ pub(super) fn preview_loop(
     source: ScreenSource,
 ) {
     let Ok(capture) = ScreenCapture::open(source) else {
-        *lock(&state.error) = Some(CANNOT_CAPTURE.to_string());
+        *lock(&state.preview_error) = Some(CANNOT_CAPTURE.to_string());
         ctx.request_repaint();
         return;
     };
-    let mut failing = false;
     while !stop.load(Ordering::Relaxed) {
-        if show_preview(state, &mut failing, capture.grab()) {
+        if show_preview(state, capture.grab()) {
             ctx.request_repaint();
         }
         wait(PREVIEW_EVERY, stop);
@@ -43,25 +42,18 @@ pub(super) fn preview_loop(
 /// Shows one capture in the preview, or says that it failed. `true` if the screen changed.
 ///
 /// A failure can pass: on Windows a capture fails while its window is being resized. So the
-/// next picture takes the message away again, but only one this preview put there (`failing`).
-fn show_preview(
-    state: &State,
-    failing: &mut bool,
-    grabbed: Result<Option<Grabbed>, MediaError>,
-) -> bool {
+/// next picture takes the message away again.
+fn show_preview(state: &State, grabbed: Result<Option<Grabbed>, MediaError>) -> bool {
     match grabbed {
         Ok(Some(picture)) => {
-            if std::mem::take(failing) {
-                *lock(&state.error) = None;
-            }
+            *lock(&state.preview_error) = None;
             *lock(&state.preview) = Some(shrink(&picture, PREVIEW_BOX));
             true
         }
         Ok(None) => false,
-        Err(_) => {
-            *lock(&state.error) = Some(CANNOT_CAPTURE.to_string());
-            !std::mem::replace(failing, true)
-        }
+        Err(_) => lock(&state.preview_error)
+            .replace(CANNOT_CAPTURE.to_string())
+            .is_none(),
     }
 }
 
@@ -78,24 +70,31 @@ mod tests {
         }))
     }
 
+    fn failed() -> Result<Option<Grabbed>, MediaError> {
+        Err(MediaError::Capture("the window changed size"))
+    }
+
     #[test]
     fn a_preview_that_recovers_takes_its_message_away() {
-        let (state, mut failing) = (State::default(), false);
-        let failed = || Err(MediaError::Capture("the window changed size"));
-        assert!(show_preview(&state, &mut failing, failed()));
-        assert_eq!(lock(&state.error).as_deref(), Some(CANNOT_CAPTURE));
-        assert!(!show_preview(&state, &mut failing, Ok(None)));
-        assert!(lock(&state.error).is_some(), "no picture yet");
-        assert!(show_preview(&state, &mut failing, picture()));
-        assert_eq!(*lock(&state.error), None);
+        let state = State::default();
+        assert!(show_preview(&state, failed()));
+        assert!(!show_preview(&state, failed()), "already said");
+        assert_eq!(state.shown_error().as_deref(), Some(CANNOT_CAPTURE));
+        assert!(!show_preview(&state, Ok(None)));
+        assert!(state.shown_error().is_some(), "no picture yet");
+        assert!(show_preview(&state, picture()));
+        assert_eq!(state.shown_error(), None);
         assert!(lock(&state.preview).is_some());
     }
 
     #[test]
-    fn a_preview_leaves_a_message_it_did_not_put_there() {
-        let (state, mut failing) = (State::default(), false);
+    fn a_message_from_elsewhere_outlasts_a_preview_that_fails_and_recovers() {
+        let state = State::default();
+        show_preview(&state, failed());
         *lock(&state.error) = Some(CHOOSER_FAILED.to_string());
-        assert!(show_preview(&state, &mut failing, picture()));
-        assert_eq!(lock(&state.error).as_deref(), Some(CHOOSER_FAILED));
+        show_preview(&state, failed());
+        assert_eq!(state.shown_error().as_deref(), Some(CHOOSER_FAILED));
+        show_preview(&state, picture());
+        assert_eq!(state.shown_error().as_deref(), Some(CHOOSER_FAILED));
     }
 }
