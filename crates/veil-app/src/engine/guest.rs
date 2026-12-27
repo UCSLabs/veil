@@ -240,8 +240,13 @@ pub async fn run(
         if std::mem::take(&mut held.undecided) {
             session.show_lobby_again();
         }
-        // What arrived during a link-up comes first, so nothing overtakes it.
-        let next = if let Some(event) = held.events.pop_front() {
+        // What arrived during a link-up comes first, so nothing overtakes it. A Stay goes before
+        // even the events: it answers a question asked before them, and a later host change
+        // among them asks its own.
+        let next = if std::mem::take(&mut held.stay) {
+            handover.relay_answer(true, &call, &member, &mut session, &shared).await;
+            Next::Flow(Flow::Stay)
+        } else if let Some(event) = held.events.pop_front() {
             Next::Event(event)
         } else if let Some(said) = held.chat.pop_front() {
             session.say(&said).await;
@@ -405,6 +410,8 @@ struct Held {
     undecided: bool,
     /// Only the newest Available to host choice matters.
     available: Option<bool>,
+    /// Stay was the answer to the relay question. Leave ends the call at once instead.
+    stay: bool,
 }
 
 impl Held {
@@ -556,7 +563,16 @@ async fn link_up(
                 }
                 Some(Command::Act(Action::Hand(raised))) => held.hand = Some(raised),
                 Some(Command::Act(Action::AvailableToHost(on))) => held.available = Some(on),
+                Some(Command::Act(Action::RelayChange(false))) => return Ok(Flow::Leave),
+                Some(Command::Act(Action::RelayChange(true))) => {
+                    held.stay = true;
+                    // Answered, so the question must not come back while the links are made.
+                    if let Some(shared) = evidence {
+                        shared.update(|view| view.handover.relay_ask = None);
+                    }
+                }
                 Some(Command::Act(action)) if is_ask(&action) => held.ask(action, evidence),
+                // Only the host decides the rest.
                 Some(Command::Act(_)) => {}
             },
         }
@@ -623,4 +639,4 @@ fn join_error(e: &CallError, nothing_reachable: bool) -> String {
 }
 
 #[cfg(test)]
-pub(in crate::engine) mod tests;
+mod tests;

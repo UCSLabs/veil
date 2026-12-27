@@ -168,7 +168,8 @@ pub struct Session {
     /// Host: moderators' checked requests, until `host.rs` carries them out.
     requests: Vec<veil_call::Moderation>,
     /// Moderating guest: who the host last said waits, for [`Session::show_lobby_again`].
-    waiting: Vec<PublicId>,
+    /// Each with when it was first listed, so a row put back keeps its time.
+    waiting: Vec<(PublicId, Instant)>,
 }
 
 impl Session {
@@ -217,12 +218,18 @@ impl Session {
         }
     }
 
+    #[cfg(test)]
+    pub fn me(&self) -> PublicId {
+        self.me
+    }
+
     /// After a handover: `host` is the host from now on. Moderators are cleared (the new
     /// host names its own), and moderation from anyone else, the old host included, no longer
     /// counts (`engine/moderation.rs`).
     pub fn set_host(&mut self, host: PublicId) {
         self.host = host;
         self.roles = Self::roles(host, self.me);
+        self.waiting.clear();
         self.shared.update(|view| {
             view.moderators.clear();
             view.you_moderate = false;

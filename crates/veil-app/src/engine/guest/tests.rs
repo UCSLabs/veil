@@ -129,7 +129,7 @@ async fn clicks_wait_for_the_link_up_and_only_the_newest_switch_counts() {
 }
 
 /// What a guest still sends after a link-up in which the person chose `actions`.
-pub(in crate::engine) async fn sent_after_link_up(actions: Vec<Action>) -> Vec<Action> {
+async fn sent_after_link_up(actions: Vec<Action>) -> Vec<Action> {
     link_up_with(actions, None).await.asks.into()
 }
 
@@ -156,6 +156,26 @@ async fn a_lobby_choice_is_never_sent_late_and_the_person_is_told() {
         let notice = crate::media::lock(&shared.view).handover.notice.clone();
         assert_eq!(notice.as_deref(), Some(UNDECIDED));
     }
+}
+
+#[tokio::test]
+async fn staying_with_the_new_relay_is_kept_and_the_question_closes() {
+    let shared = Shared::new(eframe::egui::Context::default());
+    shared.update(|view| view.handover.relay_ask = Some("Ana".into()));
+    let held = link_up_with(vec![Action::RelayChange(true)], Some(&shared)).await;
+    assert!(held.stay);
+    assert_eq!(crate::media::lock(&shared.view).handover.relay_ask, None);
+}
+
+#[tokio::test]
+async fn refusing_the_new_relay_leaves_during_a_link_up() {
+    let (_event_tx, mut events, command_tx, mut commands) = channels();
+    let sent = command_tx.send(Command::Act(Action::RelayChange(false)));
+    sent.map_err(|_| "closed").unwrap();
+    let mut held = Held::default();
+    let linking = link_up(pending(), &mut events, &mut commands, &mut held, None);
+    let result = tokio::time::timeout(Duration::from_secs(5), linking).await;
+    assert_eq!(result.unwrap(), Ok(Flow::Leave));
 }
 
 #[tokio::test]

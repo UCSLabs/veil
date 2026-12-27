@@ -94,30 +94,23 @@ mod tests {
         assert_eq!(session.name_for(&BO), "Bo");
     }
 
-    /// The host declines Ana, she knocks again, and only then does a moderator's Admit, chosen
-    /// for the first knock while links were being made, get its turn.
+    /// A moderating guest's choice takes the row off at once. When it was not sent, the row
+    /// comes back with the time the person has really waited.
     #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-    async fn an_admit_from_before_a_decline_never_answers_the_next_knock() {
+    async fn a_row_put_back_keeps_how_long_the_person_has_waited() {
         let mut call = Call::start().await;
-        let (host, session) = (&call.host, &mut call.session);
-        let mut knocks = Knocks::new();
-        let moderator = session.ids.id(MODERATOR);
-        session.set_moderator(moderator, true).await;
-        arrive(session, &mut knocks, ANA, "Ana");
-        let id = session.ids.id(ANA);
-        let late = crate::engine::guest::tests::sent_after_link_up(vec![Action::Admit(id)]).await;
+        let session = &mut call.session;
+        let me = session.me();
+        session.set_host(BO);
+        session.on_moderation(BO, &AppMessage::Moderators(vec![me.0]));
+        session.on_moderation(BO, &AppMessage::Waiting(vec![ANA.0]));
+        let since = |session: &Session| lock(&session.evidence().view).lobby[0].since;
+        let first = since(session);
 
-        moderated::act(host, session, &mut knocks, Action::Decline(id)).await;
-        assert!(rows(session).is_empty());
-        arrive(session, &mut knocks, ANA, "Ana");
-        for action in late {
-            assert_eq!(action, Action::Admit(id));
-            let admit = AppMessage::Moderate(Moderation::Admit(ANA.0));
-            session.on_moderation(MODERATOR, &admit);
-        }
-        moderated::carry_out(host, session, &mut knocks).await;
-        assert_eq!(rows(session), [ANA], "the second knock still waits for a decision");
-        assert_eq!(knocks.len(), 1);
+        session.evidence().update(|view| view.lobby.clear());
+        session.show_lobby_again();
+        assert_eq!(rows(session), [ANA]);
+        assert_eq!(since(session), first);
     }
 
     #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
