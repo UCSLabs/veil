@@ -175,6 +175,20 @@ impl Page {
         self.places(name)[0]
     }
 
+    /// The whole of the first control called `name`.
+    #[track_caller]
+    pub fn rect(&self, name: &str) -> egui::Rect {
+        let middle = self.centre(name);
+        let bounds = self.nodes.iter().filter_map(Node::bounds).map(|b| {
+            let corner = |x: f64, y: f64| egui::pos2(x as f32, y as f32);
+            egui::Rect::from_min_max(corner(b.x0, b.y0), corner(b.x1, b.y1))
+        });
+        bounds
+            .filter(|rect| rect.center().distance(middle) < 0.1)
+            .min_by(|a, b| a.area().total_cmp(&b.area()))
+            .expect("just found")
+    }
+
     /// The middle of everything called `name`, never empty.
     #[track_caller]
     fn places(&self, name: &str) -> Vec<Pos2> {

@@ -178,8 +178,8 @@ fn buttons(app: &mut VeilApp, ui: &mut Ui, devices: &Devices) -> Option<Sheet> {
     let row = Rect::from_center_size(row.center(), vec2(4.0 * BUTTON + 3.0 * S4, BUTTON));
     let mut ui = ui.new_child(UiBuilder::new().max_rect(row).layout(across(rtl())));
     ui.spacing_mut().item_spacing.x = S4;
-    preview::mic_button(app, &mut ui, devices);
-    preview::camera_button(app, &mut ui, devices);
+    preview::mic_button(app, &mut ui, devices, false);
+    preview::camera_button(app, &mut ui, devices, false);
     let mut sheet = None;
     for (icon, name, opens) in [
         (Icon::Effects, "Effects", Sheet::Effects),

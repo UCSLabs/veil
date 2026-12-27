@@ -1,5 +1,5 @@
-//! The desktop pre-join screen: the preview with its two buttons, the name, Options, the
-//! firewall and the demo.
+//! The desktop pre-join screen: the preview with its bar of devices, the name, the
+//! call's settings, the firewall and the demo.
 
 use eframe::egui::{Key, Modifiers, vec2};
 use veil_media::{Blur, Filter};
@@ -68,7 +68,7 @@ fn the_demo_goes_from_home_to_a_simulated_call() {
     assert!(view.call.demo && view.call.is_host);
     let you = view.call.you().expect("you");
     assert!(you.muted && !you.camera, "as chosen before joining");
-    page.expect("Demo: other people are simulated.");
+    page.expect("Demo");
 }
 
 #[test]
@@ -91,7 +91,7 @@ fn escape_closes_the_top_layer_before_it_leaves_the_page() {
     assert!(!page.app.diagnostics.open);
     assert!(matches!(page.app.screen, Screen::PreJoin { .. }));
 
-    page.click("Options");
+    page.click("Audio settings");
     page.expect("Speaker");
     page.press(Modifiers::NONE, Key::Escape);
     page.expect_none("Speaker");
@@ -310,18 +310,15 @@ fn the_router_question_stands_above_the_firewall_warning() {
 
 #[test]
 fn a_guest_sees_none_of_the_hosts_choices() {
-    let mut page = pre_join(false);
+    let page = pre_join(false);
     page.expect_none("Open a port on your router?");
-    page.click("Options");
-    page.expect("Speaker");
+    page.expect("Data use, Auto");
     page.expect_none("Keep going if I leave");
 }
 
 #[test]
-fn options_keep_the_call_going_and_set_data_use() {
+fn the_calls_settings_are_on_the_page() {
     let mut page = pre_join(true);
-    page.expect_none("Keep going if I leave");
-    page.click("Options");
     assert!(!page.is_on("Keep going if I leave"));
     page.click("Keep going if I leave");
     assert!(page.is_on("Keep going if I leave") && page.app.persistent_call);
@@ -333,55 +330,26 @@ fn options_keep_the_call_going_and_set_data_use() {
 }
 
 #[test]
-fn effects_are_a_page_of_options() {
+fn each_device_has_its_menu_beside_it() {
     let mut page = tall();
-    page.click("Options");
-    page.click("Effects, None");
-    page.click("Light");
-    assert_eq!(page.app.media.blur(), Blur::Light);
-    page.click("Cool");
-    assert_eq!(page.app.media.filter(), Filter::Cool);
-    let (mirrored, framing) = (page.app.media.mirror(), page.app.framing.enabled());
-    // The longest page scrolls.
-    page.scroll_at(page.centre("Cool"));
-    page.click("Mirror my camera");
-    page.click("Face framing");
-    assert_eq!(page.app.media.mirror(), !mirrored);
-    assert_eq!(page.app.framing.enabled(), !framing);
-    // A closed menu opens on its first page again.
-    page.press(Modifiers::NONE, Key::Escape);
-    page.click("Options");
-    page.expect("Data use, Auto");
-    page.expect("Effects, Cool");
-}
-
-#[test]
-fn each_device_has_a_page_of_options() {
-    let mut page = tall();
-    page.click("Options");
-    // The button on the preview has the same name, so take the row. Opening a page reads the
-    // real devices, so these replace them.
-    page.click_last("Microphone");
+    // Opening a menu reads the real devices, so these replace them.
+    page.click("Audio settings");
     page.app.devices.mics = vec![listed("m1", "Desk mic")];
+    page.app.devices.speakers = vec![listed("s1", "Headphones")];
     page.settle();
     page.click("Desk mic");
     assert_eq!(page.app.media.choice().mic.as_deref(), Some("m1"));
-    let echo = page.app.media.cancel_echo();
-    page.click("Cancel echo");
-    assert_eq!(page.app.media.cancel_echo(), !echo);
     assert!(!page.app.media.mic_on(), "choosing one does not open it");
-    page.click("Back, Microphone");
-    page.expect("Microphone, Desk mic");
-
-    page.click("Speaker");
-    page.app.devices.speakers = vec![listed("s1", "Headphones")];
-    page.settle();
+    if !page.shows("Headphones") {
+        page.click("Audio settings");
+        page.app.devices.speakers = vec![listed("s1", "Headphones")];
+        page.settle();
+    }
     page.click("Headphones");
     assert_eq!(page.app.media.choice().speaker.as_deref(), Some("s1"));
-    page.click("Remove noise from others");
-    page.click("Back, Speaker");
+    page.press(Modifiers::NONE, Key::Escape);
 
-    page.click_last("Camera");
+    page.click("Video settings");
     page.app.devices.cameras = vec![listed("c1", "Webcam")];
     page.settle();
     page.click("Webcam");
@@ -390,26 +358,23 @@ fn each_device_has_a_page_of_options() {
 }
 
 #[test]
-fn the_keyboard_goes_into_a_page_of_options_and_back() {
-    let mut page = pre_join(true);
-    page.click("Options");
-    let focused = |page: &Page, name: &str| {
-        let id = page.ctx.memory(|m| m.focused()).expect("a focus");
-        let at = page.ctx.read_response(id).expect("drawn").rect.center();
-        assert!((at.y - page.centre(name).y).abs() < 4.0, "{name}");
-    };
-    for _ in 0..20 {
-        page.press(Modifiers::NONE, Key::Tab);
-        let id = page.ctx.memory(|m| m.focused());
-        let at = id.and_then(|id| page.ctx.read_response(id));
-        if at.is_some_and(|r| r.rect.center().distance(page.centre("Effects, None")) < 1.0) {
-            break;
-        }
+fn effects_open_from_the_bar() {
+    let mut page = tall();
+    page.click("Effects");
+    page.click("Light");
+    assert_eq!(page.app.media.blur(), Blur::Light);
+    page.click("Cool");
+    assert_eq!(page.app.media.filter(), Filter::Cool);
+}
+
+#[test]
+fn a_device_and_its_arrow_are_one_shape() {
+    let page = pre_join(true);
+    for (device, arrow) in [("Microphone", "Audio settings"), ("Camera", "Video settings")] {
+        let (device, arrow) = (page.rect(device), page.rect(arrow));
+        assert_eq!(device.right(), arrow.left(), "no gap");
+        assert_eq!(device.y_range(), arrow.y_range(), "nothing sticks out");
     }
-    page.press(Modifiers::NONE, Key::Enter);
-    focused(&page, "Back, Effects");
-    page.press(Modifiers::NONE, Key::Enter);
-    focused(&page, "Effects, None");
 }
 
 #[test]
@@ -417,7 +382,7 @@ fn large_text_keeps_the_main_button_in_reach() {
     let mut page = pre_join(true);
     page.ctx.set_zoom_factor(1.5);
     page.settle();
-    for name in ["Home", "Microphone", "Start call", "Options"] {
+    for name in ["Home", "Microphone", "Start call", "Effects"] {
         page.centre(name);
     }
 }
@@ -442,7 +407,7 @@ fn small_windows_keep_everything_in_reach() {
             page.size = size;
             page.settle();
             // `centre` fails for anything off the page.
-            for name in ["Home", "Microphone", "Camera", "Start call", "Options"] {
+            for name in ["Home", "Microphone", "Camera", "Start call", "Effects"] {
                 page.centre(name);
             }
             assert!(page.centre("Camera").y + 23.0 < page.centre("Your name").y);
@@ -453,8 +418,24 @@ fn small_windows_keep_everything_in_reach() {
 #[test]
 fn tab_goes_through_the_page_in_reading_order() {
     let mut page = pre_join(true);
+    let names = [
+        "Home",
+        "Microphone",
+        "Audio settings",
+        "Camera",
+        "Video settings",
+        "Effects",
+        "Your name",
+        "Data use, Auto",
+        "Data use, Saver",
+        "Data use, Audio",
+        "Keep going if I leave",
+        "Allow",
+        "Not now",
+        "Start call",
+    ];
     let mut order = Vec::new();
-    for _ in 0..8 {
+    for _ in 0..names.len() {
         page.press(Modifiers::NONE, Key::Tab);
         let focused = page.ctx.memory(|m| m.focused()).expect("something");
         let at = page
@@ -465,16 +446,6 @@ fn tab_goes_through_the_page_in_reading_order() {
             .center();
         order.push(at);
     }
-    let names = [
-        "Home",
-        "Microphone",
-        "Camera",
-        "Your name",
-        "Allow",
-        "Not now",
-        "Start call",
-        "Options",
-    ];
     for (at, name) in order.iter().zip(names) {
         assert!(at.distance(page.centre(name)) < 30.0, "{name}: {order:?}");
     }
@@ -518,7 +489,6 @@ fn hebrew_says_everything_from_the_right() {
     assert!(page.centre(tr("Microphone")).x > page.centre(tr("Camera")).x);
     let words = page.centre(tr("Your firewall may block guests"));
     assert!(page.centre(tr("Allow guests")).x < words.x);
-    page.click(tr("Options"));
     page.expect(tr("Keep going if I leave"));
     assert_eq!(missed::take(), Vec::<String>::new());
     set_current(Lang::En);

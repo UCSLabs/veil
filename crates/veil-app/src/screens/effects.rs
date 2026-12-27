@@ -31,7 +31,7 @@ use crate::parts::{notice as notices, switch};
 use crate::screens::bar_menus;
 use crate::screens::swatches::{self, Action, Paint, Swatch};
 use crate::theme::{MUTED, S2, S3, Type};
-use crate::widgets::{ControlState, control};
+use crate::parts::icon_button::{self, IconButton};
 
 /// Tooltip for the look's strength.
 pub const LOOK_STRENGTH_HINT: &str =
@@ -54,13 +54,10 @@ pub const FRAMING_HINT: &str = "Keeps faces in view when a tile crops a picture 
 
 /// The bar's Effects button and the menu it opens.
 pub fn button(app: &mut VeilApp, ui: &mut Ui) {
-    let effects = control(
-        ui,
-        Icon::Effects,
-        crate::i18n::tr("Effects"),
-        crate::i18n::tr("Filters, background blur and mirror"),
-        ControlState::default(),
-    );
+    let effects = IconButton::new(Icon::Effects, "Effects")
+        .hint("Filters, background blur and mirror")
+        .place(icon_button::Place::Bar)
+        .show(ui);
     bar_menus::menu(&effects, |ui| effects_menu(app, ui));
 }
 

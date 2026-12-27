@@ -189,11 +189,13 @@ pub fn one_line(ui: &mut Ui, line: &str, role: Type, ink: Color32, spoken: Role)
     }
 }
 
-/// The microphone button.
-pub fn mic_button(app: &mut VeilApp, ui: &mut Ui, devices: &Devices) {
+/// The microphone button, `joined` to its menu on the desktop.
+pub fn mic_button(app: &mut VeilApp, ui: &mut Ui, devices: &Devices, joined: bool) {
     let on = devices.mic == Device::On;
     let hint = if on { "Mute" } else { "Unmute" };
-    let button = IconButton::device(Icon::Mic, "Microphone", on).hint(hint);
+    let button = IconButton::device(Icon::Mic, "Microphone", on)
+        .hint(hint)
+        .joined(joined);
     if button.show(ui).clicked() {
         if devices.mic.why().is_some() {
             app.media.set_mic(false);
@@ -202,11 +204,13 @@ pub fn mic_button(app: &mut VeilApp, ui: &mut Ui, devices: &Devices) {
     }
 }
 
-/// The camera button.
-pub fn camera_button(app: &mut VeilApp, ui: &mut Ui, devices: &Devices) {
+/// The camera button, `joined` to its menu on the desktop.
+pub fn camera_button(app: &mut VeilApp, ui: &mut Ui, devices: &Devices, joined: bool) {
     let on = devices.camera == Device::On;
     let hint = if on { "Stop video" } else { "Start video" };
-    let button = IconButton::device(Icon::Video, "Camera", on).hint(hint);
+    let button = IconButton::device(Icon::Video, "Camera", on)
+        .hint(hint)
+        .joined(joined);
     if button.show(ui).clicked() {
         if devices.camera.why().is_some() {
             app.media.set_camera(false);
@@ -339,9 +343,7 @@ fn message(ui: &mut Ui, room: Rect, devices: &Devices, trouble: &Trouble) {
     }
 }
 
-/// The space between the two buttons laid over the desktop's preview.
-pub const APART: f32 = theme::S8;
-/// The space under them.
+/// The space under the bar laid over the desktop's preview.
 pub const FOOT: f32 = S4 + S2;
 
 #[cfg(test)]

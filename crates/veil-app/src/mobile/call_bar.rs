@@ -35,8 +35,8 @@ pub fn show(view: &mut CallView, app: &mut VeilApp, ui: &mut egui::Ui) -> bool {
                 let gap = (ui.available_width() - BUTTONS * SIDE) / (BUTTONS - 1.0);
                 ui.allocate_ui_with_layout(vec2(ui.available_width(), SIDE), across(rtl()), |ui| {
                     ui.spacing_mut().item_spacing.x = gap.clamp(0.0, S3);
-                    controls::mic(app, ui);
-                    controls::camera(app, ui);
+                    controls::mic(app, ui, false);
+                    controls::camera(app, ui, false);
                     controls::chat(view, "Chat", ui);
                     controls::people(view, "People and lobby", ui);
                     more::button(view, app, ui);

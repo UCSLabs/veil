@@ -4,7 +4,7 @@
 //! Purpose: during a call you can pick another microphone, speaker or camera and set the
 //! microphone and speaker volume without leaving, from the small arrow beside Mute and beside
 //! Stop video, as in Zoom or Teams. The menus are in `bar_menus.rs`, and the choice goes through
-//! `LocalMedia`, so the call follows. The pre-join dock has buttons of its own (`media`):
+//! `LocalMedia`, so the call follows. The pre-join screen has the same menus:
 //! a new microphone or camera reopens its capture thread (the engine's taps stay), and a new
 //! speaker or speaker volume reaches the playback thread through `volume::Playback`.
 //!
@@ -28,14 +28,9 @@ use crate::screens::share::SharePicker;
 use crate::screens::{bar_menus, effects};
 use crate::shortcuts;
 use crate::theme::{LINE, PAGE, R_LG, S2, S4, S5, SURFACE};
-use crate::widgets::{ControlState, control};
 
 /// The bar's height with nothing in it taller than its buttons.
 const ROW: f32 = 64.0;
-
-/// The width of [`media`] with 6 between buttons: four buttons and two arrows, the arrows
-/// joined to their buttons with no gap.
-pub const MEDIA_W: f32 = 4.0 * 68.0 + 2.0 * bar_menus::MENU_W + 3.0 * 6.0;
 
 /// The bar and Leave, in the middle at the bottom. Returns false when you leave.
 pub fn bar(view: &mut CallView, app: &mut VeilApp, ui: &mut egui::Ui) -> bool {
@@ -96,10 +91,10 @@ fn divider(ui: &mut egui::Ui) {
 /// What you send: microphone and camera, each joined to its menu, your screen and your hand.
 fn media_group(view: &mut CallView, app: &mut VeilApp, ui: &mut egui::Ui) {
     let gap = std::mem::take(&mut ui.spacing_mut().item_spacing.x);
-    mic(app, ui);
+    mic(app, ui, true);
     bar_menus::audio(app, ui);
     ui.add_space(gap);
-    camera(app, ui);
+    camera(app, ui, true);
     bar_menus::video(app, ui);
     ui.add_space(gap);
     ui.spacing_mut().item_spacing.x = gap;
@@ -115,23 +110,27 @@ fn talk_group(view: &mut CallView, app: &mut VeilApp, ui: &mut egui::Ui) {
     bar_menus::more_in_call(view, app, ui);
 }
 
-/// Mute, on the desktop's bar and the phone's.
-pub fn mic(app: &mut VeilApp, ui: &mut egui::Ui) {
+/// Mute, on the desktop's bar (`joined` to its menu) and the phone's.
+pub fn mic(app: &mut VeilApp, ui: &mut egui::Ui, joined: bool) {
     let on = app.media.mic_on();
     let name = if on { "Mute" } else { "Unmute" };
     let tip = shortcuts::label(ui.ctx(), crate::i18n::tr("Microphone"), &shortcuts::MUTE);
-    let button = IconButton::device(Icon::Mic, name, on).hint(&tip);
+    let button = IconButton::device(Icon::Mic, name, on)
+        .hint(&tip)
+        .joined(joined);
     if button.show(ui).clicked() {
         toggle_mic(app);
     }
 }
 
-/// Stop video, on the desktop's bar and the phone's.
-pub fn camera(app: &mut VeilApp, ui: &mut egui::Ui) {
+/// Stop video, on the desktop's bar (`joined` to its menu) and the phone's.
+pub fn camera(app: &mut VeilApp, ui: &mut egui::Ui, joined: bool) {
     let on = app.media.camera_on();
     let name = if on { "Stop video" } else { "Start video" };
     let tip = shortcuts::label(ui.ctx(), crate::i18n::tr("Camera"), &shortcuts::VIDEO);
-    let button = IconButton::device(Icon::Video, name, on).hint(&tip);
+    let button = IconButton::device(Icon::Video, name, on)
+        .hint(&tip)
+        .joined(joined);
     if button.show(ui).clicked() {
         toggle_camera(app);
     }
@@ -190,47 +189,6 @@ pub fn people(view: &mut CallView, name: &str, ui: &mut egui::Ui) {
     if button.show(ui).clicked() {
         view.panel = toggle(view.panel, Panel::People);
     }
-}
-
-/// Mute and Stop video, each with its device menu, then Effects and Data use, for the pre-join
-/// dock.
-pub fn media(app: &mut VeilApp, ui: &mut egui::Ui) {
-    let mic_on = app.media.mic_on();
-    let state = ControlState {
-        off: !mic_on,
-        split: true,
-        ..Default::default()
-    };
-    let label = if mic_on {
-        crate::i18n::tr("Mute")
-    } else {
-        crate::i18n::tr("Unmute")
-    };
-    let tip = shortcuts::label(ui.ctx(), crate::i18n::tr("Microphone"), &shortcuts::MUTE);
-    if control(ui, Icon::Mic, label, &tip, state).clicked() {
-        toggle_mic(app);
-    }
-    bar_menus::audio(app, ui);
-
-    let cam_on = app.media.camera_on();
-    let state = ControlState {
-        off: !cam_on,
-        split: true,
-        ..Default::default()
-    };
-    let label = if cam_on {
-        crate::i18n::tr("Stop video")
-    } else {
-        crate::i18n::tr("Start video")
-    };
-    let tip = shortcuts::label(ui.ctx(), crate::i18n::tr("Camera"), &shortcuts::VIDEO);
-    if control(ui, Icon::Video, label, &tip, state).clicked() {
-        toggle_camera(app);
-    }
-    bar_menus::video(app, ui);
-
-    effects::button(app, ui);
-    bar_menus::more(app, ui);
 }
 
 pub fn toggle_mic(app: &mut VeilApp) {

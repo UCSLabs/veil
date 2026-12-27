@@ -13,16 +13,16 @@
 use std::sync::atomic::Ordering;
 
 use eframe::egui::{
-    self, CornerRadius, Frame, Key, Margin, Popup, Response, ScrollArea, Sense, Stroke, Ui,
+    self, Frame, Key, Margin, Popup, Response, ScrollArea, Sense, Stroke, Ui,
 };
-use eframe::egui::{pos2, vec2};
+use eframe::egui::vec2;
 
 use crate::app::VeilApp;
 use crate::data_use::DataUse;
 use crate::devices::Device;
 use crate::icons::Icon;
-use crate::parts::icon_button::{IconButton, Place};
-use crate::parts::layout::{Lane, bar};
+use crate::parts::icon_button::{self, IconButton, Place};
+use crate::parts::layout::{Lane, bar, fill_for, focus_ring, rtl};
 use crate::parts::row::Row;
 use crate::parts::switch::{level, segmented};
 use crate::parts::{menu, notice, text};
@@ -87,38 +87,29 @@ pub fn video(app: &mut VeilApp, ui: &mut Ui) {
     open(ui, &button, "Video", DEVICES_W, |ui| video_menu(app, ui));
 }
 
-/// The bar's More button where there is no call yet, and its menu.
-pub fn more(app: &mut VeilApp, ui: &mut Ui) {
-    more_button(app, None, ui);
-}
-
 /// The bar's More button in a call, whose menu also changes the layout.
 pub fn more_in_call(view: &mut CallView, app: &mut VeilApp, ui: &mut Ui) {
-    more_button(app, Some(view), ui);
+    more_button(app, view, ui);
 }
 
-fn more_button(app: &mut VeilApp, view: Option<&mut CallView>, ui: &mut Ui) {
+fn more_button(app: &mut VeilApp, view: &mut CallView, ui: &mut Ui) {
     let button = IconButton::new(Icon::More, "More")
         .place(Place::Bar)
         .show(ui);
     open(ui, &button, "More", menu::WIDTH, |ui| {
         menu::heading(ui, "Data use");
         data_use(app, ui);
-        if let Some(view) = view {
-            menu::heading(ui, "Layout");
-            layout(view, ui);
-            menu::separator(ui);
-            let tip = shortcuts::label(
-                ui.ctx(),
-                crate::i18n::tr("Call stats: delay, loss, bit rate"),
-                &shortcuts::STATS,
-            );
-            Row::new("Call stats")
-                .hint(&tip)
-                .switch(ui, &mut view.stats);
-        } else {
-            menu::separator(ui);
-        }
+        menu::heading(ui, "Layout");
+        layout(view, ui);
+        menu::separator(ui);
+        let tip = shortcuts::label(
+            ui.ctx(),
+            crate::i18n::tr("Call stats: delay, loss, bit rate"),
+            &shortcuts::STATS,
+        );
+        Row::new("Call stats")
+            .hint(&tip)
+            .switch(ui, &mut view.stats);
         if Row::new("Connection report").nav(ui).clicked() {
             app.diagnostics.open();
             ui.close();
@@ -412,60 +403,23 @@ pub(crate) fn padded<R>(ui: &mut Ui, above: f32, add: impl FnOnce(&mut Ui) -> R)
         .inner
 }
 
-/// The arrow beside a control that opens its device menu: the trailing half of a split
-/// button, joined to the control just drawn (`ControlState::split` leaves no gap after it).
+/// The arrow beside a control that opens its device menu: the trailing half of a pair, the same
+/// height as the button it joins ([`IconButton::joined`]).
 fn menu_button(ui: &mut Ui, label: &str, hint: &str) -> Response {
-    // As tall as the button it joins, which is the tallest thing in the bar so far.
-    let height = ui.min_rect().height().max(MENU_W);
+    let height = icon_button::side(ui.ctx(), Place::Bar);
     let (rect, response) = ui.allocate_exact_size(vec2(MENU_W, height), Sense::click());
     let response = crate::i18n::hover_text(response, hint);
     response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, label));
     if ui.is_rect_visible(rect) {
+        let fill = fill_for(&response, RAISED, RAISED_HOVER, theme::RAISED_PRESSED);
         let painter = ui.painter();
-        let fill = if response.hovered() {
-            RAISED_HOVER
-        } else {
-            RAISED
-        };
-        let (corners, divider_x) = menu_button_geometry(rect);
-        painter.rect_filled(rect, corners, fill);
-        painter.line_segment(
-            [
-                pos2(divider_x, rect.top() + 14.0),
-                pos2(divider_x, rect.bottom() - 14.0),
-            ],
-            Stroke::new(1.0, theme::LINE),
-        );
-        if response.has_focus() {
-            let stroke = Stroke::new(2.0, theme::LINK);
-            painter.rect_stroke(rect, corners, stroke, egui::StrokeKind::Inside);
-        }
-        // An upward chevron, centred on the divider: the menu opens above the bar.
+        painter.rect_filled(rect, icon_button::joined_corners(false), fill);
+        let edge = if rtl() { rect.right() } else { rect.left() };
+        let line = rect.shrink2(vec2(0.0, 12.0)).y_range();
+        painter.vline(edge, line, Stroke::new(1.0, theme::LINE));
+        // The menu opens above the bar.
         chevron(painter, rect.center(), true, MUTED);
+        focus_ring(ui, &response, rect, theme::R_SM);
     }
     response
-}
-
-pub(crate) fn menu_button_geometry(rect: egui::Rect) -> (CornerRadius, f32) {
-    if crate::i18n::is_rtl() {
-        (
-            CornerRadius {
-                nw: theme::RADIUS,
-                sw: theme::RADIUS,
-                ne: 0,
-                se: 0,
-            },
-            rect.right(),
-        )
-    } else {
-        (
-            CornerRadius {
-                nw: 0,
-                sw: 0,
-                ne: theme::RADIUS,
-                se: theme::RADIUS,
-            },
-            rect.left(),
-        )
-    }
 }

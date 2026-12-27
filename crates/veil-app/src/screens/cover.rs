@@ -118,7 +118,13 @@ pub fn describe(response: &egui::Response, person: &Participant) {
                 said = format!("{said}, {words}");
             }
         }
-        WidgetInfo::labeled(Role::Image, true, said)
+        // Your own tile opens nothing.
+        let role = if person.is_you {
+            Role::Image
+        } else {
+            Role::Button
+        };
+        WidgetInfo::labeled(role, true, said)
     });
 }
 

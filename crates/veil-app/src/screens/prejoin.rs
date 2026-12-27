@@ -1,14 +1,15 @@
 //! Before joining, on the desktop: see yourself, choose whether to come in muted or with the
-//! camera off, then join. The preview is the screen (`prejoin/preview.rs`): the microphone and
-//! camera sit on it, with one quiet line of devices, your name, and the one main button under
-//! it. Everything else is under Options (`prejoin/options.rs`). A host is asked once about the
+//! camera off, then join. The preview is the screen (`prejoin/preview.rs`): the microphone,
+//! camera and effects sit on it, each with the menu it has in the call, so nothing about your
+//! devices is hidden behind another button. Under it are one quiet line of devices, your name,
+//! the call's settings (`prejoin/options.rs`) and the one main button. A host is asked once about the
 //! router (`prejoin/router.rs`), and told above the button when the firewall would block guests
 //! (`firewall_note.rs`).
 //!
 //! Invariants:
 //! - The preview gives up height so that everything under it stays in the window; below the
 //!   smallest preview the page scrolls.
-//! - Options is the only pop-up, so nothing opens from inside another.
+//! - No menu opens from inside another.
 
 pub mod options;
 pub mod preview;
@@ -22,13 +23,13 @@ use eframe::egui::{
 use crate::app::VeilApp;
 use crate::firewall::{Profile, State};
 use crate::i18n::trf;
-use crate::parts::button::{Button, Size, centred_link};
+use crate::parts::button::{Button, Size};
 use crate::parts::field::Field;
 use crate::parts::layout::{across, column, rtl};
 use crate::parts::page;
 use crate::parts::text;
-use crate::screens::firewall_note;
-use crate::theme::{self, MUTED, S1, S3, S4, S5, S6, S8, S12, TEXT, Type};
+use crate::screens::{bar_menus, controls, effects, firewall_note};
+use crate::theme::{self, MUTED, S1, S3, S4, S5, S2, S6, S8, S12, TEXT, Type};
 use preview::Devices;
 
 const MIN_PREVIEW_W: f32 = 320.0;
@@ -36,12 +37,16 @@ const MAX_PREVIEW_W: f32 = 1200.0;
 /// The most of the page's height, under the way back, that the preview takes.
 const PREVIEW_SHARE: f32 = 0.49;
 /// Everything but the preview, until it has been measured.
-const REST: f32 = 300.0;
+const REST: f32 = 370.0;
 /// The host's rows, for the router and the firewall, are wider than the column, so the words
 /// and buttons fit on one line.
 const HOST_W: f32 = 480.0;
+/// A window lower than this has less space between things, so the main button stays in view.
+const TIGHT: f32 = 700.0;
 /// The side of the microphone and camera buttons (`icon_button::Place::Bar`).
 const DEVICE: f32 = 46.0;
+/// The bar over the preview: those two with their menus, and Effects.
+const DOCK: Vec2 = vec2(3.0 * DEVICE + 2.0 * bar_menus::MENU_W + 4.0 * S2, DEVICE + 2.0 * S2);
 
 /// The preview's width in `space`, where everything else takes `rest` of the height: as large
 /// as fits, kept 16:9, and never wider than the window.
@@ -94,7 +99,7 @@ pub(crate) fn draw(
                         let last: f32 = ui.ctx().data(|d| d.get_temp(key)).unwrap_or(REST);
                         let width = preview_width(space, last + S5);
                         let height = (width * 9.0 / 16.0).max(
-                            preview::least_height(ui, devices, width) + DEVICE + preview::FOOT,
+                            preview::least_height(ui, devices, width) + DOCK.y + preview::FOOT,
                         );
                         // A little above the middle of the window, beside the way back.
                         let above = page::top_space(window, last + height) * 0.8;
@@ -152,22 +157,29 @@ fn contents(
 ) {
     title(app, ui, host);
     let (area, _) = ui.allocate_exact_size(size, Sense::hover());
-    let card = preview::card(app, ui, area, devices, DEVICE + preview::FOOT - S4);
-    let both = vec2(2.0 * DEVICE + preview::APART, DEVICE);
+    let card = preview::card(app, ui, area, devices, DOCK.y + preview::FOOT - S4);
     let at = pos2(
         card.center().x,
-        card.bottom() - preview::FOOT - DEVICE / 2.0,
+        card.bottom() - preview::FOOT - DOCK.y / 2.0,
     );
     let build = UiBuilder::new()
-        .max_rect(Rect::from_center_size(at, both))
+        .max_rect(Rect::from_center_size(at, DOCK))
         .layout(across(rtl()));
     let mut over = ui.new_child(build);
-    over.spacing_mut().item_spacing.x = preview::APART;
-    preview::mic_button(app, &mut over, devices);
-    preview::camera_button(app, &mut over, devices);
-    ui.add_space(S5);
+    controls::group(&mut over, |ui| {
+        ui.spacing_mut().item_spacing.x = 0.0;
+        preview::mic_button(app, ui, devices, true);
+        bar_menus::audio(app, ui);
+        ui.add_space(S2);
+        preview::camera_button(app, ui, devices, true);
+        bar_menus::video(app, ui);
+        ui.add_space(S2);
+        effects::button(app, ui);
+    });
+    let tight = ui.ctx().content_rect().height() < TIGHT;
+    ui.add_space(if tight { S2 } else { S5 });
     devices.line(app, ui);
-    ui.add_space(S6);
+    ui.add_space(if tight { S3 } else { S6 });
 
     let nameless = app.name.trim().is_empty();
     middle(ui, page::COLUMN, |ui| {
@@ -176,14 +188,16 @@ fn contents(
             .limit(veil_call::app_msg::MAX_NAME_CHARS)
             .error(nameless.then_some("Enter your name first."))
             .show(ui);
+        ui.add_space(S4);
+        options::settings(app, ui, host);
     });
     if host && !app.demo && router::asks(app) {
         // Above the firewall, so the warning stays next to the button.
         ui.add_space(S3);
         middle(ui, HOST_W, |ui| router::question(app, ui));
     }
-    firewall_slot(app, ui, firewall);
-    let (joining, link) = middle(ui, page::COLUMN, |ui| {
+    firewall_slot(app, ui, firewall, if tight { S4 } else { S12 });
+    let joining = middle(ui, page::COLUMN, |ui| {
         let (label, hint) = match (app.demo, host) {
             (true, true) => ("Start call", ""),
             (true, false) => ("Join now", ""),
@@ -195,11 +209,8 @@ fn contents(
             .size(Size::Screen)
             .enabled(!nameless)
             .wide();
-        let joining = button.show(ui).clicked();
-        ui.add_space(S3);
-        (joining, centred_link(ui, "Options"))
+        button.show(ui).clicked()
     });
-    options::menu(app, ui, &link, host);
     if joining {
         preview::join(app, host, devices);
     }
@@ -243,7 +254,7 @@ fn title(app: &VeilApp, ui: &mut Ui, host: bool) {
 
 /// The space between your name and the main button, with the firewall in it when it matters.
 /// One line fits in the usual space, so the button does not move while Veil is checking.
-fn firewall_slot(app: &VeilApp, ui: &mut Ui, firewall: Option<&(State, Option<Profile>)>) {
+fn firewall_slot(app: &VeilApp, ui: &mut Ui, firewall: Option<&(State, Option<Profile>)>, room: f32) {
     let top = ui.cursor().top();
     let mut least = S3;
     if let Some((state, profile)) = firewall.filter(|(state, _)| firewall_note::says(state)) {
@@ -257,7 +268,7 @@ fn firewall_slot(app: &VeilApp, ui: &mut Ui, firewall: Option<&(State, Option<Pr
         }
     }
     let used = ui.cursor().top() - top;
-    ui.add_space((S12 - used).max(least));
+    ui.add_space((room - used).max(least));
 }
 
 #[cfg(test)]

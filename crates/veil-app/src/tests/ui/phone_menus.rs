@@ -41,14 +41,15 @@ fn data_use_is_chosen_in_the_sheet_and_escape_closes_it() {
 }
 
 #[test]
-fn the_pre_join_menu_closes_on_a_choice() {
+fn data_use_is_chosen_before_joining() {
     let mut page = Page::phone();
     page.app.screen = Screen::PreJoin { host: true };
     page.settle();
-    page.click("Auto data");
-    page.click(DataUse::AudioOnly.label());
+    page.click("Options");
+    page.click("Data use, Audio");
     assert_eq!(page.app.data_use.get(), DataUse::AudioOnly);
-    page.expect_none(DataUse::Saver.label());
+    page.click("Done");
+    page.expect_none("Data use, Audio");
 }
 
 #[test]

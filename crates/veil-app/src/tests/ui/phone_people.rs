@@ -14,7 +14,7 @@ fn people_waiting_are_one_tap_from_admit() {
     let mut call = live(true, &["Ana"]);
     call.lobby.push(waiting(8, "Priya"));
     let mut page = on_phone(call);
-    page.click("1 waiting");
+    page.click("People and lobby, someone waiting");
     page.expect("Waiting · 0");
     page.expect("New device");
     page.click("Admit");
@@ -59,7 +59,7 @@ fn chat_opens_from_the_bar_and_marks_messages_read() {
     let mut call = live(false, &["Ana"]);
     call.receive("Ana".into(), Some(3), "Morning".into(), Instant::now());
     let mut page = on_phone(call);
-    page.click("Chat");
+    page.click("Chat, unread");
     page.expect("Morning");
     assert_eq!(page.view().call.unread, 0);
     page.click("Chat");

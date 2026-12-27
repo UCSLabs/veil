@@ -5,7 +5,7 @@ use eframe::egui::{FontId, Key, Modifiers, PointerButton, Rect, TextStyle, pos2,
 
 use super::super::{Page, live, name_of, on_phone};
 use super::{device, in_call, person_menu};
-use crate::i18n::{Lang, set_current, tr, trf};
+use crate::i18n::{Lang, set_current, tr};
 use crate::parts::missed;
 
 const LONG: &str = "Microphone array of a very long laptop name (3- Realtek High Definition Audio)";
@@ -81,7 +81,7 @@ fn the_arrow_keys_walk_a_menu() {
 #[test]
 fn a_persons_menu_opens_works_and_closes_by_keyboard() {
     let mut page = in_call(true);
-    tab_to(&mut page, "Options for Bo");
+    tab_to(&mut page, "Bo");
     key(&mut page, Key::Enter);
     page.expect("Remove from call");
     tab_to(&mut page, "Mute for me");
@@ -89,7 +89,7 @@ fn a_persons_menu_opens_works_and_closes_by_keyboard() {
     assert!(page.app.media.playback().voice_level(2).muted);
     key(&mut page, Key::Escape);
     page.expect_none("Remove from call");
-    assert!(has_keyboard(&page, "Options for Bo"));
+    assert!(has_keyboard(&page, "Bo"));
     assert!(page.asked().is_empty());
 }
 
@@ -131,7 +131,7 @@ fn the_menus_stay_inside_a_small_window_with_large_text() {
         check_inside(&page, "Camera");
         key(&mut page, Key::Escape);
         // The bottom corner, where there is least room.
-        let tile = page.node("Options for Bo").map(rect).expect("a tile");
+        let tile = page.node("Bo").map(rect).expect("a tile");
         page.click_at(
             tile.right_bottom() - vec2(6.0, 6.0),
             PointerButton::Secondary,
@@ -174,8 +174,7 @@ fn hebrew_says_everything_and_reads_from_the_right() {
     }
     let first = page.app.media.playback().voice_level(1).muted;
     page.click(tr("People"));
-    let options = trf("Options for {name}", &[("name", "Bo")]);
-    let row = page.places(&options)[1];
+    let row = page.places("Bo")[1];
     page.click_at(row, PointerButton::Secondary);
     page.click(tr("Mute for me"));
     assert!(page.app.media.playback().voice_level(2).muted);
@@ -208,10 +207,10 @@ fn the_phones_sheets_have_room_for_a_thumb() {
 #[test]
 fn the_phones_person_sheet_mutes_and_removes() {
     let mut page = on_phone(live(true, &["Ana", "Bo"]));
-    let tile = page.centre("Options for Bo");
+    let tile = page.centre("Bo");
     page.click_at(tile, PointerButton::Secondary);
-    let sheet = page.nodes.iter().find(|node| node.role() == Role::Heading);
-    assert_eq!(sheet.and_then(|node| name_of(node)), Some("Bo"));
+    let mut headings = page.nodes.iter().filter(|node| node.role() == Role::Heading);
+    assert!(headings.any(|node| name_of(node) == Some("Bo")));
     page.click("Mute for me");
     assert!(page.app.media.playback().voice_level(2).muted);
     page.click("Remove from call");

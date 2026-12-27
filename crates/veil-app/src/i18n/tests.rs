@@ -1014,31 +1014,18 @@ fn strip_comments_and_collect_const_strs_handle_urls_comments_and_lifetimes() {
 }
 
 #[test]
-fn split_button_control_and_menu_arrow_mirror_corners_and_divider_in_rtl() {
+fn joined_buttons_are_flat_where_they_meet_in_both_directions() {
+    use crate::parts::icon_button::joined_corners;
     let _guard = lock_lang_for_test();
-    let rect = egui::Rect::from_min_size(egui::pos2(10.0, 20.0), egui::vec2(20.0, 58.0));
-
-    set_current(Lang::En);
-    let ctrl_ltr = crate::widgets::control_corners(true);
-    let (menu_ltr, div_ltr) = crate::screens::bar_menus::menu_button_geometry(rect);
-    assert_eq!(ctrl_ltr.ne, 0);
-    assert_eq!(ctrl_ltr.se, 0);
-    assert!(ctrl_ltr.nw > 0 && ctrl_ltr.sw > 0);
-    assert_eq!(menu_ltr.nw, 0);
-    assert_eq!(menu_ltr.sw, 0);
-    assert!(menu_ltr.ne > 0 && menu_ltr.se > 0);
-    assert_eq!(div_ltr, rect.left());
-
-    set_current(Lang::He);
-    let ctrl_rtl = crate::widgets::control_corners(true);
-    let (menu_rtl, div_rtl) = crate::screens::bar_menus::menu_button_geometry(rect);
-    assert_eq!(ctrl_rtl.nw, 0);
-    assert_eq!(ctrl_rtl.sw, 0);
-    assert!(ctrl_rtl.ne > 0 && ctrl_rtl.se > 0);
-    assert_eq!(menu_rtl.ne, 0);
-    assert_eq!(menu_rtl.se, 0);
-    assert!(menu_rtl.nw > 0 && menu_rtl.sw > 0);
-    assert_eq!(div_rtl, rect.right());
-
+    for lang in [Lang::En, Lang::He] {
+        set_current(lang);
+        let (button, arrow) = (joined_corners(true), joined_corners(false));
+        let (first, second) = match lang {
+            Lang::He => (arrow, button),
+            _ => (button, arrow),
+        };
+        assert!(first.nw > 0 && first.sw > 0 && second.ne > 0 && second.se > 0);
+        assert_eq!([first.ne, first.se, second.nw, second.sw], [0; 4]);
+    }
     set_current(Lang::En);
 }

@@ -10,7 +10,7 @@ use crate::model::{Action, CallStatus, Reachable, RouterPort, WayIn};
 fn each_state_before_live_says_what_you_are_waiting_for() {
     for (status, text) in [
         (CallStatus::Connecting, "Connecting to the host"),
-        (CallStatus::Lobby, "Waiting for the host to let you in."),
+        (CallStatus::Lobby, "Waiting for the host to let you in"),
         (CallStatus::Reconnecting, "Reconnecting to the host"),
         (CallStatus::Live, "Connecting to the others"),
     ] {

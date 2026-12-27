@@ -222,7 +222,7 @@ fn a_second_right_click_moves_the_menu() {
     page.click("People");
     person_menu(&mut page, "Ana Silva");
     let first = page.centre("Remove from call");
-    let at = page.centre("Ana Silva") + vec2(110.0, 4.0);
+    let at = page.centre("Ana Silva") + vec2(50.0, -8.0);
     page.click_at(at, PointerButton::Secondary);
     assert_ne!(page.centre("Remove from call"), first);
 }
