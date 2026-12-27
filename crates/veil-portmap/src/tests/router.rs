@@ -10,6 +10,7 @@ use std::io::{Read, Write};
 use std::net::TcpListener;
 use std::sync::{Arc, Mutex};
 
+#[cfg(not(target_os = "macos"))]
 use tokio::net::UdpSocket;
 
 use super::super::*;
@@ -27,6 +28,7 @@ fn asked<T: Clone>(log: &Asked<T>) -> Vec<T> {
 }
 
 /// A PCP and NAT-PMP router at 127.0.0.`last`, giving `answer`'s reply to each request.
+#[cfg(not(target_os = "macos"))]
 async fn router(
     last: u8,
     answer: impl Fn(usize, &[u8]) -> Option<Vec<u8>> + Send + 'static,
@@ -52,6 +54,7 @@ async fn router(
 }
 
 /// A PCP answer: `code` 0 maps `port` on [`OUTSIDE`] for as long as was asked.
+#[cfg(not(target_os = "macos"))]
 fn pcp_answer(request: &[u8], code: u8, port: u16) -> Vec<u8> {
     let mut answer = request.to_vec();
     answer[1] |= 0x80;
@@ -62,6 +65,7 @@ fn pcp_answer(request: &[u8], code: u8, port: u16) -> Vec<u8> {
 }
 
 /// A NAT-PMP answer: [`OUTSIDE`] for the address, or a mapping to `port` for two minutes.
+#[cfg(not(target_os = "macos"))]
 fn natpmp_answer(request: &[u8], port: u16) -> Vec<u8> {
     let mut answer = vec![0, request[1] | 0x80, 0, 0, 0, 0, 0, 1];
     if request.len() == 2 {
