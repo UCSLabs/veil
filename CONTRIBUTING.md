@@ -40,7 +40,6 @@ cargo build -p veil-app --release
 cargo test -p veil-security -p veil-topology
 cargo clippy --workspace --all-targets --locked
 python tools/licences.py --check
-python tools/spdx_headers.py --check
 ```
 
 The full test suite is large. Run the tests for the crates you changed. CI runs everything.
@@ -125,6 +124,3 @@ what something does, then why. Interface labels are short; detail goes in toolti
 
 Unless you say otherwise, anything you submit is dual licensed under
 [Apache-2.0](LICENSE-APACHE) and [MIT](LICENSE-MIT), as the rest of Veil.
-
-Every source file starts with a licence and copyright line. For a new file, `git add` it and run
-`python tools/spdx_headers.py`, which adds them. CI checks it.
