@@ -1,9 +1,10 @@
 use super::{
-    blocks::{all_day_band, band_rows, band_times, next_start, pack_columns, span_on, when},
+    blocks::{all_day_band, band_rows, next_start, pack_columns, span_on},
     files::file_name,
     grid::clickable_span,
-    header::{next_half_hour, range_title},
-    side::week_number,
+    header::next_half_hour,
+    month::{week_number, weeks},
+    words::{band_times, length, range, reminder, when},
     *,
 };
 use crate::calendar::Shown;
@@ -14,24 +15,47 @@ fn d(y: i32, m: u8, day: u8) -> Date {
     Date::new(y, m, day).unwrap()
 }
 
+/// The day the dates below are read on.
+fn today() -> Date {
+    d(2026, 12, 6)
+}
+
 #[test]
-fn titles_name_the_days_in_view_as_mailcraft_does() {
+fn titles_name_the_days_in_view_day_before_month() {
+    let title = |from, to| range(from, to, today());
+    assert_eq!(title(d(2026, 12, 7), d(2026, 12, 13)), "7 – 13 December");
     assert_eq!(
-        range_title(d(2026, 12, 7), d(2026, 12, 11)),
-        "December 7 – 11, 2026"
+        title(d(2026, 11, 30), d(2026, 12, 4)),
+        "30 November – 4 December"
     );
     assert_eq!(
-        range_title(d(2026, 11, 30), d(2026, 12, 4)),
-        "November 30 – December 4, 2026"
+        title(d(2026, 12, 28), d(2027, 1, 3)),
+        "28 December 2026 – 3 January 2027"
     );
+    assert_eq!(title(d(2026, 12, 8), d(2026, 12, 8)), "Tuesday 8 December");
     assert_eq!(
-        range_title(d(2026, 12, 28), d(2027, 1, 3)),
-        "December 28, 2026 – January 3, 2027"
+        title(d(2027, 1, 5), d(2027, 1, 5)),
+        "Tuesday 5 January 2027",
+        "another year is named"
     );
-    assert_eq!(
-        range_title(d(2026, 12, 7), d(2026, 12, 7)),
-        "Monday, December 7, 2026"
-    );
+    assert_eq!(title(d(2027, 1, 4), d(2027, 1, 10)), "4 – 10 January 2027");
+}
+
+#[test]
+fn a_month_has_as_many_weeks_as_it_touches() {
+    assert_eq!(weeks(d(2026, 12, 1), Weekday::Mon), 5);
+    assert_eq!(weeks(d(2027, 2, 1), Weekday::Mon), 4);
+    assert_eq!(weeks(d(2026, 8, 1), Weekday::Mon), 6);
+}
+
+#[test]
+fn lengths_and_reminders_are_short() {
+    assert_eq!(length(45), "45 min");
+    assert_eq!(length(60), "1 h");
+    assert_eq!(length(90), "1 h 30 min");
+    assert_eq!(reminder(None), "None");
+    assert_eq!(reminder(Some(0)), "At the start");
+    assert_eq!(reminder(Some(60)), "5 min before", "the longest that shows");
 }
 
 #[test]
@@ -260,31 +284,36 @@ fn timed_band_blocks_label_both_dates_and_times() {
     let end = start.add_minutes(DAY_MINUTES + 180);
     assert_eq!(
         band_times(start, end, false),
-        ["23:30 · Dec 31", "02:30 · Jan 2"]
+        ["23:30 · 31 Dec", "02:30 · 2 Jan"]
     );
     assert_eq!(
         band_times(start, end, true),
-        ["11:30 PM · Dec 31", "2:30 AM · Jan 2"]
+        ["11:30 PM · 31 Dec", "2:30 AM · 2 Jan"]
     );
 }
 
 #[test]
 fn a_meetings_times_name_the_end_day_when_it_is_another() {
+    let when = |start, end, all_day, twelve| when(start, end, all_day, twelve, today());
     assert_eq!(
         when(at(7, 9, 0), at(7, 10, 0), false, false),
-        "Monday, December 7, 2026, 09:00 – 10:00"
+        "Monday 7 December, 09:00 – 10:00"
+    );
+    assert_eq!(
+        when(at(6, 9, 0), at(6, 10, 0), false, false),
+        "Today, 09:00 – 10:00"
     );
     assert_eq!(
         when(at(7, 23, 30), at(8, 2, 30), false, true),
-        "Monday, December 7, 2026, 11:30 PM – Tuesday, December 8, 2026, 2:30 AM"
+        "Monday 7 December, 11:30 PM – Tuesday 8 December, 2:30 AM"
     );
     assert_eq!(
         when(at(7, 0, 0), at(8, 0, 0), true, false),
-        "Monday, December 7, 2026, all day"
+        "Monday 7 December, all day"
     );
     assert_eq!(
         when(at(7, 0, 0), at(9, 0, 0), true, false),
-        "December 7 – 8, 2026, all day"
+        "7 – 8 December, all day"
     );
 }
 

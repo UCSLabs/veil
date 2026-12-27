@@ -1,7 +1,5 @@
-//! The Calendar page (CAL-01), as Teams' calendar and drawn the way MailCraft draws its own
-//! (`mailcraft-ui-egui`'s `calendar_view.rs`): a side pane with the date navigator and what is
-//! coming up, a header strip with Today, Back and Forward and the days in view, and the Day,
-//! Work week and Week grids with the working hours lit, today tinted and a line at the time now.
+//! The Calendar page (CAL-01, drawn for UI-01): a month to pick a day and what is coming up,
+//! beside the day or the week by the hour.
 //!
 //! Purpose: plan a call, send it to the people in it and start it on time. Clicking an empty
 //! time opens a new meeting there; clicking a meeting opens it, with Start for one you host and
@@ -10,28 +8,33 @@
 //! Invariants:
 //! - What a meeting holds is a plan only (`calendar.rs`): starting it makes a fresh invite
 //!   through the usual pre-join, and joining one checks the pasted link as Home does.
-//! - Layout constants are MailCraft's, so the two calendars look alike; colours are Veil's
-//!   theme in MailCraft's roles (surface, off hours, today, border, accent).
+//! - The page is calm (PRI-04): no rail, badge or standing banner, and New meeting is its one
+//!   accent button. Whose meeting it is and whether it is over are said in words too.
+//! - Everything is placed from the reading edge, so Hebrew turns the grid round.
 //! - Bounded work per frame: at most 200 blocks are laid out in a day.
 
 use std::collections::HashMap;
 
-use eframe::egui::{self, Color32, FontId, Painter, Rect, Sense, Stroke, Ui, pos2, vec2};
+use eframe::egui::{self, Rect, Sense, TextStyle, Ui, UiBuilder, vec2};
 use mailcraft_model::Id;
 use mailcraft_time::Date;
 use veil_security::short_invite::InviteLink;
 
 use crate::app::{Screen, VeilApp};
 use crate::calendar::{self, Settings};
-use crate::theme::{self, ACCENT, LINE, MUTED, TEXT};
+use crate::parts::layout::{Lane, across, column, rtl};
+use crate::parts::text;
+use crate::theme::{self, S2, S4, S5, S6, S8, S12, S16, Type};
 
 mod blocks;
 mod dialogs;
 mod files;
 mod grid;
 mod header;
+mod month;
 mod reminder;
 mod side;
+mod words;
 
 use dialogs::Editor;
 pub(super) use reminder::{call_chip, home_today, show_quick_join};
@@ -40,9 +43,13 @@ pub(super) use reminder::{call_chip, home_today, show_quick_join};
 #[allow(clippy::unwrap_used)]
 mod tests;
 
+#[cfg(test)]
+#[allow(clippy::panic, clippy::unwrap_used)]
+mod drawn_tests;
+
 const DAY_MINUTES: i64 = 24 * 60;
-/// The colour of meetings you were sent: MailCraft's Teal.
-const THEIRS: Color32 = Color32::from_rgb(0x2F, 0xA8, 0xA0);
+/// The widest the month, the gap and the grid are drawn before the side margins grow.
+const CONTENT: f32 = 1152.0;
 
 /// Which days the grid shows.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -147,40 +154,70 @@ impl View {
     }
 }
 
-/// MailCraft's colour roles in Veil's palette.
-struct Tokens {
-    surface: Color32,
-    off_hours: Color32,
-    today: Color32,
-    border: Color32,
-    faint: Color32,
-    hover: Color32,
-    accent: Color32,
-    accent_text: Color32,
-    text: Color32,
-    dim: Color32,
+/// How much larger than usual the person asked for text to be, for heights that hold a line.
+fn zoom(ui: &Ui) -> f32 {
+    (TextStyle::Body.resolve(ui.style()).size / Type::Body.size()).max(1.0)
 }
 
-const T: Tokens = Tokens {
-    surface: theme::SURFACE,
-    off_hours: Color32::from_rgb(0x1B, 0x1A, 0x21),
-    today: Color32::from_rgb(0x27, 0x25, 0x3A),
-    border: LINE,
-    faint: Color32::from_rgb(0x2C, 0x2B, 0x34),
-    hover: theme::RAISED_HOVER,
-    accent: ACCENT,
-    accent_text: theme::LINK,
-    text: TEXT,
-    dim: MUTED,
-};
-
-fn mix(a: Color32, b: Color32, k: f32) -> Color32 {
-    let m = |x: u8, y: u8| (f32::from(x) + (f32::from(y) - f32::from(x)) * k).round() as u8;
-    Color32::from_rgb(m(a.r(), b.r()), m(a.g(), b.g()), m(a.b(), b.b()))
+/// A column in `rect`, from the reading edge.
+fn child(ui: &mut Ui, rect: Rect, id: &str) -> Ui {
+    let place = UiBuilder::new().id_salt(id).max_rect(rect);
+    ui.new_child(place.layout(column(rtl())))
 }
 
-fn regular(size: f32) -> FontId {
-    FontId::proportional(size)
+/// A row in `rect` that fills from its far end.
+fn end(ui: &mut Ui, rect: Rect) -> Ui {
+    let place = UiBuilder::new().id_salt("calendar-end").max_rect(rect);
+    ui.new_child(place.layout(across(!rtl())))
+}
+
+/// News of something that went well or could not be done, read out when it appears.
+fn news(ui: &mut Ui, message: &str) {
+    let response = text::muted(ui, message, Type::Small);
+    ui.ctx().accesskit_node_builder(response.id, |node| {
+        node.set_live(egui::accesskit::Live::Polite);
+    });
+}
+
+/// Where the pieces of the page are, in a window of any size.
+struct Places {
+    /// The way home and the settings.
+    top: Rect,
+    title: Rect,
+    side: Rect,
+    main: Rect,
+}
+
+impl Places {
+    fn new(page: Rect) -> Self {
+        let margin = ((page.width() - CONTENT) / 2.0).clamp(S6, S16);
+        let mut body = page.shrink2(vec2(margin, 0.0));
+        let mut top = Lane::new(page, 0.0);
+        top.start(S5);
+        top.end(S6);
+        let mut top = top.rest();
+        top.min.y = page.top() + S4;
+        top.max.y = top.min.y + 40.0;
+        let mut title = body;
+        title.min.y = top.max.y + S2;
+        title.max.y = title.min.y + 44.0;
+        body.min.y = title.max.y + S6;
+        body.max.y = (page.bottom() - S6).max(body.min.y);
+        let (side, gap) = if body.width() < 960.0 {
+            (252.0, S8)
+        } else {
+            (336.0, S12)
+        };
+        let mut lane = Lane::new(body, 0.0);
+        let side = lane.start(side);
+        lane.start(gap);
+        Self {
+            top,
+            title,
+            side,
+            main: lane.rest(),
+        }
+    }
 }
 
 fn calendar_button(ui: &Ui, rect: Rect, id: egui::Id, label: &str) -> egui::Response {
@@ -211,39 +248,49 @@ fn days_in_view(date: Date, days: Days, settings: &Settings) -> Vec<Date> {
 
 /// The Calendar page.
 pub fn show(app: &mut VeilApp, ui: &mut Ui) {
-    if header::page_tools(app, ui) {
+    let home = egui::CentralPanel::default()
+        .frame(egui::Frame::new().fill(theme::PAGE))
+        .show(ui, |ui| page(app, ui))
+        .inner;
+    if home {
         app.go_home();
         return;
     }
-    side::show(app, ui);
-    egui::CentralPanel::default()
-        .frame(egui::Frame::new().fill(theme::PAGE))
-        .show(ui, |ui| {
-            ui.spacing_mut().item_spacing = vec2(0.0, 0.0);
-            header::show(app, ui);
-            let days = days_in_view(
-                app.calendar_view.date,
-                app.calendar_view.days,
-                &app.calendar.settings,
-            );
-            let (Some(&from), Some(&to)) = (days.first(), days.last()) else {
-                return;
-            };
-            let shown = app.calendar.between(from, to);
-            match grid::show(
-                &mut app.calendar_view,
-                &app.calendar.settings,
-                ui,
-                &days,
-                &shown,
-            ) {
-                Some(grid::Selection::Meeting(id, day)) => open_details(app, id, day),
-                Some(grid::Selection::Slot(start)) => dialogs::open_editor(app, start),
-                None => {}
-            }
-        });
-    dialogs::show(app, ui.ctx());
+    dialogs::show(app, ui);
     show_quick_join(app, ui.ctx());
+}
+
+/// Draws the page. Returns whether the way home was pressed.
+fn page(app: &mut VeilApp, ui: &mut Ui) -> bool {
+    let places = Places::new(ui.max_rect());
+    if header::page_tools(app, ui, &places) {
+        return true;
+    }
+    side::show(app, &mut child(ui, places.side, "calendar-side"));
+    let mut main = child(ui, places.main, "calendar-main");
+    let ui = &mut main;
+    header::show(app, ui);
+    let days = days_in_view(
+        app.calendar_view.date,
+        app.calendar_view.days,
+        &app.calendar.settings,
+    );
+    let (Some(&from), Some(&to)) = (days.first(), days.last()) else {
+        return false;
+    };
+    let shown = app.calendar.between(from, to);
+    match grid::show(
+        &mut app.calendar_view,
+        &app.calendar.settings,
+        ui,
+        &days,
+        &shown,
+    ) {
+        Some(grid::Selection::Meeting(id, day)) => open_details(app, id, day),
+        Some(grid::Selection::Slot(start)) => dialogs::open_editor(app, start),
+        None => {}
+    }
+    false
 }
 
 /// Keeps meetings at their instant when the system zone changes while Veil is open, and whatever
@@ -329,34 +376,6 @@ fn begin(app: &mut VeilApp, id: Id, day: Date, invite: Option<InviteLink>) {
     view.invite.clear();
     view.ask_name = false;
     view.dialog_notice = None;
-}
-
-/// A small chevron pointing right (`forward`) or left.
-fn chevron(painter: &Painter, center: egui::Pos2, forward: bool, colour: Color32) {
-    let s = if forward { 1.0 } else { -1.0 };
-    let stroke = Stroke::new(1.6, colour);
-    let tip = pos2(center.x + 2.5 * s, center.y);
-    painter.line_segment([pos2(center.x - 2.5 * s, center.y - 5.0), tip], stroke);
-    painter.line_segment([pos2(center.x - 2.5 * s, center.y + 5.0), tip], stroke);
-}
-
-/// Text from `pos`, left and vertically centred, cut with an ellipsis to `width`.
-fn clipped(
-    painter: &Painter,
-    pos: egui::Pos2,
-    width: f32,
-    text: &str,
-    font: FontId,
-    colour: Color32,
-) {
-    let mut job = egui::text::LayoutJob::single_section(
-        text.to_owned(),
-        egui::TextFormat::simple(font, colour),
-    );
-    job.wrap = egui::text::TextWrapping::truncate_at_width(width.max(0.0));
-    let galley = painter.layout_job(job);
-    let at = pos2(pos.x, pos.y - galley.size().y / 2.0);
-    painter.galley(at, galley, colour);
 }
 
 /// For `dev_start.rs` (`dev-ui` builds only): the page in Week view with a dialog open, so

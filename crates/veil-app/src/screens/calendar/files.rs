@@ -8,7 +8,8 @@ use mailcraft_model::Id;
 use mailcraft_time::Date;
 use veil_media::pick::{self, Outcome};
 
-use super::View;
+use super::{View, words};
+use crate::i18n::{plural, tr, trf};
 
 const IMPORT_OWNER: pick::Owner = "calendar-import";
 const EXPORT_OWNER: pick::Owner = "calendar-export";
@@ -66,8 +67,8 @@ pub(super) fn save_ics(
     if view.saving.is_some()
         || !pick::start_save(
             EXPORT_OWNER,
-            "Save calendar file",
-            ICS_KIND,
+            tr("Save calendar file"),
+            tr(ICS_KIND),
             ICS_PATTERN,
             file_name(title),
         )
@@ -97,12 +98,13 @@ pub(super) fn poll_export(view: &mut View, ctx: &egui::Context) {
                         .name("calendar-export".into())
                         .spawn(
                             move || match crate::json_file::write_path(&path, ics.as_bytes(), confirmed) {
-                                Ok(()) => format!(
-                                    "Saved {}. Send it to the people in the meeting.",
-                                    path.display()
+                                Ok(()) => trf(
+                                    "Saved {path}. Send it to the people in the meeting.",
+                                    &[("path", &path.display().to_string())],
                                 ),
-                                Err(why) if !confirmed => format!(
-                                    "The file could not be saved: {why}. Choose a filename ending in .ics in the save dialog."
+                                Err(why) if !confirmed => trf(
+                                    "The file could not be saved: {why}. Choose a filename ending in .ics in the save dialog.",
+                                    &[("why", &why.to_string())],
                                 ),
                                 Err(why) => format!("The file could not be saved: {why}"),
                             },
@@ -157,8 +159,8 @@ fn export_path(path: PathBuf) -> (PathBuf, bool) {
 pub(super) fn start_import(view: &mut View) {
     if pick::start(
         IMPORT_OWNER,
-        "Import a meeting",
-        ICS_KIND,
+        tr("Import a meeting"),
+        tr(ICS_KIND),
         ICS_PATTERN,
         crate::calendar::MAX_ICS,
     ) {
@@ -182,23 +184,24 @@ pub(super) fn poll_import(app: &mut VeilApp, ctx: &egui::Context) {
         Outcome::Picked(picked) => Some(match app.calendar.import(&picked.bytes) {
             Ok(report) => {
                 let mut text = match (report.added, report.updated) {
-                    (0, 0) => String::from("No meetings added or updated."),
-                    (added, 0) => format!(
-                        "Added {added} meeting{}.",
-                        if added == 1 { "" } else { "s" }
+                    (0, 0) => tr("No meetings added or updated.").to_owned(),
+                    (added, 0) => plural("Added {n} meeting.|Added {n} meetings.", added),
+                    (0, updated) => plural("Updated {n} meeting.|Updated {n} meetings.", updated),
+                    (added, updated) => trf(
+                        "Added {added} and updated {updated}.",
+                        &[
+                            ("added", &added.to_string()),
+                            ("updated", &updated.to_string()),
+                        ],
                     ),
-                    (0, updated) => format!(
-                        "Updated {updated} meeting{}.",
-                        if updated == 1 { "" } else { "s" }
-                    ),
-                    (added, updated) => format!("Added {added} and updated {updated}."),
                 };
                 if report.skipped > 0 {
-                    text.push_str(&format!(" Skipped {}.", report.skipped));
+                    text.push(' ');
+                    text.push_str(&trf("Skipped {n}.", &[("n", &report.skipped.to_string())]));
                 }
                 for note in report.notes.iter().take(2) {
                     text.push(' ');
-                    text.push_str(note);
+                    text.push_str(&words::said(note));
                 }
                 text
             }

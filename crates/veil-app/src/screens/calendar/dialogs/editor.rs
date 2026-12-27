@@ -1,18 +1,24 @@
 //! The new and edit meeting form.
 
-use eframe::egui::{self, Align, Layout, RichText, TextEdit};
+use eframe::egui::{Align2, Frame, Margin, TextEdit, Ui};
 use mailcraft_model::{Event, Id};
 use mailcraft_time::{Date, DateTime, Weekday};
 
-use super::{field_label, reminder_combo};
+use super::{choose, halves, reminder_row};
 use crate::app::VeilApp;
 use crate::calendar::{self, Draft};
-use crate::screens::{
-    calendar::{blocks, go_to, open_details},
-    dialog,
-};
-use crate::theme::{self, MUTED};
-use crate::widgets::Tone;
+use crate::i18n::{tr, trf};
+use crate::icons::Icon;
+use crate::parts::button::{self, Button, pair};
+use crate::parts::field::Field;
+use crate::parts::layout::{focus_ring_inside, rtl};
+use crate::parts::menu;
+use crate::parts::notice;
+use crate::parts::overlay::{self, overlay};
+use crate::parts::row::{Row, inset_group};
+use crate::parts::text;
+use crate::screens::calendar::{go_to, month, open_details, words};
+use crate::theme::{MUTED, R_SM, RAISED, S1, S2, S3, TEXT, Type};
 
 /// A meeting being written or changed.
 pub(in crate::screens::calendar) struct Editor {
@@ -23,6 +29,8 @@ pub(in crate::screens::calendar) struct Editor {
     pub(in crate::screens::calendar) minutes: i64,
     pub(in crate::screens::calendar) people: String,
     pub(in crate::screens::calendar) notes: String,
+    /// Notes are folded away until there are some or they are asked for.
+    notes_open: bool,
     reminder: Option<u32>,
     problem: Option<String>,
     focus_title: bool,
@@ -42,6 +50,7 @@ pub(in crate::screens::calendar) fn open_editor(app: &mut VeilApp, start: DateTi
         minutes: 30,
         people: String::new(),
         notes: String::new(),
+        notes_open: false,
         reminder: app.calendar.settings.default_reminder,
         problem: None,
         focus_title: true,
@@ -72,6 +81,7 @@ pub(super) fn edit(app: &mut VeilApp, id: Id) {
             .clamp(5, calendar::MAX_MINUTES),
         people: calendar::people(event).join(", "),
         notes: event.description.clone(),
+        notes_open: false,
         reminder: event.reminder_minutes,
         problem: None,
         focus_title: false,
@@ -84,7 +94,7 @@ pub(super) fn edit(app: &mut VeilApp, id: Id) {
     app.calendar_view.editor = Some(editor);
 }
 
-pub(super) fn show(app: &mut VeilApp, ctx: &egui::Context, width: f32) {
+pub(super) fn show(app: &mut VeilApp, ui: &Ui) {
     let title = if app
         .calendar_view
         .editor
@@ -103,127 +113,23 @@ pub(super) fn show(app: &mut VeilApp, ctx: &egui::Context, width: f32) {
     let Some(editor) = app.calendar_view.editor.as_mut() else {
         return;
     };
-    let open = dialog::show(ctx, "calendar-editor", title, width, |ui| {
+    let width = overlay::DIALOG;
+    let open = overlay(ui, "calendar-editor", title, "Close", width, |ui| {
         if editor.confirm_discard {
-            ui.label("Discard your unsaved changes to this meeting?");
-            let (remove, keep) = dialog::pair(
-                ui,
-                width,
-                dialog::Choice::new(None, "Discard draft", Tone::Quiet),
-                dialog::Choice::new(None, "Keep editing", Tone::Primary),
-            );
+            text::label(ui, "Discard your changes to this meeting?", Type::Body);
+            let keep = Button::primary("Keep editing").wide().show(ui);
             if keep.clicked() {
                 editor.confirm_discard = false;
             }
-            discard = remove.clicked();
+            discard = button::danger_link(ui, "Discard changes").clicked();
             return;
         }
-        let label = field_label(ui, "Title");
-        let title = ui
-            .add(
-                TextEdit::singleline(&mut editor.title)
-                    .hint_text("Add a title")
-                    .char_limit(calendar::MAX_TITLE)
-                    .desired_width(width),
-            )
-            .labelled_by(label.id);
-        editor.dirty |= title.changed();
-        if std::mem::take(&mut editor.focus_title) {
-            title.request_focus();
-        }
-        ui.horizontal(|ui| {
-            let half = dialog::half(width);
-            ui.vertical(|ui| {
-                ui.set_width(half);
-                editor.dirty |= date_picker(ui, editor, week_start, half);
-            });
-            ui.vertical(|ui| {
-                ui.set_width(half);
-                let label = field_label(ui, "Start");
-                editor.dirty |= ui
-                    .add(
-                        TextEdit::singleline(&mut editor.time)
-                            .hint_text(if twelve { "9:30 AM" } else { "09:30" })
-                            .desired_width(half),
-                    )
-                    .labelled_by(label.id)
-                    .changed();
-            });
-        });
-        let parsed = parse_start(&editor.date, &editor.time);
-        if let Some(start) = parsed {
-            let end = start.add_minutes(editor.minutes);
-            ui.with_layout(Layout::top_down(Align::Min), |ui| {
-                ui.label(
-                    RichText::new(blocks::when(start, end, false, twelve))
-                        .small()
-                        .color(MUTED),
-                );
-            });
-        }
-        let old_options = (editor.minutes, editor.reminder);
-        ui.horizontal(|ui| {
-            let half = dialog::half(width);
-            ui.vertical(|ui| {
-                ui.set_width(half);
-                let label = field_label(ui, "Length");
-                egui::ComboBox::from_id_salt("calendar-length")
-                    .width(half - 8.0)
-                    .selected_text(mailcraft_time::duration_label(editor.minutes))
-                    .show_ui(ui, |ui| {
-                        for minutes in calendar::LENGTHS {
-                            ui.selectable_value(
-                                &mut editor.minutes,
-                                minutes,
-                                mailcraft_time::duration_label(minutes),
-                            );
-                        }
-                    })
-                    .response
-                    .labelled_by(label.id);
-            });
-            ui.vertical(|ui| {
-                ui.set_width(half);
-                let label = field_label(ui, "Reminder");
-                reminder_combo(
-                    ui,
-                    "calendar-reminder",
-                    label.id,
-                    &mut editor.reminder,
-                    half - 8.0,
-                );
-            });
-        });
-        editor.dirty |= old_options != (editor.minutes, editor.reminder);
-        let label = field_label(ui, "People");
-        editor.dirty |= ui
-            .add(
-                TextEdit::singleline(&mut editor.people)
-                    .hint_text("Names, separated by commas")
-                    .desired_width(width),
-            )
-            .labelled_by(label.id)
-            .changed();
-        let label = field_label(ui, "Notes");
-        editor.dirty |= ui
-            .add(
-                TextEdit::multiline(&mut editor.notes)
-                    .hint_text("Agenda, links, anything people need")
-                    .char_limit(calendar::MAX_NOTES)
-                    .desired_rows(4)
-                    .desired_width(width),
-            )
-            .labelled_by(label.id)
-            .changed();
+        form(ui, editor, week_start, twelve);
         if let Some(problem) = &editor.problem {
-            ui.label(RichText::new(problem).color(theme::DANGER_TEXT));
+            notice::error(ui, &words::said(problem));
         }
-        let (left, right) = dialog::pair(
-            ui,
-            width,
-            dialog::Choice::new(None, "Cancel", Tone::Quiet),
-            dialog::Choice::new(None, "Save", Tone::Primary),
-        );
+        ui.add_space(S2);
+        let (left, right) = pair(ui, Button::secondary("Cancel"), Button::primary("Save"));
         cancel = left.clicked();
         save = right.clicked();
     });
@@ -233,7 +139,7 @@ pub(super) fn show(app: &mut VeilApp, ctx: &egui::Context, width: f32) {
     }
     if cancel || !open {
         editor.confirm_discard = !editor.confirm_discard;
-        ctx.request_repaint();
+        ui.ctx().request_repaint();
         return;
     }
     if !save {
@@ -244,9 +150,9 @@ pub(super) fn show(app: &mut VeilApp, ctx: &egui::Context, width: f32) {
     };
     let Some(start) = parse_start(&editor.date, &editor.time) else {
         editor.problem = Some(if twelve {
-            String::from("Choose a date and enter a time such as 9:30 AM.")
+            tr("Choose a date and enter a time such as 9:30 AM.").to_owned()
         } else {
-            String::from("Choose a date and enter a time such as 09:30.")
+            tr("Choose a date and enter a time such as 09:30.").to_owned()
         });
         return;
     };
@@ -262,9 +168,8 @@ pub(super) fn show(app: &mut VeilApp, ctx: &egui::Context, width: f32) {
     if let Some(id) = id
         && app.calendar.get(id) != editor.original.as_ref()
     {
-        editor.problem = Some(String::from(
-            "This meeting changed elsewhere. Copy any edits you want to keep, then reopen the meeting.",
-        ));
+        let changed = "This meeting changed elsewhere. Copy any edits you want to keep, then reopen the meeting.";
+        editor.problem = Some(tr(changed).to_owned());
         return;
     }
     match app.calendar.put(id, &draft, &app.name) {
@@ -283,74 +188,166 @@ pub(super) fn show(app: &mut VeilApp, ctx: &egui::Context, width: f32) {
     }
 }
 
-fn date_picker(ui: &mut egui::Ui, editor: &mut Editor, week_start: Weekday, width: f32) -> bool {
-    let selected = Date::parse_iso(&editor.date);
-    let label = field_label(ui, "Date");
-    let mut changed = false;
-    egui::ComboBox::from_id_salt("calendar-date")
-        .width(width - 8.0)
-        .height(360.0)
-        .selected_text(&editor.date)
-        .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
-        .show_ui(ui, |ui| {
-            ui.horizontal(|ui| {
-                if ui.button("‹").on_hover_text("Previous month").clicked() {
-                    editor.month = editor.month.add_months(-1);
-                }
-                ui.label(editor.month.month_year());
-                if ui.button("›").on_hover_text("Next month").clicked() {
-                    editor.month = editor.month.add_months(1);
-                }
-            });
-            ui.spacing_mut().interact_size.y = 28.0;
-            egui::Grid::new("editor-month").show(ui, |ui| {
-                let first = editor.month.start_of_week(week_start);
-                let weeks = first.days_until(editor.month.end_of_month()) / 7 + 1;
-                for i in 0..7u8 {
-                    let weekday = Weekday::from_index(i64::from(week_start.index()) + i64::from(i));
-                    ui.label(weekday.short());
-                }
-                ui.end_row();
-                for row in 0..weeks {
-                    for col in 0..7 {
-                        let day = first.add_days(row * 7 + col);
-                        if day.start_of_month() == editor.month {
-                            let response =
-                                ui.selectable_label(selected == Some(day), day.day.to_string());
-                            response.widget_info(|| {
-                                egui::WidgetInfo::labeled(
-                                    egui::Role::Button,
-                                    ui.is_enabled(),
-                                    day.long(),
-                                )
-                            });
-                            if response.clicked() {
-                                editor.date = day.iso();
-                                changed = true;
-                                ui.close();
-                            }
-                        } else {
-                            ui.label("");
-                        }
-                    }
-                    ui.end_row();
-                }
-            });
-            let iso = ui.label("Date (YYYY-MM-DD)");
-            if ui
-                .text_edit_singleline(&mut editor.date)
-                .labelled_by(iso.id)
-                .changed()
-            {
-                changed = true;
-                if let Some(day) = Date::parse_iso(&editor.date) {
-                    editor.month = day.start_of_month();
-                }
+/// The fields. Whatever changes marks the draft, so closing it asks first.
+fn form(ui: &mut Ui, editor: &mut Editor, week_start: Weekday, twelve: bool) {
+    let title = labelled(ui, "Title", |ui| {
+        Field::new(&mut editor.title, "Title")
+            .hint("Add a title")
+            .limit(calendar::MAX_TITLE)
+            .show(ui)
+            .response
+    });
+    editor.dirty |= title.changed();
+    if std::mem::take(&mut editor.focus_title) {
+        title.request_focus();
+    }
+    let (date, time) = (&mut editor.date, &mut editor.time);
+    let month = &mut editor.month;
+    let (date_changed, time_changed) = halves(
+        ui,
+        |ui| labelled(ui, "Date", |ui| date_picker(ui, date, month, week_start)),
+        |ui| {
+            labelled(ui, "Start", |ui| {
+                Field::new(time, "Start")
+                    .hint(&mailcraft_time::time_short(9, 30, twelve))
+                    .show(ui)
+                    .response
+                    .changed()
+            })
+        },
+    );
+    editor.dirty |= date_changed || time_changed;
+    let old_options = (editor.minutes, editor.reminder);
+    inset_group(ui, |ui| {
+        let length = words::length(editor.minutes);
+        let ends = parse_start(&editor.date, &editor.time).map(|start| {
+            let end = start.add_minutes(editor.minutes);
+            let time = end.time_short(twelve);
+            if end.date == start.date {
+                trf("Ends {time}", &[("time", &time)])
+            } else {
+                let end = words::at(&words::day_short(end.date), &time);
+                trf("Ends {time}", &[("time", &end)])
             }
-        })
-        .response
-        .labelled_by(label.id);
-    changed
+        });
+        let row = Row::new("Length")
+            .value(&length)
+            .detail(ends.as_deref().unwrap_or_default())
+            .nav(ui);
+        let lengths = calendar::LENGTHS.map(|minutes| (minutes, words::length(minutes)));
+        choose(ui, &row, "Length", &mut editor.minutes, lengths);
+        reminder_row(ui, &mut editor.reminder, "");
+    });
+    editor.dirty |= old_options != (editor.minutes, editor.reminder);
+    editor.dirty |= labelled(ui, "People", |ui| {
+        Field::new(&mut editor.people, "People")
+            .hint("Names, separated by commas")
+            .show(ui)
+            .response
+            .changed()
+    });
+    editor.notes_open |= !editor.notes.is_empty();
+    if editor.notes_open {
+        editor.dirty |= labelled(ui, "Notes", |ui| notes_box(ui, &mut editor.notes));
+    } else if button::link(ui, "Add notes").clicked() {
+        editor.notes_open = true;
+        ui.ctx().request_repaint();
+    }
+}
+
+/// A small name over an input, closer to it than to the one before.
+fn labelled<R>(ui: &mut Ui, name: &str, add: impl FnOnce(&mut Ui) -> R) -> R {
+    let gap = ui.spacing().item_spacing.y;
+    ui.spacing_mut().item_spacing.y = S1;
+    text::muted(ui, name, Type::Small);
+    let added = add(ui);
+    ui.spacing_mut().item_spacing.y = gap;
+    ui.add_space(gap - S1);
+    added
+}
+
+/// The notes, over several lines, drawn as a `Field` is. Returns whether they changed.
+fn notes_box(ui: &mut Ui, notes: &mut String) -> bool {
+    let align = if rtl() {
+        Align2::RIGHT_TOP
+    } else {
+        Align2::LEFT_TOP
+    };
+    let hint = tr("Agenda, links, anything people need");
+    let shown = Frame::new()
+        .fill(RAISED)
+        .corner_radius(R_SM)
+        .inner_margin(Margin::same(S3 as i8))
+        .show(ui, |ui| {
+            let font = text::font(ui, Type::Body);
+            let hint_words = crate::i18n::rich_widget(ui, hint, |hint| {
+                hint.font(text::font(ui, Type::Body)).color(MUTED)
+            });
+            let edit = TextEdit::multiline(notes)
+                .id_salt("calendar-notes")
+                .font(font)
+                .text_color(TEXT)
+                .hint_text(hint_words)
+                .char_limit(calendar::MAX_NOTES)
+                .desired_rows(3)
+                .desired_width(ui.available_width())
+                .align(align)
+                .frame(Frame::NONE)
+                .margin(Margin::ZERO);
+            let response = ui.add(edit);
+            crate::i18n::set_text_edit_hint(ui, &response, hint);
+            response
+        });
+    ui.ctx()
+        .accesskit_node_builder(shown.inner.id, |node| node.set_label(tr("Notes")));
+    focus_ring_inside(ui, &shown.inner, shown.response.rect, R_SM);
+    shown.inner.changed()
+}
+
+/// The date as a button that opens a month to choose from. Returns whether it changed.
+fn date_picker(ui: &mut Ui, date: &mut String, shown: &mut Date, week_start: Weekday) -> bool {
+    let selected = Date::parse_iso(date);
+    let today = calendar::today();
+    let label = selected.map_or_else(|| date.clone(), words::date);
+    let button = Button::secondary(&label)
+        .icon(Icon::Calendar)
+        .hint("Choose a date")
+        .wide()
+        .show(ui);
+    menu::menu(ui, &button, "Date", menu::WIDTH, |ui| {
+        let mut changed = false;
+        let marks = month::Marks {
+            chosen: selected.map(|day| (day, day)),
+            today,
+            busy: None,
+            week_start,
+            week_numbers: false,
+            row: 36.0,
+        };
+        match month::show(ui, *shown, &marks) {
+            Some(month::Pressed::Day(day)) => {
+                *date = day.iso();
+                *shown = day.start_of_month();
+                changed = true;
+                ui.close();
+            }
+            Some(month::Pressed::Step(by)) => *shown = shown.add_months(by),
+            None => {}
+        }
+        ui.add_space(S2);
+        if Field::new(date, "Date (YYYY-MM-DD)")
+            .show(ui)
+            .response
+            .changed()
+        {
+            changed = true;
+            if let Some(day) = Date::parse_iso(date) {
+                *shown = day.start_of_month();
+            }
+        }
+        changed
+    })
+    .unwrap_or(false)
 }
 
 fn parse_start(date: &str, time: &str) -> Option<DateTime> {

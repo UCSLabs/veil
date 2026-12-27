@@ -2,17 +2,28 @@
 
 use std::time::Duration;
 
-use eframe::egui::{self, Align, Layout, RichText, Ui, vec2};
+use eframe::egui::{self, Rect, Role, Sense, Stroke, StrokeKind, Ui, UiBuilder, WidgetInfo, vec2};
 use mailcraft_model::Id;
 use mailcraft_time::{Date, Timestamp, Zone};
 
-use super::{T, begin, go_to, mix, open_details};
+use super::{begin, end, go_to, open_details, zoom};
 use crate::app::{Screen, VeilApp};
 use crate::calendar::{self, Due, Shown, Store};
+use crate::i18n::{plural, tr, trf};
 use crate::icons::Icon;
-use crate::screens::{dialog, home};
-use crate::theme;
-use crate::widgets::{self, Tone};
+use crate::parts::button::{self, Button, Size};
+use crate::parts::chip::{Meaning, paint_dot};
+use crate::parts::field::Field;
+use crate::parts::icon_button::IconButton;
+use crate::parts::layout::{Lane, across, bar, column, focus_ring_inside, rtl};
+use crate::parts::notice;
+use crate::parts::overlay::{self, overlay};
+use crate::parts::text::{self, Place};
+use crate::screens::home;
+use crate::theme::{LINE, MUTED, R_XS, S1, S2, S3, S5, SURFACE, TEXT, TILE, Type};
+
+const CAPSULE_H: f32 = 44.0;
+const CHIP_H: f32 = 32.0;
 
 /// Returns whether the Home name field should take focus.
 pub(in crate::screens) fn home_today(app: &mut VeilApp, ui: &mut Ui, width: f32) -> bool {
@@ -25,51 +36,89 @@ pub(in crate::screens) fn home_today(app: &mut VeilApp, ui: &mut Ui, width: f32)
     let due = app.calendar.due(now).into_iter().next();
     let mut selected = None;
     let mut focus_name = false;
-    ui.add_space(8.0);
-    ui.allocate_ui_with_layout(vec2(width, 0.0), Layout::top_down(Align::Min), |ui| {
+    ui.add_space(S2);
+    ui.allocate_ui_with_layout(vec2(width, 0.0), column(rtl()), |ui| {
         ui.set_width(width);
+        ui.spacing_mut().item_spacing.y = S1;
+        let today = here.wall(now).date;
+        let any = !home_rows(&app.calendar, now, here, due.as_ref()).is_empty()
+            || due.as_ref().is_some_and(|due| due.start.date == today);
+        if home_heading(ui, any) {
+            app.nearby.stop();
+            app.screen = Screen::Calendar;
+            return;
+        }
         if let Some(due) = &due {
             focus_name = capsule(app, ui, now, due);
             if !matches!(app.screen, Screen::Home) {
                 return;
             }
         }
-        let meetings = home_rows(&app.calendar, now, here, due.as_ref());
-        ui.horizontal(|ui| {
-            if !meetings.is_empty() {
-                ui.label(RichText::new("Today").small().color(T.dim));
+        let twelve = app.calendar.settings.twelve_hour;
+        for (shown, in_progress) in home_rows(&app.calendar, now, here, due.as_ref()) {
+            let when = if in_progress {
+                tr("Now").to_owned()
+            } else {
+                shown.at.start.time_short(twelve)
+            };
+            if home_row(ui, &shown.event.title, &when, twelve) {
+                selected = Some((shown.event.id, shown.at.day, shown.at.start.date));
             }
-            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                if ui.link("Calendar").clicked() {
-                    app.nearby.stop();
-                    app.screen = Screen::Calendar;
-                }
-            });
-        });
-        for (shown, in_progress) in meetings {
-            ui.horizontal(|ui| {
-                let when = if in_progress {
-                    String::from("In progress")
-                } else {
-                    shown.at.start.time_short(app.calendar.settings.twelve_hour)
-                };
-                ui.add_sized(
-                    vec2(65.0, 22.0),
-                    egui::Label::new(RichText::new(when).small().color(T.dim)),
-                );
-                let title = egui::Button::new(RichText::new(&shown.event.title).color(T.text))
-                    .frame(false)
-                    .truncate();
-                if ui.add(title).on_hover_text(&shown.event.title).clicked() {
-                    selected = Some((shown.event.id, shown.at.day, shown.at.start.date));
-                }
-            });
         }
     });
     if let Some((id, day, date)) = selected {
         open_meeting(app, id, day, date);
     }
     focus_name
+}
+
+/// "Today" over the meetings, when there are any, and the way into the calendar. Returns
+/// whether that was pressed.
+fn home_heading(ui: &mut Ui, any: bool) -> bool {
+    if !any {
+        return button::centred_link(ui, "Calendar").clicked();
+    }
+    let mut pressed = false;
+    bar(ui, 32.0 * zoom(ui), |ui| {
+        let row = ui.max_rect();
+        let mut corner = end(ui, row);
+        pressed = button::link(&mut corner, "Calendar").clicked();
+        let heading = tr("Today");
+        let words = text::line(
+            ui,
+            &heading.to_uppercase(),
+            Type::Section,
+            row.width() / 2.0,
+        );
+        let id = ui.scope_id().with("home-today");
+        ui.interact(row, id, Sense::hover())
+            .widget_info(|| WidgetInfo::labeled(Role::Heading, true, heading));
+        text::paint(ui, row, words, Place::Start, MUTED);
+    });
+    pressed
+}
+
+/// One of today's meetings: when, and its title. Returns whether it was pressed.
+fn home_row(ui: &mut Ui, title: &str, when: &str, twelve: bool) -> bool {
+    let size = vec2(ui.available_width(), 32.0 * zoom(ui));
+    let (rect, response) = ui.allocate_exact_size(size, Sense::click());
+    let spoken = format!("{title}, {when}");
+    response.widget_info(|| WidgetInfo::labeled(Role::Button, ui.is_enabled(), &spoken));
+    let mut lane = Lane::new(rect, 0.0);
+    let time = lane.start(if twelve { 80.0 } else { 56.0 } * zoom(ui));
+    let when = text::line(ui, when, Type::Button, time.width() - S1);
+    text::paint(ui, time, when, Place::Start, MUTED);
+    let ink = if response.hovered() { TEXT } else { MUTED };
+    let words = text::line(ui, title, Type::Secondary, lane.rest().width());
+    let cut = words.elided;
+    text::paint(ui, lane.rest(), words, Place::Start, ink);
+    focus_ring_inside(ui, &response, rect, R_XS);
+    let response = response.on_hover_cursor(egui::CursorIcon::PointingHand);
+    if cut {
+        crate::i18n::hover_text(response, title).clicked()
+    } else {
+        response.clicked()
+    }
 }
 
 fn home_rows<'a>(
@@ -148,39 +197,57 @@ fn capsule(app: &mut VeilApp, ui: &mut Ui, now: Timestamp, due: &Due) -> bool {
     focus_name
 }
 
+/// A meeting about to start: its title and how long until then, and the one thing to do. Its
+/// button is quiet, so the page keeps one accent button (PRI-02).
 fn capsule_frame(ui: &mut Ui, now: Timestamp, due: &Due) -> Option<CapsuleClick> {
     let mut clicked = None;
-    egui::Frame::new()
-        .fill(mix(T.surface, T.accent, 0.20))
-        .corner_radius(18)
-        .inner_margin(egui::Margin::symmetric(8, 3))
-        .show(ui, |ui| {
-            ui.allocate_ui_with_layout(
-                vec2(ui.available_width(), 0.0),
-                Layout::right_to_left(Align::Center),
-                |ui| {
-                    if widgets::icon_button(ui, Icon::Close, "Dismiss meeting reminder").clicked() {
-                        clicked = Some(CapsuleClick::Dismiss);
-                    }
-                    let action = CapsuleAction::for_meeting(due);
-                    if widgets::pill_sized(ui, None, action.label(), Tone::Quiet, 60.0, 30.0)
-                        .clicked()
-                    {
-                        clicked = Some(CapsuleClick::Action(action));
-                    }
-                    let when = countdown(due.starts_at, now);
-                    ui.label(RichText::new(when).small().color(T.dim));
-                    ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
-                        ui.add(
-                            egui::Label::new(RichText::new(&due.title).font(theme::bold(12.0)))
-                                .truncate(),
-                        )
-                        .on_hover_text(&due.title);
-                    });
-                },
-            );
-        });
+    let size = vec2(ui.available_width(), CAPSULE_H * zoom(ui));
+    let (rect, response) = ui.allocate_exact_size(size, Sense::hover());
+    let radius = rect.height() / 2.0;
+    ui.painter().rect(
+        rect,
+        radius,
+        SURFACE,
+        Stroke::new(1.0, LINE),
+        StrokeKind::Inside,
+    );
+    let mut lane = Lane::new(rect, S3);
+    let mut actions = end(ui, lane.rest());
+    actions.spacing_mut().item_spacing.x = S1;
+    if IconButton::new(Icon::Close, "Dismiss meeting reminder")
+        .show(&mut actions)
+        .clicked()
+    {
+        clicked = Some(CapsuleClick::Dismiss);
+    }
+    let action = CapsuleAction::for_meeting(due);
+    let button = Button::secondary(action.label()).size(Size::Compact);
+    if button.show(&mut actions).clicked() {
+        clicked = Some(CapsuleClick::Action(action));
+    }
+    lane.end(actions.min_rect().width() + S2);
+    paint_dot(ui, lane.start(S2).center(), Meaning::New);
+    lane.start(S2);
+    let when = countdown(due.starts_at, now);
+    let spoken = format!("{} · {when}", due.title);
+    response.widget_info(|| WidgetInfo::labeled(Role::Label, true, &spoken));
+    let when = text::line(ui, &when, Type::Small, lane.rest().width());
+    let room = lane.rest().width() - when.size().x - S2;
+    let title = text::line(ui, &due.title, Type::Button, room);
+    if title.elided {
+        crate::i18n::hover_text(response, &spoken);
+    }
+    let place = lane.start(title.size().x);
+    text::paint(ui, place, title, Place::Start, TEXT);
+    lane.start(S2);
+    text::paint(ui, lane.rest(), when, Place::Start, MUTED);
     clicked
+}
+
+/// Draws the capsule for a test of the calendar.
+#[cfg(test)]
+pub(super) fn draw_capsule(ui: &mut Ui, now: Timestamp, due: &Due) {
+    let _ = capsule_frame(ui, now, due);
 }
 
 pub(super) struct QuickJoin {
@@ -200,14 +267,20 @@ pub(in crate::screens) fn show_quick_join(app: &mut VeilApp, ctx: &egui::Context
     let Some(title) = app.calendar.get(join.id).map(|event| event.title.clone()) else {
         return;
     };
-    let (open, submit) = quick_join_dialog(ctx, &title, &mut app.name, &mut join);
+    // Home and the calendar both call this with only the context, and a dialog needs no more.
+    let root = Ui::new(
+        ctx.clone(),
+        egui::Id::unique("calendar-quick-join"),
+        UiBuilder::new(),
+    );
+    let (open, submit) = quick_join_dialog(&root, &title, &mut app.name, &mut join);
     if !open {
         return;
     }
     if submit {
         if app.name.trim().is_empty() {
             join.ask_name = true;
-            join.problem = Some(String::from("Enter your name first."));
+            join.problem = Some(tr("Enter your name first.").to_owned());
         } else {
             match home::check_invite(&join.invite) {
                 Ok(invite) => {
@@ -222,57 +295,72 @@ pub(in crate::screens) fn show_quick_join(app: &mut VeilApp, ctx: &egui::Context
 }
 
 fn quick_join_dialog(
-    ctx: &egui::Context,
+    ui: &Ui,
     title: &str,
     name: &mut String,
     join: &mut QuickJoin,
 ) -> (bool, bool) {
-    let width = dialog::width(ctx.content_rect().width(), 420.0);
     let mut submit = false;
     if name.trim().is_empty() {
         join.ask_name = true;
     }
-    let open = dialog::show(ctx, "calendar-quick-join", "Join meeting", width, |ui| {
-        ui.label(RichText::new(title).font(theme::bold(14.0)));
-        let mut name_field = None;
-        if join.ask_name {
-            let label = ui.label("Your name");
-            name_field = Some(
-                ui.add(
-                    egui::TextEdit::singleline(name)
-                        .char_limit(veil_call::app_msg::MAX_NAME_CHARS)
-                        .desired_width(width),
-                )
-                .labelled_by(label.id),
-            );
-        }
-        let label = ui.label("Invite link from the host");
-        let field = ui
-            .add(
-                egui::TextEdit::singleline(&mut join.invite)
-                    .hint_text("Paste the link they send when it starts (veil:...)")
-                    .desired_width(width),
-            )
-            .labelled_by(label.id);
-        if std::mem::take(&mut join.focus) {
-            name_field.as_ref().unwrap_or(&field).request_focus();
-        }
-        submit = ui
-            .add_enabled_ui(!join.invite.trim().is_empty(), |ui| {
-                widgets::pill(ui, Some(Icon::Link), "Join", Tone::Primary, width)
-            })
-            .inner
-            .clicked()
-            || (field.lost_focus()
-                && ui.input(|i| i.key_pressed(egui::Key::Enter))
-                && !join.invite.trim().is_empty());
-        if let Some(problem) = &join.problem {
-            ui.label(RichText::new(problem).color(theme::DANGER_TEXT));
-        }
-    });
+    let width = overlay::DIALOG;
+    let open = overlay(
+        ui,
+        "calendar-quick-join",
+        "Join meeting",
+        "Close",
+        width,
+        |ui| {
+            text::name(ui, title, Type::Bar);
+            let mut first = None;
+            if join.ask_name {
+                first = Some(name_field(ui, name));
+            }
+            let (field, entered) = invite_field(ui, &mut join.invite);
+            if std::mem::take(&mut join.focus) {
+                first.as_ref().unwrap_or(&field).request_focus();
+            }
+            if let Some(problem) = &join.problem {
+                notice::error(ui, problem);
+            }
+            submit = join_button(ui, &join.invite) || (entered && !join.invite.trim().is_empty());
+        },
+    );
     (open, submit)
 }
 
+/// Asks for the name others see, when there is none yet.
+pub(super) fn name_field(ui: &mut Ui, name: &mut String) -> egui::Response {
+    Field::new(name, "Your name")
+        .hint("Your name")
+        .limit(veil_call::app_msg::MAX_NAME_CHARS)
+        .show(ui)
+        .response
+}
+
+/// Takes the host's link. Returns the input, and whether Enter was pressed in it.
+pub(super) fn invite_field(ui: &mut Ui, invite: &mut String) -> (egui::Response, bool) {
+    let entered = Field::new(invite, "Invite link from the host")
+        .hint("Paste an invite link")
+        .show(ui);
+    let hint = tr("The host sends it when the meeting starts.");
+    let response = crate::i18n::hover_text(entered.response, hint);
+    (response, entered.submitted)
+}
+
+pub(super) fn join_button(ui: &mut Ui, invite: &str) -> bool {
+    Button::primary("Join")
+        .icon(Icon::Link)
+        .size(Size::Screen)
+        .wide()
+        .enabled(!invite.trim().is_empty())
+        .hint("Paste the invite link you were sent.")
+        .show(ui)
+        .clicked()
+}
+
+/// A quiet chip in a call's header for the next meeting (VEIL-04).
 pub(in crate::screens) fn call_chip(app: &mut VeilApp, ui: &mut Ui) {
     if ui.available_width() < 105.0 {
         return;
@@ -283,204 +371,77 @@ pub(in crate::screens) fn call_chip(app: &mut VeilApp, ui: &mut Ui) {
     let Some(due) = app.calendar.due(now).into_iter().next() else {
         return;
     };
-    let width = ui.available_width().min(245.0);
     let label = format!("{} · {}", due.title, countdown(due.starts_at, now));
-    egui::Frame::new()
-        .fill(theme::RAISED)
-        .corner_radius(15)
-        .inner_margin(egui::Margin::symmetric(6, 0))
-        .show(ui, |ui| {
-            ui.set_max_width(width - 12.0);
-            ui.horizontal_centered(|ui| {
-                if widgets::icon_button(ui, Icon::Close, "Dismiss meeting reminder").clicked() {
-                    app.calendar.dismiss(due.id, due.day);
-                }
-                ui.add(egui::Label::new(RichText::new(&label).small().color(T.dim)).truncate())
-                    .on_hover_text(&label);
-            });
-        });
+    if chip(ui, &label) {
+        app.calendar.dismiss(due.id, due.day);
+    }
 }
 
+/// Draws the chip. Returns whether its cross was pressed.
+fn chip(ui: &mut Ui, label: &str) -> bool {
+    // The calendar's icon, the gaps and the cross.
+    let around = S3 + S5 + CHIP_H;
+    let room = (ui.available_width().min(268.0) - around).max(1.0);
+    let words = text::line(ui, label, Type::Small, room);
+    let size = vec2(words.size().x + around, CHIP_H.max(words.size().y));
+    let (rect, response) = ui.allocate_exact_size(size, Sense::hover());
+    response.widget_info(|| WidgetInfo::labeled(Role::Label, true, label));
+    ui.painter().rect(
+        rect,
+        rect.height() / 2.0,
+        TILE,
+        Stroke::new(1.0, LINE),
+        StrokeKind::Inside,
+    );
+    let mut lane = Lane::new(rect, 0.0);
+    lane.start(S3);
+    let icon = Rect::from_center_size(lane.start(S3).center(), vec2(S3, S3));
+    Icon::Calendar.paint(ui.painter(), icon.center(), S3, MUTED);
+    lane.start(S2);
+    let cross = lane.end(CHIP_H);
+    if words.elided {
+        crate::i18n::hover_text(response, label);
+    }
+    text::paint(ui, lane.rest(), words, Place::Start, MUTED);
+    let mut corner = ui.new_child(
+        UiBuilder::new()
+            .id_salt("calendar-chip")
+            .max_rect(cross)
+            .layout(across(rtl())),
+    );
+    IconButton::new(Icon::Close, "Dismiss meeting reminder")
+        .show(&mut corner)
+        .clicked()
+}
+
+/// How long until the start, or since it.
 fn countdown(starts_at: Timestamp, now: Timestamp) -> String {
     let seconds = starts_at - now;
     if seconds == 0 {
-        return String::from("Starting now");
+        return tr("Starting now").to_owned();
     }
     if seconds < 0 {
         let minutes_ago = -seconds / 60;
         return if minutes_ago == 0 {
-            String::from("Just started")
+            tr("Just started").to_owned()
         } else {
-            format!("Started {minutes_ago} min ago")
+            trf("Started {n} min ago", &[("n", &minutes_ago.to_string())])
         };
     }
     let minutes = (seconds + 59) / 60;
     match minutes {
-        1..=59 => format!("in {minutes} min"),
-        60..=1439 => format!("in {} h", (minutes + 30) / 60),
+        1..=59 => trf("in {n} min", &[("n", &minutes.to_string())]),
+        60..=1439 => trf("in {n} h", &[("n", &((minutes + 30) / 60).to_string())]),
         _ => {
             let days = (seconds + 43_200) / 86_400;
-            let unit = if days == 1 { "day" } else { "days" };
-            format!("in {days} {unit}")
+            plural(
+                "in {n} day|in {n} days",
+                usize::try_from(days).unwrap_or(usize::MAX),
+            )
         }
     }
 }
 
 #[cfg(test)]
 #[allow(clippy::unwrap_used)]
-mod tests {
-    use super::*;
-    use crate::calendar::Draft;
-    use mailcraft_time::DateTime;
-
-    #[test]
-    fn home_counts_tomorrows_capsule_and_chooses_start_or_join() {
-        let here = calendar::zone();
-        let day = Date::new(2026, 12, 7).unwrap();
-        let midnight = DateTime::at_midnight(day.add_days(1));
-        let now = here.instant(midnight) - 60;
-        let mut store = Store::open(None);
-        for title in ["First", "Second", "Third"] {
-            store
-                .put(
-                    None,
-                    &Draft {
-                        title: title.into(),
-                        start: midnight.add_minutes(-30),
-                        minutes: 60,
-                        people: Vec::new(),
-                        notes: String::new(),
-                        reminder: None,
-                    },
-                    "Max",
-                )
-                .unwrap();
-        }
-        assert_eq!(home_rows(&store, now, here, None).len(), 3);
-        let next = store
-            .put(
-                None,
-                &Draft {
-                    title: String::from("After midnight"),
-                    start: midnight,
-                    minutes: 30,
-                    people: Vec::new(),
-                    notes: String::new(),
-                    reminder: Some(5),
-                },
-                "Max",
-            )
-            .unwrap();
-        let due = store.due(now).remove(0);
-        assert_eq!(due.id, next);
-        assert_eq!(due.start.date, day.add_days(1));
-        assert_eq!(home_rows(&store, now, here, Some(&due)).len(), 2);
-        assert_eq!(CapsuleAction::for_meeting(&due), CapsuleAction::Start);
-
-        let mut guest = Store::open(None);
-        guest
-            .import(store.export(next).unwrap().as_bytes())
-            .unwrap();
-        let due = guest.due(now).remove(0);
-        assert_eq!(CapsuleAction::for_meeting(&due), CapsuleAction::Join);
-    }
-
-    #[test]
-    fn calendar_capsule_stays_compact_inside_a_tall_scroll_area() {
-        let ctx = egui::Context::default();
-        let day = Date::new(2026, 12, 7).unwrap();
-        let start = DateTime::new(day, 10, 0, 0).unwrap();
-        let due = Due {
-            id: 1,
-            day,
-            title: String::from("Standup"),
-            start,
-            starts_at: 300,
-            hosting: true,
-        };
-        let mut capsule_height = 0.0;
-        let mut output = ctx.run_ui(
-            egui::RawInput {
-                screen_rect: Some(egui::Rect::from_min_size(
-                    egui::Pos2::ZERO,
-                    vec2(248.0, 600.0),
-                )),
-                ..Default::default()
-            },
-            |ui| {
-                egui::ScrollArea::vertical().show(ui, |ui| {
-                    let top = ui.cursor().min.y;
-                    let _ = capsule_frame(ui, 0, &due);
-                    capsule_height = ui.cursor().min.y - top;
-                });
-            },
-        );
-        output.textures_delta.clear();
-        assert!(
-            capsule_height > 20.0 && capsule_height < 80.0,
-            "capsule height was {capsule_height}, expected compact row rather than filling ScrollArea"
-        );
-    }
-
-    #[test]
-    fn quick_join_keeps_the_name_field_visible_while_typing() {
-        let ctx = egui::Context::default();
-        let day = Date::new(2026, 12, 7).unwrap();
-        let mut name = String::new();
-        let mut join = QuickJoin {
-            id: 1,
-            day,
-            invite: String::new(),
-            problem: None,
-            ask_name: true,
-            focus: true,
-        };
-        let run = |name: &mut String, join: &mut QuickJoin, events: Vec<egui::Event>| {
-            let mut output = ctx.run_ui(
-                egui::RawInput {
-                    screen_rect: Some(egui::Rect::from_min_size(
-                        egui::Pos2::ZERO,
-                        vec2(640.0, 480.0),
-                    )),
-                    events,
-                    ..Default::default()
-                },
-                |ui| {
-                    let (open, _) = quick_join_dialog(ui.ctx(), "Standup", name, join);
-                    assert!(open);
-                },
-            );
-            output.textures_delta.clear();
-        };
-        run(&mut name, &mut join, Vec::new());
-        run(
-            &mut name,
-            &mut join,
-            vec![egui::Event::Text(String::from("A"))],
-        );
-        assert_eq!(name, "A");
-        assert!(
-            join.ask_name,
-            "name input must remain visible after first character"
-        );
-        run(
-            &mut name,
-            &mut join,
-            vec![egui::Event::Text(String::from("lice"))],
-        );
-        assert_eq!(name, "Alice");
-    }
-
-    #[test]
-    fn countdown_uses_units_that_fit_the_time_remaining() {
-        assert_eq!(countdown(0, 0), "Starting now");
-        assert_eq!(countdown(31, 0), "in 1 min");
-        assert_eq!(countdown(4 * 3_600, 0), "in 4 h");
-        assert_eq!(countdown(86_400, 0), "in 1 day");
-        assert_eq!(countdown(86_460, 0), "in 1 day");
-        assert_eq!(countdown(2 * 86_400, 0), "in 2 days");
-        assert_eq!(countdown(0, 5), "Just started");
-        assert_eq!(countdown(0, 7 * 60 + 20), "Started 7 min ago");
-        assert_eq!(countdown(0, 10 * 60), "Started 10 min ago");
-    }
-}
+mod tests;

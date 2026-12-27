@@ -1,11 +1,14 @@
 //! Calendar modal dialogs and their shared controls.
 
-use eframe::egui::{self, Align, Layout, RichText, Ui};
+use eframe::egui::{Response, Ui};
 
 use crate::app::VeilApp;
-use crate::calendar;
-use crate::screens::dialog;
-use crate::theme::MUTED;
+use crate::parts::layout::column;
+use crate::parts::menu;
+use crate::parts::row::Row;
+use crate::{calendar, parts};
+
+use super::words;
 
 mod details;
 mod editor;
@@ -13,48 +16,67 @@ mod settings;
 
 pub(super) use editor::{Editor, open_editor};
 
-const DIALOG_WIDTH: f32 = 420.0;
-
-pub(super) fn show(app: &mut VeilApp, ctx: &egui::Context) {
-    let width = dialog::width(ctx.content_rect().width(), DIALOG_WIDTH);
+pub(super) fn show(app: &mut VeilApp, ui: &Ui) {
     if app.calendar_view.editor.is_some() {
-        editor::show(app, ctx, width);
+        editor::show(app, ui);
     } else if app.calendar_view.settings.is_some() {
-        settings::show(app, ctx, width);
+        settings::show(app, ui);
     } else if app.calendar_view.open.is_some() {
-        details::show(app, ctx, width);
+        details::show(app, ui);
     }
 }
 
-fn field_label(ui: &mut Ui, text: &str) -> egui::Response {
-    ui.with_layout(Layout::top_down(Align::Min), |ui| {
-        ui.label(RichText::new(text).color(MUTED))
-    })
-    .inner
-}
-
-fn reminder_label(reminder: Option<u32>) -> String {
-    match reminder {
-        None => String::from("None"),
-        Some(0) => String::from("At the start"),
-        // A longer reminder (an import's) shows only this long before, so it reads as that.
-        Some(minutes) => format!(
-            "{} before",
-            mailcraft_time::duration_label(i64::from(minutes.min(calendar::CAPSULE_LEAD)))
-        ),
-    }
-}
-
-fn reminder_combo(ui: &mut Ui, id: &str, label: egui::Id, value: &mut Option<u32>, width: f32) {
-    egui::ComboBox::from_id_salt(id)
-        .width(width)
-        .selected_text(reminder_label(*value))
-        .show_ui(ui, |ui| {
-            ui.selectable_value(value, None, reminder_label(None));
-            for minutes in calendar::REMINDERS {
-                ui.selectable_value(value, Some(minutes), reminder_label(Some(minutes)));
+/// The menu of `anchor`: one of `options`, each with its words already in the language in use.
+fn choose<T: Copy + PartialEq>(
+    ui: &Ui,
+    anchor: &Response,
+    name: &str,
+    value: &mut T,
+    options: impl IntoIterator<Item = (T, String)>,
+) {
+    menu::menu(ui, anchor, name, menu::WIDTH, |ui| {
+        for (option, label) in options {
+            if Row::named(&label).tick(ui, *value == option).clicked() {
+                *value = option;
+                ui.close();
             }
-        })
-        .response
-        .labelled_by(label);
+        }
+    });
+}
+
+/// A row for when a meeting reminds you, with `detail` under it on what it is for.
+fn reminder_row(ui: &mut Ui, value: &mut Option<u32>, detail: &str) {
+    let row = Row::new("Remind me")
+        .detail(detail)
+        .value(&words::reminder(*value))
+        .hint(
+            "Shows in Veil at most 5 minutes before. A calendar file keeps the time chosen in it.",
+        )
+        .nav(ui);
+    let options = [None]
+        .into_iter()
+        .chain(calendar::REMINDERS.map(Some))
+        .map(|option| (option, words::reminder(option)));
+    choose(ui, &row, "Remind me", value, options);
+}
+
+/// Two columns of one width, `start` at the reading edge.
+fn halves<A, B>(
+    ui: &mut Ui,
+    start: impl FnOnce(&mut Ui) -> A,
+    end: impl FnOnce(&mut Ui) -> B,
+) -> (A, B) {
+    use eframe::egui::{Rect, Sense, UiBuilder, vec2};
+    let width = ui.available_width();
+    let row = Rect::from_min_size(ui.available_rect_before_wrap().min, vec2(width, 400.0));
+    let (first, second) = parts::layout::halves(row);
+    let layout = column(parts::layout::rtl());
+    let place = |rect| UiBuilder::new().max_rect(rect).layout(layout);
+    let mut left = ui.new_child(place(first).id_salt("first-half"));
+    let a = start(&mut left);
+    let mut right = ui.new_child(place(second).id_salt("second-half"));
+    let b = end(&mut right);
+    let height = left.min_rect().height().max(right.min_rect().height());
+    ui.allocate_exact_size(vec2(width, height), Sense::hover());
+    (a, b)
 }

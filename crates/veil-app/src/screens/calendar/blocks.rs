@@ -1,14 +1,18 @@
 //! Place and paint meeting blocks, including overlapping meetings.
 
-use eframe::egui::{Color32, CornerRadius, Painter, Rect, RichText, Ui, pos2};
+use eframe::egui::{Color32, CornerRadius, Rect, Response, Ui};
 use mailcraft_model::Event;
-use mailcraft_time::{Date, DateTime, month_short};
+use mailcraft_time::{Date, DateTime};
 
-use super::{DAY_MINUTES, T, THEIRS, clipped, header, mix, regular};
+use super::{DAY_MINUTES, words};
 use crate::calendar::{self, Shown};
-use crate::theme::{self, MUTED};
+use crate::parts::layout::{Lane, focus_ring_inside, rtl};
+use crate::parts::text::{self, Place};
+use crate::theme::{LINE, LINK, MUTED, R_XS, RAISED_HOVER, S1, S2, TEXT, TILE, Type};
 
-const EDGE_W: f32 = 5.0;
+const EDGE_W: f32 = 3.0;
+/// Narrower than this there is room only for dots; the tooltip has the words.
+const MIN_WORDS_W: f32 = 28.0;
 
 /// MailCraft's side-by-side columns for blocks that overlap: `spans` are `(start, end)` in
 /// minutes, sorted by start; each block gets its column and the number of columns in its
@@ -86,30 +90,12 @@ pub(super) fn all_day_band(shown: &Shown<'_>) -> bool {
     shown.event.all_day || shown.at.start.minutes_until(shown.at.end) >= DAY_MINUTES
 }
 
-/// When an occurrence runs, for a label. The end's date is given when it is another day, and
-/// an all-day meeting gives its days, not midnight to midnight.
-pub(super) fn when(start: DateTime, end: DateTime, all_day: bool, twelve: bool) -> String {
-    if all_day {
-        let last = calendar::last_day(start, end);
-        return format!("{}, all day", header::range_title(start.date, last));
-    }
-    let end_label = if end.date == start.date {
-        end.time_short(twelve)
-    } else {
-        format!("{}, {}", end.date.long(), end.time_short(twelve))
-    };
-    format!(
-        "{}, {} – {end_label}",
-        start.date.long(),
-        start.time_short(twelve)
-    )
-}
-
+/// The mark of a meeting: yours, or one you were sent. The words beside it say which.
 pub(super) fn colour_of(event: &Event) -> Color32 {
     if calendar::hosting(event) {
-        T.accent
+        LINK
     } else {
-        THEIRS
+        MUTED
     }
 }
 
@@ -131,139 +117,103 @@ pub(super) fn next_start(
         .min()
 }
 
-pub(super) enum BlockLabel {
-    Title,
-    TimeRange { twelve: bool },
-    DatesAndTimes { twelve: bool },
+/// The lines under a block's title.
+pub(super) fn details(item: &Shown<'_>, band: bool, twelve: bool) -> Vec<String> {
+    match (band, item.event.all_day) {
+        (true, true) => Vec::new(),
+        (true, false) => words::band_times(item.at.start, item.at.end, twelve).to_vec(),
+        (false, _) => vec![words::host(item.event)],
+    }
 }
 
-/// Compact endpoints for a timed meeting in the band, even when only one of its days is visible.
-pub(super) fn band_times(start: DateTime, end: DateTime, twelve: bool) -> [String; 2] {
-    [start, end].map(|at| {
-        format!(
-            "{} · {} {}",
-            at.time_short(twelve),
-            month_short(at.date.month),
-            at.date.day
-        )
-    })
-}
-
-/// MailCraft's block: a soft fill of the meeting's colour, a stronger edge down its left, the
-/// title in bold and the times under it when there is room. A meeting that is over is dimmer.
+/// A quiet block with the meeting's mark down its reading edge, the title and as many of
+/// `details` as fit under it, or beside it when there is one line. One that is over is dimmer.
 pub(super) fn paint_block(
-    painter: &Painter,
+    ui: &Ui,
     rect: Rect,
     item: &Shown<'_>,
-    label: BlockLabel,
-    hovered: bool,
+    details: &[String],
+    response: &Response,
     past: bool,
 ) {
-    let colour = colour_of(item.event);
-    let strength = if hovered { 0.42 } else { 0.32 } * if past { 0.55 } else { 1.0 };
-    painter.rect_filled(rect, 3.0, mix(T.surface, colour, strength));
-    let edge = Rect::from_min_max(
-        rect.min,
-        pos2(rect.min.x + EDGE_W.min(rect.width()), rect.max.y),
-    );
-    painter.rect_filled(
-        edge,
+    let mut rect = rect;
+    // A hairline of the page between a block and the hour it starts on.
+    rect.min.y = (rect.min.y + 1.0).min(rect.max.y);
+    let flat = CornerRadius::same(R_XS);
+    let corners = if rtl() {
         CornerRadius {
-            nw: 3,
-            sw: 3,
             ne: 0,
             se: 0,
-        },
-        if past {
-            mix(T.surface, colour, 0.5)
-        } else {
-            colour
-        },
-    );
-    if rect.width() < 22.0 {
-        return;
-    }
-    let painter = painter.with_clip_rect(rect.intersect(painter.clip_rect()));
-    let (left, width) = (rect.min.x + EDGE_W + 5.0, rect.width() - EDGE_W - 9.0);
-    let ink = if past { T.dim } else { T.text };
-    if rect.height() < 32.0 || matches!(label, BlockLabel::Title) {
-        clipped(
-            &painter,
-            pos2(left, rect.center().y),
-            width,
-            &item.event.title,
-            theme::bold(11.5),
-            ink,
-        );
-        return;
-    }
-    clipped(
-        &painter,
-        pos2(left, rect.min.y + 11.0),
-        width,
-        &item.event.title,
-        theme::bold(11.5),
-        ink,
-    );
-    let twelve = match label {
-        BlockLabel::Title => return,
-        BlockLabel::DatesAndTimes { twelve } => {
-            let times = band_times(item.at.start, item.at.end, twelve);
-            for (y, time) in [24.0, 37.0].into_iter().zip(&times) {
-                clipped(
-                    &painter,
-                    pos2(left, rect.min.y + y),
-                    width,
-                    time,
-                    regular(10.5),
-                    T.dim,
-                );
-            }
-            return;
+            ..flat
         }
-        BlockLabel::TimeRange { twelve } => twelve,
+    } else {
+        CornerRadius {
+            nw: 0,
+            sw: 0,
+            ..flat
+        }
     };
-    let times = format!(
-        "{} – {}",
-        item.at.start.time_short(twelve),
-        item.at.end.time_short(twelve)
-    );
-    clipped(
-        &painter,
-        pos2(left, rect.min.y + 26.0),
-        width,
-        &times,
-        regular(10.5),
-        T.dim,
-    );
-    let host = item
-        .event
-        .organizer
-        .as_ref()
-        .map(|a| a.name.as_str())
-        .unwrap_or("");
-    if rect.height() >= 46.0 && !host.is_empty() {
-        clipped(
-            &painter,
-            pos2(left, rect.min.y + 40.0),
-            width,
-            host,
-            regular(10.5),
-            T.dim,
+    let fill = if response.hovered() {
+        RAISED_HOVER
+    } else {
+        TILE
+    };
+    ui.painter().rect_filled(rect, corners, fill);
+    let mut lane = Lane::new(rect, 0.0);
+    let edge = lane.start(EDGE_W);
+    let mark = if past { LINE } else { colour_of(item.event) };
+    ui.painter().rect_filled(edge, 0, mark);
+    lane.start(S2);
+    lane.end(S1);
+    let room = lane.rest();
+    let title = text::line(ui, &item.event.title, Type::Button, room.width());
+    let line_h = title.size().y;
+    if room.width() >= MIN_WORDS_W && rect.height() >= line_h * 0.7 {
+        let top = rect.min.y + ((rect.height() - line_h) / 2.0).min(S1);
+        let mut line = room;
+        line.min.y = top;
+        line.max.y = top + line_h;
+        let title_w = title.size().x;
+        text::paint(
+            ui,
+            line,
+            title,
+            Place::Start,
+            if past { MUTED } else { TEXT },
         );
+        let below = rect.max.y - line.max.y;
+        let mut under = line;
+        for (i, detail) in details.iter().enumerate() {
+            let words = text::line(ui, detail, Type::Small, room.width());
+            let height = words.size().y;
+            if below >= (i + 1) as f32 * height {
+                under.min.y = under.max.y;
+                under.max.y = under.min.y + height;
+                text::paint(ui, under, words, Place::Start, MUTED);
+            } else {
+                // One line is all there is: the first detail goes after the title.
+                let mut beside = Lane::new(line, 0.0);
+                beside.start(title_w + S2);
+                if i == 0 && beside.rest().width() >= height * 3.0 {
+                    let words = text::line(ui, detail, Type::Small, beside.rest().width());
+                    text::paint(ui, beside.rest(), words, Place::Start, MUTED);
+                }
+                break;
+            }
+        }
     }
+    focus_ring_inside(ui, response, rect, R_XS);
 }
 
-pub(super) fn tooltip(ui: &mut Ui, item: &Shown<'_>, twelve: bool) {
-    ui.label(RichText::new(&item.event.title).font(theme::bold(13.0)));
-    ui.label(when(item.at.start, item.at.end, item.event.all_day, twelve));
-    if let Some(host) = &item.event.organizer
-        && !host.name.is_empty()
-    {
-        ui.label(RichText::new(format!("Host: {}", host.name)).color(MUTED));
-    }
-    let people = calendar::people(item.event);
-    if !people.is_empty() {
-        ui.label(RichText::new(format!("With: {}", people.join(", "))).color(MUTED));
-    }
+/// All of a meeting in words, for its tooltip and for a screen reader.
+pub(super) fn describe(item: &Shown<'_>, twelve: bool) -> String {
+    let when = words::when(
+        item.at.start,
+        item.at.end,
+        item.event.all_day,
+        twelve,
+        calendar::today(),
+    );
+    let who = words::host_and_people(item.event);
+    format!("{}\n{when}\n{who}", item.event.title)
 }
