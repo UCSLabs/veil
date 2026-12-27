@@ -28,7 +28,7 @@ in place of quinn, and learning from iroh's relay for NET-01.
   already be removed, but for a whole endpoint. An open issue
   ([3535](https://github.com/n0-computer/iroh/issues/3535)) reports that direct addresses are
   shared before the application can check who is connecting.
-- **Host privacy.** Veil's knock (`crates/veil-net/src/knock.rs`) hides a host's device key from
+- **Host privacy.** Veil's port knock (`crates/veil-net/src/knock.rs`) hides a host's device key from
   scanners. No equivalent was found in iroh.
 - **Open connection faults.** Hole punching can fail for a whole connection on some home routers
   ([4783](https://github.com/n0-computer/iroh/issues/4783)). A direct path that works in one
@@ -41,7 +41,8 @@ in place of quinn, and learning from iroh's relay for NET-01.
 
 - **Move to iroh now.** Rejected for the reasons above. It would give TCP 443 fallback, multipath
   QUIC and hybrid key exchange sooner, but would put Local only and pinned identities at risk.
-- **Keep quinn and never look again.** Rejected. iroh is ahead on three things Veil has planned.
+- **Keep quinn and never look again.** Rejected. iroh is ahead on TCP 443 fallback
+  (NET-01) and hybrid key exchange (PQ-01), and has multipath QUIC, which Veil has not planned.
 - **Keep Veil's layer, test noq, and look at iroh again later** (chosen). noq started as a quinn
   fork and still accepts a custom UDP socket, so the Local only filter could probably stay.
 
@@ -55,7 +56,7 @@ in place of quinn, and learning from iroh's relay for NET-01.
   transport only; MLS still needs its own hybrid suite. Two checks for any hybrid change:
   - iroh accepts older classical-only peers by default. PQ-01 forbids a silent fallback, so do not
     copy that default.
-  - The knock refuses a repeated ClientHello. If the two sides' key-exchange groups differ, a
+  - The port knock refuses a repeated ClientHello. If the two sides' key-exchange groups differ, a
     HelloRetryRequest repeats it and the call fails. Test new and old versions together.
 
 Testing noq is a candidate task, not approved work. It has not been compiled against Veil, and its

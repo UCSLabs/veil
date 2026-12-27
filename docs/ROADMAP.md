@@ -558,7 +558,7 @@ Signal added post-quantum key agreement (PQXDH) and a post-quantum ratchet to it
 - Transport: enable hybrid TLS 1.3 key exchange (X25519MLKEM768) in rustls for every QUIC
   hop, so control traffic and invite fetches gain the same protection. noq's pure-Rust ML-KEM
   for ring is one candidate; [ADR 0011](adr/0011-keep-own-transport-revisit-iroh.md)
-  lists the knock and fallback checks.
+  lists the port knock and fallback checks.
 - Negotiate the suite by protocol version. An older client fails clearly, never falls back
   silently to a classical-only call when both ends support the hybrid.
 - Record post-quantum signatures as a later step; harvest-now-decrypt-later affects key
@@ -1273,7 +1273,7 @@ decision and updated tests, not quietly lowering the bar after a failed run.
 | Carrier NAT fairness | One address block may represent many legitimate users; device keys are cheap to mint | Loaded-relay experiments before changing abuse controls |
 | Stored messages/history | New persistence and mailbox roles expand compromise, deletion and abuse scope | Separate opt-in storage/backup/retention threat model before implementation |
 | Enterprise adapters | Attestation, policy, recording and gateways can change who is trusted | Explicit role design and participant-visible policy/plaintext access |
-| Congestion controller choice | A custom controller is hard to get right; quinn's BBR may not suit media | CC-01 prototype comparing both on the same scripted links |
+| Congestion controller choice | A custom controller is hard to get right; quinn's BBR may not suit media | CC-01 prototype comparing quinn's BBR, noq's BBR3 and a custom controller on the same scripted links |
 | Post-quantum library support | `openmls` hybrid suites and rustls hybrid groups may lag or change | Track upstream support; record versions and fallback rules in a PQ-01 ADR |
 | Padding cost | Padding protects activity patterns but costs data, which matters on phones | META-01 measured cost per option before offering it |
 
