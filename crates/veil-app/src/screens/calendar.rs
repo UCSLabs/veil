@@ -169,7 +169,7 @@ const T: Tokens = Tokens {
     faint: Color32::from_rgb(0x2C, 0x2B, 0x34),
     hover: theme::RAISED_HOVER,
     accent: ACCENT,
-    accent_text: theme::ACCENT_HOVER,
+    accent_text: theme::LINK,
     text: TEXT,
     dim: MUTED,
 };

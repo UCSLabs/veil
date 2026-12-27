@@ -216,7 +216,7 @@ pub(super) fn show(app: &mut VeilApp, ctx: &egui::Context, width: f32) {
             .labelled_by(label.id)
             .changed();
         if let Some(problem) = &editor.problem {
-            ui.label(RichText::new(problem).color(theme::DANGER_HOVER));
+            ui.label(RichText::new(problem).color(theme::DANGER_TEXT));
         }
         let (left, right) = dialog::pair(
             ui,

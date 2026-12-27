@@ -267,7 +267,7 @@ fn quick_join_dialog(
                 && ui.input(|i| i.key_pressed(egui::Key::Enter))
                 && !join.invite.trim().is_empty());
         if let Some(problem) = &join.problem {
-            ui.label(RichText::new(problem).color(theme::DANGER_HOVER));
+            ui.label(RichText::new(problem).color(theme::DANGER_TEXT));
         }
     });
     (open, submit)

@@ -138,7 +138,7 @@ pub(super) fn show(app: &mut VeilApp, ctx: &egui::Context, width: f32) {
             }
             if ui
                 .add(
-                    egui::Button::new(RichText::new(delete_label).color(theme::DANGER_HOVER))
+                    egui::Button::new(RichText::new(delete_label).color(theme::DANGER_TEXT))
                         .frame(false),
                 )
                 .clicked()
