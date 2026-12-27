@@ -74,7 +74,7 @@ impl Session {
     }
 
     /// A moderation message `from` signed. Anything without authority is dropped.
-    pub(super) fn on_moderation(&mut self, from: PublicId, message: &AppMessage) {
+    pub(in crate::engine) fn on_moderation(&mut self, from: PublicId, message: &AppMessage) {
         match self.roles.receive(from, message) {
             Effect::None => {}
             Effect::MuteYou(_) => self.shared.push_said(from, Said::MuteYou),

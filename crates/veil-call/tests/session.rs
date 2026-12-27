@@ -106,7 +106,7 @@ impl Call {
         });
         loop {
             match within(self.events.recv()).await.unwrap() {
-                HostEvent::Knock(knocker) => {
+                HostEvent::Knock(knocker, _) => {
                     assert_eq!(knocker, device, "the knock names the pinned link key");
                     self.host.decide(device, admit).await.unwrap();
                     break;
@@ -134,11 +134,11 @@ impl Call {
         });
         loop {
             match within(self.events.recv()).await.unwrap() {
-                HostEvent::Entered(entered) => {
+                HostEvent::Entered(entered, _) => {
                     assert_eq!(entered, device, "the entry names the pinned link key");
                     break;
                 }
-                HostEvent::Knock(_) => panic!("the gate is off, so nobody should wait"),
+                HostEvent::Knock(_, _) => panic!("the gate is off, so nobody should wait"),
                 HostEvent::Error(e) => panic!("host error: {e}"),
                 _ => {}
             }
@@ -199,6 +199,36 @@ async fn declined_joiner_is_told_so() {
         result,
         Err(CallError::Refused(RefuseReason::DeclinedByHost))
     ));
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn the_host_hears_when_a_waiting_guest_gives_up() {
+    let mut call = start_call().await;
+    let invite = call.invite().await;
+    let identity = Identity::generate();
+    let device = identity.public();
+    let node = Node::bind(&identity, localhost()).unwrap();
+    let node = CallNode::for_invite(&identity, node, &invite).await;
+    let joining = tokio::spawn(async move {
+        let _ = join(&node, &invite).await;
+    });
+    loop {
+        match within(call.events.recv()).await.unwrap() {
+            HostEvent::Knock(knocker, _) => break assert_eq!(knocker, device),
+            HostEvent::Error(e) => panic!("host error: {e}"),
+            _ => {}
+        }
+    }
+    // Leaving the lobby drops the joiner and its node.
+    joining.abort();
+    loop {
+        match within(call.events.recv()).await.unwrap() {
+            HostEvent::LeftLobby(gone) => break assert_eq!(gone, device),
+            HostEvent::Left(_) => panic!("it never joined"),
+            HostEvent::Error(e) => panic!("host error: {e}"),
+            _ => {}
+        }
+    }
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
@@ -311,6 +341,7 @@ async fn rejected_remote_knocks_cannot_grow_a_slow_hosts_event_queue() {
             .send(&veil_net::control::Control::Hello {
                 room_id: [4; 16],
                 join_token: [0; 16],
+                name: String::new(),
             })
             .await
             .unwrap();
