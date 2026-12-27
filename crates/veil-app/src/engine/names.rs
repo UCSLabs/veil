@@ -54,7 +54,8 @@ impl Names {
     /// Stores the name a guest knocked with and returns its lobby label: the name with the key
     /// prefix, so two people who chose the same name can be told apart. A key prefix the guest
     /// typed at the end of the name is dropped first, so it cannot pass for the real one when
-    /// the row is cut short. No name: the usual "Guest" label, and any earlier name is
+    /// the row is cut short. That is best effort: other brackets or a full stop get past it, and
+    /// the real prefix still comes last. No name: the usual "Guest" label, and any earlier name is
     /// dropped, so a knock never shows a name it did not carry.
     pub fn knocked(&mut self, device: PublicId, name: &str, host: &PublicId) -> String {
         let name = without_key_tail(name);
@@ -63,10 +64,10 @@ impl Names {
             return self.of(&device, host);
         }
         self.known.insert(device, name.to_owned());
-        format!("{name} ({})", short(&device))
+        tagged(name, &device)
     }
 
-    /// Forgets the name of someone turned away from the lobby.
+    /// Forgets the name of someone who did not get in.
     pub fn forget(&mut self, device: &PublicId) {
         self.known.remove(device);
     }
@@ -83,6 +84,17 @@ impl Names {
         } else {
             self.hands.remove(&device)
         }
+    }
+}
+
+/// `name` with the key prefix after it, once: a name that already ends in this device's own
+/// prefix stays as it is. The only place that adds a prefix to a name.
+fn tagged(name: &str, device: &PublicId) -> String {
+    let tag = format!(" ({})", short(device));
+    if name.ends_with(&tag) {
+        name.to_owned()
+    } else {
+        format!("{name}{tag}")
     }
 }
 
@@ -107,7 +119,7 @@ pub fn labels<'a>(
         .map(|(device, name)| {
             let name = name.trim();
             let label = if count.get(&base(name)).copied().unwrap_or(0) > 1 {
-                format!("{name} ({})", short(device))
+                tagged(name, device)
             } else {
                 name.to_string()
             };
@@ -117,17 +129,19 @@ pub fn labels<'a>(
 }
 
 /// `name` without trailing words that look like a key prefix ("aabbccdd", "(aabbccdd)",
-/// "· aabbccdd"), and without the separators left in front of them.
+/// "· aabbccdd"), and without the separators left in front of them. A name with no such word
+/// keeps its punctuation: "Ana-" stays "Ana-".
 fn without_key_tail(name: &str) -> &str {
+    let separator = |c: char| c.is_whitespace() || "·-|,:".contains(c);
     let mut name = name.trim();
     loop {
-        let rest = name.trim_end_matches(|c: char| c.is_whitespace() || "·-|,:".contains(c));
+        let rest = name.trim_end_matches(separator);
         let (head, last) = rest.rsplit_once(char::is_whitespace).unwrap_or(("", rest));
         let word = last.trim_matches(|c| c == '(' || c == ')' || c == '[' || c == ']');
         if word.len() == 8 && word.bytes().all(|b| b.is_ascii_hexdigit()) {
-            name = head.trim_end();
+            name = head.trim_end_matches(separator);
         } else {
-            return rest;
+            return name;
         }
     }
 }
@@ -277,6 +291,13 @@ mod tests {
                 names.knocked(guest, fake, &host),
                 format!("Martin {tag}"),
                 "{fake}"
+            );
+        }
+        // Punctuation stays when no key prefix follows it.
+        for plain in ["Ana-", "Ana:", "Ana ·"] {
+            assert_eq!(
+                names.knocked(guest, plain, &host),
+                format!("{plain} {tag}")
             );
         }
         assert_eq!(
