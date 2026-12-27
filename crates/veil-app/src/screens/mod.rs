@@ -34,6 +34,7 @@ pub mod person_menu;
 pub mod prejoin;
 pub mod security_panel;
 pub mod verify_ask;
+pub mod settings;
 pub mod share;
 pub mod share_bar;
 pub mod share_sound;

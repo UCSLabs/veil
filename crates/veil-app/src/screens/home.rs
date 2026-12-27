@@ -7,7 +7,7 @@
 
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use eframe::egui::{self, Align, Layout, TextEdit};
+use eframe::egui::{self, Align, Layout, Rect, TextEdit, vec2};
 use veil_security::short_invite::InviteLink;
 
 use crate::app::VeilApp;
@@ -136,6 +136,7 @@ pub fn show(app: &mut VeilApp, ui: &mut egui::Ui) {
     egui::CentralPanel::default()
         .frame(egui::Frame::new().fill(theme::PAGE).inner_margin(32))
         .show(ui, |ui| {
+            let corner = Rect::from_min_size(ui.max_rect().min, vec2(ui.available_width(), 40.0));
             // The update banner takes room from the form, so the page goes compact with it.
             let compact_height = ui.available_height() < 800.0
                 || matches!(app.updates.status(), crate::update::Status::Available(_));
@@ -209,15 +210,6 @@ pub fn show(app: &mut VeilApp, ui: &mut egui::Ui) {
                                     setup_hdr_lbl,
                                 );
                             }
-                            ui.add_space(20.0);
-                            crate::i18n::rich_label(
-                                ui,
-                                crate::i18n::tr("Tools"),
-                                theme::bold(16.0),
-                                theme::TEXT,
-                            );
-                            ui.add_space(4.0);
-                            crate::screens::home_tools::show(app, ui, width, &mut help_state);
                             // Draw help after all controls have reported hover/focus, in
                             // the space reserved alongside the form. No frame of delay.
                             if let Some(rect) = helper_rect {
@@ -245,6 +237,7 @@ pub fn show(app: &mut VeilApp, ui: &mut egui::Ui) {
                     ui.ctx().request_repaint();
                 }
             });
+            super::settings::gear(app, ui, corner);
         });
     if matches!(app.screen, crate::app::Screen::Home) {
         super::calendar::show_quick_join(app, &ctx);

@@ -27,6 +27,7 @@ pub fn home(app: &mut VeilApp, ui: &mut egui::Ui) {
             wordmark(ui);
         });
         connection_menu(app, ui, corner);
+        crate::screens::settings::gear(app, ui, corner);
     });
 }
 
