@@ -45,6 +45,10 @@ fn sheet(view: &mut CallView, app: &mut VeilApp, ui: &mut Ui) {
             view.panel = Some(Panel::Security);
             ui.close();
         }
+        if Row::new("Call stats").nav(ui).clicked() {
+            view.stats = true;
+            ui.close();
+        }
         if Row::new("Connection report").nav(ui).clicked() {
             app.diagnostics.open();
             ui.close();

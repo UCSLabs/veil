@@ -347,14 +347,21 @@ impl CallView {
         }
         let area = ui.available_rect_before_wrap();
         let waiting = self.waiting_for_guests();
-        let waiting_area = super::bento::show(self, app, ui, area, waiting);
+        // On the way in there is nobody to lay out: the stage says where joining stands.
+        let joining = !self.call.demo && super::joining::line(&self.call).is_some();
+        let waiting_area = if joining {
+            super::joining::stage(self, app, ui, area);
+            None
+        } else {
+            super::bento::show(self, app, ui, area, waiting)
+        };
         if self.stats {
             self.show_stats(app, ui, area);
         }
         if let Some(invite_area) = waiting_area {
             invite::card(self, ui, invite_area);
         }
-        notes::show(self, ui, area, S3, true);
+        notes::show(self, ui, area, S3, !joining);
         notes::news(self, ui, area.bottom(), now);
     }
 

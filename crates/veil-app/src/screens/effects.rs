@@ -227,7 +227,7 @@ pub fn strength(ui: &mut Ui, id: &str, percent: u8, hint: &str) -> Option<u8> {
 
 /// The Effects menu's look section: one grid of swatches for the built-in Filters and the
 /// imported LUTs (`swatches.rs`), and the look's strength.
-fn look_menu(app: &VeilApp, ui: &mut Ui) {
+pub fn look_menu(app: &VeilApp, ui: &mut Ui) {
     let chosen = app.media.lut().map(|look| look.name);
     // Favourites first, then the rest, each in name order.
     let mut names = app.luts.names();
@@ -268,7 +268,7 @@ fn look_menu(app: &VeilApp, ui: &mut Ui) {
 }
 
 /// The Effects menu's blur section: Off, Light and Strong, then its strength.
-fn blur_menu(app: &VeilApp, ui: &mut Ui) {
+pub fn blur_menu(app: &VeilApp, ui: &mut Ui) {
     blur_choice(ui, &app.media);
     if app.media.blur() != Blur::Off
         && let Some(p) = strength(

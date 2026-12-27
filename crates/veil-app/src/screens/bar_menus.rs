@@ -28,6 +28,7 @@ use crate::parts::switch::{level, segmented};
 use crate::parts::{menu, notice, text};
 use crate::screens::call::{CallView, View};
 use crate::screens::{call_menus, effects};
+use crate::shortcuts;
 use crate::theme::{self, MUTED, RAISED, RAISED_HOVER, S1, S3, Type};
 use crate::volume::{MIC_MAX, SPEAKER_MAX};
 use crate::widgets::{chevron, level_meter};
@@ -92,10 +93,6 @@ pub fn more(app: &mut VeilApp, ui: &mut Ui) {
 }
 
 /// The bar's More button in a call, whose menu also changes the layout.
-///
-/// shortcut: `controls.rs` (#178) still calls [`more`], which has no view to change; remove
-/// the allow when the call's bar calls this.
-#[allow(dead_code)]
 pub fn more_in_call(view: &mut CallView, app: &mut VeilApp, ui: &mut Ui) {
     more_button(app, Some(view), ui);
 }
@@ -110,8 +107,18 @@ fn more_button(app: &mut VeilApp, view: Option<&mut CallView>, ui: &mut Ui) {
         if let Some(view) = view {
             menu::heading(ui, "Layout");
             layout(view, ui);
+            menu::separator(ui);
+            let tip = shortcuts::label(
+                ui.ctx(),
+                crate::i18n::tr("Call stats: delay, loss, bit rate"),
+                &shortcuts::STATS,
+            );
+            Row::new("Call stats")
+                .hint(&tip)
+                .switch(ui, &mut view.stats);
+        } else {
+            menu::separator(ui);
         }
-        menu::separator(ui);
         if Row::new("Connection report").nav(ui).clicked() {
             app.diagnostics.open();
             ui.close();

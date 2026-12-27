@@ -1,5 +1,5 @@
 //! The call's floating bar (BAR-01 to BAR-05): microphone, camera, share and hand, then chat,
-//! people and more, with Leave apart at the end. The menu under More is in `controls/more.rs`.
+//! people and more, with Leave apart at the end. The menus are in `bar_menus.rs`.
 //!
 //! Purpose: during a call you can pick another microphone, speaker or camera and set the
 //! microphone and speaker volume without leaving, from the small arrow beside Mute and beside
@@ -29,8 +29,6 @@ use crate::screens::{bar_menus, effects};
 use crate::shortcuts;
 use crate::theme::{LINE, PAGE, R_LG, S2, S4, S5, SURFACE};
 use crate::widgets::{ControlState, control};
-
-pub mod more;
 
 /// The bar's height with nothing in it taller than its buttons.
 const ROW: f32 = 64.0;
@@ -114,8 +112,7 @@ fn media_group(view: &mut CallView, app: &mut VeilApp, ui: &mut egui::Ui) {
 fn talk_group(view: &mut CallView, app: &mut VeilApp, ui: &mut egui::Ui) {
     chat(view, "Chat", ui);
     people(view, "People", ui);
-    bar_menus::more(app, ui);
-    more::button(view, app, ui);
+    bar_menus::more_in_call(view, app, ui);
 }
 
 /// Mute, on the desktop's bar and the phone's.

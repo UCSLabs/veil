@@ -11,7 +11,7 @@ use super::{
     share_sound::{self, Owner},
 };
 use crate::parts::layout::{Form, focus_ring, form, rtl};
-use crate::theme::{self, S3};
+use crate::theme::S3;
 use crate::{app::VeilApp, engine::screen_key, layout, model::Participant, widgets};
 use eframe::egui::{self, Rect, TextureId, UiBuilder};
 
@@ -184,9 +184,6 @@ pub(crate) fn show(
         child.set_opacity(placement.opacity);
         match &cell.content {
             Content::Waiting => {
-                child
-                    .painter()
-                    .rect_filled(placement.rect, widgets::CARD_RADIUS, theme::TILE);
                 waiting_area = Some(placement.rect);
             }
             Content::Screen(label, source, owner) => {
