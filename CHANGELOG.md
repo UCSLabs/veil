@@ -6,6 +6,10 @@ All notable changes to Veil. Dates are dd/mm/yyyy.
 
 ### Fixed
 
+- **A guest's clicks are no longer lost while links are being made.** While Veil was still
+  connecting to other people, a moderator's admit, decline, mute or remove, an ask to verify
+  and Available to host did nothing. Available to host even showed as on, but the host never
+  heard of it. They now wait until the links are made.
 - **A member whose address changed is still reached directly.** A helper kept telling others
   to dial the address a member registered from, even after the member moved network or its
   router gave it a new port, so those pairs fell back to the relay. Before an introduction,
