@@ -277,9 +277,8 @@ Keep the signature of a function another flow calls. These are the meeting point
 Some frames need both sides. The first owner does the drawing and the coordinator joins them:
 
 - **Settings** has a gear on Home and a page of its own already, on desktop and phone. #172 keeps the
-  call to `settings::gear` in the corner and draws nothing else of Settings. #173 redraws the page,
-  which still shows the old grid of tools on the desktop, and takes `home_tools.rs` apart. Back from
-  Connection still goes to Home; #173 may take it to Settings.
+  call to `settings::gear` in the corner and draws nothing else of Settings. #173 drew the page.
+  Back from Connection goes to where it was opened from.
 - **Already used** is drawn in Home's error line (#172) with words that come from the engine. #177
   gives the words.
 - **The pre-join from a meeting** (calendar 6, M21) is #176's screen with a title from #175.

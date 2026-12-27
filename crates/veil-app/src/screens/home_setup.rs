@@ -4,6 +4,7 @@
 //! Invariants:
 //! - It tells what is saved, never that a call will get through. Only an explicit check says a
 //!   server can be reached, and a chip in need of a look says so in words, not by its dot alone.
+//! - Unless the address is hidden, the tooltip says that people in a call may see it.
 //! - Choosing a setup is the only thing here that changes one.
 
 use eframe::egui::{Response, Ui};
@@ -19,6 +20,9 @@ use crate::theme::S2;
 
 /// Wide enough for a setup's name and its kind.
 const MENU: f32 = 340.0;
+
+const ADDRESS_SEEN: &str =
+    "Direct connections are allowed when joining. Other participants may see your IP address.";
 
 pub(super) enum Action {
     Activate(u64),
@@ -76,17 +80,24 @@ fn summary(store: &Store) -> Summary {
         label = format!("{label} · {}", tr(trouble));
     }
     let hint = problem.unwrap_or_else(|| {
-        let joining = match &config {
-            Ok(config) if config.relay_only => "Address hidden",
-            _ => "Direct allowed",
+        let hidden = matches!(&config, Ok(config) if config.relay_only);
+        let joining = if hidden {
+            "Address hidden"
+        } else {
+            "Direct allowed"
         };
-        [
+        let mut lines = vec![
             ("Joining", joining),
             ("Servers", servers),
             ("Hosting", "Not verified"),
         ]
+        .into_iter()
         .map(|(what, state)| format!("{}: {}", tr(what), tr(state)))
-        .join("\n")
+        .collect::<Vec<_>>();
+        if !hidden {
+            lines.push(tr(ADDRESS_SEEN).to_owned());
+        }
+        lines.join("\n")
     });
     Summary {
         label,

@@ -104,16 +104,10 @@ Groups, left to right: **media** (microphone, camera, share screen, reactions) �
 
 Where `veil-app` does not yet match the core and this profile:
 
-- Only the Call ended screen uses the shared parts. Every other screen has the new colours but
-  still the older shapes: `RADIUS` for every corner, focus rings of their own, and no pressed state.
-- `interact_size.y` is 34 (core: inputs 44 to 52, rows 52) and `FORM_WIDTH` is 512 (core start
-  column: 320) on the screens not yet redrawn.
 - Motion timings are not in the code.
 - Avatars use the core's five colours, picked by the person's ID on tiles, People and Security. The
-  lobby, chat and asks to verify still pick by the display name.
-- The call header also holds the connection report, the group and focus switch, stats, Invite
-  and People (`screens/call_top.rs`). VEIL-04 and LAY-03 allow only title, lock, timer, the
-  Demo chip, and a due-meeting reminder chip.
+  lobby, chat, pre-join and asks to verify still pick by the display name.
+- The phone's call header also holds Share and Flip (`mobile/call.rs`), beyond VEIL-04.
 - Dark only. `theme/tokens.rs` has no light values and there is no System · Light · Dark
   setting (COL-06). The logo is fixed white (`LOGO`), so it would vanish in light (COL-07).
 - The concept drawings in `ui-concept/` are dark only. Draw light versions of the key screens

@@ -150,10 +150,10 @@ pub(super) const BEFORE: &[Known] = &[
         NEW_LINK,
     ),
     (
-        "Local only needs the full invitation. Ask the host to use Copy full link or show its QR code.",
+        "Local only needs the full invitation. Ask the host to use Full link or show its QR code.",
         Badge::Quiet(Icon::Link),
         "Local only needs the full link",
-        "Ask the host to use Copy full link or show its QR code.",
+        "Ask the host to use Full link or show its QR code.",
     ),
     (
         "Update Veil to join this call.",
@@ -186,7 +186,7 @@ pub(super) const BEFORE: &[Known] = &[
         "Hide my address and Local only do not work together. Turn one off in Connection.",
     ),
     (
-        "The rendezvous server in Settings > Connection does not let this device host. Send its owner your device key (Copy device key on Home).",
+        "The rendezvous server in Settings > Connection does not let this device host. Send its owner your device key (Copy device key in Settings).",
         Badge::Warn(Icon::Signal),
         NO_START,
         "Your rendezvous server does not let this device host. Send its owner your device key.",

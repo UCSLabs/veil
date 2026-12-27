@@ -39,8 +39,8 @@
 	This link does not work	הקישור אינו פועל
 	This invite link does not work.	קישור ההזמנה אינו פועל.
 	Local only needs the full link	מצב מקומי בלבד דורש קישור מלא
-	Ask the host to use Copy full link or show its QR code.	יש לבקש מהמארח להעתיק את הקישור המלא או להציג את קוד ה-QR שלו.
-	Local only needs the full invitation. Ask the host to use Copy full link or show its QR code.	מצב מקומי בלבד דורש הזמנה מלאה. יש לבקש מהמארח להעתיק את הקישור המלא או להציג את קוד ה-QR שלו.
+	Ask the host to use Full link or show its QR code.	יש לבקש מהמארח להעתיק את הקישור המלא או להציג את קוד ה-QR שלו.
+	Local only needs the full invitation. Ask the host to use Full link or show its QR code.	מצב מקומי בלבד דורש הזמנה מלאה. יש לבקש מהמארח להעתיק את הקישור המלא או להציג את קוד ה-QR שלו.
 	Update Veil to join	יש לעדכן את Veil כדי להצטרף
 	This call needs a newer version.	שיחה זו דורשת גרסה חדשה יותר.
 	Update Veil to join this call.	יש לעדכן את Veil כדי להצטרף לשיחה זו.
@@ -52,7 +52,7 @@
 	Could not reach the call for this invite link. The call may have ended, or your network may block it: ask the host for the full link.	לא ניתן להגיע לשיחה של קישור הזמנה זה. ייתכן שהשיחה הסתיימה, או שהרשת שלך חוסמת אותה: יש לבקש מהמארח את הקישור המלא.
 	Hide my address and Local only do not work together. Turn one off in Connection.	הסתרת הכתובת ומצב מקומי בלבד אינם פועלים יחד. יש לכבות אחד מהם בהגדרות החיבור.
 	Your rendezvous server does not let this device host. Send its owner your device key.	שרת הניווט שהוגדר אינו מאפשר למכשיר זה לארח. יש לשלוח לבעליו את מפתח המכשיר.
-	The rendezvous server in Settings > Connection does not let this device host. Send its owner your device key (Copy device key on Home).	שרת הניווט שתחת הגדרות > חיבור אינו מאפשר למכשיר זה לארח. יש לשלוח לבעליו את מפתח המכשיר (העתקת מפתח המכשיר בדף הבית).
+	The rendezvous server in Settings > Connection does not let this device host. Send its owner your device key (Copy device key in Settings).	שרת הניווט שתחת הגדרות > חיבור אינו מאפשר למכשיר זה לארח. יש לשלוח לבעליו את מפתח המכשיר (העתקת מפתח המכשיר בהגדרות).
 	Veil could not make an invite.	Veil לא הצליחה ליצור הזמנה.
 	Cannot make an invite.	לא ניתן ליצור הזמנה.
 	It may have left, or its firewall may be blocking Veil.	ייתכן שהמארח עזב, או שחומת האש שלו חוסמת את Veil.

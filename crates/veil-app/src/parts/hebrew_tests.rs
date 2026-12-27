@@ -75,7 +75,7 @@ fn a_name_someone_chose_is_not_translated() {
 
 #[test]
 fn long_hebrew_wraps_inside_its_button_and_its_row() {
-    let long = "Turn on Open hosting ports in Settings > Connection and UPnP or NAT-PMP in the \
+    let long = "Turn on Open a port on my router in Settings > Connection and UPnP or NAT-PMP in the \
         router, or forward the call's UDP port and add the public address under Settings > \
         Connection, or add a public rendezvous.";
     assert_ne!(tr_he(long), long);

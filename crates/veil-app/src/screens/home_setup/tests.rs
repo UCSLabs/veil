@@ -43,6 +43,19 @@ fn the_chip_says_what_is_saved_and_no_more() {
 }
 
 #[test]
+fn the_chip_warns_that_others_may_see_your_address_until_it_is_hidden() {
+    let _guard = crate::i18n::lock_lang_for_test();
+    let _lang = crate::i18n::LangGuard::set(crate::i18n::Lang::En);
+    let mut store = Store::open(None);
+    let warning = "Other participants may see your IP address.";
+    assert!(summary(&store).hint.contains(warning));
+    store.saved.hide_address = true;
+    let found = summary(&store);
+    assert!(found.hint.contains("Address hidden"), "{found:?}");
+    assert!(!found.hint.contains(warning), "{found:?}");
+}
+
+#[test]
 fn trouble_is_said_in_words_and_explained() {
     let _guard = crate::i18n::lock_lang_for_test();
     let _lang = crate::i18n::LangGuard::set(crate::i18n::Lang::En);

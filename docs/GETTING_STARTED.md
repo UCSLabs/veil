@@ -2,7 +2,7 @@
 
 For Local only calls in 0.1.13, enable **Local only** in **Connection**, save, then
 restart Veil before an offline session. Saved internet server fields and router mappings
-are ignored in this mode. Use **Copy full link** or **Show full invite QR**; decoding a QR currently
+are ignored in this mode. Use **Full link** or **Show full invite QR**; decoding a QR currently
 requires another QR reader and pasting the resulting link. Nearby scanning is explicit;
 hosts must opt into making their calls discoverable, and a guest types the nearby code
 shown on the host's screen to get the invite. Nearby discovery currently uses IPv4
@@ -26,7 +26,7 @@ Android phones install `veil-<version>-android-arm64.apk` from the same page.
 2. If you host on Windows and see **Allow guests**, use it to add Veil's inbound UDP rule.
    The MSI installer already adds this rule. Windows asks for administrator permission.
 3. For calls outside your network, Veil can ask to open temporary ports on your router.
-   Allow this if you want it to try; the choice is also in **Connection** on Home. If your
+   Allow this if you want it to try; the choice is also in **Settings > Connection**. If your
    provider shares your public address, use a public node chosen by you instead; see
    [Self-hosting](SELF_HOSTING.md).
 4. Start the call and copy its invite from People. Send it privately to one guest.
@@ -34,15 +34,14 @@ Android phones install `veil-<version>-android-arm64.apk` from the same page.
    your lobby. Each invite is single use: copy a fresh link for the next guest.
 
 The host decides who joins, even when a device is already marked verified. Leaving as the
-host ends the call for everyone. **Demo call** on Home shows simulated people without a
+host ends the call for everyone. **Demo call** in Settings shows simulated people without a
 network call; it does not verify that another device can reach you.
 
 ## Save and check connection setups
 
-The **Your setup** summary on Home shows the active connection setup, call
-scope, joining privacy, server status and whether incoming hosting has been verified.
-Hover or focus a status for its explanation. Use the selector to switch setups; the
-selected setup applies to your next call.
+The chip in the corner of Home names the active connection setup and its call scope. Its
+tooltip adds joining privacy, server status and whether incoming hosting has been verified.
+Press it to switch setups; the selected setup applies to your next call.
 
 Open **Manage connections** to name the current setup or create one for another network
 or VPS. **New setup** copies the current fields. **Save changes** validates the choices
@@ -64,7 +63,7 @@ until a different setup or mode is saved; internet tests stay disabled until the
   device choices, effects and volumes between runs. Standard Linux/macOS runs currently keep
   these choices only while Veil stays open. Muting or stopping the camera closes that device.
 - Noise suppression on your microphone is on by default. Turn it off in Audio settings
-  when you want to transmit music or other background sound. **Remove noise from others**
+  when you want to transmit music or other background sound. **Remove others' noise**
   is optional and off by default. Both run on your device.
 - Choose **Share**, pick a screen or application, optionally select an area, then press
   **Share**. A preview and a small sharing bar show what is being sent. Stop sharing from

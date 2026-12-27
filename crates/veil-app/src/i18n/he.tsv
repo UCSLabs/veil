@@ -673,7 +673,7 @@
 	Turn off Hide my address to host.	יש לכבות את הסתרת הכתובת כדי לארח.
 	Turn off the lobby?	האם לכבות את הלובי?
 	Turn on Local only first.	יש להפעיל מצב מקומי בלבד תחילה.
-	Turn on Open hosting ports in Settings > Connection and UPnP or NAT-PMP in the router, or forward the call's UDP port and add the public address under Settings > Connection, or add a public rendezvous.	יש להפעיל את פתיחת פורטי אירוח תחת הגדרות > חיבור ואת UPnP או NAT-PMP בנתב, או להפנות את פורט ה-UDP של השיחה ולהוסיף את הכתובת הציבורית תחת הגדרות > חיבור, או להוסיף שרת ניווט ציבורי.
+	Turn on Open a port on my router in Settings > Connection and UPnP or NAT-PMP in the router, or forward the call's UDP port and add the public address under Settings > Connection, or add a public rendezvous.	יש להפעיל את האפשרות פתיחת פורט בנתב תחת הגדרות > חיבור ואת UPnP או NAT-PMP בנתב, או להפנות את פורט ה-UDP של השיחה ולהוסיף את הכתובת הציבורית תחת הגדרות > חיבור, או להוסיף שרת ניווט ציבורי.
 	Turn the camera on again when fewer apps are running, or turn blur off.	יש להפעיל את המצלמה שוב כשפחות יישומים פועלים, או לכבות את הטשטוש.
 	Turns them away.	דחיית המבקש.
 	Turns your camera off and uses lower-rate sound. For very slow networks such as 2G. Others' video still reaches you, at its smallest size when the call uses a forwarder.	כיבוי המצלמה ושימוש בשמע בקצב נמוך. לרשתות איטיות במיוחד כגון 2G. וידאו ממשתתפים אחרים עדיין יגיע, ברזולוציה הנמוכה ביותר כשהשיחה עוברת דרך שרת העברה.
@@ -703,7 +703,7 @@
 	Veil group code from {name}. Paste everyone's codes into Veil to check.\n{code}	קוד קבוצתי של Veil מאת {name}. יש להדביק את הקודים של כל המשתתפים אל Veil לאימות.\n{code}
 	Veil has no folder to keep LUTs in on this device.	ל-Veil אין תיקייה לשמירת קובצי LUT במכשיר זה.
 	Veil has no folder to save in here, so these settings last this run only.	ל-Veil אין תיקייה לשמירה כאן, לכן הגדרות אלה תקפות להפעלה הנוכחית בלבד.
-	Veil is not set to open a port: turn on Open hosting ports in Settings > Connection.	Veil אינה מוגדרת לפתוח פורט: יש להפעיל את פתיחת פורטי אירוח תחת הגדרות > חיבור.
+	Veil is not set to open a port: turn on Open a port on my router in Settings > Connection.	Veil אינה מוגדרת לפתוח פורט: יש להפעיל את האפשרות פתיחת פורט בנתב תחת הגדרות > חיבור.
 	Veil is sharing your screen	Veil משתפת את המסך
 	Veil picks the available person with the best connection.	Veil בוחרת במשתתף הזמין בעל החיבור הטוב ביותר.
 	Veil {version} is out	גרסת Veil {version} זמינה
