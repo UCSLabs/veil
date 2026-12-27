@@ -269,15 +269,30 @@ fn gain_at(t: f32, max: f32) -> f32 {
 
 /// A slim slider: a track filled in the accent colour up to a round knob, with a mark at 100%
 /// when the slider goes past it. Drag, click, or use the arrow keys when focused.
+///
+/// It fills from the reading edge, so in a right-to-left `ui` it runs the other way.
 pub(crate) fn slider(ui: &mut Ui, gain: &mut f32, max: f32, width: f32, label: &str) -> Response {
-    let (rect, mut response) = ui.allocate_exact_size(vec2(width, 24.0), Sense::click_and_drag());
+    slider_sized(ui, gain, max, vec2(width, 24.0), label)
+}
+
+/// [`slider`] with its own height, for the phone's larger touch target.
+pub(crate) fn slider_sized(
+    ui: &mut Ui,
+    gain: &mut f32,
+    max: f32,
+    size: egui::Vec2,
+    label: &str,
+) -> Response {
+    let rtl = crate::parts::layout::rtl(ui);
+    let (rect, mut response) = ui.allocate_exact_size(size, Sense::click_and_drag());
     let track = Rect::from_min_max(
         pos2(rect.left() + KNOB, rect.center().y - 2.0),
         pos2(rect.right() - KNOB, rect.center().y + 2.0),
     );
     let old = *gain;
     if let Some(pointer) = response.interact_pointer_pos() {
-        *gain = gain_at((pointer.x - track.left()) / track.width(), max);
+        let along = (pointer.x - track.left()) / track.width();
+        *gain = gain_at(if rtl { 1.0 - along } else { along }, max);
     }
     if response.has_focus() {
         ui.memory_mut(|m| {
@@ -291,7 +306,7 @@ pub(crate) fn slider(ui: &mut Ui, gain: &mut f32, max: f32, width: f32, label: &
         });
         let step = ui.input(|i| {
             i32::from(i.key_pressed(Key::ArrowRight)) - i32::from(i.key_pressed(Key::ArrowLeft))
-        });
+        }) * if rtl { -1 } else { 1 };
         if step != 0 {
             *gain = (*gain + step as f32 * 0.05).clamp(0.0, max);
         }
@@ -305,12 +320,17 @@ pub(crate) fn slider(ui: &mut Ui, gain: &mut f32, max: f32, width: f32, label: &
         return response;
     }
     let painter = ui.painter();
-    let x = track.left() + track.width() * (*gain / max).clamp(0.0, 1.0);
+    let at = |share: f32| {
+        let share = if rtl { 1.0 - share } else { share };
+        track.left() + track.width() * share.clamp(0.0, 1.0)
+    };
+    let x = at(*gain / max);
     painter.rect_filled(track, CornerRadius::same(2), LINE);
-    let filled = Rect::from_min_max(track.min, pos2(x, track.max.y));
+    let from = if rtl { track.right() } else { track.left() };
+    let filled = Rect::from_two_pos(pos2(from, track.min.y), pos2(x, track.max.y));
     painter.rect_filled(filled, CornerRadius::same(2), ACCENT);
     if max > 1.0 {
-        let normal = track.left() + track.width() / max;
+        let normal = at(1.0 / max);
         painter.line_segment(
             [
                 pos2(normal, track.top() - 3.0),

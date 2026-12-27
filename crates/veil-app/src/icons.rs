@@ -35,6 +35,7 @@ pub fn set_segoe(segoe: bool) {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[allow(dead_code)]
 pub enum Icon {
     Mic,
     MicOff,
@@ -73,6 +74,30 @@ pub enum Icon {
     Refresh,
     /// An arrow pointing left, for going back. Drawn where there is no Segoe font.
     Back,
+    /// A gear, for settings.
+    Settings,
+    /// Three dots, for a menu of more.
+    More,
+    /// A calendar page.
+    Calendar,
+    /// A plus, for making something new.
+    Plus,
+    /// A pencil, for changing a name.
+    Edit,
+    /// A magnifying glass.
+    Search,
+    /// A clock face.
+    Clock,
+    /// A triangle with a mark, for a problem that needs a look.
+    Warn,
+    /// A QR code.
+    Qr,
+    /// A bin, for removing something kept.
+    Delete,
+    /// A pin, for keeping someone large.
+    Pin,
+    /// Two arrows apart, for full screen.
+    FullScreen,
 }
 
 impl Icon {
@@ -104,6 +129,18 @@ impl Icon {
             Self::Play => '\u{E768}',
             Self::Refresh => '\u{E72C}',
             Self::Back => '\u{E72B}',
+            Self::Settings => '\u{E713}',
+            Self::More => '\u{E712}',
+            Self::Calendar => '\u{E787}',
+            Self::Plus => '\u{E710}',
+            Self::Edit => '\u{E70F}',
+            Self::Search => '\u{E721}',
+            Self::Clock => '\u{E917}',
+            Self::Warn => '\u{E7BA}',
+            Self::Qr => '\u{ED14}',
+            Self::Delete => '\u{E74D}',
+            Self::Pin => '\u{E718}',
+            Self::FullScreen => '\u{E740}',
             Self::Mirror | Self::SpeakerView => return None,
         };
         Some(glyph)
@@ -138,7 +175,21 @@ impl Icon {
             Self::Play => '\u{E3D0}',    // play
             Self::Refresh => '\u{E036}', // arrow-clockwise
             Self::Mirror => '\u{ED6A}',  // flip-horizontal
-            Self::SpeakerView | Self::Back => return None,
+            // Drawn below: the bundled subset does not hold these.
+            Self::SpeakerView
+            | Self::Back
+            | Self::Settings
+            | Self::More
+            | Self::Calendar
+            | Self::Plus
+            | Self::Edit
+            | Self::Search
+            | Self::Clock
+            | Self::Warn
+            | Self::Qr
+            | Self::Delete
+            | Self::Pin
+            | Self::FullScreen => return None,
         };
         Some(glyph)
     }
@@ -198,6 +249,101 @@ impl Icon {
                 poly(&[(-0.4, 0.0), (0.4, 0.0)]),
                 poly(&[(-0.08, -0.32), (-0.4, 0.0), (-0.08, 0.32)]),
             ],
+            _ => self.more_shapes(size, stroke, p),
+        }
+    }
+
+    /// The rest of [`Self::shapes`]: the icons added for the redesigned screens (UI-01).
+    /// shortcut: drawn by hand, take them from Phosphor when the subset is next rebuilt.
+    fn more_shapes(self, size: f32, stroke: Stroke, p: impl Fn(f32, f32) -> Pos2) -> Vec<Shape> {
+        let poly =
+            |pts: &[(f32, f32)]| Shape::line(pts.iter().map(|&(x, y)| p(x, y)).collect(), stroke);
+        let ring = |x: f32, y: f32, r: f32| Shape::circle_stroke(p(x, y), r * size, stroke);
+        let spot =
+            |x: f32, y: f32, r: f32| Shape::circle_filled(p(x, y), r * size, stroke.color);
+        let square = |x0: f32, y0: f32, x1: f32, y1: f32| {
+            Shape::closed_line(vec![p(x0, y0), p(x1, y0), p(x1, y1), p(x0, y1)], stroke)
+        };
+        match self {
+            Self::Settings => {
+                let mut shapes = vec![ring(0.0, 0.0, 0.28), ring(0.0, 0.0, 0.1)];
+                for tooth in 0..8 {
+                    let (y, x) = (tooth as f32 * std::f32::consts::FRAC_PI_4).sin_cos();
+                    shapes.push(poly(&[(x * 0.3, y * 0.3), (x * 0.42, y * 0.42)]));
+                }
+                shapes
+            }
+            Self::More => vec![
+                spot(-0.32, 0.0, 0.08),
+                spot(0.0, 0.0, 0.08),
+                spot(0.32, 0.0, 0.08),
+            ],
+            Self::Calendar => vec![
+                square(-0.4, -0.32, 0.4, 0.4),
+                poly(&[(-0.4, -0.1), (0.4, -0.1)]),
+                poly(&[(-0.2, -0.44), (-0.2, -0.24)]),
+                poly(&[(0.2, -0.44), (0.2, -0.24)]),
+            ],
+            Self::Plus => vec![
+                poly(&[(-0.38, 0.0), (0.38, 0.0)]),
+                poly(&[(0.0, -0.38), (0.0, 0.38)]),
+            ],
+            Self::Edit => vec![
+                Shape::closed_line(
+                    vec![
+                        p(0.22, -0.4),
+                        p(0.4, -0.22),
+                        p(-0.2, 0.38),
+                        p(-0.4, 0.4),
+                        p(-0.38, 0.2),
+                    ],
+                    stroke,
+                ),
+                poly(&[(0.08, -0.26), (0.26, -0.08)]),
+            ],
+            Self::Search => vec![ring(-0.08, -0.08, 0.3), poly(&[(0.14, 0.14), (0.4, 0.4)])],
+            Self::Clock => vec![
+                ring(0.0, 0.0, 0.42),
+                poly(&[(0.0, -0.24), (0.0, 0.02), (0.18, 0.12)]),
+            ],
+            Self::Warn => vec![
+                Shape::closed_line(vec![p(0.0, -0.4), p(0.42, 0.36), p(-0.42, 0.36)], stroke),
+                poly(&[(0.0, -0.12), (0.0, 0.1)]),
+                spot(0.0, 0.23, 0.05),
+            ],
+            Self::Qr => vec![
+                square(-0.4, -0.4, -0.08, -0.08),
+                square(0.08, -0.4, 0.4, -0.08),
+                square(-0.4, 0.08, -0.08, 0.4),
+                spot(0.14, 0.14, 0.06),
+                spot(0.34, 0.14, 0.06),
+                spot(0.24, 0.24, 0.06),
+                spot(0.14, 0.34, 0.06),
+                spot(0.34, 0.34, 0.06),
+            ],
+            Self::Delete => vec![
+                poly(&[(-0.38, -0.26), (0.38, -0.26)]),
+                poly(&[(-0.14, -0.26), (-0.14, -0.4), (0.14, -0.4), (0.14, -0.26)]),
+                poly(&[(-0.28, -0.26), (-0.24, 0.4), (0.24, 0.4), (0.28, -0.26)]),
+            ],
+            Self::Pin => vec![
+                poly(&[(-0.2, -0.4), (0.2, -0.4)]),
+                poly(&[
+                    (-0.14, -0.4),
+                    (-0.14, -0.1),
+                    (-0.28, 0.08),
+                    (0.28, 0.08),
+                    (0.14, -0.1),
+                    (0.14, -0.4),
+                ]),
+                poly(&[(0.0, 0.08), (0.0, 0.42)]),
+            ],
+            Self::FullScreen => vec![
+                poly(&[(0.1, -0.4), (0.4, -0.4), (0.4, -0.1)]),
+                poly(&[(0.4, -0.4), (0.08, -0.08)]),
+                poly(&[(-0.1, 0.4), (-0.4, 0.4), (-0.4, 0.1)]),
+                poly(&[(-0.4, 0.4), (-0.08, 0.08)]),
+            ],
             _ => Vec::new(),
         }
     }
@@ -229,7 +375,7 @@ mod tests {
 
     use super::*;
 
-    const ALL: [Icon; 27] = [
+    const ALL: [Icon; 39] = [
         Icon::Mic,
         Icon::MicOff,
         Icon::Video,
@@ -257,6 +403,18 @@ mod tests {
         Icon::Play,
         Icon::Refresh,
         Icon::Back,
+        Icon::Settings,
+        Icon::More,
+        Icon::Calendar,
+        Icon::Plus,
+        Icon::Edit,
+        Icon::Search,
+        Icon::Clock,
+        Icon::Warn,
+        Icon::Qr,
+        Icon::Delete,
+        Icon::Pin,
+        Icon::FullScreen,
     ];
 
     #[test]
