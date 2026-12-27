@@ -414,7 +414,7 @@ fn a_page_goes_back_and_keeps_its_column_centred() {
         let mut bench = Bench::new(form, false);
         let mut back = false;
         let mut draw = |ui: &mut Ui| {
-            back |= page::page(ui, "settings", "Settings", "Home", |ui| {
+            back |= page::page(ui, "settings", "Settings", "Home", page::PAGE_WIDTH, |ui| {
                 group(ui, |ui| Row::new("Language").value("English").nav(ui));
             });
         };

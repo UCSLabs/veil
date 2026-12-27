@@ -28,6 +28,22 @@ fn people_waiting_are_one_tap_from_admit() {
 }
 
 #[test]
+fn someone_removed_earlier_takes_two_taps_to_admit() {
+    let mut call = live(true, &["Ana"]);
+    call.lobby.push(waiting(8, "Priya"));
+    call.handover.removed_earlier = vec![8];
+    let mut page = on_phone(call);
+    page.click("People and lobby, someone waiting");
+    page.expect("Removed earlier");
+    page.expect_none("Admit again");
+    page.click("Admit");
+    assert!(page.asked().is_empty());
+    page.expect("Click Admit again to let them in.");
+    page.click("Admit");
+    assert_eq!(page.asked(), [Action::Admit(8)]);
+}
+
+#[test]
 fn turning_the_lobby_off_asks_in_a_sheet() {
     let mut page = on_phone(live(true, &["Ana"]));
     page.click("People and lobby");

@@ -149,6 +149,28 @@ fn a_narrow_window_keeps_every_way_on() {
 }
 
 #[test]
+fn a_wide_window_has_today_and_nearby_beside_starting_a_call() {
+    let folder = Folder::new("home-wide");
+    let mut page = Page::desktop_in(&folder);
+    let beside = |page: &Page| {
+        let (start, today) = (page.rect("New call"), page.centre("Calendar"));
+        today.x > start.right() && today.y < start.bottom()
+    };
+    for size in [vec2(880.0, 600.0), vec2(1920.0, 1040.0)] {
+        page.size = size;
+        page.settle();
+        assert!(beside(&page), "{size:?}");
+        page.expect("No more meetings");
+        page.centre("Find nearby calls");
+        // The setup and Settings are in the corners, over nothing.
+        assert!(page.rect("Default · Internet + local").bottom() < page.rect("Jo").top());
+    }
+    page.size = vec2(700.0, 900.0);
+    page.settle();
+    assert!(!beside(&page));
+}
+
+#[test]
 fn hovering_a_control_explains_it() {
     let mut page = Page::desktop();
     let (title, detail) = ("New call", "People you invite wait in the lobby");

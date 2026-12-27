@@ -33,7 +33,7 @@ mod invites;
 mod link_notes;
 mod loopback;
 mod moderation;
-mod names;
+pub(crate) mod names;
 mod pinhole;
 pub mod plan;
 mod reach;

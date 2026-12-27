@@ -62,3 +62,14 @@ fn the_menus_switches_flip_mirror_and_framing() {
     assert_eq!(page.app.media.mirror(), !mirror);
     assert_eq!(page.app.framing.enabled(), !framing);
 }
+
+#[test]
+fn share_is_in_the_sheet_and_asks_about_sound_first() {
+    let mut page = on_phone(live(false, &["Ana"]));
+    page.click("Call options");
+    page.click("Share screen");
+    page.expect_none("Call security");
+    page.expect("Include phone sound");
+    page.click("Cancel");
+    page.expect_none("Include phone sound");
+}

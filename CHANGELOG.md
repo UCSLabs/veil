@@ -10,12 +10,23 @@ All notable changes to Veil. Dates are dd/mm/yyyy.
 
 ### Changed
 
-- **Clearer colours, and a calmer Call ended screen.** The first step of the new design. White
-  text on the purple and red buttons, red error text and links are now easier to read. Text on
-  the desktop is slightly larger. The screen after a call shows the logo, why the call ended and
-  one button, and on the phone that button is within reach of your thumb.
-- **Settings has its own page.** The gear in the corner of Home opens it. The tools that were
-  under the form on Home are there now.
+- **A new design for every screen, on desktop and phone.** Fewer words, one main button on each
+  screen, and larger, clearer text and colours. Explanations are in tooltips.
+- **A wide window is used.** Before a call, the picture is large with nothing over it, and the
+  devices and settings are beside it. Home has today's meetings and nearby calls beside New call.
+  Settings and Connection are in two columns. A narrow window has one column.
+- **Audio, Video and Effects are side panels in a call**, so the video moves over and is not
+  covered. More, and the menu on a person, work by keyboard alone.
+- **Settings has its own page.** The gear in the corner of Home opens it.
+- **The call has a quiet header and equal tiles**, and says over the stage who is waiting or when
+  it is reconnecting.
+- **Nearby calls are a short list on Home**, with six boxes for the host's code and a clear
+  question before you join a host you have not verified.
+- **An invite that has expired says so where you pasted it.** The QR code shows its Copy button
+  without scrolling.
+- **The sharing bar says what you share** and whether your computer's sound goes with it. On the
+  phone, Share is also in More.
+- **"End call for everyone" asks again first.** The reasons a call ended are shorter.
 - **The lobby shows the name a guest chose.** The row and the lobby alert say "Ana (3fa9c1ab)",
   with the start of the guest's device key, so two people with one name can be told apart. The
   name is sent when the guest asks to join. Nobody checks it, so compare the safety number.
@@ -23,6 +34,11 @@ All notable changes to Veil. Dates are dd/mm/yyyy.
 
 ### Fixed
 
+- **Someone removed earlier in a call is let back in only after a second Admit** in the "Still
+  waiting" reminder and on the phone too. One click was enough there.
+- **The invite card shows less of the link.** It showed the start of a short link's secret, which
+  someone could read in a shared screen. It was never enough to join with.
+- **A person has one colour** on their tile and in People and Security.
 - **A guest's clicks are no longer lost while links are being made.** While Veil was still
   connecting to other people, a moderator's admit, decline, mute or remove, an ask to verify
   and Available to host did nothing. Available to host even showed as on, but the host never

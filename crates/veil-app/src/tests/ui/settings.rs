@@ -173,6 +173,18 @@ fn hovering_a_tool_explains_it() {
 }
 
 #[test]
+fn the_smallest_window_shows_every_setting_without_scrolling() {
+    let mut page = settings();
+    page.size = vec2(880.0, 600.0);
+    page.settle();
+    let at = |name: &str| page.rect(name);
+    assert!(at("Copy device key").left() > at("Lobby alerts").right());
+    for last in ["Auto volume", "Check for updates"] {
+        assert!(at(last).bottom() <= 600.0, "{last}");
+    }
+}
+
+#[test]
 fn the_page_leads_back_home() {
     let mut page = settings();
     page.click("Home");

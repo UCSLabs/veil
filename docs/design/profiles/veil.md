@@ -27,20 +27,21 @@ Drawings: [`../ui-concept/`](../ui-concept/) and its [slide show](../ui-concept/
 
 | Screen | Pattern | Primary action |
 |---|---|---|
-| Home | Start (LAY-01) | New call |
+| Home | Start (LAY-01), with today's meetings and nearby calls in a card beside it. One column in a narrow window | New call |
 | Pre-join | Two columns: the preview with the effects under it, and the devices, settings and main button beside it. One scrolling column in a narrow or low window | Join now |
 | Call | Workspace (LAY-03) | none: Leave is the danger action |
 | Calendar | Workspace (LAY-03) | New meeting |
 | People, Chat, Security | Side panel (LAY-04) | Admit, Send, none |
 | Effects, Audio, Video | Side panel (LAY-04), so the stage moves over | none |
 | More | Menu (MEN-01) | none |
-| Settings, Connection, Connection check | Page (LAY-02) | none |
+| Settings, Connection | Page (LAY-02), in two columns. One column in a narrow window | none |
+| Connection check | Page (LAY-02) | none |
 | Leave the call, Update, Nearby code | Dialog (LAY-05) | Hand over and leave, Update, Join |
-| Call ended, Removed, Not let in | Start, two choices (STA-02) | Rejoin or Home |
+| Call ended, Removed, Not let in | Start, two choices (STA-02): the mark, with the words and both buttons beside it. One column in a narrow window | Back to home |
 
 Home's list is today's meetings (at most 3, including the due-meeting capsule; the capsule's
 Start or Join stays secondary so Home keeps one accent button, PRI-02). Its status chip is the
-connection setup.
+connection setup, in the corner across from Settings.
 
 ## Action bar (the control bar)
 
@@ -108,8 +109,8 @@ Where `veil-app` does not yet match the core and this profile:
 - `interact_size.y` is 34 (core: inputs 44 to 52, rows 52) and `FORM_WIDTH` is 512 (core start
   column: 320) on the screens not yet redrawn.
 - Motion timings are not in the code.
-- Avatars use the core's five colours, but tiles and People still hash the display name, not the
-  person's ID (`avatar_colour`).
+- Avatars use the core's five colours, picked by the person's ID on tiles, People and Security. The
+  lobby, chat and asks to verify still pick by the display name.
 - The phone's `PRIMARY`, `SELECTED`, `ON_SELECTED` and `LINK` in `mobile/widgets.rs` are now other
   names for core tokens. They go when the last phone screen moves to the parts.
 - Demo calls draw a full-width banner (`screens/call.rs`), not the Demo chip (VEIL-08).

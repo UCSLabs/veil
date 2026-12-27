@@ -1,5 +1,5 @@
 //! The phone's floating call bar: microphone, camera, chat, people, more and leave. Share is in
-//! the header. What it opens, and the strip that shows a share's sound, are in `share.rs`.
+//! the header and in More. What it opens, and the strip that shows a share's sound, are in `share.rs`.
 //!
 //! Invariant: six 48-point buttons fit a phone 360 points wide, so the gaps give way first.
 
@@ -39,7 +39,9 @@ pub fn show(view: &mut CallView, app: &mut VeilApp, ui: &mut egui::Ui) -> bool {
                     controls::camera(app, ui, false);
                     controls::chat(view, "Chat", ui);
                     controls::people(view, "People and lobby", ui);
-                    more::button(view, app, ui);
+                    if more::button(view, app, ui) {
+                        sheet = toggle_share(view, app, sheet);
+                    }
                     stay = !leave(ui);
                 });
             });
@@ -58,18 +60,26 @@ pub fn share_button(view: &mut CallView, app: &mut VeilApp, ui: &mut egui::Ui) {
     let button = IconButton::new(Icon::Share, name)
         .place(Place::Corner)
         .selected(sharing);
-    if !button.show(ui).clicked() {
-        return;
+    if button.show(ui).clicked() {
+        let ctx = ui.ctx().clone();
+        let sheet = share::current(view, app, &ctx);
+        let sheet = toggle_share(view, app, sheet);
+        share::remember(&ctx, sheet);
     }
-    if sharing {
+}
+
+/// Stops the share, or opens the sheet that starts one. Returns the sheet to keep.
+fn toggle_share(
+    view: &mut CallView,
+    app: &mut VeilApp,
+    sheet: Option<share::Sheet>,
+) -> Option<share::Sheet> {
+    if app.share.is_sharing() {
         app.share.stop();
         view.notify(crate::i18n::tr("Screen sharing stopped."));
-        return;
+        return sheet;
     }
-    let ctx = ui.ctx().clone();
-    if share::current(view, app, &ctx).is_none() {
-        share::remember(&ctx, Some(share::Sheet::Asking { with_sound: false }));
-    }
+    sheet.or(Some(share::Sheet::Asking { with_sound: false }))
 }
 
 /// Leave, with only its icon. True when pressed.

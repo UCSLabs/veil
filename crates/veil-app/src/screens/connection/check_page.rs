@@ -37,13 +37,14 @@ pub(super) fn show(app: &mut VeilApp, ui: &mut Ui, form: &mut Form) {
     let phone = shape(ui.ctx()) == layout::Form::Phone;
     let mut pressed = None;
     if phone {
-        pinned(ui, "check", |ui| pressed = actions(ui, form, save_first));
+        pinned(ui, "check", page::PAGE_WIDTH, |ui| pressed = actions(ui, form, save_first));
     }
     let back = page::page(
         ui,
         "connection-check",
         "Connection check",
         "Connection",
+        page::PAGE_WIDTH,
         |ui| {
             if save_first {
                 text::coloured(

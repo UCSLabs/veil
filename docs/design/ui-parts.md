@@ -152,7 +152,8 @@ pop-up from a menu: egui keeps only one.
 | Signature | When |
 |---|---|
 | `page::start(ui, id, width, \|ui, Part\| ..)` | First run, Home, joining, and the screens after a call. `draw` runs for `Part::Body`, then `Part::Actions`, which the phone keeps at the bottom. Width is `page::COLUMN` 320 |
-| `page::page(ui, id, title, back, add) -> bool` | Settings and Connection. True when back was pressed |
+| `page::page(ui, id, title, back, width, add) -> bool` | Settings and Connection. Width is `page::PAGE_WIDTH` 600, or `page::WIDE` 960 for a page of columns. True when back was pressed |
+| `page::columns(ui, share, \|ui, Half\| ..)` | Two columns in a wide desktop window, one after the other elsewhere. `draw` runs for `Half::First`, then `Half::Second`. `page::is_wide` says which it will be |
 | `page::back_link(ui, to) -> Response` | The same arrow elsewhere |
 | `page::side_panel(ui, id, title, close, add) -> bool` | People, Chat, Security, Audio, Video, Effects. False once closed. Draw it before the stage |
 | `overlay::overlay(&ui, id, title, close, width, add) -> bool` | A dialog, or a sheet on the phone. False once closed. Width is `overlay::DIALOG` 440. Closing must mean that nothing happened |

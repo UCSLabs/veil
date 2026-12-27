@@ -21,6 +21,7 @@ use eframe::egui::{
 };
 
 use super::{phone_invite, with_foot};
+use crate::handover_ui::{ADMIT_AGAIN, Removed};
 use crate::i18n::{hover_text, tr, trf};
 use crate::icons::Icon;
 use crate::model::{Participant, Waiting, clock};
@@ -106,16 +107,12 @@ fn settings(view: &mut CallView, ui: &mut Ui) {
 fn act(view: &mut CallView, ui: &Ui, asked: Asked) {
     let phone = form(ui.ctx()) == Form::Phone;
     match asked {
-        // shortcut: the phone admits someone removed earlier at once, as it always has, because
-        // it hides the notice that asks for a second tap. Share the check when it shows notices
-        // over an open panel.
-        Asked::Admit(id) if phone => {
-            view.call.admit(id);
-            view.notify(tr("Admitted"));
-        }
         Asked::Admit(id) => {
             if crate::handover_ui::admit_clicked(view, id) {
                 view.admit(id);
+                if phone {
+                    view.notify(tr("Admitted"));
+                }
             }
         }
         Asked::Decline(id) => view.call.decline(id),
@@ -140,16 +137,21 @@ fn lobby(view: &CallView, ui: &mut Ui, now: Instant) -> Option<Asked> {
     waiting.sort_by_key(|person| person.since);
     let mut asked = None;
     for (index, person) in waiting.into_iter().enumerate() {
-        let removed = form(ui.ctx()) == Form::Desktop
-            && view.call.handover.removed_earlier.contains(&person.id);
+        let removed = Removed::of(view, person.id);
         asked = card(ui, person, now, index == 0, removed).or(asked);
     }
     asked
 }
 
-/// One person waiting. `first` has the accent button; `removed` is someone removed or declined
-/// earlier in this call.
-fn card(ui: &mut Ui, waiting: &Waiting, now: Instant, first: bool, removed: bool) -> Option<Asked> {
+/// One person waiting. `first` has the accent button; `removed` is whether they were removed or
+/// declined earlier in this call.
+fn card(
+    ui: &mut Ui,
+    waiting: &Waiting,
+    now: Instant,
+    first: bool,
+    removed: Removed,
+) -> Option<Asked> {
     Frame::new()
         .fill(TILE)
         .corner_radius(CornerRadius::same(R_MD))
@@ -173,10 +175,14 @@ fn card(ui: &mut Ui, waiting: &Waiting, now: Instant, first: bool, removed: bool
                         let waited = clock(now.saturating_duration_since(waiting.since));
                         let words = trf("Waiting · {time}", &[("time", &waited)]);
                         text::coloured(ui, &words, Type::Small, theme::WARN);
-                        device(ui, waiting, removed);
+                        device(ui, waiting, removed != Removed::No);
                     });
                 });
             });
+            // The phone hides the notice that says so while a panel is open.
+            if removed == Removed::Asking && form(ui.ctx()) == Form::Phone {
+                text::coloured(ui, ADMIT_AGAIN, Type::Small, theme::WARN);
+            }
             let admit = if first {
                 Button::primary("Admit")
             } else {
@@ -305,7 +311,7 @@ fn person_row(ui: &mut Ui, person: &Participant, role: &str, removable: bool) ->
     }
     let mut lane = Lane::new(rect, S2);
     let at = lane.start(picture).center();
-    paint_avatar(ui, at, picture, &person.name, person.name.as_bytes());
+    paint_avatar(ui, at, picture, &person.name, &person.id.to_le_bytes());
     lane.start(S3);
     let mic = lane.end(MARK).center();
     let (icon, ink) = if person.muted {

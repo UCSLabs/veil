@@ -254,28 +254,45 @@ pub fn display_button(ui: &Ui, logical: &str) -> egui::WidgetText {
 /// Attaches a hover tooltip whose wrapped lines preserve logical RTL paragraph order and whose
 /// AccessKit description uses the logical string instead of visually reordered text.
 pub fn hover_text(response: Response, logical: &str) -> Response {
+    let room = tooltip_room(&response.ctx);
     if !is_rtl() || !bidi::contains_rtl(logical) {
-        return response.on_hover_text(logical);
+        let text = logical.to_owned();
+        return response.on_hover_ui(move |ui| {
+            ui.set_max_width(room);
+            ui.label(text);
+        });
     }
     describe_tooltip_for_accessibility(&response, logical);
     let text = logical.to_owned();
     response.on_hover_ui(move |ui| {
-        ui.set_max_width(ui.spacing().tooltip_width);
+        ui.set_max_width(room);
         ui_plain_label(ui, &text);
     })
 }
 
 /// Disabled-widget variant of [`hover_text`].
 pub fn disabled_hover_text(response: Response, logical: &str) -> Response {
+    let room = tooltip_room(&response.ctx);
     if !is_rtl() || !bidi::contains_rtl(logical) {
-        return response.on_disabled_hover_text(logical);
+        let text = logical.to_owned();
+        return response.on_disabled_hover_ui(move |ui| {
+            ui.set_max_width(room);
+            ui.label(text);
+        });
     }
     describe_tooltip_for_accessibility(&response, logical);
     let text = logical.to_owned();
     response.on_disabled_hover_ui(move |ui| {
-        ui.set_max_width(ui.spacing().tooltip_width);
+        ui.set_max_width(room);
         ui_plain_label(ui, &text);
     })
+}
+
+/// How wide a tooltip may be: egui's own width, or less on a phone, whose screen is narrower.
+fn tooltip_room(ctx: &egui::Context) -> f32 {
+    const EDGE: f32 = 24.0;
+    let widest = ctx.global_style().spacing.tooltip_width;
+    widest.min(ctx.content_rect().width() - 2.0 * EDGE).max(1.0)
 }
 
 fn describe_tooltip_for_accessibility(response: &Response, logical: &str) {

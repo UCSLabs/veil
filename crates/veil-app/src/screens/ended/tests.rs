@@ -44,6 +44,21 @@ fn the_phones_buttons_are_in_reach_of_a_thumb() {
 }
 
 #[test]
+fn a_wide_window_has_the_buttons_in_one_row_beside_the_mark() {
+    let mut bench = Bench::new(Form::Desktop, false);
+    bench.size = egui::vec2(1280.0, 800.0);
+    let found = bench.nodes(|ui| {
+        draw(ui, &sample("You left the call"));
+    });
+    let home = named(&found, "Back to home").rect;
+    let report = named(&found, "Connection report").rect;
+    let title = named(&found, "You left the call").rect;
+    assert!((home.center().y - report.center().y).abs() < 0.5);
+    assert!((title.left() - report.left()).abs() < 0.5);
+    assert!(home.left() > report.right());
+}
+
+#[test]
 fn each_button_does_what_it_says() {
     for form in [Form::Desktop, Form::Phone] {
         for (name, wanted) in [

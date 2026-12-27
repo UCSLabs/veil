@@ -283,9 +283,12 @@ pub fn avatar_colour(name: &str) -> Color32 {
     person_colour(name.as_bytes())
 }
 
-/// Up to two initials: first letters of the first and last words.
+/// Up to two initials: first letters of the first and last words. A key after the name, which
+/// tells two people of one name apart, is not a word of it.
 pub fn initials(name: &str) -> String {
-    let mut words = name.split_whitespace();
+    let plain = crate::engine::names::without_key_tail(name);
+    let plain = if plain.is_empty() { name } else { plain };
+    let mut words = plain.split_whitespace();
     let first = words.next().and_then(|w| w.chars().next());
     let last = words.last().and_then(|w| w.chars().next());
     first
@@ -305,6 +308,9 @@ mod tests {
         assert_eq!(initials("lucía de la Fuente"), "LF");
         assert_eq!(initials("Sam"), "S");
         assert_eq!(initials("  "), "");
+        assert_eq!(initials("Priya (ab12cd34)"), "P");
+        assert_eq!(initials("Amara Okafor (ab12cd34)"), "AO");
+        assert_eq!(initials("deadbeef"), "D", "a name that is only a key");
     }
 
     #[test]

@@ -158,7 +158,7 @@ fn only_the_start_of_a_long_link_is_on_the_stage() {
     let mut call = live(true, &[]);
     call.invite = format!("veil:{}", "a1".repeat(60));
     page.show_call(call);
-    page.expect("veil:a1a1a1a1a1a1a1a1a1a…");
+    page.expect("veil:a1a1a1a1a1…");
     page.expect_none(&"a1".repeat(20));
 }
 

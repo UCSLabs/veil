@@ -16,7 +16,6 @@ use crate::icons::Icon;
 use crate::parts::button::{Button, link, pair};
 use crate::parts::layout::{across, bar, column, form, rtl};
 use crate::parts::overlay::{DIALOG, overlay};
-use crate::parts::page::COLUMN;
 use crate::parts::row::{Row, group};
 use crate::parts::text;
 use crate::theme::{self, MUTED, S1, S2, S3, Type};
@@ -60,9 +59,7 @@ pub(super) enum Answer<T> {
 
 /// Nearby calls in Home's column: a link to look for them, then the search, then what it found.
 pub(super) fn slot(ui: &mut Ui, shown: &Shown<'_>) -> Option<Pressed> {
-    let width = form(ui.ctx())
-        .pick(COLUMN, f32::INFINITY)
-        .min(ui.available_width());
+    let width = ui.available_width();
     let draw = |ui: &mut Ui| {
         ui.set_width(width);
         ui.spacing_mut().item_spacing.y = S2;
@@ -96,12 +93,16 @@ fn announce(line: &egui::Response) {
     });
 }
 
-/// A row `width` wide in the middle of the column, in reading order.
+/// A row `width` wide in reading order: at the start of the desktop's column, under its headings,
+/// and in the middle of the phone's.
 fn middle<R>(ui: &mut Ui, width: f32, add: impl FnOnce(&mut Ui) -> R) -> R {
-    let height = form(ui.ctx()).target();
-    bar(ui, height, |ui| {
+    let form = form(ui.ctx());
+    bar(ui, form.target(), |ui| {
         ui.spacing_mut().item_spacing.x = 0.0;
-        ui.add_space(((ui.available_width() - width) / 2.0).max(0.0));
+        ui.add_space(
+            form.pick(0.0, (ui.available_width() - width) / 2.0)
+                .max(0.0),
+        );
         add(ui)
     })
 }

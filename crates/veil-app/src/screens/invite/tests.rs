@@ -82,3 +82,20 @@ fn hebrew_lifetime_text_uses_singular_for_one_minute() {
         "אדם אחד · יפוג בעוד 5 דקות"
     );
 }
+
+#[test]
+fn none_of_a_short_links_secret_is_on_the_card() {
+    let server = ["203.0.113.7:7700".parse().expect("address")];
+    let shown = || {
+        let mut rng = getrandom::rand_core::UnwrapErr(getrandom::SysRng);
+        let (short, _) =
+            veil_security::short_invite::ShortInvite::create("veil:full", &server, &mut rng)
+                .expect("short link");
+        let link = short.to_link();
+        assert!(link.chars().count() > LINK_SHOWN);
+        link.chars().take(LINK_SHOWN).collect::<String>()
+    };
+    // Each link has its own secret, so anything the two share is not part of it.
+    let first = shown();
+    assert!((0..8).all(|_| shown() == first));
+}

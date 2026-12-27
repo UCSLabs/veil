@@ -17,6 +17,7 @@ use crate::app::{Screen, VeilApp};
 use crate::icons::Icon;
 use crate::parts::icon_button::{IconButton, Place};
 use crate::parts::layout::{Form, across, form, rtl};
+use crate::parts::page::Half;
 use crate::parts::row::{Row, group};
 use crate::parts::{notice, page, text};
 use crate::theme::S2;
@@ -54,30 +55,39 @@ pub fn show(app: &mut VeilApp, ui: &mut Ui) {
     if let Some(Err(problem)) = app.log_opener.poll() {
         app.set_localized_home_error(problem.localized());
     }
-    let back = page::page(ui, "settings", "Settings", "Home", |ui| {
-        let phone = form(ui.ctx()) == Form::Phone;
-        if phone {
+    let back = page::page(ui, "settings", "Settings", "Home", page::WIDE, |ui| {
+        if form(ui.ctx()) == Form::Phone {
             sound(app, ui);
             ui.add_space(S2);
-        }
-        calls(app, ui);
-        if !phone {
+            calls(app, ui);
             ui.add_space(S2);
-            sound(app, ui);
+            device(app, ui);
+            return;
         }
-        ui.add_space(S2);
-        home_tools::this_device(app, ui);
-        if let Some(problem) = &app.home_error {
-            notice::error(ui, problem);
-        }
-        if form(ui.ctx()) == Form::Desktop {
-            home_tools::replace_key(app, ui);
-            ui.add_space(S2);
-            home_tools::about(app, ui);
-        }
+        page::columns(ui, 0.5, |ui, half| match half {
+            Half::First => {
+                calls(app, ui);
+                ui.add_space(S2);
+                sound(app, ui);
+            }
+            Half::Second => {
+                device(app, ui);
+                home_tools::replace_key(app, ui);
+                ui.add_space(S2);
+                home_tools::about(app, ui);
+            }
+        });
     });
     if back {
         app.go_home();
+    }
+}
+
+/// This device's tools, and what went wrong with the last one.
+fn device(app: &mut VeilApp, ui: &mut Ui) {
+    home_tools::this_device(app, ui);
+    if let Some(problem) = &app.home_error {
+        notice::error(ui, problem);
     }
 }
 

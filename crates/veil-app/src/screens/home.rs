@@ -1,8 +1,9 @@
 //! The first screen, on desktop and phone: your name, start a call, or join one with an invite
 //! link. With no name yet it is the first run (`home/welcome.rs`).
 //!
-//! Purpose: one calm column (LAY-01). Settings and a newer Veil are in the corners, and the
-//! connection setup is a chip that opens the saved ones (`home_setup.rs`).
+//! Purpose: the ways into a call, and in a wide window today's meetings and nearby calls in a
+//! card beside them (`page::columns`). Settings, a newer Veil and the connection setup, a chip
+//! that opens the saved ones (`home_setup.rs`), are in the corners.
 //!
 //! Invariants:
 //! - An invite is checked here (signature, expiry) before any device or network starts, so a
@@ -11,7 +12,7 @@
 //! - Every problem kept in `VeilApp::home_error` is on screen: under the name or the link when it
 //!   is about them, otherwise on a line of its own.
 
-use eframe::egui::{self, Id, Layout, Rect, Ui, UiBuilder, vec2};
+use eframe::egui::{self, Frame, Id, Layout, Margin, Rect, Ui, UiBuilder, vec2};
 
 use super::home_setup;
 use crate::app::{Screen, VeilApp};
@@ -20,7 +21,7 @@ use crate::icons::Icon;
 use crate::parts::button::{Button, Size};
 use crate::parts::field::Field;
 use crate::parts::layout::{Form, Lane, across, form, rtl};
-use crate::parts::page::{self, Part};
+use crate::parts::page::{self, Half, Part};
 use crate::parts::{notice, text};
 use crate::theme::{self, S2, S3, S4, S5, S6, Type};
 use crate::update::{self as updater, Install};
@@ -36,6 +37,10 @@ pub(super) use help::{HomeHelp, HomeHelpState, track_help};
 pub(crate) use invite_link::check_invite;
 
 const LOGO: f32 = 96.0;
+/// The height of what is in the desktop's corners.
+const CORNER: f32 = 40.0;
+/// Both columns of a wide window.
+const WIDE: f32 = 860.0;
 const NO_NAME: &str = "Enter your name first.";
 const NEW_CALL: &str = "Check your camera and microphone, then start the call and share an invite link. People you invite wait in the lobby until you admit them.";
 
@@ -170,46 +175,86 @@ fn first_run(app: &mut VeilApp, ui: &mut Ui, state: &mut State) {
 
 fn home(app: &mut VeilApp, ui: &mut Ui, state: &mut State, update: Option<&update::Update>) {
     let area = ui.available_rect_before_wrap();
+    if form(ui.ctx()) == Form::Desktop {
+        return desktop(app, ui, state, update, area);
+    }
     page::start(ui, "home", page::COLUMN, |ui, part| match part {
         Part::Body => {
             corners(app, ui, state, update, area);
-            if form(ui.ctx()) == Form::Phone {
-                let chips = if update.is_some() { 2.0 } else { 1.0 };
-                ui.add_space(chips * (Form::Phone.target() + S2));
-            }
-            logo(ui);
-            ui.add_space(S5 - S3);
-            your_name(app, ui, state);
+            let chips = if update.is_some() { 2.0 } else { 1.0 };
+            ui.add_space(chips * (Form::Phone.target() + S2));
+            you(app, ui, state);
         }
-        Part::Actions => match form(ui.ctx()) {
-            Form::Desktop => {
-                new_call(app, ui);
-                invite_field(app, ui, state);
-                nearby(app, ui);
-                if super::calendar::home_today(app, ui, ui.available_width()) {
-                    state.edit_name();
-                }
-                ui.add_space(S5);
-                let middle = Layout::top_down(egui::Align::Center);
-                let chip = ui.with_layout(middle, |ui| home_setup::chip(ui, &app.connection));
-                if let Some(action) = home_setup::menu(ui, &chip.inner, &app.connection) {
-                    home_setup::apply(app, action);
-                }
+        Part::Actions => {
+            nearby(app, ui);
+            invite_field(app, ui, state);
+            let keys = crate::media::lock(&app.keys).problem.clone();
+            if let Some(problem) = keys {
+                text::coloured(ui, &problem, Type::Small, theme::WARN);
             }
-            Form::Phone => {
-                nearby(app, ui);
-                invite_field(app, ui, state);
-                let keys = crate::media::lock(&app.keys).problem.clone();
-                if let Some(problem) = keys {
-                    text::coloured(ui, &problem, Type::Small, theme::WARN);
-                }
-                new_call(app, ui);
-            }
-        },
+            new_call(app, ui);
+        }
     });
 }
 
-/// Settings and a newer Veil in the top corners; on the phone the connection setup too. `area` is
+/// Starting and joining, with today and nearby calls beside them, or under them in a narrow window.
+fn desktop(
+    app: &mut VeilApp,
+    ui: &mut Ui,
+    state: &mut State,
+    update: Option<&update::Update>,
+    area: Rect,
+) {
+    let wide = page::is_wide(ui, area.width() - 2.0 * S4);
+    let width = if wide { WIDE } else { page::COLUMN };
+    page::start(ui, "home", width, |ui, part| {
+        if part == Part::Actions {
+            return;
+        }
+        corners(app, ui, state, update, area);
+        // The corners' own line, so that a low window has nothing under them.
+        ui.add_space(CORNER + S2);
+        page::columns(ui, 0.45, |ui, half| match half {
+            Half::First => {
+                you(app, ui, state);
+                new_call(app, ui);
+                invite_field(app, ui, state);
+            }
+            Half::Second if wide => {
+                let height = ui.available_height();
+                Frame::new()
+                    .fill(theme::SURFACE)
+                    .corner_radius(theme::R_MD)
+                    .inner_margin(Margin::same(S5 as i8))
+                    .show(ui, |ui| {
+                        ui.set_min_height(height - 2.0 * S5);
+                        around(app, ui, state, true);
+                    });
+            }
+            Half::Second => around(app, ui, state, false),
+        });
+    });
+}
+
+/// Calls that others started or planned: today's meetings, then what is nearby.
+fn around(app: &mut VeilApp, ui: &mut Ui, state: &mut State, in_card: bool) {
+    if super::calendar::home_today(app, ui, ui.available_width()) {
+        state.edit_name();
+    }
+    // At the foot of the card, or just below in a narrow window.
+    let left = ui.available_height() - Form::Desktop.target() - S3;
+    ui.add_space(if in_card { left.max(S2) } else { 0.0 });
+    nearby(app, ui);
+}
+
+/// Veil's mark and your name.
+fn you(app: &mut VeilApp, ui: &mut Ui, state: &mut State) {
+    logo(ui);
+    ui.add_space(S5 - S3);
+    your_name(app, ui, state);
+}
+
+/// Settings, a newer Veil and the connection setup in the top corners. `area` is
 /// the page. They stay in place when a small window scrolls.
 fn corners(
     app: &mut VeilApp,
@@ -220,7 +265,7 @@ fn corners(
 ) {
     let form = form(ui.ctx());
     let edge = vec2(form.pick(S6, S4), form.pick(S6, S2));
-    let height = form.pick(40.0, 44.0);
+    let height = form.pick(CORNER, 44.0);
     let strip = Rect::from_min_size(
         area.min + edge,
         vec2((area.width() - 2.0 * edge.x).max(1.0), height),
@@ -229,6 +274,12 @@ fn corners(
     let mut lane = Lane::new(strip, 0.0);
     match form {
         Form::Desktop => {
+            let start = lane.start(260.0_f32.min(strip.width() * 0.4));
+            let place = UiBuilder::new().max_rect(start).layout(across(rtl()));
+            let chip = home_setup::chip(&mut ui.new_child(place), &app.connection);
+            if let Some(action) = home_setup::menu(ui, &chip, &app.connection) {
+                home_setup::apply(app, action);
+            }
             lane.end(height + S3);
             // Narrow enough to stay clear of the mark in a small window.
             let mut place = at_end(ui, lane.end(200.0));

@@ -82,7 +82,7 @@ fn row(ui: &mut Ui, person: &Participant, open: bool) -> Response {
     }
     let mut lane = Lane::new(rect, S3);
     let at = lane.start(picture).center();
-    paint_avatar(ui, at, picture, &person.name, person.name.as_bytes());
+    paint_avatar(ui, at, picture, &person.name, &person.id.to_le_bytes());
     lane.start(S3);
     let at = lane.end(12.0).center();
     if can_open {

@@ -36,7 +36,6 @@ pub(in crate::screens) fn home_today(app: &mut VeilApp, ui: &mut Ui, width: f32)
     let due = app.calendar.due(now).into_iter().next();
     let mut selected = None;
     let mut focus_name = false;
-    ui.add_space(S2);
     ui.allocate_ui_with_layout(vec2(width, 0.0), column(rtl()), |ui| {
         ui.set_width(width);
         ui.spacing_mut().item_spacing.y = S1;
@@ -72,12 +71,9 @@ pub(in crate::screens) fn home_today(app: &mut VeilApp, ui: &mut Ui, width: f32)
     focus_name
 }
 
-/// "Today" over the meetings, when there are any, and the way into the calendar. Returns
-/// whether that was pressed.
+/// "Today" over the meetings, or over a line that says there are none, and the way into the
+/// calendar. Returns whether that was pressed.
 fn home_heading(ui: &mut Ui, any: bool) -> bool {
-    if !any {
-        return button::centred_link(ui, "Calendar").clicked();
-    }
     let mut pressed = false;
     bar(ui, 32.0 * zoom(ui), |ui| {
         let row = ui.max_rect();
@@ -95,6 +91,9 @@ fn home_heading(ui: &mut Ui, any: bool) -> bool {
             .widget_info(|| WidgetInfo::labeled(Role::Heading, true, heading));
         text::paint(ui, row, words, Place::Start, MUTED);
     });
+    if !any {
+        text::muted(ui, "No more meetings", Type::Secondary);
+    }
     pressed
 }
 

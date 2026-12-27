@@ -14,21 +14,25 @@ use crate::parts::{menu, overlay, text};
 use crate::screens::call::CallView;
 use crate::screens::{bar_menus, effects, panels::Panel};
 
-/// The More button, with its sheet while open.
-pub fn button(view: &mut CallView, app: &mut VeilApp, ui: &mut Ui) {
+/// The More button, with its sheet while open. Returns whether Share, or Stop share, was pressed
+/// there: the bar has the share sheet.
+pub fn button(view: &mut CallView, app: &mut VeilApp, ui: &mut Ui) -> bool {
     let more = IconButton::new(Icon::More, "Call options").place(Place::Bar);
     let id = Id::unique("phone-more-sheet");
     let mut open = ui.ctx().data(|data| data.get_temp(id)).unwrap_or(false);
     open |= more.show(ui).clicked();
+    let mut share = false;
     if open {
         open = overlay::overlay(ui, "more", "More", "Done", overlay::DIALOG, |ui| {
-            sheet(view, app, ui);
+            share = sheet(view, app, ui);
         });
     }
     ui.ctx().data_mut(|data| data.insert_temp(id, open));
+    share
 }
 
-fn sheet(view: &mut CallView, app: &mut VeilApp, ui: &mut Ui) {
+fn sheet(view: &mut CallView, app: &mut VeilApp, ui: &mut Ui) -> bool {
+    let mut share = false;
     text::section(ui, "Data use");
     bar_menus::data_use(app, ui);
     text::section(ui, "Layout");
@@ -36,6 +40,16 @@ fn sheet(view: &mut CallView, app: &mut VeilApp, ui: &mut Ui) {
         ui.close();
     }
     inset_group(ui, |ui| {
+        let sharing = app.share.is_sharing();
+        let label = if sharing {
+            "Stop share"
+        } else {
+            "Share screen"
+        };
+        if Row::new(label).action(ui).clicked() {
+            share = true;
+            ui.close();
+        }
         if view.call.is_host && Row::new("Invite someone").nav(ui).clicked() {
             view.mobile_invite = !view.mobile_invite;
             view.panel = None;
@@ -63,6 +77,7 @@ fn sheet(view: &mut CallView, app: &mut VeilApp, ui: &mut Ui) {
         }
     });
     bar_menus::follow_keyboard(ui);
+    share
 }
 
 /// The Data use choices, opened from `response`. A choice closes the menu.

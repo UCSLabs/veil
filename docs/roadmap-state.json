@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "revision": 45,
-  "updated_at": "2026-12-27T13:36:12+00:00",
+  "revision": 46,
+  "updated_at": "2026-12-27T13:43:20+00:00",
   "next_step": {
     "capability": "SHARE-01",
     "title": "Share computer sound with a screen",
@@ -312,9 +312,21 @@
       "started_at": "2026-12-27T13:25:27+00:00",
       "updated_at": "2026-12-27T13:36:12+00:00",
       "note": "Pre-join and the call's Audio, Video and Effects use the space beside the video; 956 veil-app tests pass. Next: Jeremy's answer, then the other screens and the open items of UI-01."
+    },
+    "ui-space-rest": {
+      "title": "Use the space on Home, Settings, Connection, Call ended",
+      "status": "active",
+      "started_at": "2026-12-27T13:43:20+00:00",
+      "updated_at": "2026-12-27T13:43:20+00:00",
+      "note": "Reading the roadmap and current evidence."
     }
   },
   "activity": [
+    {
+      "at": "2026-12-27T13:43:20+00:00",
+      "session": "ui-space-rest",
+      "note": "Session opened: Use the space on Home, Settings, Connection, Call ended"
+    },
     {
       "at": "2026-12-27T13:36:12+00:00",
       "session": "ui-space-prejoin",

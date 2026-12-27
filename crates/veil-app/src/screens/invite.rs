@@ -224,8 +224,9 @@ const CARD_GUESS: f32 = 440.0;
 const CARD_WIDTH: f32 = 480.0;
 /// The height of the box that shows the link, the same as the button under it.
 const LINK_BOX: f32 = 48.0;
-/// How much of the link is on screen: enough to know it by, not enough to join with.
-const LINK_SHOWN: usize = 24;
+/// How much of the link is on screen: enough to see that there is one. A short link with one IPv4
+/// server has its secret from the 16th character on, so none of it shows in a shared screen.
+const LINK_SHOWN: usize = 15;
 
 /// The card's top edge: centred on the stage, but never above its top.
 fn card_top(top: f32, bottom: f32, height: f32) -> f32 {

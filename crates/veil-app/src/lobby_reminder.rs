@@ -9,6 +9,7 @@
 //!   time now.
 //! - One dialog at a time, and at most one per waiting person. Closing it without a choice
 //!   does not bring it back for that person.
+//! - Someone removed earlier in this call needs a second Admit here too.
 //! - No reminder while the host has the lobby off (`lobby_gate.rs`).
 //! - The dialog closes by itself when its person is admitted, declined or leaves. Someone who
 //!   leaves and knocks again is new again.
@@ -18,11 +19,12 @@ use std::time::{Duration, Instant};
 
 use eframe::egui;
 
+use crate::handover_ui::{ADMIT_AGAIN, Removed, admit_clicked};
 use crate::model::clock;
 use crate::parts::button::{Button, pair};
 use crate::parts::{overlay::overlay, text};
 use crate::screens::call::CallView;
-use crate::theme::{TEXT, Type};
+use crate::theme::{TEXT, Type, WARN};
 
 /// How long someone waits before the host is reminded.
 pub const AFTER: Duration = Duration::from_secs(30);
@@ -84,6 +86,7 @@ pub fn show(view: &mut CallView, ui: &egui::Ui, now: Instant) {
     let name = waiting.name.clone();
     let waited = clock(now.saturating_duration_since(waiting.since));
     let safety = waiting.safety.clone();
+    let removed = Removed::of(view, id);
     let mut choice = None;
     let open = overlay(
         ui,
@@ -104,6 +107,15 @@ pub fn show(view: &mut CallView, ui: &egui::Ui, now: Instant) {
                 );
                 crate::i18n::hover_text(line, &safety_tip);
             }
+            match removed {
+                Removed::No => {}
+                Removed::Yes => {
+                    text::centred(ui, "Removed earlier", Type::Small, WARN);
+                }
+                Removed::Asking => {
+                    text::centred(ui, ADMIT_AGAIN, Type::Small, WARN);
+                }
+            }
             let (decline, admit) = pair(
                 ui,
                 Button::secondary("Decline").hint("Turns them away."),
@@ -117,7 +129,9 @@ pub fn show(view: &mut CallView, ui: &egui::Ui, now: Instant) {
         },
     );
     match choice {
-        Some(true) => view.admit(id),
+        Some(true) if admit_clicked(view, id) => view.admit(id),
+        // It asks once more, in the dialog, so the call's own notice of it would say it twice.
+        Some(true) => view.notice = None,
         Some(false) => view.call.decline(id),
         None if !open => view.reminder.dismiss(),
         None => {}

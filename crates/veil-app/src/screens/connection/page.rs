@@ -11,6 +11,7 @@ use super::{Form, View, check_page, fields, setups};
 use crate::app::{Screen, VeilApp};
 use crate::parts::button::{Button, Size, pair};
 use crate::parts::layout::{self, column, form as shape, rtl};
+use crate::parts::page::Half;
 use crate::parts::row::{Row, group};
 use crate::parts::{notice, page, text};
 use crate::theme::{PAGE, S2, S3, S4, S6, Type, WARN};
@@ -55,7 +56,7 @@ fn settings(app: &mut VeilApp, ui: &mut Ui, form: &mut Form) -> bool {
         (false, false) => "Home",
     };
     let before = form.draft.clone();
-    let gone = page::page(ui, "connection", "Connection", back, |ui| {
+    let gone = page::page(ui, "connection", "Connection", back, page::WIDE, |ui| {
         if form.saved && !form.dirty() && app.connection.problem.is_none() {
             let line = text::muted(ui, "Saved. Used from your next call.", Type::Secondary);
             announce(ui, line.id);
@@ -69,16 +70,21 @@ fn settings(app: &mut VeilApp, ui: &mut Ui, form: &mut Form) -> bool {
         ui.add_space(S2);
         setups::show(ui, form, &mut app.connection);
         ui.add_space(S2);
-        local_network(ui, form);
-        ui.add_space(S2);
-        fields::servers(ui, form, &app.connection);
-        ui.add_space(S2);
-        privacy(ui, form);
-        ui.add_space(S2);
-        let check = group(ui, |ui| Row::new("Connection check").nav(ui));
-        if check.clicked() {
-            form.view = View::Check;
-        }
+        page::columns(ui, 0.5, |ui, half| match half {
+            Half::First => {
+                local_network(ui, form);
+                ui.add_space(S2);
+                privacy(ui, form);
+            }
+            Half::Second => {
+                fields::servers(ui, form, &app.connection);
+                ui.add_space(S2);
+                let check = group(ui, |ui| Row::new("Connection check").nav(ui));
+                if check.clicked() {
+                    form.view = View::Check;
+                }
+            }
+        });
     });
     if form.draft != before {
         form.saved = false;
@@ -98,40 +104,51 @@ fn save_bar(app: &mut VeilApp, ui: &mut Ui, form: &mut Form) {
     if !form.dirty() && problem.is_none() {
         return;
     }
-    pinned(ui, "save", |ui| {
-        if let Some(error) = &form.save_error {
-            notice::error(ui, &error.localized());
-        } else if form.dirty() {
-            text::muted(ui, "Unsaved changes", Type::Small);
-        }
-        if let Some(problem) = &problem {
-            let line = text::coloured(ui, problem, Type::Small, WARN);
-            announce(ui, line.id);
-        }
-        if !form.dirty() {
+    pinned(ui, "save", page::WIDE, |ui| {
+        page::columns(ui, 0.5, |ui, half| match half {
+            Half::First => unsaved(ui, form, problem.as_deref()),
+            Half::Second => save_buttons(app, ui, form),
+        });
+    });
+}
+
+/// What is wrong, or that there is something to save.
+fn unsaved(ui: &mut Ui, form: &Form, problem: Option<&str>) {
+    if let Some(error) = &form.save_error {
+        notice::error(ui, &error.localized());
+    } else if form.dirty() {
+        text::muted(ui, "Unsaved changes", Type::Small);
+    }
+    if let Some(problem) = problem {
+        let line = text::coloured(ui, problem, Type::Small, WARN);
+        announce(ui, line.id);
+    }
+}
+
+fn save_buttons(app: &mut VeilApp, ui: &mut Ui, form: &mut Form) {
+    if !form.dirty() {
+        return;
+    }
+    let save = Button::primary("Save changes")
+        .hint(SAVE_HELP)
+        .size(Size::Panel);
+    let save = if form.edited() {
+        let discard = Button::secondary("Discard edits").size(Size::Panel);
+        let (discard, save) = pair(ui, discard, save);
+        if discard.clicked() {
+            let id = form.setup_id.unwrap_or(app.connection.active_id());
+            form.load_setup(&app.connection, id);
             return;
         }
-        let save = Button::primary("Save changes")
-            .hint(SAVE_HELP)
-            .size(Size::Panel);
-        let save = if form.edited() {
-            let discard = Button::secondary("Discard edits").size(Size::Panel);
-            let (discard, save) = pair(ui, discard, save);
-            if discard.clicked() {
-                let id = form.setup_id.unwrap_or(app.connection.active_id());
-                form.load_setup(&app.connection, id);
-                return;
-            }
-            save
-        } else {
-            save.wide().show(ui)
-        };
-        if save.clicked() && form.save(&mut app.connection) {
-            app.updates
-                .set_network_allowed(!app.connection.saved.local_only);
-            app.data_use.set(app.connection.saved.data_use);
-        }
-    });
+        save
+    } else {
+        save.wide().show(ui)
+    };
+    if save.clicked() && form.save(&mut app.connection) {
+        app.updates
+            .set_network_allowed(!app.connection.saved.local_only);
+        app.data_use.set(app.connection.saved.data_use);
+    }
 }
 
 fn local_network(ui: &mut Ui, form: &mut Form) {
@@ -187,9 +204,9 @@ pub(super) fn announce(ui: &Ui, id: Id) {
         .accesskit_node_builder(id, |node| node.set_live(accesskit::Live::Polite));
 }
 
-/// A strip at the bottom of the window, its content as wide as the page above it. Draw it
+/// A strip at the bottom of the window, its content `width` wide like the page above it. Draw it
 /// before the page, which takes what is left.
-pub(super) fn pinned(ui: &mut Ui, id: &str, add: impl FnOnce(&mut Ui)) {
+pub(super) fn pinned(ui: &mut Ui, id: &str, width: f32, add: impl FnOnce(&mut Ui)) {
     Panel::bottom(Id::unique(("connection-foot", id)))
         .show_separator_line(false)
         .frame(Frame::new().fill(PAGE).inner_margin(Margin {
@@ -199,7 +216,7 @@ pub(super) fn pinned(ui: &mut Ui, id: &str, add: impl FnOnce(&mut Ui)) {
             bottom: S6 as i8,
         }))
         .show(ui, |ui| {
-            let width = shape(ui.ctx()).pick(page::PAGE_WIDTH, f32::INFINITY);
+            let width = shape(ui.ctx()).pick(width, f32::INFINITY);
             narrow(ui, width, add);
         });
 }

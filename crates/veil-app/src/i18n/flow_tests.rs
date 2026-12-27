@@ -182,7 +182,7 @@ fn literals_choices_and_constants_are_found_but_ids_and_translated_text_are_not(
         use crate::parts::button::Button;
         const WHY: &str = "Not yet";
         Button::primary(if on { "Stop, now" } else { "Start" }).hint(WHY).show(ui);
-        page::page(ui, "an-id", "Title", "Home", |ui| {});
+        page::page(ui, "an-id", "Title", "Home", page::PAGE_WIDTH, |ui| {});
         Row::new(&crate::i18n::trf("{n} left", &[("n", &n)])).nav(ui);
         Row::named("Ana").value("").nav(ui);
         ui.label("old style");
