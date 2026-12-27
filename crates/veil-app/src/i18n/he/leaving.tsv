@@ -1,2 +1,61 @@
 # Leaving (#182): Hebrew for words this redesign flow adds. Only #182 edits this file.
 # Columns: context<TAB>source<TAB>target
+	Leave the call	יציאה מהשיחה
+	Pick who hosts next, so the call goes on.	יש לבחור מי יארח בהמשך, כדי שהשיחה תימשך.
+	End call for everyone	סיום השיחה לכולם
+	End the call for everyone?	לסיים את השיחה לכולם?
+	The call goes on with the new host. Earlier invite links no longer work.	השיחה נמשכת עם המארח החדש. קישורי הזמנה קודמים אינם תקפים עוד.
+	Leaving ends the call for everyone.	יציאה תסיים את השיחה לכולם.
+	Ask the host for a new link.	יש לבקש קישור חדש מהמארח.
+	The connection report may say why.	ייתכן שדוח החיבור יסביר את הסיבה.
+	The call did not start	השיחה לא התחילה
+	Couldn't reach the host	לא ניתן להגיע למארח
+	Couldn't reach the call	לא ניתן להגיע לשיחה
+	The host ended the call	המארח סיים את השיחה
+	You were removed	הוסרת מהשיחה
+	The connection was lost	החיבור אבד
+	The connection to the host could not be restored. Join with a new invite.	לא ניתן היה לשחזר את החיבור למארח. יש להצטרף עם הזמנה חדשה.
+	The call was lost while the host changed. Ask for a new link.	השיחה אבדה בזמן החלפת המארח. יש לבקש קישור חדש.
+	The call became too busy	השיחה נעשתה עמוסה מדי
+	The call became too busy to keep up. Join again with a new invite.	השיחה נעשתה עמוסה מדי ולא ניתן היה לעמוד בקצב. יש להצטרף שוב עם הזמנה חדשה.
+	The call became too busy while connecting. Join again with a new invite.	השיחה נעשתה עמוסה מדי בזמן ההתחברות. יש להצטרף שוב עם הזמנה חדשה.
+	The call became too busy to keep up. Start a new call.	השיחה נעשתה עמוסה מדי ולא ניתן היה לעמוד בקצב. יש להתחיל שיחה חדשה.
+	Start a new call.	יש להתחיל שיחה חדשה.
+	The call stopped unexpectedly	השיחה נעצרה באופן בלתי צפוי
+	The call failed	השיחה נכשלה
+	The host didn't let you in	המארח לא אישר את הכניסה
+	The call is full	השיחה מלאה
+	Ask for a new link once someone leaves.	יש לבקש קישור חדש לאחר שמשתתף יעזוב.
+	The call is full.	השיחה מלאה.
+	This link no longer works	הקישור אינו פועל עוד
+	It was already used or has expired. Ask the host for your own.	הוא כבר נוצל או שתוקפו פג. יש לבקש מהמארח קישור אישי.
+	This invite link was already used or has expired. Each link lets one person in, so ask the host for your own.	קישור ההזמנה כבר נוצל או שתוקפו פג. כל קישור מאפשר כניסה למשתתף אחד, ולכן יש לבקש מהמארח קישור אישי.
+	This invite is for a call that has ended.	הזמנה זו מיועדת לשיחה שהסתיימה.
+	The host changed	המארח התחלף
+	The host changed. Ask for a new link.	המארח התחלף. יש לבקש קישור חדש.
+	This invite link is no longer available. Ask the host for a new one.	קישור ההזמנה אינו זמין עוד. יש לבקש קישור חדש מהמארח.
+	This link has expired	תוקף הקישור פג
+	This invite link has expired. Ask the host for a new one.	תוקף קישור ההזמנה פג. יש לבקש קישור חדש מהמארח.
+	This link does not work	הקישור אינו פועל
+	This invite link does not work.	קישור ההזמנה אינו פועל.
+	Local only needs the full link	מצב מקומי בלבד דורש קישור מלא
+	Ask the host to use Copy full link or show its QR code.	יש לבקש מהמארח להעתיק את הקישור המלא או להציג את קוד ה-QR שלו.
+	Local only needs the full invitation. Ask the host to use Copy full link or show its QR code.	מצב מקומי בלבד דורש הזמנה מלאה. יש לבקש מהמארח להעתיק את הקישור המלא או להציג את קוד ה-QR שלו.
+	Update Veil to join	יש לעדכן את Veil כדי להצטרף
+	This call needs a newer version.	שיחה זו דורשת גרסה חדשה יותר.
+	Update Veil to join this call.	יש לעדכן את Veil כדי להצטרף לשיחה זו.
+	The host did not answer.	המארח לא ענה.
+	The link may have expired, or the host has left.	ייתכן שתוקף הקישור פג, או שהמארח עזב.
+	The host's router did not open a port. Ask them to turn on UPnP or forward a port.	הנתב של המארח לא פתח פורט. יש לבקש מהמארח להפעיל UPnP או להפנות פורט.
+	This invite has no address your network can reach. The host's router did not open a port: ask the host to turn on UPnP, or to forward a port (Settings > Connection).	אין בהזמנה זו כתובת שהרשת שלך יכולה להגיע אליה. הנתב של המארח לא פתח פורט: יש לבקש מהמארח להפעיל UPnP או להפנות פורט (הגדרות > חיבור).
+	It may have ended, or your network may block it. Ask the host for the full link.	ייתכן שהיא הסתיימה, או שהרשת שלך חוסמת אותה. יש לבקש מהמארח את הקישור המלא.
+	Could not reach the call for this invite link. The call may have ended, or your network may block it: ask the host for the full link.	לא ניתן להגיע לשיחה של קישור הזמנה זה. ייתכן שהשיחה הסתיימה, או שהרשת שלך חוסמת אותה: יש לבקש מהמארח את הקישור המלא.
+	Hide my address and Local only do not work together. Turn one off in Connection.	הסתרת הכתובת ומצב מקומי בלבד אינם פועלים יחד. יש לכבות אחד מהם בהגדרות החיבור.
+	Your rendezvous server does not let this device host. Send its owner your device key.	שרת הניווט שהוגדר אינו מאפשר למכשיר זה לארח. יש לשלוח לבעליו את מפתח המכשיר.
+	The rendezvous server in Settings > Connection does not let this device host. Send its owner your device key (Copy device key on Home).	שרת הניווט שתחת הגדרות > חיבור אינו מאפשר למכשיר זה לארח. יש לשלוח לבעליו את מפתח המכשיר (העתקת מפתח המכשיר בדף הבית).
+	Veil could not make an invite.	Veil לא הצליחה ליצור הזמנה.
+	Cannot make an invite.	לא ניתן ליצור הזמנה.
+	It may have left, or its firewall may be blocking Veil.	ייתכן שהמארח עזב, או שחומת האש שלו חוסמת את Veil.
+	Veil could not open the network.	Veil לא הצליחה לפתוח את הרשת.
+	Veil could not reach a server you set in Connection.	Veil לא הצליחה להגיע לשרת שהוגדר בהגדרות החיבור.
+	The call stopped unexpectedly.	השיחה נעצרה באופן בלתי צפוי.

@@ -1,11 +1,15 @@
 //! The screen after a call: why it ended, how long it lasted, and the ways on.
 //!
-//! Invariant: the reason is always shown in full. It may be a security state, such as being
-//! removed from the call or a host who did not let you in.
+//! Invariant: the reason is always shown. It may be a security state, such as being removed
+//! from the call or a host who did not let you in. `reason.rs` picks the words.
 
 use std::time::{Duration, Instant};
 
 use eframe::egui::{self, Rect, Sense, vec2};
+
+mod reason;
+
+use reason::{Badge, said};
 
 use crate::app::{Screen, VeilApp};
 use crate::model::{Call, CallStatus, clock};
@@ -13,11 +17,12 @@ use crate::parts::button::{Button, Size, centred_link};
 use crate::parts::layout::{Form, form};
 use crate::parts::page::{self, Part};
 use crate::parts::text;
-use crate::theme::{self, S1, S3, S6, Type};
+use crate::theme::{self, R_XL, S1, S3, S6, Type};
 
 /// Wide enough for the longest reason on two lines.
 const COLUMN: f32 = 440.0;
-const LOGO: f32 = 96.0;
+const BADGE: f32 = 96.0;
+const GLYPH: f32 = 36.0;
 
 /// What the screen shows about the call that ended.
 pub struct Ended {
@@ -65,12 +70,21 @@ fn draw(ui: &mut egui::Ui, ended: &Ended) -> Option<Pressed> {
     let mut pressed = None;
     page::start(ui, "ended", COLUMN, |ui, part| match part {
         Part::Body => {
+            let said = said(&ended.reason);
             ui.spacing_mut().item_spacing.y = S1;
-            logo(ui);
+            paint_badge(ui, said.badge);
             ui.add_space(S6);
-            text::centred_heading(ui, &ended.reason, Type::Page);
-            let facts = format!("{} · {}", ended.title, clock(ended.lasted));
-            text::centred(ui, &facts, Type::Body, theme::MUTED);
+            text::centred_heading(ui, said.title, Type::Page);
+            if !said.detail.is_empty() {
+                let line = text::centred(ui, said.detail, Type::Body, theme::MUTED);
+                if !said.hint.is_empty() {
+                    crate::i18n::hover_text(line, crate::i18n::tr(said.hint));
+                }
+            }
+            if said.joined {
+                let facts = format!("{} · {}", ended.title, clock(ended.lasted));
+                text::centred(ui, &facts, Type::Body, theme::MUTED);
+            }
         }
         Part::Actions => {
             let form = form(ui.ctx());
@@ -99,11 +113,17 @@ fn draw(ui: &mut egui::Ui, ended: &Ended) -> Option<Pressed> {
     pressed
 }
 
-/// Veil's mark, still: nothing is going on any more.
-fn logo(ui: &mut egui::Ui) {
-    let (row, _) = ui.allocate_exact_size(vec2(ui.available_width(), LOGO), Sense::hover());
-    let rect = Rect::from_center_size(row.center(), vec2(LOGO, LOGO));
-    crate::logo::still(ui, rect, theme::PAGE);
+/// Veil's mark, still, for an ordinary end; otherwise a glyph for what happened.
+fn paint_badge(ui: &mut egui::Ui, badge: Badge) {
+    let (row, _) = ui.allocate_exact_size(vec2(ui.available_width(), BADGE), Sense::hover());
+    let rect = Rect::from_center_size(row.center(), vec2(BADGE, BADGE));
+    let (icon, colour) = match badge {
+        Badge::Logo => return crate::logo::still(ui, rect, theme::PAGE),
+        Badge::Quiet(icon) => (icon, theme::MUTED),
+        Badge::Warn(icon) => (icon, theme::WARN),
+    };
+    ui.painter().rect_filled(rect, R_XL, theme::TILE);
+    icon.paint(ui.painter(), rect.center(), GLYPH, colour);
 }
 
 #[cfg(all(test, windows))]
