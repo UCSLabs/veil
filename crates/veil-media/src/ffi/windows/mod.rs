@@ -43,7 +43,7 @@ pub use camera::{CameraInfo, MfCamera, cameras};
 pub use decoder::MfDecoder;
 pub use locale::preferred_languages;
 pub use loopback::{LoopbackCapture, loopback_support};
-pub use pick::pick_file;
+pub use pick::{pick_file, save_file};
 pub use protect::{protect, unprotect};
 pub use screen_stream::ScreenStream;
 

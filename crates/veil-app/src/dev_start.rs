@@ -5,7 +5,8 @@
 //!
 //! Invariants:
 //! - This module exists only with the `dev-ui` feature, so released builds ignore the variable.
-//! - It opens Home, the simulated demo or synthetic report evidence, never a real call.
+//! - It opens Home, the Calendar, the simulated demo or synthetic report evidence, never a
+//!   real call.
 //! - `way-in-*` opens the demo as a host alone, with the invite card (the invite sheet on a
 //!   phone) showing that Way in state (`screens/invite.rs::way_in`).
 
@@ -18,6 +19,8 @@ enum Start {
     PreJoin,
     Call,
     Report,
+    /// The Calendar page in Week view, with `new`, `meeting` or `settings` open (or nothing).
+    Calendar(&'static str),
     WayIn(WayIn),
 }
 
@@ -26,6 +29,10 @@ fn parse(value: Option<&str>) -> Start {
         Some("prejoin") => Start::PreJoin,
         Some("call") => Start::Call,
         Some("report") => Start::Report,
+        Some("calendar") => Start::Calendar(""),
+        Some("calendar-new") => Start::Calendar("new"),
+        Some("calendar-meeting") => Start::Calendar("meeting"),
+        Some("calendar-settings") => Start::Calendar("settings"),
         Some("way-in-checking") => Start::WayIn(WayIn::Checking),
         Some("way-in-router") => Start::WayIn(WayIn::NoneFound(Some(GUIDE.into()))),
         Some("way-in-off") => Start::WayIn(WayIn::NoneFound(None)),
@@ -56,6 +63,10 @@ pub fn opened(mut app: VeilApp) -> VeilApp {
     if matches!(start, Start::Call | Start::WayIn(_)) {
         app.go_call(true);
     }
+    if let Start::Calendar(open) = start {
+        app.screen = Screen::Calendar;
+        crate::screens::calendar::dev_open(&mut app, open);
+    }
     if start == Start::Report {
         use crate::diagnostics::{Problem, Report, Snapshot, State, Step};
         let mut report = Report { started: true, ended: true, ..Default::default() };
@@ -84,6 +95,8 @@ mod tests {
         assert_eq!(parse(Some("call")), Start::Call);
         assert_eq!(parse(Some("prejoin")), Start::PreJoin);
         assert_eq!(parse(Some("report")), Start::Report);
+        assert_eq!(parse(Some("calendar")), Start::Calendar(""));
+        assert_eq!(parse(Some("calendar-new")), Start::Calendar("new"));
         assert_eq!(parse(Some("home")), Start::Home);
         assert_eq!(
             parse(Some("way-in-off")),

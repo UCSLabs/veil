@@ -38,6 +38,9 @@ pub const BLUR_STRENGTH_HINT: &str =
 const IMPORT_HINT: &str =
     "Add a colour look from a .cube LUT file. Veil keeps its own copy on this device.";
 
+/// The LUT import's name in `veil_media::pick`, so it never takes another page's file.
+const PICK_OWNER: pick::Owner = "luts";
+
 /// Shown wherever mirroring can be turned on or off.
 pub const MIRROR_HINT: &str =
     "Flips your camera left to right, for you and everyone in the call. Your choice is remembered.";
@@ -86,7 +89,13 @@ fn effects_menu(app: &mut VeilApp, ui: &mut Ui) {
 /// Opens the system's file chooser for a `.cube` file. Does nothing if one is open.
 pub fn start_import(luts: &Library) {
     luts.clear_notice();
-    pick::start("Import a LUT", "LUT (.cube)", "*.cube", MAX_FILE);
+    pick::start(
+        PICK_OWNER,
+        "Import a LUT",
+        "LUT (.cube)",
+        "*.cube",
+        MAX_FILE,
+    );
 }
 
 /// Called once a frame: imports a file the chooser returned or one dropped on the window,
@@ -107,7 +116,7 @@ pub fn take_imports(app: &VeilApp, ctx: &egui::Context) {
             Ok(picked) => Outcome::Picked(picked),
             Err(why) => Outcome::Failed(why),
         }),
-        None => pick::poll(),
+        None => pick::poll(PICK_OWNER),
     };
     match outcome {
         Some(Outcome::Picked(picked)) => {
@@ -120,7 +129,7 @@ pub fn take_imports(app: &VeilApp, ctx: &egui::Context) {
             app.luts.set_notice(why);
             ctx.request_repaint();
         }
-        Some(Outcome::Cancelled) => {}
+        Some(Outcome::Cancelled | Outcome::SavePath(_)) => {}
         // Android reports back by polling, so look again shortly while a chooser is open.
         None if cfg!(target_os = "android") => {
             ctx.request_repaint_after(std::time::Duration::from_millis(250));

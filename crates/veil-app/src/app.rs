@@ -31,6 +31,8 @@ pub enum Screen {
     Call(Box<CallView>),
     /// Settings > Connection, with the fields being edited.
     Connection(Box<crate::screens::connection::Form>),
+    /// The Calendar page; what it shows is kept in [`VeilApp::calendar_view`].
+    Calendar,
     Ended(Ended),
 }
 
@@ -94,6 +96,10 @@ pub struct VeilApp {
     pub persistent_call: bool,
     /// Saved interface language code (`None` follows system locale), kept in `preferences.rs`.
     pub language: Option<String>,
+    /// Your meetings and calendar settings, kept between runs (`calendar.rs`).
+    pub calendar: crate::calendar::Store,
+    /// Where the Calendar page is, kept while you go between pages.
+    pub calendar_view: crate::screens::calendar::View,
     ctx: egui::Context,
 }
 
@@ -158,6 +164,8 @@ impl VeilApp {
             lobby_alerts,
             persistent_call: false,
             language,
+            calendar: crate::calendar::Store::open(keystore::default_dir()),
+            calendar_view: crate::screens::calendar::View::default(),
             ctx: ctx.clone(),
         }
     }
@@ -285,6 +293,10 @@ impl VeilApp {
             you.muted = !self.want_mic;
             you.camera = self.want_camera;
         }
+        if let Some((id, day)) = self.calendar_view.pending_call.take() {
+            self.calendar.dismiss(id, day);
+        }
+        self.calendar_view.clear_transient();
         self.remote.clear();
         let mut view = CallView::new(call, engine);
         view.firewall = Some(self.firewall.clone());
@@ -366,6 +378,8 @@ impl VeilApp {
     }
 
     pub fn go_home(&mut self) {
+        self.calendar_view.pending_call = None;
+        self.calendar_view.clear_transient();
         #[cfg(target_os = "android")]
         veil_media::ffi::android::call_active(false);
         self.stop_sharing();
@@ -553,13 +567,22 @@ impl eframe::App for VeilApp {
             }
         }
         self.update_media(&ctx);
+        crate::screens::calendar::follow_zone(self);
+        crate::screens::calendar::poll_files(self, &ctx);
         match std::mem::replace(&mut self.screen, Screen::Home) {
             Screen::Home => {
-                self.screen = Screen::Home;
                 if cfg!(target_os = "android") {
                     crate::mobile::home(self, ui);
                 } else {
                     crate::screens::home::show(self, ui);
+                }
+            }
+            Screen::Calendar => {
+                self.screen = Screen::Calendar;
+                if cfg!(target_os = "android") {
+                    crate::mobile::home(self, ui);
+                } else {
+                    crate::screens::calendar::show(self, ui);
                 }
             }
             Screen::PreJoin { host } => {

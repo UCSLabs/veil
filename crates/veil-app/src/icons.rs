@@ -259,6 +259,21 @@ impl Icon {
                     poly(&[(-0.08 * dir, -0.32), (-0.4 * dir, 0.0), (-0.08 * dir, 0.32)]),
                 ]
             }
+            // A page with rings at the top and a band under them, as Segoe's Calendar.
+            Self::Calendar => vec![
+                Shape::rect_stroke(
+                    r(-0.4, -0.32, 0.4, 0.4),
+                    0.06 * size,
+                    stroke,
+                    StrokeKind::Middle,
+                ),
+                poly(&[(-0.4, -0.12), (0.4, -0.12)]),
+                poly(&[(-0.2, -0.44), (-0.2, -0.24)]),
+                poly(&[(0.2, -0.44), (0.2, -0.24)]),
+                Shape::rect_filled(r(-0.24, 0.02, -0.1, 0.14), 0.0, colour),
+                Shape::rect_filled(r(0.04, 0.02, 0.18, 0.14), 0.0, colour),
+                Shape::rect_filled(r(-0.24, 0.2, -0.1, 0.32), 0.0, colour),
+            ],
             _ => self.more_shapes(size, stroke, p),
         }
     }
@@ -287,12 +302,6 @@ impl Icon {
                 spot(-0.32, 0.0, 0.08),
                 spot(0.0, 0.0, 0.08),
                 spot(0.32, 0.0, 0.08),
-            ],
-            Self::Calendar => vec![
-                square(-0.4, -0.32, 0.4, 0.4),
-                poly(&[(-0.4, -0.1), (0.4, -0.1)]),
-                poly(&[(-0.2, -0.44), (-0.2, -0.24)]),
-                poly(&[(0.2, -0.44), (0.2, -0.24)]),
             ],
             Self::Plus => vec![
                 poly(&[(-0.38, 0.0), (0.38, 0.0)]),

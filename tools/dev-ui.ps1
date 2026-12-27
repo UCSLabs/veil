@@ -4,9 +4,10 @@
 #   powershell -ExecutionPolicy Bypass -File tools\dev-ui.ps1 -Screen prejoin
 #   powershell -ExecutionPolicy Bypass -File tools\dev-ui.ps1 -Screen home -Profile dev
 #
-# -Screen picks where Veil opens: call (the demo call, the default), prejoin or home, or a
-# host alone with one Way in warning: way-in-checking, way-in-router, way-in-off,
-# way-in-v6-may or way-in-v6-can.
+# -Screen picks where Veil opens: call (the demo call, the default), prejoin, home,
+# calendar, calendar-new, calendar-meeting or calendar-settings. The way-in-checking,
+# way-in-router, way-in-off, way-in-v6-may and way-in-v6-can options open a host alone
+# with the chosen Way in warning.
 # -Once builds, opens, checks Veil stays up, closes it and exits.
 # Press Ctrl+C to stop. The copy this script opened closes with it.
 #
@@ -18,7 +19,8 @@
 # - Reopening ends the demo or any call in that copy. Use a normal build to test real calls.
 
 param(
-    [ValidateSet('call', 'prejoin', 'home', 'way-in-checking', 'way-in-router', 'way-in-off',
+    [ValidateSet('call', 'prejoin', 'home', 'calendar', 'calendar-new', 'calendar-meeting',
+        'calendar-settings', 'way-in-checking', 'way-in-router', 'way-in-off',
         'way-in-v6-may', 'way-in-v6-can')]
     [string]$Screen = 'call',
     [ValidateSet('release', 'dev')]
