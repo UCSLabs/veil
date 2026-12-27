@@ -102,3 +102,8 @@ jobs:
         run: cargo deny --locked check advisories bans sources
       - name: Licences
         run: python3 tools/licences.py --check
+      # Every source file says who holds its copyright and what its licence is.
+      - name: Licence headers
+        run: |
+          python3 -m unittest discover -s tools -p test_spdx_headers.py
+          python3 tools/spdx_headers.py --check
