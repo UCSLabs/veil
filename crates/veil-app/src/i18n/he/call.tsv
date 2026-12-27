@@ -1,2 +1,13 @@
 # The call (#178): Hebrew for words this redesign flow adds. Only #178 edits this file.
 # Columns: context<TAB>source<TAB>target
+	Demo	הדגמה
+	unread	לא נקרא
+	someone waiting	יש ממתינים
+	{name} is waiting	{name} בהמתנה
+	View	הצגה
+	hand raised	יד מורמת
+	Round trip	הלוך-חזור
+	Layout	פריסה
+	More	עוד
+	Call stats	נתוני שיחה
+	You send {rate}	קצב השליחה שלך: {rate}

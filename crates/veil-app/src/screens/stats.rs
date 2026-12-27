@@ -1,4 +1,5 @@
-//! The call stats overlay: a small table over the top left of the stage, for debugging a call.
+//! The call stats: a small table over the top corner of the stage, or a sheet on the phone, for
+//! debugging a call.
 //!
 //! Purpose: per person, how their link is doing (path, round trip, loss, bit rate down and
 //! up), what their video arrives as (size and frame rate) and how loud their sound arrives;
@@ -8,7 +9,7 @@
 //! second (`engine/stats.rs`).
 //!
 //! Invariants:
-//! - Off by default; the Stats button in the top bar or Ctrl+Shift+D (⇧⌘D on macOS) turns
+//! - Off by default; Call stats under More or Ctrl+Shift+D (⇧⌘D on macOS) turns
 //!   it on and off.
 //! - It only reads. Nothing shown here is sent anywhere.
 //! - A number not measured yet shows as "-", never as zero.
@@ -17,12 +18,15 @@
 use std::collections::HashMap;
 use std::time::Duration;
 
-use eframe::egui::{self, Color32, CornerRadius, Rect, pos2, vec2};
+use eframe::egui::{self, Color32, Frame, Margin, Rect, Stroke, pos2, vec2};
 
 use crate::engine::screen_key;
 use crate::engine::stats::{LinkRow, Stats, VideoRow};
 use crate::model::Call;
-use crate::theme::MUTED;
+use crate::parts::layout::column;
+use crate::parts::overlay::{DIALOG, overlay as over};
+use crate::parts::text;
+use crate::theme::{LINE, MUTED, R_MD, S2, S3, S4, SURFACE, TEXT, Type};
 
 /// What the overlay shows, gathered by the call screen.
 pub struct Shown<'a> {
@@ -38,9 +42,9 @@ pub struct Shown<'a> {
 
 pub fn overlay(ui: &egui::Ui, area: Rect, shown: &Shown<'_>) {
     let pos = if crate::i18n::is_rtl() {
-        pos2(area.right() - 8.0, area.top() + 8.0)
+        pos2(area.right() - S3, area.top() + S3)
     } else {
-        area.min + vec2(8.0, 8.0)
+        area.min + vec2(S3, S3)
     };
     let pivot = if crate::i18n::is_rtl() {
         egui::Align2::RIGHT_TOP
@@ -53,91 +57,140 @@ pub fn overlay(ui: &egui::Ui, area: Rect, shown: &Shown<'_>) {
         .fixed_pos(pos)
         .interactable(false)
         .show(ui.ctx(), |ui| {
-            egui::Frame::new()
-                .fill(Color32::from_black_alpha(210))
-                .corner_radius(CornerRadius::same(8))
-                .inner_margin(egui::Margin::same(10))
-                .show(ui, |ui| table(ui, shown));
+            Frame::new()
+                .fill(SURFACE)
+                .stroke(Stroke::new(1.0, LINE))
+                .corner_radius(R_MD)
+                .inner_margin(Margin::same(S4 as i8))
+                .show(ui, |ui| table(ui, shown, HEADERS.len()));
         });
 }
 
-const HEADERS: [&str; 8] = ["", "Path", "RTT", "Loss", "Down", "Up", "Video", "Sound"];
+/// The phone's sheet: how each person's link does, without the columns a narrow screen has no
+/// room for. Returns false once it is closed.
+pub fn sheet(ui: &egui::Ui, shown: &Shown<'_>) -> bool {
+    over(ui, "call-stats", "Call stats", "Done", DIALOG, |ui| {
+        table(ui, shown, LINK_COLUMNS);
+        let up = rate_for(sent(shown.stats));
+        text::centred(
+            ui,
+            &crate::i18n::trf("You send {rate}", &[("rate", &up)]),
+            Type::Small,
+            MUTED,
+        );
+    })
+}
 
-fn table(ui: &mut egui::Ui, shown: &Shown<'_>) {
+const HEADERS: [&str; 8] = [
+    "",
+    "Path",
+    "Round trip",
+    "Loss",
+    "Down",
+    "Up",
+    "Video",
+    "Sound",
+];
+/// How many of the columns say how a link does.
+const LINK_COLUMNS: usize = 4;
+
+/// What you send over every link together.
+fn sent(stats: &Stats) -> Option<u32> {
+    stats
+        .links
+        .iter()
+        .filter_map(|link| link.up_kbps)
+        .reduce(|a, b| a.saturating_add(b))
+}
+
+/// One cell. The first in a row is whose row it is.
+fn cell(ui: &mut egui::Ui, words: &str, role: Type, colour: Color32) {
+    let font = text::font(ui, role);
+    crate::i18n::ui_nowrap_label(ui, words, |rt| rt.font(font).color(colour));
+}
+
+/// The first `columns` columns for everyone.
+fn table(ui: &mut egui::Ui, shown: &Shown<'_>, columns: usize) {
     let rtl = crate::i18n::is_rtl();
-    let text = |ui: &mut egui::Ui, s: &str| {
-        crate::i18n::ui_nowrap_label(ui, s, |rt| rt.monospace().size(11.5).color(Color32::WHITE));
-    };
-    let head = |ui: &mut egui::Ui, s: &str| {
-        crate::i18n::ui_nowrap_label(ui, crate::i18n::tr(s), |rt| {
-            rt.monospace().size(11.5).color(MUTED)
-        });
-    };
     if shown.call.demo {
-        head(ui, "Stats need a real call; this one is simulated.");
+        let line = "Stats need a real call; this one is simulated.";
+        text::muted(ui, line, Type::Small);
         return;
     }
-    egui::Grid::new("call_stats_grid")
-        .spacing(vec2(14.0, 3.0))
-        .show(ui, |ui| {
-            for idx in column_order(HEADERS.len(), rtl) {
-                head(ui, HEADERS[idx]);
-            }
-            ui.end_row();
-            let up: Option<u32> = shown
-                .stats
-                .links
-                .iter()
-                .filter_map(|l| l.up_kbps)
-                .reduce(|a, b| a.saturating_add(b));
-            let you = [
-                crate::i18n::tr("You").to_owned(),
-                dash(),
-                dash(),
-                dash(),
-                dash(),
-                rate_for(up),
-                dash(),
-                shown
-                    .mic
-                    .map_or_else(|| crate::i18n::tr("muted").to_owned(), level_for),
-            ];
-            emit_cells(ui, &you, rtl, text);
-            if let Some(out) = shown.stats.screen_out.filter(|_| shown.sharing) {
-                let mut cells = screen_cells_for(crate::i18n::tr("Your screen"), Some(&out.video));
-                cells[5] = rate_for(out.kbps);
-                emit_cells(ui, &cells, rtl, text);
-            }
-            for person in shown.call.participants.iter().filter(|p| !p.is_you) {
-                let link = shown.stats.links.iter().find(|l| l.id == Some(person.id));
-                let mut cells =
-                    link_cells_for(&person.name, crate::i18n::tr(person.path.label()), link);
-                cells.push(video_for(shown.stats.video.get(&person.id)));
-                cells.push(
-                    shown
-                        .levels
-                        .get(&person.id)
-                        .copied()
-                        .map_or_else(dash, level_for),
-                );
-                emit_cells(ui, &cells, rtl, text);
-                if let Some(screen) = shown.stats.video.get(&screen_key(person.id)) {
-                    let short = short_name(&person.name);
-                    let name = crate::i18n::trf("{name} screen", &[("name", &short)]);
-                    let cells = screen_cells_for(&name, Some(screen));
-                    emit_cells(ui, &cells, rtl, text);
+    let all = columns == HEADERS.len();
+    let emit = |ui: &mut egui::Ui, cells: &[String]| {
+        for idx in column_order(columns, rtl) {
+            let role = if idx == 0 { Type::Button } else { Type::Small };
+            cell(ui, &cells[idx], role, TEXT);
+        }
+        ui.end_row();
+    };
+    // In a language read from the right the columns are laid out last to first.
+    let layout = column(false);
+    let draw = |ui: &mut egui::Ui| {
+        egui::Grid::new("call_stats_grid")
+            .spacing(vec2(S4, S2))
+            .min_row_height(0.0)
+            .show(ui, |ui| {
+                for idx in column_order(columns, rtl) {
+                    cell(ui, crate::i18n::tr(HEADERS[idx]), Type::Section, MUTED);
                 }
-            }
-            for link in shown.stats.links.iter().filter(|l| l.id.is_none()) {
-                let mut cells = link_cells_for(
-                    crate::i18n::tr("Forwarder"),
-                    crate::i18n::tr(link.path.label()),
-                    Some(link),
-                );
-                cells.extend([dash(), dash()]);
-                emit_cells(ui, &cells, rtl, text);
-            }
-        });
+                ui.end_row();
+                let up = sent(shown.stats);
+                let you = [
+                    crate::i18n::tr("You").to_owned(),
+                    dash(),
+                    dash(),
+                    dash(),
+                    dash(),
+                    rate_for(up),
+                    dash(),
+                    shown
+                        .mic
+                        .map_or_else(|| crate::i18n::tr("muted").to_owned(), level_for),
+                ];
+                if all {
+                    emit(ui, &you);
+                }
+                if let Some(out) = shown.stats.screen_out.filter(|_| all && shown.sharing) {
+                    let mut cells =
+                        screen_cells_for(crate::i18n::tr("Your screen"), Some(&out.video));
+                    cells[5] = rate_for(out.kbps);
+                    emit(ui, &cells);
+                }
+                for person in shown.call.participants.iter().filter(|p| !p.is_you) {
+                    let link = shown.stats.links.iter().find(|l| l.id == Some(person.id));
+                    let mut cells =
+                        link_cells_for(&person.name, crate::i18n::tr(person.path.label()), link);
+                    cells.push(video_for(shown.stats.video.get(&person.id)));
+                    cells.push(
+                        shown
+                            .levels
+                            .get(&person.id)
+                            .copied()
+                            .map_or_else(dash, level_for),
+                    );
+                    emit(ui, &cells);
+                    let screen = shown.stats.video.get(&screen_key(person.id));
+                    if let Some(screen) = screen.filter(|_| all) {
+                        let short = short_name(&person.name);
+                        let name = crate::i18n::trf("{name} screen", &[("name", &short)]);
+                        let cells = screen_cells_for(&name, Some(screen));
+                        emit(ui, &cells);
+                    }
+                }
+                for link in shown.stats.links.iter().filter(|l| l.id.is_none()) {
+                    let mut cells = link_cells_for(
+                        crate::i18n::tr("Forwarder"),
+                        crate::i18n::tr(link.path.label()),
+                        Some(link),
+                    );
+                    cells.extend([dash(), dash()]);
+                    emit(ui, &cells);
+                }
+            });
+    };
+    ui.with_layout(layout, draw);
 }
 
 fn column_order(len: usize, rtl: bool) -> Vec<usize> {
@@ -146,18 +199,6 @@ fn column_order(len: usize, rtl: bool) -> Vec<usize> {
     } else {
         (0..len).collect()
     }
-}
-
-fn emit_cells(
-    ui: &mut egui::Ui,
-    cells: &[String],
-    rtl: bool,
-    render: impl Fn(&mut egui::Ui, &str),
-) {
-    for idx in column_order(cells.len(), rtl) {
-        render(ui, &cells[idx]);
-    }
-    ui.end_row();
 }
 
 /// Name, path (with ", IPv6" for a link over IPv6), RTT, loss, down and up for one row.

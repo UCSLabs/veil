@@ -1,5 +1,6 @@
-//! The call: a top bar (title, encryption, timer, layout), the stage of video tiles, the
-//! control bar, and one side panel at a time (`panels.rs`).
+//! The call: a quiet header (`call_top.rs`), the stage of video tiles, the floating bar
+//! (`controls.rs`), and one side panel at a time (`panels.rs`). What is said over the stage is
+//! in `call/notes.rs`.
 //!
 //! Invariants:
 //! - Muting closes the microphone and stopping video closes the camera (see `media.rs`), so
@@ -7,35 +8,36 @@
 //! - Shortcuts (`shortcuts.rs`; Cmd on macOS): Ctrl+Shift+M mutes or unmutes, Ctrl+Shift+O
 //!   starts or stops video, Ctrl+Shift+D shows or hides the call stats (`stats.rs`, off by
 //!   default).
-//! - A demo call always shows its banner.
-//! - The host's invite is up front: an Invite button in the top bar, and a card on the stage
-//!   while nobody else has joined.
+//! - A demo call always shows the Demo chip in its header.
+//! - The host's invite is up front: a card on the stage while nobody else has joined, and
+//!   Copy invite link in People after that.
 //! - A real call reads the engine once per frame, before drawing, and hands it the host's
 //!   decisions from the model's outbox. It ends when the engine says so.
 
 use crate::screens::speaker::{self, Seat};
 use std::time::{Duration, Instant};
 
-use eframe::egui::{self, Align, Align2, Color32, CornerRadius, FontId, Rect, pos2, vec2};
+use eframe::egui::{self, Margin, Rect};
 
 use crate::app::VeilApp;
 use crate::engine::Engine;
-use crate::icons::Icon;
 use crate::layout;
 use crate::model::{Call, CallStatus};
+use crate::parts::layout::{Form, form};
 use crate::screens::panels::{self, Panel};
 use crate::screens::security_panel::Verifying;
 use crate::screens::share::SharePicker;
 use crate::screens::share_bar;
-use crate::screens::{bar_menus, call_top, controls, invite, joining, stats};
-use crate::theme::{self, GAP, MUTED, PAGE, SURFACE};
-use crate::widgets::{ControlState, Tone, control, pill};
+use crate::screens::{call_top, controls, invite, stats};
+use crate::theme::{PAGE, S3, S6};
+
+pub mod notes;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum View {
     /// Everyone at once, in justified rows.
     Group,
-    /// The active speaker large, everyone else small in a strip.
+    /// The active speaker large, everyone else small beside them.
     Focus,
 }
 
@@ -267,21 +269,20 @@ impl CallView {
         }
         self.shortcuts(app, ui);
         call_top::show(self, app, ui, now);
-        let stay = control_bar(self, app, ui) && verify_stay;
+        let stay = controls::bar(self, app, ui) && verify_stay;
         self.lobby_alerts = app.lobby_alerts;
         if let Some(panel) = self.panel {
             panels::show(self, &app.media.playback(), ui, panel, now);
         }
         app.lobby_alerts = self.lobby_alerts;
-        crate::lobby_reminder::show(self, ui.ctx(), now);
+        crate::lobby_reminder::show(self, ui, now);
         crate::lobby_gate::show(self, ui.ctx());
         crate::handover_ui::show(self, ui.ctx());
         egui::CentralPanel::default()
-            .frame(
-                egui::Frame::new()
-                    .fill(PAGE)
-                    .inner_margin(egui::Margin::same(12)),
-            )
+            .frame(egui::Frame::new().fill(PAGE).inner_margin(Margin {
+                top: 8,
+                ..Margin::symmetric(S6 as i8, 0)
+            }))
             .show(ui, |ui| self.stage(app, ui, now));
         app.share.tick();
         if app.share.take_change_asked() && self.picker.is_none() {
@@ -344,161 +345,32 @@ impl CallView {
             None => self.blur_notice_shown = false,
             Some(_) => {}
         }
-        let mut area = ui.available_rect_before_wrap();
-        if let Some((text, colour)) = self.banner_text() {
-            area.min.y += banner(ui, area, text, colour) + GAP;
-        }
+        let area = ui.available_rect_before_wrap();
         let waiting = self.waiting_for_guests();
         let waiting_area = super::bento::show(self, app, ui, area, waiting);
         if self.stats {
-            let (measured, levels) = self.engine.as_ref().map(Engine::stats).unwrap_or_default();
-            let shown = stats::Shown {
-                call: &self.call,
-                stats: &measured,
-                levels: &levels,
-                mic: app.media.mic_on().then_some(app.level),
-                sharing: app.share.is_sharing(),
-            };
-            stats::overlay(ui, area, &shown);
+            self.show_stats(app, ui, area);
         }
         if let Some(invite_area) = waiting_area {
             invite::card(self, ui, invite_area);
         }
-        if let Some((text, at)) = &self.notice {
-            if now.duration_since(*at) < Duration::from_secs(3) {
-                toast(ui, area, text);
-            } else {
-                self.notice = None;
-            }
-        }
+        notes::show(self, ui, area, S3, true);
+        notes::news(self, ui, area.bottom(), now);
     }
-}
 
-impl CallView {
-    /// The line across the top of the stage, if the call needs one.
-    fn banner_text(&self) -> Option<(&'static str, Color32)> {
-        let (msg, colour) = match &self.call.status {
-            _ if self.call.demo => ("Demo: other people are simulated.", theme::WARN),
-            CallStatus::Reconnecting => ("Reconnecting to the host…", MUTED),
-            _ => (joining::line(&self.call)?, MUTED),
+    /// The call stats: a table over the stage, or the phone's sheet.
+    pub(crate) fn show_stats(&mut self, app: &VeilApp, ui: &egui::Ui, area: Rect) {
+        let (measured, levels) = self.engine.as_ref().map(Engine::stats).unwrap_or_default();
+        let shown = stats::Shown {
+            call: &self.call,
+            stats: &measured,
+            levels: &levels,
+            mic: app.media.mic_on().then_some(app.level),
+            sharing: app.share.is_sharing(),
         };
-        Some((crate::i18n::tr(msg), colour))
-    }
-}
-
-/// A notice across the top of the stage: the demo warning, or where the call stands.
-/// Returns its height.
-fn banner(ui: &egui::Ui, area: Rect, text: &str, colour: Color32) -> f32 {
-    let rtl = crate::i18n::is_rtl();
-    let rect = Rect::from_min_size(area.min, vec2(area.width(), 32.0));
-    let painter = ui.painter();
-    painter.rect_filled(rect, CornerRadius::same(6), colour.gamma_multiply(0.18));
-    let (icon_x, text_x, align) = if rtl {
-        (
-            rect.right() - 18.0,
-            rect.right() - 34.0,
-            Align2::RIGHT_CENTER,
-        )
-    } else {
-        (rect.left() + 18.0, rect.left() + 34.0, Align2::LEFT_CENTER)
-    };
-    Icon::Info.paint(painter, pos2(icon_x, rect.center().y), 14.0, colour);
-    crate::i18n::paint_visual_text(
-        painter,
-        pos2(text_x, rect.center().y),
-        align,
-        text,
-        FontId::proportional(13.0),
-        colour,
-    );
-    rect.height()
-}
-
-fn toast(ui: &egui::Ui, area: Rect, text: &str) {
-    let painter = ui.painter();
-    let galley =
-        crate::i18n::visual_galley(painter, text, FontId::proportional(13.5), Color32::WHITE);
-    let size = galley.size() + vec2(28.0, 18.0);
-    let rect = Rect::from_center_size(pos2(area.center().x, area.bottom() - 40.0), size);
-    painter.rect_filled(rect, CornerRadius::same(8), Color32::from_black_alpha(220));
-    painter.galley(rect.min + vec2(14.0, 9.0), galley, Color32::WHITE);
-}
-
-/// The bar of call controls. Returns false when you leave.
-fn control_bar(view: &mut CallView, app: &mut VeilApp, ui: &mut egui::Ui) -> bool {
-    let mut stay = true;
-    egui::Panel::bottom("call_controls")
-        .exact_size(82.0)
-        .frame(
-            egui::Frame::new()
-                .fill(SURFACE)
-                .inner_margin(egui::Margin::symmetric(16, 12)),
-        )
-        .show(ui, |ui| {
-            let leave_w = 110.0;
-            let buttons = controls::CONTROLS + 3;
-            // The arrows join their buttons, so they add no gaps.
-            let gaps = (buttons - 1) as f32;
-            let controls_w =
-                buttons as f32 * 68.0 + controls::MENUS as f32 * bar_menus::MENU_W + gaps * 6.0;
-            let start = ((ui.available_width() - controls_w) / 2.0).max(0.0);
-            crate::i18n::row(ui, Align::Center, |ui| {
-                ui.spacing_mut().item_spacing.x = 6.0;
-                ui.add_space(start);
-                controls::show(view, app, ui);
-                ui.add_space(4.0);
-                panel_controls(view, ui);
-                crate::i18n::end_row(ui, Align::Center, |ui| {
-                    if pill(
-                        ui,
-                        Some(Icon::Leave),
-                        crate::i18n::tr("Leave"),
-                        Tone::Danger,
-                        leave_w,
-                    )
-                    .clicked()
-                        && !crate::handover_ui::leave_clicked(view)
-                    {
-                        stay = false;
-                    }
-                });
-            });
-        });
-    stay
-}
-
-fn panel_controls(view: &mut CallView, ui: &mut egui::Ui) {
-    let buttons = [
-        (
-            Panel::Chat,
-            Icon::Chat,
-            crate::i18n::tr("Chat"),
-            crate::i18n::tr("Open the chat"),
-            view.call.unread,
-        ),
-        (
-            Panel::People,
-            Icon::People,
-            crate::i18n::tr("People"),
-            crate::i18n::tr("People and the lobby"),
-            view.call.lobby.len(),
-        ),
-        (
-            Panel::Security,
-            Icon::Shield,
-            crate::i18n::tr("Security"),
-            crate::i18n::tr("Safety numbers and connections"),
-            0,
-        ),
-    ];
-    for (panel, icon, label, hint, badge) in buttons {
-        let state = ControlState {
-            selected: view.panel == Some(panel),
-            badge,
-            ..Default::default()
-        };
-        if control(ui, icon, label, hint, state).clicked() {
-            view.panel = toggle(view.panel, panel);
+        match form(ui.ctx()) {
+            Form::Desktop => stats::overlay(ui, area, &shown),
+            Form::Phone => self.stats = stats::sheet(ui, &shown),
         }
     }
 }
