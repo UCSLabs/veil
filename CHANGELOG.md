@@ -14,6 +14,8 @@ All notable changes to Veil. Dates are dd/mm/yyyy.
   text on the purple and red buttons, red error text and links are now easier to read. Text on
   the desktop is slightly larger. The screen after a call shows the logo, why the call ended and
   one button, and on the phone that button is within reach of your thumb.
+- **Settings has its own page.** The gear in the corner of Home opens it. The tools that were
+  under the form on Home are there now.
 
 ### Fixed
 
