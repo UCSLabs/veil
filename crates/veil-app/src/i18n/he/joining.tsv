@@ -1,2 +1,16 @@
 # Joining and invites (#177): Hebrew for words this redesign flow adds. Only #177 edits this file.
 # Columns: context<TAB>source<TAB>target
+	Connecting to the host. This can take up to 30 seconds.	התחברות למארח. הדבר עשוי לארוך עד 30 שניות.
+	Connecting to the host…	התחברות למארח…
+	Copy a fresh one for each guest.	יש להעתיק קישור חדש לכל אורח.
+	Each link lets one person in.	כל קישור מאפשר כניסה לאדם אחד.
+	One person per link	אדם אחד לקישור
+	One person · expires in under a minute	אדם אחד · יפוג תוך פחות מדקה
+	One person · until the call ends	אדם אחד · עד סיום השיחה
+	Scan with a phone, then paste into Veil.	יש לסרוק בטלפון ואז להדביק ב-Veil.
+	Still one person per link	עדיין אדם אחד לקישור
+	Until the call ends	עד סיום השיחה
+	Waiting for the host to let you in	המתנה לאישור כניסה מהמארח
+	You can leave at any time.	אפשר לעזוב בכל עת.
+	Your link was used. The next copy is a new one.	הקישור נוצל. ההעתקה הבאה תהיה של קישור חדש.
+@plural	One person · expires in {n} min|One person · expires in {n} min	אדם אחד · יפוג בעוד דקה|אדם אחד · יפוג בעוד 2 דקות|אדם אחד · יפוג בעוד {n} דקות
