@@ -75,7 +75,7 @@ impl Host {
                 tokio::select! {
                     done = &mut joining => return done.unwrap(),
                     event = self.events.recv() => match event.unwrap() {
-                        HostEvent::Knock(device) => self.handle.decide(device, true).await.unwrap(),
+                        HostEvent::Knock(device, _) => self.handle.decide(device, true).await.unwrap(),
                         HostEvent::Error(e) => panic!("host error: {e}"),
                         _ => {}
                     },

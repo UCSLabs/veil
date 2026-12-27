@@ -11,6 +11,10 @@ All notable changes to Veil. Dates are dd/mm/yyyy.
   so the same source should give the same bytes. CI builds every release tag twice and compares
   the files. [Releasing](docs/RELEASING.md#repeatable-builds) lists which files are covered and
   how to check a Linux release yourself.
+- **The lobby shows the name a guest chose.** The row and the lobby alert say "Ana (3fa9c1ab)",
+  with the start of the guest's device key, so two people with one name can be told apart. The
+  name is sent when the guest asks to join. Nobody checks it, so compare the safety number.
+  Copies up to 0.1.20 send no name and show as "Guest" and the key prefix.
 
 ### Fixed
 
@@ -18,6 +22,8 @@ All notable changes to Veil. Dates are dd/mm/yyyy.
   connecting to other people, a moderator's admit, decline, mute or remove, an ask to verify
   and Available to host did nothing. Available to host even showed as on, but the host never
   heard of it. They now wait until the links are made.
+- **A guest who stops waiting, or whom a moderator declines, leaves the lobby.** The row used
+  to stay on the host's screen. Their name is forgotten too.
 - **A member whose address changed is still reached directly.** A helper kept telling others
   to dial the address a member registered from, even after the member moved network or its
   router gave it a new port, so those pairs fell back to the relay. Before an introduction,
