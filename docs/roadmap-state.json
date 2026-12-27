@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "revision": 43,
-  "updated_at": "2026-11-27T14:44:54+00:00",
+  "revision": 45,
+  "updated_at": "2026-12-27T13:36:12+00:00",
   "next_step": {
     "capability": "SHARE-01",
     "title": "Share computer sound with a screen",
@@ -305,9 +305,26 @@
       "started_at": "2026-11-27T14:16:50+00:00",
       "updated_at": "2026-11-27T14:44:54+00:00",
       "note": "HOST-01 steps 1-5 committed locally; next: Jeremy's real-device test, then push/PR on his yes"
+    },
+    "ui-space-prejoin": {
+      "title": "Use the window's space on Pre-join and in calls (UI-01)",
+      "status": "idle",
+      "started_at": "2026-12-27T13:25:27+00:00",
+      "updated_at": "2026-12-27T13:36:12+00:00",
+      "note": "Pre-join and the call's Audio, Video and Effects use the space beside the video; 956 veil-app tests pass. Next: Jeremy's answer, then the other screens and the open items of UI-01."
     }
   },
   "activity": [
+    {
+      "at": "2026-12-27T13:36:12+00:00",
+      "session": "ui-space-prejoin",
+      "note": "Pre-join and the call's Audio, Video and Effects use the space beside the video; 956 veil-app tests pass. Next: Jeremy's answer, then the other screens and the open items of UI-01."
+    },
+    {
+      "at": "2026-12-27T13:25:27+00:00",
+      "session": "ui-space-prejoin",
+      "note": "Session opened: Use the window's space on Pre-join and in calls (UI-01)"
+    },
     {
       "at": "2026-11-27T14:44:54+00:00",
       "session": "host-01-handover-s2",
