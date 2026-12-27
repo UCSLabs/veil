@@ -4,6 +4,13 @@ All notable changes to Veil. Dates are dd/mm/yyyy.
 
 ## Unreleased
 
+### Changed
+
+- **Clearer colours, and a calmer Call ended screen.** The first step of the new design. White
+  text on the purple and red buttons, red error text and links are now easier to read. Text on
+  the desktop is slightly larger. The screen after a call shows the logo, why the call ended and
+  one button, and on the phone that button is within reach of your thumb.
+
 ### Fixed
 
 - **A member whose address changed is still reached directly.** A helper kept telling others
