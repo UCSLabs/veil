@@ -1,2 +1,17 @@
 # Sharing (#181): Hebrew for words this redesign flow adds. Only #181 edits this file.
 # Columns: context<TAB>source<TAB>target
+	Sharing screen	המסך משותף
+	Sharing app	היישום משותף
+	Sharing area	האזור משותף
+	Sound off	ללא שמע
+	Your computer's sound is not shared. Press Change to include it.	שמע המחשב אינו משותף. לחיצה על שינוי מאפשרת לכלול אותו.
+	How loud this share plays for you: {pct}%	עוצמת השמע של שיתוף זה בהשמעה מקומית: {pct}%
+	Nothing here to share	אין כאן פריטים לשיתוף
+	Share your screen	שיתוף המסך שלך
+	Start sharing	התחלת שיתוף
+	Android asks next: the whole screen or one app. Some apps block capture.	בשלב הבא Android תציג בחירה: כל המסך או יישום אחד. יש יישומים החוסמים לכידה.
+	Phone sound	שמע הטלפון
+	Your phone's sound is not shared. To include it, stop and share again.	שמע הטלפון אינו משותף. כדי לכלול אותו יש להפסיק ולשתף מחדש.
+	Needs PipeWire	נדרש PipeWire
+	Needs microphone permission	נדרשת הרשאת מיקרופון
+	Not available on this device	אינו זמין במכשיר זה
