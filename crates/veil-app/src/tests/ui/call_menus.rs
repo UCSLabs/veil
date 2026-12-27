@@ -1,14 +1,20 @@
-//! The call bar's menus: sound, camera and data use, and the menu on a person.
+//! The call bar's menus: sound, camera and More, and the menu on a person. How they fit the
+//! window, the keyboard and Hebrew is in `call_menus/reach.rs`.
 //! The microphone and camera stay off throughout.
+
+mod reach;
 
 use std::sync::atomic::Ordering;
 
-use eframe::egui::{Key, Modifiers, PointerButton, vec2};
+use eframe::egui::{Key, Modifiers, PointerButton, Ui, vec2};
 
 use super::{Page, live};
+use crate::app::{Screen, VeilApp};
 use crate::data_use::DataUse;
-use crate::devices::Device;
+use crate::devices::{Device, DeviceLists};
 use crate::model::Action;
+use crate::screens::bar_menus;
+use crate::screens::call::View;
 
 fn device(id: &str, name: &str) -> Device {
     Device {
@@ -62,6 +68,8 @@ fn an_unplugged_microphone_shows_the_default_as_chosen() {
 fn the_sound_switches_change_the_sound_settings() {
     let mut page = in_call(false);
     page.click("Audio settings");
+    page.app.devices = DeviceLists::default();
+    page.settle();
     let read = |page: &Page| {
         let media = &page.app.media;
         let clean = media.playback().clean_others.load(Ordering::Relaxed);
@@ -77,7 +85,7 @@ fn the_sound_switches_change_the_sound_settings() {
         "Auto volume",
         "Noise suppression",
         "Cancel echo",
-        "Remove noise from others",
+        "Remove others' noise",
     ];
     for (i, name) in names.into_iter().enumerate() {
         assert_eq!(page.is_on(name), before[i], "{name}");
@@ -117,29 +125,106 @@ fn a_camera_is_remembered_while_it_is_off() {
 #[test]
 fn audio_only_is_saved_and_turns_the_camera_choice_off() {
     let mut page = in_call(false);
-    page.click("Data use");
-    page.click(DataUse::AudioOnly.label());
+    page.click("More");
+    page.click("Data use, Audio");
     assert_eq!(page.app.data_use.get(), DataUse::AudioOnly);
     assert_eq!(page.app.connection.saved.data_use, DataUse::AudioOnly);
-    assert!(page.is_on(DataUse::AudioOnly.label()));
+    assert!(page.is_on("Data use, Audio"));
 }
 
 #[test]
 fn auto_says_when_it_is_saving_data() {
     let mut page = in_call(false);
     page.app.data_use.set_auto_saving(true);
-    page.click("Data use");
-    page.expect("Auto: saving data");
+    for button in ["More", "Video settings"] {
+        page.click(button);
+        page.expect("Auto: saving data");
+        page.press(Modifiers::NONE, Key::Escape);
+        page.expect_none("Auto: saving data");
+    }
 }
 
 #[test]
 fn escape_closes_a_menu_without_leaving() {
     let mut page = in_call(false);
-    page.click("Data use");
-    page.expect(DataUse::Saver.label());
+    page.click("More");
+    page.expect("Data use, Saver");
     page.press(Modifiers::NONE, Key::Escape);
-    page.expect_none(DataUse::Saver.label());
+    page.expect_none("Data use, Saver");
     assert_eq!(page.view().call.participants.len(), 3);
+}
+
+#[test]
+fn a_data_use_option_explains_itself_under_the_pointer() {
+    let mut page = in_call(false);
+    page.click("More");
+    page.hover("Data use, Saver");
+    page.expect("For mobile data");
+}
+
+#[test]
+fn the_video_menu_has_data_use_and_mirror_too() {
+    let mut page = in_call(false);
+    let mirror = page.app.media.mirror();
+    page.click("Video settings");
+    page.click("Data use, Saver");
+    page.click("Mirror my camera");
+    assert_eq!(page.app.data_use.get(), DataUse::Saver);
+    assert_eq!(page.app.media.mirror(), !mirror);
+}
+
+#[test]
+fn more_opens_the_connection_report_and_closes() {
+    let mut page = in_call(false);
+    page.click("More");
+    page.click("Connection report");
+    assert!(page.app.diagnostics.open);
+    page.expect_none("Data use, Auto");
+}
+
+/// More as the call's bar will show it (#178), with the layout in it.
+fn draw_more(app: &mut VeilApp, ui: &mut Ui) {
+    if let Screen::Call(mut view) = std::mem::replace(&mut app.screen, Screen::Home) {
+        bar_menus::more_in_call(&mut view, app, ui);
+        app.screen = Screen::Call(view);
+    }
+}
+
+#[test]
+fn more_in_a_call_changes_the_layout() {
+    let mut page = in_call(false);
+    page.draw = draw_more;
+    page.settle();
+    page.click("More");
+    assert!(page.is_on("Layout, Group"));
+    page.click("Layout, Focus");
+    assert!(page.view().view == View::Focus);
+    assert!(page.is_on("Layout, Focus"));
+}
+
+#[test]
+fn a_menu_never_passes_to_the_person_who_takes_the_place() {
+    let mut page = in_call(true);
+    page.click("People");
+    person_menu(&mut page, "Ana Silva");
+    page.expect("Remove from call");
+    page.view()
+        .call
+        .participants
+        .retain(|person| person.id != 1);
+    page.settle();
+    page.expect_none("Remove from call");
+}
+
+#[test]
+fn a_second_right_click_moves_the_menu() {
+    let mut page = in_call(true);
+    page.click("People");
+    person_menu(&mut page, "Ana Silva");
+    let first = page.centre("Remove from call");
+    let at = page.centre("Ana Silva") + vec2(110.0, 4.0);
+    page.click_at(at, PointerButton::Secondary);
+    assert_ne!(page.centre("Remove from call"), first);
 }
 
 #[test]
@@ -151,7 +236,8 @@ fn mute_for_me_stays_on_this_device() {
     assert!(page.app.media.playback().voice_level(2).muted);
     assert!(!page.app.media.playback().voice_level(1).muted);
     assert!(page.asked().is_empty(), "nobody is told");
-    page.expect_none("Moderator actions");
+    page.expect_none("Moderator");
+    page.expect_none("Remove from call");
 }
 
 #[test]
@@ -163,7 +249,7 @@ fn a_host_names_moderators_mutes_and_removes_from_the_menu() {
     assert_eq!(page.asked(), [Action::Moderator(2, true)]);
     page.click("Mute for everyone");
     assert_eq!(page.asked(), [Action::Mute(2)]);
-    page.expect_none("Moderator actions");
+    page.expect_none("Mute for everyone");
     person_menu(&mut page, "Bo");
     page.click("Remove from call");
     assert_eq!(page.asked(), [Action::Remove(2)]);
