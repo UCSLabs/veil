@@ -4,6 +4,14 @@ All notable changes to Veil. Dates are dd/mm/yyyy.
 
 ## Unreleased
 
+### Added
+
+- **Release builds are set up to be repeatable.** The Linux packages and the unsigned Windows
+  packages no longer hold build times, random ids or the builder's folder and computer names,
+  so the same source should give the same bytes. CI builds every release tag twice and compares
+  the files. [Releasing](docs/RELEASING.md#repeatable-builds) lists which files are covered and
+  how to check a Linux release yourself.
+
 ### Fixed
 
 - **A member whose address changed is still reached directly.** A helper kept telling others

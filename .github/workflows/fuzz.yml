@@ -44,6 +44,7 @@ jobs:
           tool: cargo-fuzz@0.13.2
       - name: Fuzz
         env:
+          RUSTUP_TOOLCHAIN: nightly # over rust-toolchain.toml
           TARGET: ${{ matrix.target }}
           SECONDS_EACH: ${{ github.event_name == 'pull_request' && '60' || '600' }}
         run: |
