@@ -1,10 +1,14 @@
 """Regression checks for shared-state integrity and evidence-based next-step selection."""
 from concurrent.futures import ThreadPoolExecutor
+from http.client import HTTPConnection
+from http.server import ThreadingHTTPServer
 import json
 from pathlib import Path
 import tempfile
+import threading
 import unittest
 
+from roadmap import Handler
 from roadmap_state import mutate, read_state, scaffold, set_capability
 
 
@@ -53,6 +57,29 @@ class RoadmapStateTests(unittest.TestCase):
         for cap, status in [('FAKE-01', 'planned'), ('AND-02', 'looks-done')]:
             with self.assertRaises(ValueError):
                 mutate(lambda s: set_capability(s, cap, status, 'note', []), 'bad', path=self.path)
+
+
+class PreviewAllowListTests(unittest.TestCase):
+    def setUp(self):
+        self.server = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
+        self.addCleanup(self.server.server_close)
+        self.addCleanup(self.server.shutdown)
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+
+    def status(self, path):
+        connection = HTTPConnection('127.0.0.1', self.server.server_port, timeout=5)
+        self.addCleanup(connection.close)
+        connection.request('GET', path)
+        return connection.getresponse().status
+
+    def test_roadmap_links_to_decision_records_open(self):
+        self.assertEqual(self.status('/adr/0011-keep-own-transport-revisit-iroh.md'), 200)
+
+    def test_files_outside_the_documentation_stay_hidden(self):
+        for path in ('/adr/', '/adr/missing.md', '/adr/../../Cargo.toml', '/adr/%2e%2e/%2e%2e/README.md',
+                     '/roadmap-state.json', '/../tools/roadmap.py'):
+            with self.subTest(path=path):
+                self.assertEqual(self.status(path), 404)
 
 
 if __name__ == '__main__':
