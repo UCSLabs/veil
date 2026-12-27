@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! Screen capture on Wayland: PipeWire streams, from a source picked in the desktop's screen
 //! cast portal or from KWin directly (`kde.rs`).
 //!

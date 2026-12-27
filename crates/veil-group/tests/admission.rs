@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! End-to-end group tests: lobby admission, epochs on join and leave, and media keys.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 

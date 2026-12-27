@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! Address families: dual-stack sockets, this machine's public IPv6 address, and IPv6-first
 //! dialling.
 //!

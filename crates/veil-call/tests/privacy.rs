@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! Privacy policy remains enforced when the host proposes another media topology.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 

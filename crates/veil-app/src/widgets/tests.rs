@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! Check the painted text geometry, including egui's alignment around the galley origin.
 
 use super::*;

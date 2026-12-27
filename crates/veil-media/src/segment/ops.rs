@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! Small network operators and the activation functions.
 //!
 //! Purpose: everything the network does besides the three convolution kinds in `kernels.rs`:

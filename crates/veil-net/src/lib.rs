@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! Veil networking layer: QUIC links between nodes, authenticated by device key.
 //!
 //! Purpose: connect any two Veil nodes (participant, self-hosted node or enterprise node) over

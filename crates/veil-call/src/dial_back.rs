@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! Which `Punch` notices from the rendezvous this participant acts on.
 //!
 //! A dial-back sends handshake packets from this device to addresses the notice names, and the

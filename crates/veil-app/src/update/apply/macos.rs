@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! macOS: replacing `Veil.app` (see `apply.rs`).
 //!
 //! While Veil is open, the disk image is mounted and its `Veil.app` copied beside this one as

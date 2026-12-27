@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! The share picker's live thumbnails: the capture thread behind them, and shrinking pictures.
 //!
 //! Purpose: keeps the list of sources current and shows the open tab live. Each source on that

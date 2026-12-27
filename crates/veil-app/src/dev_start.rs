@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! Where a UI development build opens, for `tools/dev-ui.ps1`.
 //!
 //! Purpose: reopening on the screen being worked on saves clicking back to it after every

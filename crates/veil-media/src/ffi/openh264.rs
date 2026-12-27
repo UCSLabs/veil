@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! OpenH264, built from source by `openh264-sys2`: H.264 encoding and decoding on Linux and
 //! macOS.
 //!

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! The roster a host reads from its own rendezvous: who is registered in its room.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 

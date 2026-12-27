@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT OR Apache-2.0
+# Copyright the Veil contributors
+
 """Converts the MediaPipe selfie segmenter into the files Veil's `segment` module embeds.
 
 Purpose: Veil runs person segmentation (Background blur) with a hand-written safe-Rust network,

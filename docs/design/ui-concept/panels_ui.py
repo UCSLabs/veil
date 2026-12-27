@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT OR Apache-2.0
+# Copyright the Veil contributors
+
 """In-call side panels on the whole-UI concept: one shell for Chat, People, Security, Effects.
 
 Usage: python panels_ui.py <out.json>

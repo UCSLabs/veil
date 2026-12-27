@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! One outgoing sound stream, encoded: your microphone, or the computer sound of your share.
 //!
 //! Purpose: each stream has its own Opus encoder and sequence numbers, so receivers can put

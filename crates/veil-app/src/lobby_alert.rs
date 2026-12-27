@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! Telling a host who is not looking that someone is waiting in the lobby.
 //!
 //! Purpose: the People button's badge only helps while the host is looking at Veil. When a

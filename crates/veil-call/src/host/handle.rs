@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! The handle a host application holds to its session's actor.
 //!
 //! Each method queues one [`Command`] for the actor in `host.rs`, which owns all session state.

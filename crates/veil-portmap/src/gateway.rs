@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! This machine's default IPv4 gateway: the router PCP and NAT-PMP talk to.
 //!
 //! Purpose: PCP and NAT-PMP requests go to the default gateway on UDP 5351, and UPnP answers

@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT OR Apache-2.0
+# Copyright the Veil contributors
+
 """Draws Veil's mark and writes every icon file the app and the installers use.
 
 Purpose: one place for the logo's geometry, so the README logo, the window icon and the

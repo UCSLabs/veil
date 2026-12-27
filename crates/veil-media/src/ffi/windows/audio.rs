@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! Windows audio through WASAPI: the microphone in, the speakers out, 48 kHz float frames.
 //! Part of the Windows `ffi` module; the same rules apply (see `mod.rs`).
 //!

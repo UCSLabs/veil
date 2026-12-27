@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! Encodes synthetic NV12 pictures through Media Foundation on this machine: the hardware
 //! encoder if there is one, and Microsoft's software encoder. Skips, with a note, when no
 //! H.264 encoder is available.

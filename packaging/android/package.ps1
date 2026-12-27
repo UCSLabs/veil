@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT OR Apache-2.0
+# Copyright the Veil contributors
+
 <#
 .SYNOPSIS
   Build and sign Veil for Android phones (ARM64).

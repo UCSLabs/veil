@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! Everyone else's video: a thread that checks, decodes and converts each person's pictures.
 //!
 //! Purpose: the session task hands over each opened frame ([`VideoIn`]). Per person this

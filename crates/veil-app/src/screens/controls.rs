@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! The call bar's own controls: microphone and camera (each with a device menu), Effects,
 //! Data use, Share (`share.rs`) and Raise. The panel buttons and Leave stay in `call.rs`.
 //!

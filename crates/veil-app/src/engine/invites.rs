@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! How long the host's invite links work, and when the engine makes a fresh one.
 //!
 //! Invariants:

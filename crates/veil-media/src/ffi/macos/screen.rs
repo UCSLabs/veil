@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! What `xcap` cannot say about screen capture on macOS. Part of the macOS `ffi` module; the
 //! same rules apply (see `mod.rs`).
 //!

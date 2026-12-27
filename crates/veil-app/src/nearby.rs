@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! The explicit home-screen nearby scan. Nothing runs until the person starts a search;
 //! listening stops on leaving Home or after 20 seconds. Fetches use throwaway device keys
 //! and need the code shown on the host's screen.

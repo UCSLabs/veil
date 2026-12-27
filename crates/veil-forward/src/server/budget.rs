@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! Byte budgets for queued video: per receiver, for the whole node and per remote address
 //! block. See the parent module's header for how a frame's [`Reservation`] uses them.
 //!

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! The planning algorithm. See the crate docs for the strategy.
 
 use std::cmp::Reverse;

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! Echo cancellation: removes what Veil played from what the microphone hears.
 //!
 //! Purpose: an [`EchoCanceller`] takes the sound written to the speaker ([`EchoCanceller::played`])

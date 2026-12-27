@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! A reminder in the call when someone has waited in the lobby for a while.
 //!
 //! Purpose: the People badge and the system notification (`lobby_alert.rs`) are easy to miss

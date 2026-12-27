@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! The probe message and the reply statistics. Pure, so both are tested without a network.
 //!
 //! A probe travels sealed, as a video frame or an audio datagram, so a reply also proves the

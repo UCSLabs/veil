@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! Android entry point. All call and security code is shared with the desktop application.
 
 #[cfg(target_os = "android")]

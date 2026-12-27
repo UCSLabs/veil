@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! Telling you when a newer Veil is out, and installing it when you ask.
 //!
 //! Purpose: once per start, ask GitHub for Veil's latest published release and, if it is

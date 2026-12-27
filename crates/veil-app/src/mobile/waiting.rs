@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! The phone's call stage while nobody else has joined, in the calm Apple style: your own
 //! picture fills the space, with a short title and round invite controls underneath.
 //! No card and no explanatory text; detail lives in tooltips.

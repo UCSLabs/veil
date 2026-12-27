@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! libopus end to end: a tone through the encoder and decoder, loss concealment and FEC
 //! recovery, and packets that must be refused.
 

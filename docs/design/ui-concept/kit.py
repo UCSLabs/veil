@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT OR Apache-2.0
+# Copyright the Veil contributors
+
 """Drawing helpers for FigCraft run scripts: Veil's palette (theme.rs) and layer builders.
 
 Every helper returns node.create params (or a list of them) positioned inside a frame.

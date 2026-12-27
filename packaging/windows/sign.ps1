@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT OR Apache-2.0
+# Copyright the Veil contributors
+
 <#
 .SYNOPSIS
   Authenticode-sign files with signtool, using whichever signing material is configured.

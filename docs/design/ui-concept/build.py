@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT OR Apache-2.0
+# Copyright the Veil contributors
+
 """Build one concept script into a FigCraft file and its PNGs, with the real Veil logo.
 
 Usage: python build.py <script.py> <folder>

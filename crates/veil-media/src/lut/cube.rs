@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! The `.cube` 3D LUT parser. A `.cube` file comes from outside Veil, so it is untrusted input.
 //!
 //! Purpose: [`parse`] turns the bytes of a `.cube` file into a [`Cube`], an RGB grid of

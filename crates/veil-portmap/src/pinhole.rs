@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! An IPv6 pinhole in the home router's firewall for the length of a call.
 //!
 //! Purpose: IPv6 has no NAT, so a guest can dial a host's public IPv6 address directly, but

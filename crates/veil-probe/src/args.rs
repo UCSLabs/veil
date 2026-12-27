@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! Command line for `veil-probe`. Pure, so every form is tested without a network.
 
 use std::net::SocketAddr;

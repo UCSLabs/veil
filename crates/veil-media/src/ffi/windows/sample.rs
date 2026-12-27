@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! Media Foundation samples: copying pictures in, and access units and pictures out.
 //! Part of the Windows `ffi` module; the same rules apply (see `mod.rs`).
 

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! An invite that names the rendezvous at several addresses, over real QUIC on localhost: a
 //! joiner still registers when one of them never answers, as a LAN address does from outside.
 #![allow(clippy::unwrap_used, clippy::expect_used)]

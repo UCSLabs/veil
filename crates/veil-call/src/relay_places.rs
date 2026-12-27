@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! The relay sessions other members opened to this one, while each waits for its link.
 //!
 //! A relay session carries one link. Its task waits for that link and then ends, so a place is

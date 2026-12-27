@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! Tests for the guest loop's link-up buffering (`guest.rs`).
 #![allow(clippy::unwrap_used)]
 

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! Signed invite links.
 //!
 //! An invite tells a joiner where to find the host and proves the host made it. It carries a

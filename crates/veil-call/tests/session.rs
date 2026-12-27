@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! Host and members over real QUIC links on localhost.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 

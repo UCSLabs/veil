@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! This device's camera and microphone, for the preview, the meter and the call.
 //!
 //! Purpose: each runs on its own thread, because the platform objects block on reads and are

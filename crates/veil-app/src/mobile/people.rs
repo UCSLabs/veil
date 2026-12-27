@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! The phone's People page, as an Apple-style grouped list: an invite group (host), the
 //! lobby with Admit and Decline (host), and everyone in the call. Short labels; detail such
 //! as safety numbers and connection state lives in tooltips.

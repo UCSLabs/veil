@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! Installing a newer Veil over this copy.
 //!
 //! Purpose: work out how this copy was installed ([`Kind`]), download the matching release

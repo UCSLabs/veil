@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! Veil's desktop app: start or join a call, check your camera and microphone, and talk.
 //!
 //! Purpose: the window and start-up. The screens are in `screens/`, the look in `theme.rs`,

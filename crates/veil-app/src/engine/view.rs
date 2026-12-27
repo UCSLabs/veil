@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! What the engine knows about the call, shared between its threads and the interface.
 //!
 //! Purpose: the session task writes [`View`] (status, invite, people, lobby, key epoch) and

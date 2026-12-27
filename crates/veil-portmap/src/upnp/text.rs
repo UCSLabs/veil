@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! The text side of UPnP: SSDP answers, device descriptions, SOAP bodies, and router URLs.
 //!
 //! Purpose: everything here reads text a device on the local network sent, so it is pure,

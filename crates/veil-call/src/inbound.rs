@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! Routes each incoming link by its first control message.
 //!
 //! A participant's node accepts two kinds of link: joiners knocking on the host (`Hello`) and

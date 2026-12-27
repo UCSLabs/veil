@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! TLS 1.3 with raw Ed25519 public keys (RFC 7250).
 //!
 //! Each side presents its device key as a 44-byte SubjectPublicKeyInfo instead of a

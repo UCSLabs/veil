@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! The header in front of every encoded video layer, inside the sealed frame.
 //!
 //! Purpose: a receiver needs to know what a layer refers to before it hands it to a decoder.

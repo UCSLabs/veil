@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! Asking someone to verify, on screen: your ask while it waits, the notice when someone asks
 //! you, and the comparison both people see once one accepts. Desktop and phone share it.
 //!

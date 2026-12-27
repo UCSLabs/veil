@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! One responsive, identity-keyed call canvas for desktop and Android.
 use super::{
     call::{CallView, View},

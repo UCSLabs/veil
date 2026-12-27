@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! Your device key and the keys you have verified, kept between calls.
 //!
 //! Purpose: one device key for every call, so a safety number checked once still means

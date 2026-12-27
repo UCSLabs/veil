@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! `veil-probe join LINK`: joins the call, follows the host's plan and probes.
 
 use std::time::{Duration, SystemTime, UNIX_EPOCH};

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! Windows computer sound through WASAPI process loopback, without Veil's own playback.
 //! Part of the Windows `ffi` module; the same rules apply (see `mod.rs`).
 //!

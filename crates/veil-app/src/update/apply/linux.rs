@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! Linux: replacing the AppImage (see `apply.rs`).
 //!
 //! While Veil is open, the new AppImage is downloaded beside this one and made executable, so

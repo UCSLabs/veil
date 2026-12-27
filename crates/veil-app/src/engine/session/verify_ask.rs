@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! The session's side of asking someone to verify: sends your ask or answer with the safety
 //! number your device shows, and passes on what arrives with whether the numbers agree.
 //!

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! Android screen sharing (SHARE-02) through MediaProjection, behind the same interface as
 //! desktop capture, so the app's share thread, encoder and wire format are shared.
 //!

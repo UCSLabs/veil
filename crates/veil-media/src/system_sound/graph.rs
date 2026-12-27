@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! Which PipeWire links bring every app's sound, except Veil's own, into the share's capture.
 //!
 //! Purpose: PipeWire's monitor of a speaker carries Veil's playback of the call too, which

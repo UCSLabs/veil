@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! Blur strength: 0% leaves the picture as it was, 100% is the full blur, and values between
 //! land between the two.
 

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! The plaintext layer marker on every sealed frame.
 //!
 //! Purpose: a forwarder must drop SVC layers a receiver did not ask for, without decrypting.

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! An encrypted media frame from a peer: any packet is refused or opened without a panic, and a
 //! frame the sender sealed opens to the same bytes.
 #![no_main]

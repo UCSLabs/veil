@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT OR Apache-2.0
+# Copyright the Veil contributors
+
 """Desktop screens inside and after a call that the earlier scripts left out: the bar's menus,
 the person menu, the lobby, group checks, screen sharing, Focus, stats, reconnecting, handing
 over and the ways a call can end.

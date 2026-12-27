@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! Veil security core.
 //!
 //! Purpose: device identity, safety numbers, signed invite links and per-frame media

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! Everyone else's sound: a thread that orders, decodes, mixes and plays it.
 //!
 //! Purpose: the session task hands over each opened audio packet ([`AudioIn`]). Per person a

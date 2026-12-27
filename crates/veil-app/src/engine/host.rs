@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! Hosting a call: the group, the lobby, the invite, and a plan for every key epoch.
 //!
 //! Purpose: starts the network node and, unless a `veil-node` rendezvous is configured, a

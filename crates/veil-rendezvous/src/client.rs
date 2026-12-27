@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! Client side of rendezvous: register, get introduced, open relay sessions.
 
 use std::collections::{HashMap, VecDeque};

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! Device identity: one Ed25519 key pair per device.
 //!
 //! The secret key never leaves the device. Other people see only [`PublicId`] and compare

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! The real call: `veil-call` for links, the lobby and keys, `veil-media` for sound and video.
 //!
 //! Purpose: [`Engine`] runs one call away from the interface thread and shows it through

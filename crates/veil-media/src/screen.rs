@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! Screen capture: a whole screen, one window, or part of either, as NV12 for the encoder.
 //!
 //! Purpose: lists what can be shared ([`open_all`]), grabs its pictures ([`ScreenCapture`]) and

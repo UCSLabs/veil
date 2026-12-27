@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! Microphone and speakers on Linux (ALSA) and macOS (Core Audio), through cpal.
 //!
 //! Purpose: the same shape as the Windows WASAPI types, so the app treats them alike.

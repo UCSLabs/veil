@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! The new host's signed contact, carried in `HandoverReady` and `HandedOver` (ADR 0010 §7).
 //!
 //! Purpose: members must reach the new host after a planned handover. The successor signs,

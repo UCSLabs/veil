@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! DPAPI sealing: round trip, label binding, tamper refusal.
 #![cfg(windows)]
 #![allow(clippy::unwrap_used)]

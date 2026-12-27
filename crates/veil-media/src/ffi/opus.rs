@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! libopus, built from `vendor/opus` by `build.rs`: one encoder and one decoder per stream.
 //!
 //! Purpose: the only code that calls libopus. [`crate::audio`] holds the settings and framing;

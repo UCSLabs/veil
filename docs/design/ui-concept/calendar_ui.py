@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT OR Apache-2.0
+# Copyright the Veil contributors
+
 """The calendar (CAL-01) on the whole-UI concept: Home's quiet line, then sheets.
 
 Usage: python calendar_ui.py <veil-256.png> <out.json> [ids of frames 1, 2, 4, 5]

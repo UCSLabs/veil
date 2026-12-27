@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! Reachability check: can someone outside dial this node's public address?
 //!
 //! Purpose: a host that opened a port, on its router or by hand, asks a rendezvous node to dial

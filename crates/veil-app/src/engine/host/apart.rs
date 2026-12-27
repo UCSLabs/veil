@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! Spots members who are in the call but not registered on the host's own rendezvous.
 //!
 //! Members link to each other only through the host's rendezvous: introductions for a punch,

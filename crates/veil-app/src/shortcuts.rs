@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! Veil's keyboard shortcuts, and how each is written in a tooltip.
 //!
 //! Purpose: one list, so a shortcut and the text that names it never disagree.

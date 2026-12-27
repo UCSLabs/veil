@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! `FrameReader`: a stalled or malformed frame stream does not hold back the next frame.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 

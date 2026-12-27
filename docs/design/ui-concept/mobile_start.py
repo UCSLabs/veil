@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT OR Apache-2.0
+# Copyright the Veil contributors
+
 """Phone screens before a call: first run, Home and its states, Settings, Connection, nearby
 calls, the calendar and pre-join. Drawn into a mkit Board by mobile_ui.py.
 

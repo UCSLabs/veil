@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! Veil group keys.
 //!
 //! Purpose: MLS (RFC 9420, through `openmls`) group state for a call, lobby admission for

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! PCP (RFC 6887): MAP requests for one UDP port, and their answers.
 //!
 //! Purpose: the newest of the three ways to ask a router for a port, and the only one with a

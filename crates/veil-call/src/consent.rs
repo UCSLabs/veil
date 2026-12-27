@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! Whose rendezvous requests this participant accepts, and which `Punch` notices it obeys.
 //!
 //! - The host takes anyone: joiners dial its address, and the lobby decides who gets in.

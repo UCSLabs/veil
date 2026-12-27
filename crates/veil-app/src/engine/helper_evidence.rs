@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! Keeps the report's helper row in step with the presence's live state.
 //!
 //! The presence retries a helper in the background, so evidence taken once at start goes

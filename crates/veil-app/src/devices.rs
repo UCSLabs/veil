@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! The cameras, microphones and speakers on this machine, and which ones you chose.
 //!
 //! Purpose: one list per kind for the pre-join pickers, read from `veil-media`. A choice of

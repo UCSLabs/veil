@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! `veil-probe`: a two-party call with no camera, for testing links between real networks.
 //!
 //! Purpose: the host prints an invite; the joiner uses it. Both then exchange sealed probes on

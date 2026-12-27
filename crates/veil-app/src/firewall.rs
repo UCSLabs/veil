@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! Whether Windows lets other people's calls in, and a one-click way to allow it.
 //!
 //! Purpose: a host must accept the first packet of each guest (and of its own rendezvous).

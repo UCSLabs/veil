@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! Group codes: one code per person that checks them with everyone in the call.
 //!
 //! Purpose: with pair codes, five people need ten swaps. With a group code, each person posts

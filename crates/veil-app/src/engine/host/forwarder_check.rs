@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! Choosing this epoch's routes: mesh, or a forwarder every member has checked.
 //!
 //! Invariants:

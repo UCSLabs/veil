@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! Address hints: what members may say about their own addresses, and how often.
 //!
 //! Invariants:

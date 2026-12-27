@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: MIT OR Apache-2.0
+# Copyright the Veil contributors
+
 # Makes Veil's release key: the Ed25519 key the release workflow signs SHA256SUMS.txt with,
 # and the app checks before it installs an update (crates/veil-app/src/update/verify.rs).
 #

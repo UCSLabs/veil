@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! What a router on the local network answers to UPnP discovery and SOAP calls: every parser
 //! takes any text without a panic.
 #![no_main]

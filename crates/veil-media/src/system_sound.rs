@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! Computer sound for a screen share: what the computer is playing, without Veil's own call.
 //!
 //! Purpose: [`SystemSound`] reads what this computer plays, one frame of

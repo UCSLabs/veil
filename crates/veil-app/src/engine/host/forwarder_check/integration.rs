@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! Real control sessions and forwarding probes; no capture, playback or device access.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! Transport limits (GHSA-g7j3-q88p-63cf): a peer cannot make a node hold more than a small,
 //! fixed amount per link in streams the node never reads, and real frames still cross.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]

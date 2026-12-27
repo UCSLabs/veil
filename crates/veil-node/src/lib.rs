@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! `veil-node`: one deployable that fills any infrastructure role.
 //!
 //! Purpose: the same code runs on a participant's spare machine, a home server or an

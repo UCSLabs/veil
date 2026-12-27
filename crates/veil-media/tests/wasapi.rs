@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! WASAPI on this machine: playback paces the caller to the device, and the microphone gives
 //! whole frames. Playback writes silence. Skips, with a note, when there is no audio device.
 //! The microphone test is ignored by default because it turns the microphone on:

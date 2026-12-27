@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! The host's Way in (GLOSSARY.md): whether guests outside its network can reach the call.
 //!
 //! Purpose: adds up what the host knows, from Settings and from the router and outside

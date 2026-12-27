@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! A member becoming host of a persistent call (ADR 0010 §7 steps 3 and 7).
 //!
 //! Purpose: on `HandoverOffer` the member starts its own host roles with its own settings,

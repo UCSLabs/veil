@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 use super::grid::{Pipeline, Strength};
 use super::*;
 use crate::effects::FULL;

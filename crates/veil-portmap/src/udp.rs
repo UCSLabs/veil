@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! One request and its answer over UDP, with the retries PCP and NAT-PMP expect.
 //!
 //! Invariants:

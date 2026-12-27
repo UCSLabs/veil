@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! Who fills the stage in Focus view, with a short hold so the stage does not flicker.
 //!
 //! Invariants:

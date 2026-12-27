@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! Room slots (GHSA-rgc8-82r3-49vh): one address block cannot hold every room, and a room
 //! that keeps a single member gives its slot back.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]

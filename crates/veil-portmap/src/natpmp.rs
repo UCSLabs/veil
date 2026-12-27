@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! NAT-PMP (RFC 6886): the router's external address, and mappings for one UDP port.
 //!
 //! Purpose: Apple's protocol, which PCP replaced; many routers still speak only this one.

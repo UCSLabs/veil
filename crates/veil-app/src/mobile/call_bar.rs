@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! The phone call screen's control bar, with screen sharing (SHARE-02).
 //!
 //! Purpose: the bottom bar of the phone call: mute, video, share, flip and leave. Share opens a

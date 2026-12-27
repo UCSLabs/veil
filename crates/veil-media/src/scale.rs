@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! Shrinks an NV12 picture to a ladder rung's size.
 //!
 //! Purpose: simulcast feeds every rung's encoder its own size from one captured picture.

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! Build script: Windows version information for `veil-probe.exe`.
 
 fn main() {

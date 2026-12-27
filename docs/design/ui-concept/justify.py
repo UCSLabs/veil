@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT OR Apache-2.0
+# Copyright the Veil contributors
+
 """The call stage's justified rows, ported from `layout::justified` in crates/veil-app.
 
 Each card keeps its picture's shape (width over height), so someone on a phone held upright

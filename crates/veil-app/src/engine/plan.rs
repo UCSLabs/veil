@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! Network settings, the addresses an invite gives out, and the host's plan for each epoch.
 //!
 //! Purpose: pure helpers for `host.rs` and `guest.rs`, tested without a network.

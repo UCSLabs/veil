@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! Per-frame media encryption, in the style of SFrame (RFC 9605).
 //!
 //! Every encoded video or audio frame is sealed with ChaCha20-Poly1305 before it leaves the

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! A link that joins no room cannot stay open on a rendezvous server.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 

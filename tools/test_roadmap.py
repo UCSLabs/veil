@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT OR Apache-2.0
+# Copyright the Veil contributors
+
 """Regression checks for shared-state integrity and evidence-based next-step selection."""
 from concurrent.futures import ThreadPoolExecutor
 import json

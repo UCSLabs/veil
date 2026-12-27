@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! The forwarding service.
 //!
 //! State lives behind one mutex that is never held across an `.await`. Each member link has a

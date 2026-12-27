@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT OR Apache-2.0
+# Copyright the Veil contributors
+
 """Phone frames for the four requests of 06/12/2026 (desktop set: features_ui.py), plus the
 phone's Focus stage in the FaceTime manner.
 

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! The host's Lobby switch, and the warning before it goes off. The phone draws the same
 //! switch and warning as a sheet (`mobile/people.rs`) and acts through [`moved`] and [`answer`].
 //!

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! Native media code: one module per operating system, plus libopus on every platform and
 //! OpenH264 off Windows. The only place `unsafe` is allowed in Veil. Each module is listed in
 //! `docs/TRANSPARENCY.md` section 5.

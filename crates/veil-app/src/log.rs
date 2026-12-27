@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! Veil's log file, for people to send when something goes wrong.
 //!
 //! Purpose: release builds have no console, so what used to go to stderr went nowhere. Each

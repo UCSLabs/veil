@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! A participant's presence on a rendezvous node: introductions, punching and relay sessions.
 //!
 //! One task owns the [`RendezvousClient`], so requests and the server's notices are handled in

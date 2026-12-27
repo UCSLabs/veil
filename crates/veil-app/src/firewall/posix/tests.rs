@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! Tests for the Linux and macOS firewall readers, on sample output.
 
 use super::*;

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! A dual-stack rendezvous on localhost: authenticated IPv6 endpoints are introduced and
 //! used by the punched dial, and reachability checks also work over IPv6.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]

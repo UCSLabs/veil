@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! Accepting links without letting one peer stall or exhaust the node.
 //!
 //! Purpose: a task per [`crate::Node`] takes every incoming QUIC connection, runs its

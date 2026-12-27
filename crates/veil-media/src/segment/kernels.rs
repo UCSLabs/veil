@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! The three convolution kernels: 1x1 pointwise, dense 3x3 and depthwise.
 //!
 //! Purpose: these are almost all of the run time. Each is written so the compiler can

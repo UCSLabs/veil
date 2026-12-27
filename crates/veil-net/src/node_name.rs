@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! A node a user names in settings: `<base64url key>@<host>:<port>`, where the host is an IP
 //! address or a DNS name.
 //!

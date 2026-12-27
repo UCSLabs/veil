@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! Imported LUTs: `.cube` colour looks kept in Veil's own folder, under `luts/`.
 //!
 //! Purpose: [`Library::import`] checks a chosen file with `veil_media::lut` and, only if it

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! Retargetable tile motion: joins keep identities and never jump moving participants.
 use eframe::egui::Rect;
 use std::collections::{HashMap, HashSet};

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! The call's side panels: People (with the lobby), Chat (drawn by `chat_panel.rs`), and
 //! Security (drawn by `security_panel.rs`). One is open at a time, on the right.
 //!

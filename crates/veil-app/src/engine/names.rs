@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! Display names and raised hands in a real call: who is called what, whose hand is up, and
 //! when to send your own name and hand.
 //!

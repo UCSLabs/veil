@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! Veil media pipeline: what to encode, how encoded pictures are framed, and when a receiver
 //! can decode.
 //!

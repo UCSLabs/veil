@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! Log lines for each member's media link: when it comes up, and once if it has not.
 //!
 //! Purpose: two guests who cannot link to each other see only "Guest" and a key prefix, and

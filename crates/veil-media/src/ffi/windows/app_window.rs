@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! Window rules for screen sharing: which windows to offer, and which to keep out of captures.
 //! Part of the Windows `ffi` module; the same rules apply (see `mod.rs`).
 //!

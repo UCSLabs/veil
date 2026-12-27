@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! Asking the person for one file, on every platform, without blocking the interface.
 //!
 //! Purpose: [`start`] opens the system's own file chooser: the Windows file dialog, the macOS

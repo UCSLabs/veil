@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! Simulcast: one independent encoder per ladder rung, behind one [`VideoEncoder`].
 //!
 //! Purpose: hardware H.264 has no spatial SVC, so each rung is its own stream at its own size

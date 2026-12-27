@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! The Security panel: is this call encrypted, and who have you checked?
 //!
 //! Purpose: checking someone should not mean reading 60 digits. Each person copies a short

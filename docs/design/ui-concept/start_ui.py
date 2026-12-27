@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT OR Apache-2.0
+# Copyright the Veil contributors
+
 """Desktop screens before and around a call: first run, Home's states, Settings, nearby calls,
 pre-join's checks, joining and the invite. Fills the gaps the earlier scripts left.
 

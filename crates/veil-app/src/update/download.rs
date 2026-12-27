@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! Fetching release files from GitHub.
 //!
 //! Purpose: the release's signed checksum list, its signature, and the installer itself, each

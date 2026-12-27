@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! Sealing small secrets to the signed-in Windows user with DPAPI (`CryptProtectData`).
 //! Part of the Windows `ffi` module; the same rules apply (see `mod.rs`). It lives here
 //! because Veil keeps all of its `unsafe` code in this module, not because it is media.

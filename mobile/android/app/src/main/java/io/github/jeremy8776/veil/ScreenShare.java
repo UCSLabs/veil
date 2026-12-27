@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 package io.github.jeremy8776.veil;
 
 import android.Manifest;

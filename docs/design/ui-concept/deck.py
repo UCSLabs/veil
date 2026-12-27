@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT OR Apache-2.0
+# Copyright the Veil contributors
+
 """Build the slide show of the whole Veil redesign: every screen, desktop beside phone.
 
 Usage: python deck.py   (after the build scripts have exported their PNGs)

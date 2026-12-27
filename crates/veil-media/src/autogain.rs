@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! Automatic microphone volume: brings speech to one steady level, whatever the microphone.
 //!
 //! Purpose: microphones differ by 30 dB or more. A quiet one (measured 20/11/2026: speech at

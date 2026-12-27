@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! Veil's look: a dark palette, spacing, and the fonts, loaded from the operating system.
 //!
 //! Purpose: one place for every colour and size, so screens never pick their own.

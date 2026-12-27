@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! This machine's default IPv6 router: where a PCP pinhole request goes.
 //!
 //! Purpose: the IPv6 twin of `gateway.rs`. The default IPv6 router is usually named by its

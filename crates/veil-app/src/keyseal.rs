@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! Sealing the device key and verified list, so a copied file gives nothing.
 //!
 //! Purpose: one [`seal`] and [`unseal`] pair for every platform. Windows uses DPAPI and

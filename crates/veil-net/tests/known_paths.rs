@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! Endpoint evidence comes from this node's authenticated transport, never a helper hint.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 

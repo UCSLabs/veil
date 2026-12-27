@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! The microphone thread: reads 20 ms of sound at a time and hands it on.
 //!
 //! Purpose: each frame goes through echo cancelling ([`EchoCanceller`], in a call while

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! The camera thread's effects: mirror, Background blur, then one colour look (a built-in
 //! Filter or an imported LUT), each blended with the original at its strength.
 //!

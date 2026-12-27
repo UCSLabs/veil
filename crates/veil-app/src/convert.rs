@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! NV12 to RGBA for drawing a picture in the interface.
 //!
 //! Purpose: cameras and decoders give NV12; egui textures take RGBA. With `half`, each 2x2

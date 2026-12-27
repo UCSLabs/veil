@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! Android layouts share the desktop call state, security panels and media engine.
 mod call_bar;
 mod effects;

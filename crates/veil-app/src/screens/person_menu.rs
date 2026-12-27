@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! The right-click menu on a person: on their tile and on their row in People.
 //!
 //! Purpose: everyone gets that person's volume and "Mute for me", which change only what this

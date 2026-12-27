@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! The sender's plan for each captured picture: which layers to encode, and keyframes.
 //!
 //! Purpose: one decision per captured picture. [`Schedule::next`] numbers the picture, gives

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! Computer sound for a screen share: the capture thread behind "Include computer sound".
 //!
 //! Purpose: while a share includes sound, reads what the computer plays (without Veil's own

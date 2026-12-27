@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! Choosing who takes over a persistent call (ADR 0010 section 6).
 //!
 //! Purpose: turn members' coarse self-reports into the automatic successor order and the

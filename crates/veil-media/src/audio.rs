@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! Audio settings and the header in front of every Opus packet, inside the sealed datagram.
 //!
 //! Purpose: what [`crate::OpusEncoder`] and [`crate::OpusDecoder`] are configured with, and how

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! A rendezvous notice must not make a participant send packets it has no reason to send. Real
 //! nodes on localhost, with a plain UDP socket standing in for the address being aimed at.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! Sending on one media link without letting that link's peer hold the sender.
 //!
 //! Purpose: QUIC flow control is set by the receiving end. A member whose client grants no

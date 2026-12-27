@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! One link's tasks: a reader that forwards control messages to the actor, and a writer that
 //! sends what the actor queues. Address hints are filtered here, where the link's observed
 //! address is known.

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! Two nodes on localhost: pinned handshake, control messages and encrypted media.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 

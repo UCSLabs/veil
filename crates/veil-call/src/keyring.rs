@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! Frame receivers for the current epoch and, briefly, the one before.
 //!
 //! Purpose: an epoch change reaches members at slightly different moments, so frames sealed

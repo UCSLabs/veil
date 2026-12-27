@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! Sealed invites for short links: the node's shelf, and both clients of it.
 //!
 //! Purpose: a host leaves its sealed invite here ([`store_invite`]) and a guest holding the

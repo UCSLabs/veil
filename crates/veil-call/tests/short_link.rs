@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! A host's short link, made through its `CallNode` and followed the way a guest does.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 

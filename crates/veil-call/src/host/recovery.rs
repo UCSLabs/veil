@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! Host-side control recovery: a member whose link drops stays a member for a bounded window
 //! and can resume with its pinned key, receiving the commits it missed.
 //!

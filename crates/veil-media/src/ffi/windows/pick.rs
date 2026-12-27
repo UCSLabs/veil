@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! The Windows file open dialog (`IFileOpenDialog`), for importing a LUT.
 //!
 //! Invariants:

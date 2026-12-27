@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! Small row kernels for Background blur: shrink, box blur, bilinear steps and the blend.
 //!
 //! Purpose: the loops [`super::grid`] runs per picture, kept apart so each file stays small.

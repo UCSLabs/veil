@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT OR Apache-2.0
+# Copyright the Veil contributors
+
 """Desktop parts shared by start_ui.py and incall_ui.py: dialogs, menus, settings groups.
 
 Every part returns layers for a 1280x800 frame, in the house rules of kit.py (soft corners,

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! Icons from an icon font: the system's Segoe Fluent Icons (Windows 11) or Segoe MDL2 Assets
 //! (Windows 10), or Veil's bundled Phosphor subset where there is no system icon font (macOS,
 //! Linux).

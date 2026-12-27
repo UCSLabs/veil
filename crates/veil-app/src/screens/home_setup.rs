@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! A persistent summary of saved intent; only explicit checks prove server reachability.
 
 use super::home::{HomeHelp, HomeHelpState, helper_text, track_help};

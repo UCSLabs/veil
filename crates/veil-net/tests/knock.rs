@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! A node shows its key only to diallers that already know it, unless it is opened.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 

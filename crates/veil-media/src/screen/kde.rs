@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! Screen capture on KDE Plasma (Wayland) through KWin's own interfaces, so Veil can show its
 //! own picker there instead of the desktop's chooser.
 //!

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! What the interface shows about a call: who is in it, who waits in the lobby, the chat,
 //! and how each link is carried.
 //!

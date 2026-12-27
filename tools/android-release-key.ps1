@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT OR Apache-2.0
+# Copyright the Veil contributors
+
 <#
 .SYNOPSIS
   Makes Veil's Android release key and stores it as the release environment's secrets.

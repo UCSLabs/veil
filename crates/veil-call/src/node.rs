@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! A participant's network presence for one call: its node, its router and its rendezvous.
 //!
 //! Purpose: every participant, host or joiner, starts a [`CallNode`]. It accepts links on the

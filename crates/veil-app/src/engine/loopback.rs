@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! Two engines on this machine, host and guest, through the whole pipeline.
 //!
 //! Purpose: proves the glue without a window or devices. The host starts, the guest joins from

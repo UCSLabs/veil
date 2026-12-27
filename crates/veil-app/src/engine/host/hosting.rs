@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! The host's loop, shared by the person who started the call and a member who took over in
 //! a persistent call (`successor.rs`). `host.rs` sets it up; this runs it until the call
 //! ends for this device. After each router, pinhole, address and outside-check answer it

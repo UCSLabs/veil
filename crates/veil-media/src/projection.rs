@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! Android screen share (SHARE-02): the checks on what Java's MediaProjection hands to Rust.
 //!
 //! Purpose: Java (`ScreenShare.java`) owns the projection, its virtual display, the image

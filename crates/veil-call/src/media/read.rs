@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! Reader tasks for one media link: video frames, audio datagrams, and control messages.
 //!
 //! Invariants:

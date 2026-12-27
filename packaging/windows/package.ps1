@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT OR Apache-2.0
+# Copyright the Veil contributors
+
 <#
 .SYNOPSIS
   Build, sign and package Veil for Windows x64.

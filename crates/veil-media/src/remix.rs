@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright the Veil contributors
+
 //! Changes the channel count of interleaved audio.
 //!
 //! Purpose: a device may run with a different channel count from the call (a stereo USB
