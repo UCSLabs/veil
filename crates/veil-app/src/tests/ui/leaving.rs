@@ -35,15 +35,41 @@ fn a_persistent_host_picks_who_takes_over() {
         successor(2, "Bo", Bar::Poor),
     ]);
     page.click("Leave");
-    page.expect("Hand over hosting");
-    page.click("Bo  ·  Poor");
+    page.expect("Pick who hosts next, so the call goes on.");
+    page.expect("End call for everyone");
+    assert!(page.is_on("Automatic (best connection)"));
+    page.click("Bo, Poor");
     page.click("Hand over and leave");
     assert_eq!(page.asked(), [Action::HandOver(Some(2))]);
     page.view().call.handover.stage = Stage::Handing("Bo".into());
     page.settle();
     page.expect("Handing over to Bo…");
-    page.click("Close (Esc)");
+    page.click("Close");
     assert!(page.view().leave_dialog.is_some(), "it cannot be stopped");
+}
+
+#[test]
+fn ending_it_for_everyone_is_asked_twice() {
+    let mut page = persistent(vec![successor(1, "Ana", Bar::Good)]);
+    page.click("Leave");
+    page.click("End call for everyone");
+    page.expect("End the call for everyone?");
+    assert!(page.asked().is_empty());
+    page.click("Back");
+    page.expect("Pick who hosts next, so the call goes on.");
+    page.click("End call for everyone");
+    page.click("End call");
+    assert_eq!(page.asked(), [Action::EndCall]);
+    assert!(page.view().leave_dialog.is_none());
+}
+
+#[test]
+fn escape_closes_the_leave_dialog_and_changes_nothing() {
+    let mut page = persistent(vec![successor(1, "Ana", Bar::Good)]);
+    page.click("Leave");
+    page.press(Modifiers::NONE, Key::Escape);
+    assert!(page.view().leave_dialog.is_none() && page.asked().is_empty());
+    assert!(matches!(page.app.screen, Screen::Call(_)));
 }
 
 #[test]
@@ -79,20 +105,25 @@ fn a_member_offers_to_host_unless_their_address_is_hidden() {
     assert_eq!(page.asked(), [Action::AvailableToHost(true)]);
     page.view().call.handover.hide_address = true;
     page.settle();
-    assert!(page.is_disabled("Available to host"));
-    assert!(!page.is_on("Available to host"));
+    let why = "Available to host, Turn off Hide my address to host.";
+    assert!(page.is_disabled(why));
+    assert!(!page.is_on(why));
 }
 
 #[test]
 fn a_new_relay_is_asked_about_and_closing_means_leave() {
-    for (button, stay) in [("Stay", true), ("Close (Esc)", false)] {
+    for stay in [true, false] {
         let mut page = Page::desktop();
         let mut call = live(false, &["Ana"]);
         call.handover.relay_ask = Some("Ana".into());
         page.show_call(call);
-        page.expect("Your relay changes to Ana's computer.");
-        page.click(button);
-        assert_eq!(page.asked(), [Action::RelayChange(stay)], "{button}");
+        page.expect("Ana will be able to see your IP address.");
+        if stay {
+            page.click("Stay");
+        } else {
+            page.press(Modifiers::NONE, Key::Escape);
+        }
+        assert_eq!(page.asked(), [Action::RelayChange(stay)]);
     }
 }
 
@@ -166,13 +197,37 @@ fn the_phones_end_screen_says_why_and_leads_home() {
     page.app.screen = Screen::Ended(Ended {
         title: "Team call".into(),
         lasted: Duration::from_secs(3_725),
-        reason: "The host removed you".into(),
+        reason: "The host removed you from the call.".into(),
     });
     page.settle();
-    page.expect("The host removed you");
-    page.expect("Team call · 1:02:05");
-    let (why, facts) = ("The host removed you", "Team call · 1:02:05");
+    page.expect("You were removed");
+    page.expect("The host removed you from the call.");
+    let (why, facts) = ("You were removed", "Team call · 1:02:05");
     assert!(page.centre(why).y < page.centre(facts).y, "why comes first");
     page.click("Back to home");
     assert!(matches!(page.app.screen, Screen::Home));
+}
+
+/// Android's back gesture asks first (`app.rs` sets the flag).
+fn back_in_a_call() -> Page {
+    let mut page = Page::phone();
+    page.show_call(live(false, &["Ana"]));
+    let asking = eframe::egui::Id::unique("mobile-leave");
+    page.ctx.data_mut(|data| data.insert_temp(asking, true));
+    page.settle();
+    page.expect("Leave this call?");
+    page
+}
+
+#[test]
+fn back_on_the_phone_asks_before_it_leaves() {
+    for stay in ["Stay in call", "Cancel"] {
+        let mut page = back_in_a_call();
+        page.click(stay);
+        page.expect_none("Leave this call?");
+        assert!(matches!(page.app.screen, Screen::Call(_)), "{stay}");
+    }
+    let mut page = back_in_a_call();
+    page.click("Leave call");
+    page.expect("You left the call");
 }
