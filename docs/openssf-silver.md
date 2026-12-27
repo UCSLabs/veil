@@ -70,7 +70,7 @@ form wants full URLs: add `https://github.com/UCSLabs/veil/blob/main/` to a file
 | `updateable_reused_components` | MUST | Met | Crates update through Cargo. [`VENDORED.md`](../crates/veil-media/vendor/opus/VENDORED.md#updating) gives the steps for libopus |
 | `interfaces_current` | SHOULD | Met | CI denies deprecation warnings. One exception is allowed and explained, in [`tls.rs`](../crates/veil-net/src/tls.rs) |
 | `automated_integration_testing` | MUST | Met | [`ci.yml`](../.github/workflows/ci.yml) runs the tests on every pull request and push to `main` |
-| `regression_tests_added50` | MUST | Met | Required by [CONTRIBUTING.md](../CONTRIBUTING.md#what-a-good-pull-request-has). Of the 11 commits since the project began whose message starts with "fix", 9 change test code. That is a small sample: check it against closed bugs before answering |
+| `regression_tests_added50` | MUST | Met | Required by [CONTRIBUTING.md](../CONTRIBUTING.md#what-a-good-pull-request-has). Of the 4 commits up to `3bcc797` whose subject starts with "fix", 2 add tests (`d8d7489`, `23e2d76`) and 2 do not (`c565715`, and `de3aa9f`, which only fixes lint). That is a very small sample: check closed bugs from the last six months before answering |
 | `test_statement_coverage80` | MUST | Unmet | 63.14% on [Codecov](https://codecov.io/gh/UCSLabs/veil) on 27/12/2026, measured on Linux without the Windows media code |
 | `test_policy_mandated` | MUST | Met | [CONTRIBUTING.md](../CONTRIBUTING.md#what-a-good-pull-request-has) |
 | `tests_documented_added` | MUST | Met | The same section, and the [pull request template](../.github/pull_request_template.md) |

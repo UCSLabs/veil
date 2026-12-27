@@ -90,6 +90,11 @@ and when started by hand, it builds each platform twice, in different folders on
 computers, and compares the files. It uses no secrets and publishes nothing. It does not hold up
 the release workflow, so read its result before you publish the draft.
 
+**A green run says nothing about the draft itself.** The workflow compares its own two builds with
+each other. It never opens the draft release, which comes from a third build. To show that the
+draft's Linux packages match the source, rebuild them and compare the hashes with the draft's
+`SHA256SUMS.txt`, as in [Check a Linux release](#check-a-linux-release). Do that before you publish.
+
 **No comparison has run yet (27/12/2026).** "Yes" below means the build is set up to be repeatable
 and the workflow fails if it is not. It is not a measured result until a run passes. Start the
 workflow by hand once before the next tag. If a "Yes" file cannot be fixed, change it to "No" here
@@ -138,7 +143,7 @@ packaging/linux/package.sh
 (cd dist && sha256sum *)
 ```
 
-Compare the result with the release's `SHA256SUMS.txt`. To see where two builds differ, run
+Compare the result with the `SHA256SUMS.txt` of the release, or of the draft before you publish it. To see where two builds differ, run
 `python3 tools/compare_builds.py folder-a folder-b`.
 
 Known limits, any of which can make an honest rebuild differ:
