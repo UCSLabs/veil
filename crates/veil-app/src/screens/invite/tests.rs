@@ -84,6 +84,7 @@ fn hebrew_lifetime_text_uses_singular_for_one_minute() {
 }
 
 #[test]
+#[allow(clippy::expect_used)]
 fn none_of_a_short_links_secret_is_on_the_card() {
     let server = ["203.0.113.7:7700".parse().expect("address")];
     let shown = || {

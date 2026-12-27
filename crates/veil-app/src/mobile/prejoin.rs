@@ -11,9 +11,7 @@
 
 use std::time::Duration;
 
-use eframe::egui::{
-    self, CentralPanel, Frame, Id, Margin, Panel, Rect, Sense, Ui, UiBuilder, vec2,
-};
+use eframe::egui::{CentralPanel, Frame, Id, Margin, Panel, Rect, Sense, Ui, UiBuilder, vec2};
 
 use super::call::flip;
 use crate::app::VeilApp;
@@ -28,7 +26,6 @@ use crate::parts::text;
 use crate::screens::prejoin::options;
 use crate::screens::prejoin::preview::{self, Devices};
 use crate::theme::{self, S2, S3, S4, S5, S6, Type};
-use crate::widgets::{self as shared, Tile};
 
 const BUTTON: f32 = 48.0;
 const BAR: f32 = 44.0;
@@ -205,12 +202,6 @@ fn show_sheet(app: &mut VeilApp, ui: &Ui, sheet: Sheet) -> bool {
             options::data_use(app, ui);
         }),
     }
-}
-
-/// Paints `tile` as a video card within `available` without allocating space: the shared
-/// card rule in `widgets::tile_card`, for the wait before a call (`waiting.rs`).
-pub(super) fn video_card(ui: &egui::Ui, available: Rect, tile: &Tile<'_>) -> Rect {
-    shared::tile_card(ui, available, tile)
 }
 
 #[cfg(all(test, windows))]

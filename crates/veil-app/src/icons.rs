@@ -35,7 +35,7 @@ pub fn set_segoe(segoe: bool) {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-#[allow(dead_code)]
+#[allow(dead_code)] // The whole set in the bundled font, drawn by a screen or not yet.
 pub enum Icon {
     Mic,
     MicOff,
@@ -284,8 +284,7 @@ impl Icon {
         let poly =
             |pts: &[(f32, f32)]| Shape::line(pts.iter().map(|&(x, y)| p(x, y)).collect(), stroke);
         let ring = |x: f32, y: f32, r: f32| Shape::circle_stroke(p(x, y), r * size, stroke);
-        let spot =
-            |x: f32, y: f32, r: f32| Shape::circle_filled(p(x, y), r * size, stroke.color);
+        let spot = |x: f32, y: f32, r: f32| Shape::circle_filled(p(x, y), r * size, stroke.color);
         let square = |x0: f32, y0: f32, x1: f32, y1: f32| {
             Shape::closed_line(vec![p(x0, y0), p(x1, y0), p(x1, y1), p(x0, y1)], stroke)
         };

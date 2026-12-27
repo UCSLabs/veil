@@ -10,10 +10,8 @@
 //! - While Auto is saving data, every data use control says so in words.
 //! - Escape closes the menu or the panel, and gives the keyboard back to its button.
 
-use eframe::egui::{
-    self, Frame, Key, Margin, Popup, Response, Sense, Stroke, Ui,
-};
 use eframe::egui::vec2;
+use eframe::egui::{self, Frame, Key, Margin, Popup, Response, Sense, Stroke, Ui};
 
 use crate::app::VeilApp;
 use crate::data_use::DataUse;
@@ -70,9 +68,7 @@ fn opens(view: &mut CallView, ui: &Ui, button: &Response, panel: Panel) {
     let busy = Popup::is_any_open(ui.ctx()) || ui.ctx().memory(|m| m.top_modal_layer()).is_some();
     if button.clicked() {
         view.panel = toggle(view.panel, panel);
-    } else if view.panel == Some(panel)
-        && !busy
-        && ui.input(|input| input.key_pressed(Key::Escape))
+    } else if view.panel == Some(panel) && !busy && ui.input(|input| input.key_pressed(Key::Escape))
     {
         view.panel = None;
         button.request_focus();
@@ -167,22 +163,6 @@ pub(crate) fn mirror(app: &mut VeilApp, ui: &mut Ui) {
     if row.switch(ui, &mut mirrored).changed() {
         app.media.set_mirror(mirrored);
     }
-}
-
-/// The data use choices with their full names, for a menu that has only them. True when one
-/// was picked.
-pub(crate) fn data_use_list(app: &mut VeilApp, ui: &mut Ui) -> bool {
-    let current = app.data_use.get();
-    let mut picked = false;
-    for choice in DataUse::ALL {
-        let row = Row::new(choice.label()).hint(choice.help());
-        if row.tick(ui, choice == current).clicked() {
-            app.set_data_use(choice);
-            picked = true;
-        }
-    }
-    saving_line(app, ui);
-    picked
 }
 
 /// Says that Auto is saving data, while it is.

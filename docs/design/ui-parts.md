@@ -13,9 +13,9 @@ guidelines and that profile.
 1. **Own your files, and only those.** The [table](#who-owns-which-file) gives each file one owner.
    If you need a change in a file you do not own, report it to the coordinator. Do not make it.
 2. **The shared files are frozen**: `parts/`, `theme.rs`, `theme/`, `widgets.rs`, `icons.rs`,
-   `logo.rs`, `mobile.rs`, `mobile/widgets.rs`, `mobile/sheet.rs`, `screens/dialog.rs`,
+   `logo.rs`, `mobile.rs`, `mobile/widgets.rs`, `mobile/sheet.rs`,
    `screens/call_menus.rs`, `screens/mod.rs`, `lib.rs`, `app.rs`, `app/`, `tests/ui.rs`,
-   and `i18n/` but for your own file in `i18n/he/`. The old widgets stay until UI-01 closes, even when nothing calls them.
+   and `i18n/` but for your own file in `i18n/he/`. The old widgets went once nothing called them.
 3. **A new file goes under a file you own**, as its submodule (`screens/share.rs` owns
    `screens/share/`). Then no list of modules changes.
 4. **Never write a colour, a corner or a text size.** Name a token or a `Type`.
@@ -111,7 +111,7 @@ so one screen can serve both. In a test, `set_form(ctx, Form::Phone)` draws the 
 | `switch(ui, &mut bool, name) -> Response` | A switch on its own. In a list use `Row::switch` |
 | `segmented(ui, name, &[&str], &mut usize) -> bool` | Two to four short options. True when it changed |
 | `level(ui, name, &mut f32, max) -> Response` | A volume or a strength. 1 is normal |
-| `Field::new(&mut String, name)` `.hint` `.error(Option<&str>)` `.submit(label, enabled)` `.secret(bool)` `.limit(usize)` `.show(ui) -> Entered { response, submitted }` | A line of input, with its button inside and its error below |
+| `Field::new(&mut String, name)` `.hint` `.error(Option<&str>)` `.submit(label, enabled)` `.limit(usize)` `.show(ui) -> Entered { response, submitted }` | A line of input, with its button inside and its error below |
 
 ### Lists and menus: `parts::row`, `parts::menu`
 
@@ -121,7 +121,6 @@ so one screen can serve both. In a test, `set_form(ctx, Form::Phone)` draws the 
 | `inset_group(ui, add) -> R` | Rows in a panel, dialog or sheet |
 | `menu::menu(&ui, &anchor, name, width, add) -> Option<R>` | The pop-up of a button. Width is `menu::WIDTH` 280 |
 | `menu::heading(ui, label)`, `menu::separator(ui)` | Parts of a menu |
-| `menu::back(ui, title, hint) -> Response` | The top of a menu's second page |
 | `Row::new(label)` `.icon(Icon)` `.value(&str)` `.detail(&str)` `.hint(&str)` `.enabled(bool)` | A row, in a group or a menu. Finish it with one of `nav` to `fact` |
 | `Row::named(name)` | The same row for a person, a device or a saved setup. The name is never translated |
 | `.nav(ui)` | Opens more. An arrow at the end |
@@ -260,7 +259,7 @@ Keep the signature of a function another flow calls. These are the meeting point
 | `device_settings::audio_panel`, `video_panel`, `effects::panel` | #180, #179 | `panels.rs` (#179) |
 | `device_settings::microphones`, `speakers`, `cameras`, `effects::strip`, `effects::looks` | #180, #179 | `prejoin.rs` (#176) |
 | `person_menu` | #180 | tiles (#178), People (#179) |
-| `more::button`, `more::data_menu` | #180 | `mobile/call.rs` (#178), `mobile/prejoin.rs` (#176) |
+| `more::button` | #180 | `mobile/call.rs` (#178), `mobile/prejoin.rs` (#176) |
 | `call::flip` | #178 | `mobile/prejoin.rs` (#176) |
 | `effects::MIRROR_HINT`, `effects::FRAMING_HINT` | #179 | `mobile/prejoin.rs` (#176), `mobile/more.rs` (#180) |
 | `share::current`, `remember`, `strip` in `mobile/share.rs` | #181 | `mobile/call_bar.rs` (#178) |
@@ -272,7 +271,7 @@ Keep the signature of a function another flow calls. These are the meeting point
 | `settings::gear`, `settings::open` | #173 | `home.rs`, `mobile/home.rs` (#172) |
 | `calendar::home_today`, `show_quick_join` | #175 | `home.rs` (#172) |
 | `calendar::call_chip` | #175 | `call_top.rs` (#178) |
-| `home::start`, `home::check_invite`, `HomeHelpState` | #172 | the calendar (#175), `home_tools.rs` (#173) |
+| `home::start`, `home::check_invite` | #172 | the calendar (#175), `home_tools.rs` (#173) |
 | Nearby calls on Home | #174 | `home.rs`, `mobile/home.rs` (#172) |
 
 Some frames need both sides. The first owner does the drawing and the coordinator joins them:

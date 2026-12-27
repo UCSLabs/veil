@@ -26,14 +26,12 @@ use crate::parts::{notice, text};
 use crate::theme::{self, S2, S3, S4, S5, S6, Type};
 use crate::update::{self as updater, Install};
 
-mod help;
 mod invite_link;
 mod name;
 mod update;
 mod update_words;
 mod welcome;
 
-pub(super) use help::{HomeHelp, HomeHelpState, track_help};
 pub(crate) use invite_link::check_invite;
 
 const LOGO: f32 = 96.0;
@@ -457,18 +455,6 @@ pub(crate) fn start(app: &mut VeilApp, host: bool) {
     app.clear_home_error();
     app.nearby.stop();
     app.go_pre_join(host);
-}
-
-/// A small text button with no frame.
-///
-/// shortcut: only the frozen `i18n/tests.rs` still draws it; delete it when that test draws
-/// `parts::button::link`.
-#[cfg(test)]
-pub(crate) fn link(ui: &mut Ui, text: &str, colour: egui::Color32) -> egui::Response {
-    let shown = crate::i18n::rich_widget(ui, text, |rt| rt.small().color(colour));
-    let resp = ui.add(egui::Button::new(shown).frame(false));
-    crate::i18n::set_button_name(ui, &resp, false, text);
-    resp
 }
 
 #[cfg(all(test, windows))]

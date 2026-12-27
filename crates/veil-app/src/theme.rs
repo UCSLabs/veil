@@ -32,11 +32,6 @@ pub const LOGO: Color32 = Color32::WHITE;
 /// The corner of buttons and inputs, for the older widgets. New code names the token.
 pub const RADIUS: u8 = R_SM;
 pub const GAP: f32 = S2;
-/// Shared proportions for the Home and Connection forms.
-pub const FORM_WIDTH: f32 = 512.0;
-pub const HELP_WIDTH: f32 = 320.0;
-pub const PAGE_COLUMN_GAP: f32 = 32.0;
-pub const FORM_CONTROL_WIDTH: f32 = 240.0;
 
 /// The icon font family name.
 pub const ICON_FAMILY: &str = "icons";
@@ -277,12 +272,6 @@ pub fn apply(ctx: &egui::Context) {
     });
 }
 
-/// A stable colour for someone's avatar, from their name. Prefer [`person_colour`] with the
-/// person's ID where there is one, so two people of one name differ.
-pub fn avatar_colour(name: &str) -> Color32 {
-    person_colour(name.as_bytes())
-}
-
 /// Up to two initials: first letters of the first and last words. A key after the name, which
 /// tells two people of one name apart, is not a word of it.
 pub fn initials(name: &str) -> String {
@@ -315,7 +304,7 @@ mod tests {
 
     #[test]
     fn avatar_colours_are_stable() {
-        assert_eq!(avatar_colour("Kenji"), avatar_colour("Kenji"));
+        assert_eq!(person_colour(b"Kenji"), person_colour(b"Kenji"));
     }
 
     #[test]

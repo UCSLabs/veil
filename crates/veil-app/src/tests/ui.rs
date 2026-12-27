@@ -233,13 +233,6 @@ impl Page {
         self.click_at(at, PointerButton::Primary);
     }
 
-    /// Clicks the last control called `name`, where several share it.
-    #[track_caller]
-    pub fn click_last(&mut self, name: &str) {
-        let places = self.places(name);
-        self.click_at(places[places.len() - 1], PointerButton::Primary);
-    }
-
     /// Rests the pointer on a control until its tooltip shows.
     #[track_caller]
     pub fn hover(&mut self, name: &str) {

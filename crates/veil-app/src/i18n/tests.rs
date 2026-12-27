@@ -412,27 +412,16 @@ fn headless_rtl_widgets_wrap_and_preserve_logical_accesskit_names() {
         },
         |ui| {
             row(ui, egui::Align::Center, |ui| {
-                let _ = crate::widgets::pill(
-                    ui,
-                    None,
-                    tr("Start a call"),
-                    crate::widgets::Tone::Primary,
-                    160.0,
-                );
+                let _ = crate::parts::button::Button::primary("Start a call").show(ui);
                 let mut flag = false;
-                let _ = crate::widgets::toggle_row(
-                    ui,
-                    &mut flag,
-                    tr("Local only"),
-                    tr("Use the same Wi-Fi or hotspot. No internet helpers."),
-                );
+                let _ = crate::parts::row::Row::new("Local only").switch(ui, &mut flag);
                 wrapped_lines = wrapped_logical_lines(
                     ui,
                     tr("Check your camera and microphone, then start the call and share an invite link. People you invite wait in the lobby until you admit them."),
                     &egui::FontId::proportional(14.0),
                     180.0,
                 );
-                let _ = label(ui, tr("Choose how your next call connects."));
+                let _ = ui_plain_label(ui, tr("Choose how your next call connects."));
             });
         },
     );
@@ -453,59 +442,6 @@ fn headless_rtl_widgets_wrap_and_preserve_logical_accesskit_names() {
         has_logical,
         "expected logical Hebrew names in AccessKit nodes"
     );
-    set_current(Lang::En);
-}
-
-#[test]
-#[allow(clippy::expect_used)]
-fn rtl_ui_helpers_report_logical_hebrew_accesskit_names() {
-    let _guard = lock_lang_for_test();
-    set_current(Lang::He);
-    let ctx = egui::Context::default();
-    let _ = crate::theme::load_fonts(&ctx);
-    crate::theme::apply(&ctx);
-    ctx.enable_accesskit();
-    let mut pick = Some(1u32);
-    let mut selected = Some("a".to_owned());
-    let mut output = ctx.run_ui(
-        egui::RawInput {
-            screen_rect: Some(egui::Rect::from_min_size(
-                egui::Pos2::ZERO,
-                egui::vec2(640.0, 480.0),
-            )),
-            ..Default::default()
-        },
-        |ui| {
-            ui_label(ui, "שלום עולם", |rt| rt.small());
-            ui_radio_value(ui, &mut pick, Some(1), "אפשרות ראשונה");
-            ui_selectable_value(ui, &mut selected, Some("a".to_owned()), "בחירה ראשונה");
-            let btn = ui.button(display_button(ui, "כפתור בדיקה"));
-            set_button_name(ui, &btn, false, "כפתור בדיקה");
-            crate::mobile::widgets::label(ui, "כותרת ניידת", 16.0, false, egui::Color32::WHITE);
-        },
-    );
-    output.textures_delta.clear();
-    let update = output
-        .platform_output
-        .accesskit_update
-        .expect("accesskit tree");
-    let labels: Vec<&str> = update
-        .nodes
-        .iter()
-        .filter_map(|(_, node)| node.label().or_else(|| node.value()))
-        .collect();
-    for expected in [
-        "שלום עולם",
-        "אפשרות ראשונה",
-        "בחירה ראשונה",
-        "כפתור בדיקה",
-        "כותרת ניידת",
-    ] {
-        assert!(
-            labels.contains(&expected),
-            "missing logical Hebrew AccessKit label {expected:?} in {labels:?}"
-        );
-    }
     set_current(Lang::En);
 }
 
@@ -575,14 +511,8 @@ fn volume_link_and_ui_label_report_logical_hebrew_accesskit_and_paint_single_pas
             ..Default::default()
         },
         |ui| {
-            let _ = crate::screens::call_menus::volume(
-                ui,
-                "עוצמת שמע",
-                &mut gain,
-                2.0,
-                "גרירה לכיוון העוצמה",
-            );
-            let _ = crate::screens::home::link(ui, "חיבור", crate::theme::MUTED);
+            let _ = crate::parts::switch::level(ui, "עוצמת שמע", &mut gain, 2.0);
+            let _ = crate::parts::button::link(ui, "חיבור");
             let _ = ui_label(ui, "בדיקה", |rt| rt);
         },
     );
@@ -799,7 +729,11 @@ fn char_literal_end(rest: &str) -> Option<usize> {
     }
 }
 
-pub(super) fn collect_const_strs(src: &str, mod_path: &str, out: &mut HashMap<String, Vec<(String, String)>>) {
+pub(super) fn collect_const_strs(
+    src: &str,
+    mod_path: &str,
+    out: &mut HashMap<String, Vec<(String, String)>>,
+) {
     let mut idx = 0;
     while let Some(pos) = src[idx..].find("const ") {
         let after = &src[idx + pos + "const ".len()..];

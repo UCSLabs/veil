@@ -13,9 +13,6 @@
 //! shortcut: dark values only, add light ones when the light drawings exist (see the gaps in
 //! `docs/design/profiles/veil.md`).
 
-// Some values have no user until their screen is redesigned (UI-01).
-#![allow(dead_code)]
-
 use eframe::egui::Color32;
 
 const fn rgb(hex: u32) -> Color32 {
@@ -146,6 +143,7 @@ pub enum Type {
 }
 
 impl Type {
+    #[cfg(test)]
     pub const ALL: [Self; 11] = [
         Self::Page,
         Self::Screen,

@@ -39,7 +39,11 @@ pub fn side(ctx: &Context, place: Place) -> f32 {
 
 /// The corners of one half of two joined buttons: rounded on the outside, flat where they meet.
 pub fn joined_corners(leading: bool) -> CornerRadius {
-    let (west, east) = if leading == rtl() { (0, R_SM) } else { (R_SM, 0) };
+    let (west, east) = if leading == rtl() {
+        (0, R_SM)
+    } else {
+        (R_SM, 0)
+    };
     CornerRadius {
         nw: west,
         sw: west,
@@ -66,7 +70,6 @@ pub struct IconButton<'a> {
     place: Place,
     state: State,
     dot: Option<(Meaning, &'a str)>,
-    enabled: bool,
     joined: bool,
 }
 
@@ -80,7 +83,6 @@ impl<'a> IconButton<'a> {
             place: Place::Inline,
             state: State::Plain,
             dot: None,
-            enabled: true,
             joined: false,
         }
     }
@@ -117,11 +119,6 @@ impl<'a> IconButton<'a> {
         self
     }
 
-    pub fn enabled(mut self, enabled: bool) -> Self {
-        self.enabled = enabled;
-        self
-    }
-
     /// The leading half of a pair, with the arrow that opens its menu right after it.
     pub fn joined(mut self, joined: bool) -> Self {
         self.joined = joined;
@@ -137,7 +134,7 @@ impl<'a> IconButton<'a> {
 
     pub fn show(self, ui: &mut Ui) -> Response {
         let side = side(ui.ctx(), self.place);
-        let enabled = self.enabled && ui.is_enabled();
+        let enabled = ui.is_enabled();
         let sense = if enabled {
             Sense::click()
         } else {

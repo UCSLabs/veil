@@ -12,9 +12,9 @@ use eframe::egui::{
     WidgetInfo, vec2,
 };
 
-use super::layout::{Lane, column, fill_for, focus_ring_inside, form, paint_chevron, rtl};
+use super::layout::{Lane, column, form, rtl};
 use super::text::{self, Place};
-use crate::theme::{self, LINE, R_MD, R_XS, S1, S2, S3, SURFACE, TEXT, Type};
+use crate::theme::{self, LINE, R_MD, S1, S2, S3, SURFACE, Type};
 
 /// The usual width of a menu. It holds a device name.
 pub const WIDTH: f32 = 280.0;
@@ -92,25 +92,4 @@ pub fn separator(ui: &mut Ui) {
     let line = Lane::new(rect, S3).rest();
     ui.painter()
         .hline(line.x_range(), rect.center().y, Stroke::new(1.0, LINE));
-}
-
-/// The top of a menu's second page: an arrow back and the page's title. `hint` is what the
-/// arrow does, such as "Back".
-pub fn back(ui: &mut Ui, title: &str, hint: &str) -> Response {
-    let (title, hint) = (text::words(title), text::words(hint));
-    let width = ui.available_width();
-    let words = text::line(ui, title, Type::Button, width - 2.0 * S3 - 24.0);
-    let height = ui.spacing().interact_size.y.max(words.size().y + 2.0 * S2);
-    let (rect, response) = ui.allocate_exact_size(vec2(width, height), Sense::click());
-    let spoken = format!("{hint}, {title}");
-    response.widget_info(|| WidgetInfo::labeled(Role::MenuItem, ui.is_enabled(), &spoken));
-    let clear = egui::Color32::TRANSPARENT;
-    let fill = fill_for(&response, clear, theme::RAISED_HOVER, theme::RAISED_PRESSED);
-    ui.painter().rect_filled(rect, R_XS, fill);
-    let mut lane = Lane::new(rect, S3);
-    paint_chevron(ui, lane.start(12.0).center(), true, theme::MUTED);
-    lane.start(S3);
-    text::paint(ui, lane.rest(), words, Place::Start, TEXT);
-    focus_ring_inside(ui, &response, rect, R_XS);
-    crate::i18n::hover_text(response, hint)
 }

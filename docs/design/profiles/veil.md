@@ -111,9 +111,6 @@ Where `veil-app` does not yet match the core and this profile:
 - Motion timings are not in the code.
 - Avatars use the core's five colours, picked by the person's ID on tiles, People and Security. The
   lobby, chat and asks to verify still pick by the display name.
-- The phone's `PRIMARY`, `SELECTED`, `ON_SELECTED` and `LINK` in `mobile/widgets.rs` are now other
-  names for core tokens. They go when the last phone screen moves to the parts.
-- Demo calls draw a full-width banner (`screens/call.rs`), not the Demo chip (VEIL-08).
 - The call header also holds the connection report, the group and focus switch, stats, Invite
   and People (`screens/call_top.rs`). VEIL-04 and LAY-03 allow only title, lock, timer, the
   Demo chip, and a due-meeting reminder chip.

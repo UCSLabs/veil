@@ -29,12 +29,6 @@ pub struct Tile<'a> {
     pub is_you: bool,
 }
 
-/// Paints a tile: the picture or an avatar, the name label, mute and hand marks, and a ring
-/// while speaking.
-pub fn tile(ui: &Ui, rect: Rect, tile: &Tile<'_>) {
-    tile_card(ui, rect, tile);
-}
-
 /// The corner radius of every video card, on every screen.
 pub const CARD_RADIUS: u8 = R_MD;
 

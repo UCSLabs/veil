@@ -10,13 +10,7 @@ use crate::parts::overlay::{DIALOG, overlay};
 use crate::parts::text;
 use crate::theme::{MUTED, Type};
 
-/// Asks before leaving, when back was pressed. True once the person chose to leave.
-pub fn confirmed(ui: &egui::Ui) -> bool {
-    asked(ui, "")
-}
-
-/// The same question, which also tells a host what leaving does to everyone else.
-#[allow(dead_code)] // Until `mobile/call.rs` (#178) calls it in place of `confirmed`.
+/// Whether the person chose to leave. A host is told what leaving does to everyone else.
 pub fn confirmed_for(ui: &egui::Ui, call: &Call) -> bool {
     asked(ui, what_happens(call))
 }

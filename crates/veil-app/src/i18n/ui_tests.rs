@@ -165,7 +165,6 @@ fn hover_text_attaches_logical_accesskit_description() {
         },
         |ui| {
             let btn = ui.button("בדיקה");
-            set_button_name(ui, &btn, false, "בדיקה");
             let _ = hover_text(btn, logical_tip);
         },
     );
@@ -232,9 +231,7 @@ fn row_container_does_not_expand_to_full_panel_height() {
                     .show(ui, |ui| {
                         row(ui, egui::Align::Center, |ui| {
                             ui_plain_label(ui, tr("People"));
-                            end_row(ui, egui::Align::Center, |ui| {
-                                let _ = ui.button("X");
-                            });
+                            let _ = ui.button("X");
                         });
                         next_y = ui_plain_label(ui, tr("Invite")).rect.top();
                     });
@@ -250,7 +247,7 @@ fn row_container_does_not_expand_to_full_panel_height() {
 }
 
 #[test]
-fn oversized_tokens_wrap_and_ltr_rich_label_respects_centering() {
+fn oversized_tokens_wrap_and_the_font_has_hebrew() {
     let _guard = lock_lang_for_test();
     set_current(Lang::En);
     let ctx = egui::Context::default();
@@ -258,7 +255,6 @@ fn oversized_tokens_wrap_and_ltr_rich_label_respects_centering() {
     crate::theme::apply(&ctx);
 
     let mut wrapped = Vec::new();
-    let mut center_x = f32::NAN;
     let mut hebrew_glyphs_in_ltr = false;
     let mut output = ctx.run_ui(
         egui::RawInput {
@@ -276,10 +272,6 @@ fn oversized_tokens_wrap_and_ltr_rich_label_respects_centering() {
                 &font,
                 90.0,
             );
-            ui.with_layout(egui::Layout::top_down(egui::Align::Center), |ui| {
-                let resp = rich_label(ui, "Centered", font.clone(), egui::Color32::WHITE);
-                center_x = resp.rect.center().x;
-            });
             hebrew_glyphs_in_ltr = "עברית"
                 .chars()
                 .all(|ch| ui.fonts_mut(|f| f.has_glyph(&font, ch)));
@@ -290,10 +282,6 @@ fn oversized_tokens_wrap_and_ltr_rich_label_respects_centering() {
     assert!(
         wrapped.len() >= 2,
         "expected oversized token to split across lines: {wrapped:?}"
-    );
-    assert!(
-        (center_x - 200.0).abs() < 40.0,
-        "expected centered rich_label near x=200, got {center_x}"
     );
     if crate::theme::build_fonts().is_ok_and(|(defs, _)| defs.font_data.contains_key("hebrew")) {
         assert!(
@@ -337,7 +325,7 @@ fn nowrap_grid_label_keeps_multiword_cell_on_one_line() {
 }
 
 #[test]
-fn mobile_label_and_wrapped_row_wrap_before_visual_order() {
+fn label_and_wrapped_row_wrap_before_visual_order() {
     let _guard = lock_lang_for_test();
     set_current(Lang::He);
     let ctx = egui::Context::default();
@@ -357,12 +345,10 @@ fn mobile_label_and_wrapped_row_wrap_before_visual_order() {
         },
         |ui| {
             ui.allocate_ui(egui::vec2(170.0, 200.0), |ui| {
-                let resp = crate::mobile::widgets::label(
+                let resp = ui_label(
                     ui,
                     "מישהו ממתין בחדר ההמתנה לפני האישור",
-                    14.0,
-                    false,
-                    egui::Color32::WHITE,
+                    |rt| rt.size(14.0),
                 );
                 mobile_h = resp.rect.height();
             });
@@ -396,7 +382,7 @@ fn mobile_label_and_wrapped_row_wrap_before_visual_order() {
 
 #[test]
 #[allow(clippy::expect_used)]
-fn rich_label_respects_disabled_state_and_ui_label_allows_ltr_selection_in_hebrew() {
+fn ui_label_respects_disabled_state_and_allows_ltr_selection_in_hebrew() {
     let _guard = lock_lang_for_test();
     set_current(Lang::He);
     let ctx = egui::Context::default();
@@ -416,7 +402,7 @@ fn rich_label_respects_disabled_state_and_ui_label_allows_ltr_selection_in_hebre
         },
         |ui| {
             ui.add_enabled_ui(false, |ui| {
-                let _ = label(ui, "שלום");
+                let _ = ui_plain_label(ui, "שלום");
             });
             latin_selectable = ui_plain_label(ui, "VEIL-1234")
                 .sense
@@ -424,15 +410,6 @@ fn rich_label_respects_disabled_state_and_ui_label_allows_ltr_selection_in_hebre
             hebrew_selectable = ui_plain_label(ui, "בדיקה")
                 .sense
                 .intersects(egui::Sense::drag());
-            ui_colored_spans(
-                ui,
-                &[
-                    ("חיבור", crate::theme::TEXT),
-                    (" · ", crate::theme::MUTED),
-                    ("ממתין", crate::theme::WARN),
-                ],
-                egui::FontId::proportional(13.5),
-            );
         },
     );
     output.textures_delta.clear();
@@ -454,14 +431,6 @@ fn rich_label_respects_disabled_state_and_ui_label_allows_ltr_selection_in_hebre
         .find(|(_, node)| node.label().or_else(|| node.value()) == Some("שלום"))
         .map(|(_, node)| node.is_disabled());
     assert_eq!(disabled_label, Some(true));
-    let has_pair_label = update
-        .nodes
-        .iter()
-        .any(|(_, node)| node.label().or_else(|| node.value()) == Some("חיבור · ממתין"));
-    assert!(
-        has_pair_label,
-        "expected logical AccessKit label for ui_colored_spans"
-    );
     set_current(Lang::En);
 }
 
@@ -545,143 +514,6 @@ fn wrapped_ascii_label_in_hebrew_mode_copies_logical_text_without_line_break() {
         "copying wrapped ASCII label in Hebrew mode must return logical text without inserted newlines"
     );
     set_current(Lang::En);
-}
-
-#[test]
-fn ui_colored_spans_preserves_span_colors_wrapped_and_unwrapped() {
-    let _guard = lock_lang_for_test();
-    set_current(Lang::He);
-    let ctx = egui::Context::default();
-    let _ = crate::theme::load_fonts(&ctx);
-    crate::theme::apply(&ctx);
-
-    let spans = [
-        ("חיבור", crate::theme::TEXT),
-        (" · ", crate::theme::MUTED),
-        ("ממתין", crate::theme::WARN),
-    ];
-
-    for (width, min_rows) in [(480.0, 1usize), (28.0, 4usize)] {
-        let mut output = ctx.run_ui(
-            egui::RawInput {
-                screen_rect: Some(egui::Rect::from_min_size(
-                    egui::Pos2::ZERO,
-                    egui::vec2(width + 16.0, 240.0),
-                )),
-                ..Default::default()
-            },
-            |ui| {
-                ui.set_max_width(width);
-                ui_colored_spans(ui, &spans, egui::FontId::proportional(13.5));
-            },
-        );
-        output.textures_delta.clear();
-        let text_shape = output
-            .shapes
-            .iter()
-            .find_map(|cs| match &cs.shape {
-                egui::epaint::Shape::Text(ts) => Some(ts),
-                _ => None,
-            })
-            .expect("rendered text shape for ui_colored_spans");
-        assert!(
-            text_shape.galley.rows.len() >= min_rows,
-            "expected >= {min_rows} rows at width {width}, got {}",
-            text_shape.galley.rows.len()
-        );
-        if min_rows == 1 {
-            assert_eq!(text_shape.galley.rows.len(), 1);
-        }
-        let job = &text_shape.galley.job;
-        let colored: Vec<(&str, egui::Color32)> = job
-            .sections
-            .iter()
-            .filter_map(|sec| {
-                let s = &job.text[sec.byte_range.start.0..sec.byte_range.end.0];
-                (s != "\n").then_some((s, sec.format.color))
-            })
-            .collect();
-        if min_rows > 1 {
-            let reassembled_text: String = colored
-                .iter()
-                .filter(|(_, c)| *c == crate::theme::TEXT)
-                .map(|(s, _)| *s)
-                .collect();
-            let reassembled_warn: String = colored
-                .iter()
-                .filter(|(_, c)| *c == crate::theme::WARN)
-                .map(|(s, _)| *s)
-                .collect();
-            assert!(
-                colored
-                    .iter()
-                    .filter(|(_, c)| *c == crate::theme::TEXT)
-                    .count()
-                    >= 2,
-                "expected first span to wrap across >= 2 coloured chunks at width {width}: {colored:?}"
-            );
-            assert!(
-                !reassembled_text.is_empty() && !reassembled_warn.is_empty(),
-                "expected non-empty reassembled coloured chunks: {colored:?}"
-            );
-        } else {
-            assert!(
-                colored
-                    .iter()
-                    .any(|(s, c)| s.contains("חיבור") && *c == crate::theme::TEXT),
-                "expected TEXT color on חיבור in {colored:?}"
-            );
-            assert!(
-                colored
-                    .iter()
-                    .any(|(s, c)| s.contains("ממתין") && *c == crate::theme::WARN),
-                "expected WARN color on ממתין in {colored:?}"
-            );
-        }
-        assert!(
-            colored
-                .iter()
-                .any(|(s, c)| s.contains('·') && *c == crate::theme::MUTED),
-            "expected MUTED color on · in {colored:?}"
-        );
-    }
-    set_current(Lang::En);
-}
-
-#[test]
-#[allow(clippy::expect_used)]
-fn set_link_name_preserves_link_role_in_rtl() {
-    let _guard = lock_lang_for_test();
-    let _lang = LangGuard::set(Lang::He);
-    let ctx = egui::Context::default();
-    let _ = crate::theme::load_fonts(&ctx);
-    crate::theme::apply(&ctx);
-    ctx.enable_accesskit();
-
-    let expected = tr("Connection report");
-    let mut output = ctx.run_ui(
-        egui::RawInput {
-            screen_rect: Some(egui::Rect::from_min_size(
-                egui::Pos2::ZERO,
-                egui::vec2(320.0, 120.0),
-            )),
-            ..Default::default()
-        },
-        |ui| {
-            let lbl = tr("Connection report");
-            let resp = ui.link(display_body(ui, lbl));
-            set_link_name(ui, &resp, lbl);
-        },
-    );
-    output.textures_delta.clear();
-    let update = output.platform_output.accesskit_update.expect("accesskit");
-    let link_ok = update.nodes.iter().any(|(_, node)| {
-        node.role() == egui::accesskit::Role::Link && node.label() == Some(expected)
-    });
-    assert!(
-        link_ok,
-        "expected Role::Link with logical label {expected:?}"
-    );
 }
 
 #[test]

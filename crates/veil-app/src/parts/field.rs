@@ -20,7 +20,6 @@ pub struct Field<'a> {
     hint: &'a str,
     error: Option<&'a str>,
     submit: Option<(&'a str, bool)>,
-    secret: bool,
     limit: usize,
 }
 
@@ -41,7 +40,6 @@ impl<'a> Field<'a> {
             hint: "",
             error: None,
             submit: None,
-            secret: false,
             limit: usize::MAX,
         }
     }
@@ -61,12 +59,6 @@ impl<'a> Field<'a> {
     /// A button at the end of the field, such as "Join".
     pub fn submit(mut self, label: &'a str, enabled: bool) -> Self {
         self.submit = Some((text::words(label), enabled));
-        self
-    }
-
-    /// Draws dots in place of the text.
-    pub fn secret(mut self, secret: bool) -> Self {
-        self.secret = secret;
         self
     }
 
@@ -120,7 +112,6 @@ impl<'a> Field<'a> {
             .hint_text(crate::i18n::rich_widget(ui, self.hint, |hint| {
                 hint.font(text::font(ui, Type::Body)).color(MUTED)
             }))
-            .password(self.secret)
             .char_limit(self.limit)
             .align(align)
             .frame(Frame::NONE)

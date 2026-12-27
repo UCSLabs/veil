@@ -4,13 +4,13 @@
 //! Invariant: the sheet covers the call, so a row that shows something else, and a new layout,
 //! close it. A switch and the data use choice leave it open.
 
-use eframe::egui::{self, Id, Ui, UiBuilder};
+use eframe::egui::{Id, Ui};
 
 use crate::app::VeilApp;
 use crate::icons::Icon;
 use crate::parts::icon_button::{IconButton, Place};
 use crate::parts::row::{Row, inset_group};
-use crate::parts::{menu, overlay, text};
+use crate::parts::{overlay, text};
 use crate::screens::call::CallView;
 use crate::screens::{bar_menus, effects, panels::Panel};
 
@@ -78,19 +78,4 @@ fn sheet(view: &mut CallView, app: &mut VeilApp, ui: &mut Ui) -> bool {
     });
     bar_menus::follow_keyboard(ui);
     share
-}
-
-/// The Data use choices, opened from `response`. A choice closes the menu.
-pub fn data_menu(app: &mut VeilApp, response: &egui::Response) {
-    let ui = Ui::new(
-        response.ctx.clone(),
-        response.id.with("data-menu"),
-        UiBuilder::new().layer_id(response.layer_id),
-    );
-    bar_menus::open(&ui, response, "Data use", menu::WIDTH, |ui| {
-        menu::heading(ui, "Data use");
-        if bar_menus::data_use_list(app, ui) {
-            ui.close();
-        }
-    });
 }

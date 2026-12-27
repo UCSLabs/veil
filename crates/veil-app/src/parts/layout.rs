@@ -49,6 +49,7 @@ pub fn form(ctx: &egui::Context) -> Form {
 }
 
 /// Draws with `form` instead of the device's own, to test a phone screen on a desktop.
+#[cfg(all(test, windows))]
 pub fn set_form(ctx: &egui::Context, form: Form) {
     ctx.data_mut(|data| data.insert_temp(form_id(), form));
 }

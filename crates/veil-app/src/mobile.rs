@@ -1,5 +1,5 @@
 //! Android layouts share the desktop call state, security panels and media engine. One file
-//! per screen or sheet under `mobile/`; the page, bar and row helpers they share are here.
+//! per screen or sheet under `mobile/`; the few helpers they share are here.
 mod call;
 mod call_bar;
 mod effects;
@@ -16,17 +16,15 @@ pub mod sheet;
 mod waiting;
 pub(crate) mod widgets;
 
-use crate::icons::Icon;
+#[cfg(target_os = "android")]
 use crate::theme;
-use crate::widgets::Tone;
-use eframe::egui::{self, Align, Margin, Rect, Sense, vec2};
-use widgets as w;
+use eframe::egui;
+#[cfg(target_os = "android")]
+use eframe::egui::vec2;
 
 pub use call::show as call;
 pub use home::home;
 pub use prejoin::prejoin;
-
-const EDGE: i8 = 20;
 
 #[cfg(target_os = "android")]
 pub fn apply_style(ctx: &egui::Context, scale: f32) {
@@ -50,78 +48,6 @@ pub fn apply_style(ctx: &egui::Context, scale: f32) {
         style.visuals.widgets.hovered.corner_radius = 12.into();
         style.visuals.widgets.active.corner_radius = 12.into();
     });
-}
-
-pub fn page(ui: &mut egui::Ui, id: &str, draw: impl FnOnce(&mut egui::Ui)) {
-    egui::CentralPanel::default()
-        .frame(egui::Frame::new().fill(theme::PAGE).inner_margin(EDGE))
-        .show(ui, |ui| {
-            egui::ScrollArea::vertical()
-                .id_salt(id)
-                .auto_shrink([false, false])
-                .show(ui, draw);
-        });
-}
-
-/// The same app bar is used for Home, pre-join and settings.
-pub fn app_bar(
-    ui: &mut egui::Ui,
-    id: &str,
-    title: &str,
-    back: bool,
-    settings: bool,
-) -> (bool, bool) {
-    let mut result = (false, false);
-    egui::Panel::top(id)
-        .frame(egui::Frame::new().fill(theme::PAGE).inner_margin(Margin {
-            left: 12,
-            right: 12,
-            top: 4,
-            bottom: 4,
-        }))
-        // No hairline under the bar: the page colour already separates it.
-        .show_separator_line(false)
-        .show(ui, |ui| {
-            crate::i18n::row(ui, Align::Center, |ui| {
-                if back {
-                    result.0 = w::back(ui).clicked();
-                } else {
-                    let (rect, _) = ui.allocate_exact_size(vec2(36.0, 48.0), Sense::hover());
-                    crate::logo::animated(
-                        ui,
-                        Rect::from_center_size(rect.center(), vec2(32.0, 32.0)),
-                        theme::PAGE,
-                    );
-                }
-                let width = (ui.available_width() - if settings { 56.0 } else { 0.0 }).max(1.0);
-                ui.allocate_ui_with_layout(
-                    vec2(width, 48.0),
-                    crate::i18n::row_layout(Align::Center),
-                    |ui| {
-                        ui.set_min_width(width);
-                        w::label(ui, title, 22.0, true, theme::TEXT);
-                    },
-                );
-                if settings {
-                    result.1 = w::icon(
-                        ui,
-                        Icon::Signal,
-                        crate::i18n::tr("Connection settings"),
-                        false,
-                    )
-                    .clicked();
-                }
-            });
-        });
-    result
-}
-
-pub fn action(ui: &mut egui::Ui, icon: Option<Icon>, label: &str, tone: Tone) -> bool {
-    w::action(ui, icon, label, tone, ui.available_width()).clicked()
-}
-
-pub fn setting(ui: &mut egui::Ui, value: &mut bool, title: &str, detail: &str) -> egui::Response {
-    w::switch(ui, value, title, detail)
 }
 
 pub fn copy(ctx: &egui::Context, value: &str) {
