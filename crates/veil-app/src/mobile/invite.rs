@@ -1,21 +1,57 @@
-//! The phone's Invite sheet for a host: the nearby code, copy and QR, and whether guests can
-//! reach the call.
+//! The phone's Invite sheet for a host: the QR code, how long links work, whether guests can
+//! reach the call, and Copy link in reach of a thumb.
+//!
+//! Invariant: Copy link never scrolls away. On a small screen what is above it scrolls.
 
 use super::waiting;
+use crate::icons::Icon;
+use crate::parts::button::Button;
+use crate::parts::layout::{column, rtl};
+use crate::parts::row::inset_group;
+use crate::parts::text;
 use crate::screens::call::CallView;
-use eframe::egui::{self, Align};
+use crate::screens::{invite, joining};
+use crate::theme::{MUTED, S3, Type};
+use eframe::egui::{self, ScrollArea};
+
+/// The QR code's widest side.
+const SIDE: f32 = 280.0;
+/// What the sheet needs besides the part that scrolls: its head, its margins and the button.
+const AROUND: f32 = 220.0;
 
 pub fn invitation(view: &mut CallView, ui: &mut egui::Ui) {
-    if view.call.invite_full.is_empty() {
-        crate::i18n::row(ui, Align::Center, |ui| {
-            ui.spinner();
-            crate::i18n::ui_plain_label(ui, crate::i18n::tr("Preparing your invitation…"));
-        });
-        return;
-    }
-    ui.vertical_centered(|ui| {
-        waiting::code(view, ui);
-        waiting::controls(view, ui);
-        crate::screens::invite::way_in(ui, &view.call.way_in);
+    let screen = ui.ctx().content_rect().height();
+    let layout = column(rtl());
+    // The sheet remembers its last height; without this it could never grow.
+    ui.set_max_height(screen);
+    ui.with_layout(layout, |ui| {
+        ui.spacing_mut().item_spacing.y = S3;
+        if view.call.invite_full.is_empty() {
+            joining::working(ui, "Preparing invite…", "");
+            return;
+        }
+        ScrollArea::vertical()
+            .id_salt("invite-sheet")
+            .max_height((screen - AROUND).max(120.0))
+            .auto_shrink([false, true])
+            .show(ui, |ui| {
+                ui.with_layout(layout, |ui| {
+                    let side = SIDE.min(screen * 0.36);
+                    crate::invite_qr::code(ui, &view.call.invite_full, side);
+                    inset_group(ui, |ui| invite::until_end(view, ui, ""));
+                    let life = invite::lifetime_text(&view.call, invite::now_unix());
+                    text::centred(ui, &life, Type::Small, MUTED);
+                    waiting::code(view, ui);
+                    invite::way_in(ui, &view.call.way_in);
+                });
+            });
+        let copy = Button::primary("Copy link")
+            .icon(Icon::Copy)
+            .hint(waiting::COPY_HINT)
+            .wide()
+            .show(ui);
+        if copy.clicked() {
+            waiting::copy(view, ui.ctx());
+        }
     });
 }
