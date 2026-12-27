@@ -246,6 +246,12 @@ pub async fn run(
         } else if let Some(raised) = held.hand.take() {
             session.set_hand(raised).await;
             Next::Flow(Flow::Stay)
+        } else if let Some(action) = held.asks.pop_front() {
+            ask(&mut session, &action).await;
+            Next::Flow(Flow::Stay)
+        } else if let Some(on) = held.available.take() {
+            handover.set_available(on, &member, &shared).await;
+            Next::Flow(Flow::Stay)
         } else {
             tokio::select! {
                 command = commands.recv() => Next::Flow(match command {
@@ -258,23 +264,8 @@ pub async fn run(
                         session.set_hand(raised).await;
                         Flow::Stay
                     }
-                    // A moderator asks the host; the session drops it unless the host named you.
-                    Some(Command::Act(Action::Mute(id))) => {
-                        session.ask_mute(id).await;
-                        Flow::Stay
-                    }
-                    Some(Command::Act(Action::AskVerify(id))) => {
-                        session.verify_step(id, None).await;
-                        Flow::Stay
-                    }
-                    Some(Command::Act(Action::AnswerVerify(id, accept))) => {
-                        session.verify_step(id, Some(accept)).await;
-                        Flow::Stay
-                    }
-                    Some(Command::Act(
-                        action @ (Action::Admit(_) | Action::Decline(_) | Action::Remove(_)),
-                    )) => {
-                        session.request(&action).await;
+                    Some(Command::Act(action)) if is_ask(&action) => {
+                        ask(&mut session, &action).await;
                         Flow::Stay
                     }
                     Some(Command::Act(Action::AvailableToHost(on))) => {
@@ -363,6 +354,30 @@ enum Flow {
     Leave,
 }
 
+/// Requests to one other person, or to the host as a moderator.
+fn is_ask(action: &Action) -> bool {
+    matches!(
+        action,
+        Action::Mute(_)
+            | Action::AskVerify(_)
+            | Action::AnswerVerify(..)
+            | Action::Admit(_)
+            | Action::Decline(_)
+            | Action::Remove(_)
+    )
+}
+
+/// Carries out what [`is_ask`] accepts. The session drops a moderator's request unless the
+/// host named you.
+async fn ask(session: &mut Session, action: &Action) {
+    match *action {
+        Action::Mute(id) => session.ask_mute(id).await,
+        Action::AskVerify(id) => session.verify_step(id, None).await,
+        Action::AnswerVerify(id, accept) => session.verify_step(id, Some(accept)).await,
+        _ => session.request(action).await,
+    }
+}
+
 /// Link-up buffering has an independent limit: draining a bounded input must not move an
 /// unlimited stream of events into this deque. Overflow ends the call without skipping keys.
 const HELD_EVENTS: usize = veil_call::EVENT_BACKLOG;
@@ -378,6 +393,10 @@ struct Held {
     chat: VecDeque<Action>,
     /// Only the newest hand state matters.
     hand: Option<bool>,
+    /// What [`is_ask`] accepts, oldest first.
+    asks: VecDeque<Action>,
+    /// Only the newest Available to host choice matters.
+    available: Option<bool>,
 }
 
 impl Held {
@@ -509,6 +528,11 @@ async fn link_up(
                     held.said(said)?;
                 }
                 Some(Command::Act(Action::Hand(raised))) => held.hand = Some(raised),
+                Some(Command::Act(Action::AvailableToHost(on))) => held.available = Some(on),
+                // A person clicks far fewer; past the limit a click is dropped, not the call.
+                Some(Command::Act(action)) if is_ask(&action) && held.asks.len() < HELD_CHAT => {
+                    held.asks.push_back(action);
+                }
                 Some(Command::Act(_)) => {}
             },
         }

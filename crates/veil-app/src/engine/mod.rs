@@ -484,7 +484,10 @@ impl Ids {
 }
 
 #[cfg(test)]
+#[allow(clippy::expect_used, clippy::panic)]
 mod tests {
+    mod call;
+
     use veil_security::Identity;
 
     use super::*;

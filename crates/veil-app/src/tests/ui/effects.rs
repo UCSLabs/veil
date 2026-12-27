@@ -1,0 +1,39 @@
+//! The Effects menu: blur, filters, mirror and framing. The camera stays off throughout.
+
+use veil_media::{Blur, Filter};
+
+use super::{Page, live};
+
+fn in_call() -> Page {
+    let mut page = Page::desktop();
+    page.show_call(live(false, &["Ana Silva", "Bo"]));
+    page
+}
+
+#[test]
+fn effects_set_blur_filter_mirror_and_framing() {
+    let mut page = in_call();
+    page.click("Effects");
+    page.click("Strong");
+    assert_eq!(page.app.media.blur(), Blur::Strong);
+    page.click("Warm");
+    assert_eq!(page.app.media.filter(), Filter::Warm);
+    assert!(page.is_on("Warm") && !page.is_on("No filter"));
+    let (mirror, framing) = (page.app.media.mirror(), page.app.framing.enabled());
+    page.click("Mirror my camera");
+    page.click("Face framing");
+    assert_eq!(page.app.media.mirror(), !mirror);
+    assert_eq!(page.app.framing.enabled(), !framing);
+}
+
+#[test]
+fn blur_strength_shows_only_while_blur_is_on() {
+    let mut page = in_call();
+    page.click("Effects");
+    let sliders = |page: &Page| page.painted.iter().filter(|t| *t == "Strength").count();
+    assert_eq!(sliders(&page), 1, "the filter's");
+    page.click("Light");
+    assert_eq!(sliders(&page), 2);
+    page.click("Off");
+    assert_eq!(sliders(&page), 1);
+}

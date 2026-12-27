@@ -14,8 +14,8 @@ guidelines and that profile.
    If you need a change in a file you do not own, report it to the coordinator. Do not make it.
 2. **The shared files are frozen**: `parts/`, `theme.rs`, `theme/`, `widgets.rs`, `icons.rs`,
    `logo.rs`, `mobile.rs`, `mobile/widgets.rs`, `mobile/sheet.rs`, `screens/dialog.rs`,
-   `screens/call_menus.rs`, `screens/mod.rs`, `lib.rs`, `app.rs`, `app/`, and `i18n/` but for your
-   own file in `i18n/he/`. The old widgets stay until UI-01 closes, even when nothing calls them.
+   `screens/call_menus.rs`, `screens/mod.rs`, `lib.rs`, `app.rs`, `app/`, `tests/ui.rs`,
+   and `i18n/` but for your own file in `i18n/he/`. The old widgets stay until UI-01 closes, even when nothing calls them.
 3. **A new file goes under a file you own**, as its submodule (`screens/share.rs` owns
    `screens/share/`). Then no list of modules changes.
 4. **Never write a colour, a corner or a text size.** Name a token or a `Type`.
@@ -203,6 +203,35 @@ Paths are under `crates/veil-app/src/`. Frames are the files under `ui-concept/`
 | #182 Leaving | `7 Call ended`, incall 13 to 17 | M48 to M53 | `screens/ended.rs`, `screens/ended/`, `handover_ui.rs`, `mobile/leave.rs` |
 
 `5 Security` is superseded by the panel (#179): skip it.
+
+### Who owns which screen test
+
+The tests in `tests/ui/` drive the real screens with no window: they find a control by its name, then
+click or type. Each file has one owner, who changes it when a label or a place on the screen changes.
+
+| Issue | Files in `tests/ui/` |
+|---|---|
+| #172 | `home.rs`, `phone_home.rs` |
+| #173 | `settings.rs`, `connection.rs` |
+| #174 | `nearby.rs` |
+| #175 | `calendar.rs` |
+| #176 | `prejoin.rs`, `phone_prejoin.rs` |
+| #177 | `invite.rs` (the waits, the invite and how guests reach a host, on both forms) |
+| #178 | `call.rs` |
+| #179 | `people.rs`, `phone_people.rs`, `chat.rs`, `security.rs`, `effects.rs` |
+| #180 | `call_menus.rs`, `phone_menus.rs` |
+| #181 | `sharing.rs` |
+| #182 | `leaving.rs` (leaving, handing over and the screen after a call, on both forms) |
+
+`tests/ui.rs` holds the page they all draw on and is frozen. A new test goes in your file, or in a
+submodule of it, so `tests/ui.rs` does not change.
+
+- Update the name or the way to a control, and keep what the test proves. Do not loosen a check to
+  make it pass.
+- A test may pass through another flow's screen: the tests of Connection start at Home's gear. If your
+  change breaks a file you do not own, report it to the coordinator.
+- Open the app with `Page::desktop()` or `Page::phone()`. They keep nothing. `Page::desktop_in(&Folder)`
+  keeps its settings and calendar in a temporary folder. Never use the person's own folder.
 
 ### What was split to make this true
 

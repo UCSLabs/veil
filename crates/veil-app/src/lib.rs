@@ -140,8 +140,10 @@ pub fn run_android(app: winit::platform::android::activity::AndroidApp) -> efram
 }
 
 #[cfg(test)]
-#[allow(clippy::expect_used)]
+#[allow(clippy::expect_used, clippy::panic)]
 mod tests {
+    mod ui;
+
     #[test]
     fn app_icon_decodes_at_256_px() {
         let icon = eframe::icon_data::from_png_bytes(super::APP_ICON_PNG).expect("valid png");
