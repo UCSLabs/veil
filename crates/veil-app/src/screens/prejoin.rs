@@ -245,7 +245,7 @@ fn below(app: &mut VeilApp, ui: &mut egui::Ui, host: bool) {
     if host && !app.demo {
         persistent(app, ui);
         // Behind a public rendezvous the warning waits for the call: it matters only if the
-        // rendezvous does not answer (`panels::host_status`).
+        // rendezvous does not answer (`host_status.rs`).
         if !app.firewall.behind_rendezvous() {
             crate::screens::firewall_note::show(&app.firewall, ui);
         }

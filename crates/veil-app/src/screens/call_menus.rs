@@ -1,6 +1,6 @@
 //! The pieces the call bar's pop-up menus are built from: the menu frame, section headings,
-//! choice rows with a tick, the volume slider, the blur switch and a full-width on/off
-//! button. The look grid is `swatches.rs`.
+//! choice rows with a tick, the volume slider and a full-width on/off button. The blur switch
+//! is in `effects.rs` and the look grid in `swatches.rs`.
 //!
 //! Purpose: the Audio, Video and Effects menus look like Zoom's and Teams' (a list you tick,
 //! not a drop-down inside a pop-up).
@@ -15,10 +15,8 @@ use eframe::egui::{
     self, Align2, Color32, CornerRadius, FontId, Key, Rect, Response, Role, Sense, Stroke,
     StrokeKind, Ui, WidgetInfo, pos2, vec2,
 };
-use veil_media::Blur;
 
 use crate::icons::Icon;
-use crate::media::LocalMedia;
 use crate::theme::{self, ACCENT, LINE, MUTED, RAISED, RAISED_HOVER, SURFACE, TEXT};
 
 const ROW_H: f32 = 32.0;
@@ -330,60 +328,6 @@ pub(crate) fn slider(ui: &mut Ui, gain: &mut f32, max: f32, width: f32, label: &
     response
 }
 
-/// Off, Light and Strong side by side; the chosen one filled. Sets blur when another is
-/// clicked, and shows the notice if blur turned itself off.
-pub fn blur_switch(ui: &mut Ui, media: &LocalMedia) {
-    let current = media.blur();
-    let (rect, frame) = ui.allocate_exact_size(vec2(ui.available_width(), 34.0), Sense::hover());
-    frame.on_hover_text(
-        "Blur is not a privacy guarantee: edges and hair can show what is behind you.",
-    );
-    ui.painter()
-        .rect_filled(rect, CornerRadius::same(8), RAISED);
-    let w = (rect.width() - 6.0) / Blur::ALL.len() as f32;
-    for (i, blur) in Blur::ALL.into_iter().enumerate() {
-        let part = Rect::from_min_size(
-            pos2(rect.left() + 3.0 + i as f32 * w, rect.top() + 3.0),
-            vec2(w, rect.height() - 6.0),
-        );
-        let label = blur_label(blur);
-        let chosen = blur == current;
-        let response = ui.interact(part, ui.scope_id().with(("blur", i)), Sense::click());
-        response.widget_info(|| WidgetInfo::selected(Role::RadioButton, true, chosen, label));
-        let painter = ui.painter();
-        let fill = if chosen {
-            ACCENT
-        } else if response.hovered() {
-            RAISED_HOVER
-        } else {
-            Color32::TRANSPARENT
-        };
-        painter.rect_filled(part, CornerRadius::same(6), fill);
-        if response.has_focus() {
-            painter.rect_stroke(part, 6, Stroke::new(2.0, TEXT), StrokeKind::Inside);
-        }
-        painter.text(
-            part.center(),
-            Align2::CENTER_CENTER,
-            label,
-            FontId::proportional(13.0),
-            if chosen { Color32::WHITE } else { TEXT },
-        );
-        if response.clicked() && !chosen {
-            media.set_blur(blur);
-        }
-    }
-    if let Some(notice) = media.blur_notice() {
-        ui.add_space(4.0);
-        ui.label(
-            egui::RichText::new(notice)
-                .small()
-                .color(theme::DANGER_HOVER),
-        )
-        .on_hover_text("Turn the camera on again when fewer apps are running, or turn blur off.");
-    }
-}
-
 /// A full-width button with an icon, filled in the accent colour while `on`. Sized and coloured
 /// like the blur switch above it.
 pub fn toggle_button(ui: &mut Ui, icon: Icon, label: &str, on: bool) -> Response {
@@ -414,14 +358,6 @@ pub fn toggle_button(ui: &mut Ui, icon: Icon, label: &str, on: bool) -> Response
     let text_at = pos2(left + ICON + GAP, y - galley.size().y / 2.0);
     painter.galley(text_at, galley, colour);
     response
-}
-
-fn blur_label(blur: Blur) -> &'static str {
-    match blur {
-        Blur::Off => "Off",
-        Blur::Light => "Light",
-        Blur::Strong => "Strong",
-    }
 }
 
 /// A tick mark, for the chosen row.

@@ -7,6 +7,7 @@
 //! `share_sound.rs`. Settings > Connection is `connection.rs`. Filters, LUTs, blur and their
 //! strength are `effects.rs`.
 
+pub mod bar_menus;
 pub(crate) mod bento;
 pub(crate) mod cover;
 pub mod call;
@@ -17,12 +18,15 @@ pub mod connection;
 pub mod controls;
 pub mod dialog;
 pub mod effects;
+pub mod ended;
 pub mod firewall_note;
 pub mod group_check;
 pub mod home;
 mod home_setup;
 pub mod home_tools;
+pub mod host_status;
 pub mod invite;
+pub mod joining;
 pub mod panels;
 pub mod person_menu;
 pub mod prejoin;
