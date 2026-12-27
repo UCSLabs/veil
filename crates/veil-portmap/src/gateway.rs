@@ -6,7 +6,9 @@
 //! `veil-media`), so each OS's own tool is read instead:
 //! - Linux: `/proc/net/route`, a file, no process.
 //! - Windows: `route print -4 0.0.0.0`, no console window.
-//! - macOS and other BSDs: `/sbin/route -n get default`, by full path.
+//! - macOS and other BSDs: `/sbin/route -n get 192.0.2.1`, by full path. That is the address
+//!   Veil looks up to choose the one its calls use (`lan_ip`, `veil-app`), so both follow the
+//!   same route. Nothing is sent to it.
 //!
 //! It also tells when the default route does not leave through the interface Veil's calls use
 //! ([`Found::OffRoute`], #186). Then something else, almost always a full-tunnel VPN, carries
@@ -15,8 +17,10 @@
 //! - Windows: no default route names `local` as its interface. A VPN's own default route is
 //!   "On-link" (WireGuard) or split in two halves (OpenVPN), and neither is listed as a gateway.
 //! - Linux: `local` lies in none of the subnets on the default route's interface (wg-quick and
-//!   Tailscale exit nodes route by policy, so the main table still names the physical router).
-//! - macOS: the default route's interface is a tunnel (`utun`, `ipsec`, `ppp`, `tun`, `tap`).
+//!   Tailscale exit nodes route by policy, so the main table still names the physical router),
+//!   or the call's own default route is on a tunnel (`tun`, `tap`, `wg`).
+//! - macOS: the route's interface is a tunnel (`utun`, `ipsec`, `ppp`, `tun`, `tap`). Asking for
+//!   a real destination, not `default`, also finds a VPN that adds two half routes.
 //!
 //! Invariants:
 //! - The parsers are pure and tested on sample output; only `find` touches the system.
@@ -69,10 +73,14 @@ fn sys(local: Ipv4Addr) -> Option<Found> {
     parse_route_print(&String::from_utf8_lossy(&output.stdout), local)
 }
 
+/// The documentation address `lan_ip` looks up too (TEST-NET-1). Keep the two the same.
+#[cfg(all(unix, not(target_os = "linux")))]
+const ROUTE_PROBE: &str = "192.0.2.1";
+
 #[cfg(all(unix, not(target_os = "linux")))]
 fn sys(_local: Ipv4Addr) -> Option<Found> {
     let output = std::process::Command::new("/sbin/route")
-        .args(["-n", "get", "default"])
+        .args(["-n", "get", ROUTE_PROBE])
         .output()
         .ok()?;
     parse_route_get(&String::from_utf8_lossy(&output.stdout))
@@ -83,10 +91,20 @@ fn sys(_local: Ipv4Addr) -> Option<Found> {
     None
 }
 
+/// Whether `interface` is named like one of `kinds`: the kind, then a number.
+fn is_tunnel(interface: &str, kinds: &[&str]) -> bool {
+    kinds.iter().any(|kind| {
+        interface
+            .strip_prefix(kind)
+            .is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
+    })
+}
+
 /// Linux `/proc/net/route`: the default route (destination and mask 0) with the gateway flag,
-/// lowest metric first. Addresses are hexadecimal in the kernel's (little-endian) order. The
-/// route is off-route when the default route's interface has subnet routes and `local` is in
-/// none of them.
+/// one on an interface whose subnet holds `local` first, then lowest metric. Addresses are
+/// hexadecimal in the kernel's (little-endian) order. Off-route when that interface has subnet
+/// routes and `local` is in none of them, or `local` is on it and it is a tunnel. `ppp` is not
+/// taken for a tunnel here: Linux also uses it for the internet connection itself.
 #[cfg_attr(not(target_os = "linux"), allow(dead_code, reason = "Linux only"))]
 fn parse_proc_route(text: &str, local: Ipv4Addr) -> Option<Found> {
     const RTF_GATEWAY: u32 = 0x2;
@@ -103,20 +121,23 @@ fn parse_proc_route(text: &str, local: Ipv4Addr) -> Option<Found> {
             Some((*cols.first()?, dest, gateway, flags, metric, mask))
         })
         .collect();
+    let local = u32::from(local);
+    // Whether `iface` has subnets of its own, and whether `local` is in one. A route through a
+    // gateway is a network further away, not one this interface is on.
+    let subnets = |iface: &str| {
+        rows.iter()
+            .filter(|r| r.0 == iface && r.5 != 0 && r.3 & RTF_GATEWAY == 0)
+            .map(|r| local & u32::from(ip(r.5)) == u32::from(ip(r.1)))
+            .fold((false, false), |(_, on_it), here| (true, on_it || here))
+    };
     let (iface, gateway) = rows
         .iter()
         .filter(|r| r.1 == 0 && r.5 == 0 && r.3 & RTF_GATEWAY != 0 && r.2 != 0)
-        .min_by_key(|r| r.4)
+        .min_by_key(|r| (!subnets(r.0).1, r.4))
         .map(|r| (r.0, ip(r.2)))?;
-    let local = u32::from(local);
-    let mut subnets = rows
-        .iter()
-        .filter(|r| r.0 == iface && r.5 != 0)
-        .map(|r| (u32::from(ip(r.1)), u32::from(ip(r.5))))
-        .peekable();
-    let has_subnets = subnets.peek().is_some();
-    let on_it = subnets.any(|(dest, mask)| local & mask == dest);
-    Some(if has_subnets && !on_it {
+    let (has_subnets, on_it) = subnets(iface);
+    let vpn = on_it && is_tunnel(iface, &["tun", "tap", "wg"]);
+    Some(if vpn || (has_subnets && !on_it) {
         Found::OffRoute
     } else {
         Found::Gateway(gateway)
@@ -146,7 +167,7 @@ fn parse_route_print(text: &str, local: Ipv4Addr) -> Option<Found> {
         .map(|(other, _, ip)| if other { Found::OffRoute } else { Found::Gateway(ip) })
 }
 
-/// macOS `route -n get default`: the `gateway:` line, or off-route when the `interface:` line
+/// macOS `route -n get 192.0.2.1`: the `gateway:` line, or off-route when the `interface:` line
 /// names a tunnel.
 #[cfg_attr(
     not(all(unix, not(target_os = "linux"))),
@@ -157,12 +178,8 @@ fn parse_route_get(text: &str) -> Option<Found> {
         text.lines()
             .find_map(|l| l.trim().strip_prefix(name)?.strip_prefix(':').map(str::trim))
     };
-    let tunnel = field("interface").is_some_and(|i| {
-        ["utun", "ipsec", "ppp", "tun", "tap"]
-            .iter()
-            .any(|t| i.starts_with(t))
-    });
-    if tunnel {
+    let kinds = ["utun", "ipsec", "ppp", "tun", "tap"];
+    if field("interface").is_some_and(|i| is_tunnel(i, &kinds)) {
         return Some(Found::OffRoute);
     }
     field("gateway")?.parse().ok().map(Found::Gateway)
@@ -186,7 +203,43 @@ mod tests {
             parse_proc_route(text, on_eth),
             Some(Found::Gateway(Ipv4Addr::new(10, 0, 0, 1)))
         );
+        assert_eq!(
+            parse_proc_route(text, LOCAL),
+            Some(Found::Gateway(Ipv4Addr::new(192, 168, 1, 1))),
+            "the call interface's route wins over a lower metric"
+        );
         assert_eq!(parse_proc_route("Iface\n", LOCAL), None);
+    }
+
+    #[test]
+    fn linux_vpn_with_its_own_default_route_is_off_route() {
+        // NetworkManager's OpenVPN: a lower metric default route through the tunnel's gateway,
+        // and a far network reached through the home router.
+        let text = "Iface\tDestination\tGateway \tFlags\tRefCnt\tUse\tMetric\tMask\t\tMTU\tWindow\tIRTT\n\
+                    tun0\t00000000\t0100080A\t0003\t0\t0\t50\t00000000\t0\t0\t0\n\
+                    wlan0\t00000000\t0101A8C0\t0003\t0\t0\t600\t00000000\t0\t0\t0\n\
+                    wlan0\t0000000A\t0201A8C0\t0003\t0\t0\t600\t000000FF\t0\t0\t0\n\
+                    tun0\t0000080A\t00000000\t0001\t0\t0\t50\t00FFFFFF\t0\t0\t0\n\
+                    wlan0\t0001A8C0\t00000000\t0001\t0\t0\t600\t00FFFFFF\t0\t0\t0\n";
+        assert_eq!(parse_proc_route(text, Ipv4Addr::new(10, 8, 0, 2)), Some(Found::OffRoute));
+        assert_eq!(
+            parse_proc_route(text, LOCAL),
+            Some(Found::Gateway(Ipv4Addr::new(192, 168, 1, 1))),
+            "a call on the home network keeps its router"
+        );
+        assert_eq!(
+            parse_proc_route(text, Ipv4Addr::new(10, 9, 0, 2)),
+            Some(Found::OffRoute),
+            "a network behind the router is not the router's own"
+        );
+    }
+
+    #[test]
+    fn tunnels_are_known_by_name_and_number() {
+        assert!(is_tunnel("utun4", &["utun"]));
+        assert!(!is_tunnel("tun", &["tun"]));
+        assert!(!is_tunnel("tunnel-lan", &["tun"]));
+        assert!(!is_tunnel("en0", &["utun", "tun"]));
     }
 
     #[test]
@@ -240,6 +293,10 @@ mod tests {
         );
         let vpn = "   route to: default\ndestination: default\n  interface: utun4\n";
         assert_eq!(parse_route_get(vpn), Some(Found::OffRoute));
+        // OpenVPN's two half routes: `default` would still name the home router on en0.
+        let halves = "   route to: 192.0.2.1\ndestination: 128.0.0.0\n       mask: 128.0.0.0\n    \
+                      gateway: 10.8.0.1\n  interface: utun4\n      flags: <UP,GATEWAY,DONE,STATIC,PRCLONING>\n";
+        assert_eq!(parse_route_get(halves), Some(Found::OffRoute));
         assert_eq!(
             parse_route_get("route: writing to routing socket: not in table\n"),
             None

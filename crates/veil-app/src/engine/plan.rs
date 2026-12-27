@@ -228,6 +228,7 @@ pub fn lan_ip() -> Option<IpAddr> {
 fn routed_ip() -> Option<IpAddr> {
     let socket = std::net::UdpSocket::bind((Ipv4Addr::UNSPECIFIED, 0)).ok()?;
     // A documentation address (TEST-NET-1): nothing is sent, the route is only looked up.
+    // `veil-portmap/src/gateway.rs` looks up the same one on macOS. Keep the two the same.
     socket.connect((Ipv4Addr::new(192, 0, 2, 1), 9)).ok()?;
     let ip = socket.local_addr().ok()?.ip();
     (!ip.is_unspecified() && !ip.is_loopback()).then_some(ip)

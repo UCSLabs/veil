@@ -14,6 +14,10 @@ All notable changes to Veil. Dates are dd/mm/yyyy.
   by a handshake, never one a connection merely moved to. Older helpers and older copies of
   Veil keep working and use the registered address, as before. Not yet tried on a real
   network change.
+- **More VPNs are spotted when you host on Linux or macOS** (#186). Veil now also notices a VPN
+  that adds its own default route on Linux, or two half routes on macOS, and says to turn it
+  off instead of blaming the router. With two networks on Linux, Veil asks the router on the
+  one the call uses. Not yet tried on a real Linux machine or Mac.
 
 ## 0.1.20, 08/12/2026
 
