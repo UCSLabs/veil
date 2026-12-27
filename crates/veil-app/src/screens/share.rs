@@ -1,45 +1,58 @@
-//! Screen sharing on the call screen: the picker and the shared picture.
+//! Screen sharing on the call screen: the picker behind the Share button.
 //!
-//! Purpose: the Share button opens [`SharePicker`], laid out like a browser's share dialog: a
-//! Screen tab and an Application tab, each a grid of live thumbnails. "Select area" shows the
-//! chosen source large, to drag out the part to share. Where the desktop's own chooser picks
-//! the source (Wayland), the picker waits for it and then goes straight to "Select area", and
-//! "Choose again" opens the chooser again. A shared picture is drawn whole
-//! ([`stage`]), never cropped to fit, because its text has to stay readable. The floating bar
-//! is `share_bar.rs`; the buttons under the grid are `share/dock.rs`.
+//! Purpose: [`SharePicker`] has a Screen tab and an Application tab, each a grid of live
+//! thumbnails (`share/sources.rs`), with one row of actions under it (`share/dock.rs`).
+//! "Select area" shows the chosen source large, to drag out the part to share
+//! (`share/area.rs`). Where the desktop's own chooser picks the source (Wayland), the picker
+//! waits for it and then goes straight to "Select area", and "Choose again" opens the chooser
+//! again. The shared picture in the call is `share/stage.rs`, and the floating bar is
+//! `share_bar.rs`.
 //!
 //! Invariants:
-//! - Nothing goes to the call until a source is chosen and Share is pressed.
+//! - Nothing goes to the call until a source is chosen and Share is pressed. Closing the picker
+//!   by any other way changes nothing.
 //! - While you share, the picker changes the source only when you press Switch.
 //! - The crop is held as fractions of the source (`veil_media::screen::Crop`).
-//! - "Include computer sound" starts off for each new share, and keeps the current choice when
-//!   you change what you share. Where this computer cannot capture its sound, it is greyed
-//!   out and says why.
+//! - "Computer sound" starts off for each new share, and keeps the current choice when you
+//!   change what you share. Where this computer cannot capture its sound, it is off, cannot be
+//!   pressed, and says why.
 
 use std::collections::HashMap;
 
 use eframe::egui::{
-    self, Align2, Color32, CornerRadius, FontId, Modal, Pos2, Rect, ScrollArea, Sense, Stroke,
-    TextureFilter, TextureHandle, TextureId, TextureOptions, Ui, pos2, vec2,
+    self, Pos2, Rect, TextureFilter, TextureHandle, TextureOptions, Ui, UiBuilder, pos2,
 };
 use veil_media::screen::{self, Crop, ScreenChoice, ScreenSource};
 
 use crate::app::VeilApp;
 use crate::convert::Rgba;
-use crate::icons::Icon;
-use crate::theme::{self, MUTED, TEXT};
-use crate::widgets::{card, device_error};
+use crate::parts::layout::{column, rtl};
+use crate::parts::{notice, overlay, switch, text};
+use crate::share::SoundSupport;
+use crate::theme::{MUTED, S1, S2, S4, S6, Type};
 
-pub(super) mod dock;
+mod area;
+pub(crate) mod dock;
+mod sources;
+mod stage;
+#[cfg(all(test, windows))]
+mod tests;
+pub(super) mod what;
 
-/// A drag smaller than this fraction of the picture counts as a click.
-const MIN_CROP: f32 = 0.03;
-const WHOLE: Rect = Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0));
-const CELL_W: f32 = 240.0;
-const CELL_GAP: f32 = 12.0;
-const CELL_LABEL_H: f32 = 28.0;
-/// The space between a thumbnail and the edge of its tile.
-const THUMB_PAD: f32 = 6.0;
+pub use stage::stage;
+
+use what::What;
+
+/// The picker's width, with its margins.
+const WIDTH: f32 = 880.0;
+/// Its width while the desktop's own chooser is open, with only a line to show.
+const WAITING_WIDTH: f32 = 600.0;
+/// The least width of the two tabs.
+const TABS_W: f32 = 200.0;
+/// The least height of the thumbnails or the picture.
+const LEAST_H: f32 = 160.0;
+/// What a dialog keeps for its title and margins (`parts::overlay`).
+const DIALOG_CHROME: f32 = 120.0;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Tab {
@@ -73,6 +86,15 @@ struct Clicked {
     step: Option<Step>,
 }
 
+/// What the picker shows that comes from the share itself.
+struct Shown {
+    /// `None` until the list has been read.
+    choices: Option<Vec<ScreenChoice>>,
+    error: Option<String>,
+    sharing: bool,
+    sound: Option<SoundSupport>,
+}
+
 pub struct SharePicker {
     tab: Tab,
     step: Step,
@@ -82,8 +104,10 @@ pub struct SharePicker {
     drag_from: Option<Pos2>,
     preview: Option<TextureHandle>,
     thumbnails: HashMap<ScreenSource, TextureHandle>,
-    /// "Include computer sound" is ticked.
+    /// "Computer sound" is on.
     with_sound: bool,
+    /// The height of everything but the thumbnails or picture, as last drawn.
+    around: f32,
 }
 
 fn image_of(picture: &Rgba) -> egui::ColorImage {
@@ -108,6 +132,7 @@ impl SharePicker {
             preview: None,
             thumbnails: HashMap::new(),
             with_sound: app.share.is_sharing() && app.share.sound.state().is_on(),
+            around: 0.0,
         }
     }
 
@@ -156,60 +181,76 @@ impl SharePicker {
         }
         self.upload(app, &ctx);
         app.share.set_windows_tab(self.tab == Tab::Application);
-        let choices = app.share.choices();
-        let error = app.share.error();
-        let sharing = app.share.is_sharing();
-        let sound = app.share.sound.support();
-        let screen = ctx.content_rect().size();
-        let width = (screen.x - 80.0).clamp(540.0, 900.0);
-        let height = (screen.y - 230.0).clamp(240.0, 500.0);
+        let shown = Shown {
+            choices: app.share.choices(),
+            error: app.share.error(),
+            sharing: app.share.is_sharing(),
+            sound: app.share.sound.support(),
+        };
+        let (clicked, open) = self.draw(ui, &shown);
+        self.apply(app, &ctx, clicked, !open)
+    }
+
+    /// One frame of the picker: what was pressed, and false once it was closed.
+    fn draw(&mut self, ui: &Ui, shown: &Shown) -> (Clicked, bool) {
         let mut clicked = Clicked::default();
-        let modal = Modal::new(ui.scope_id().with("share-picker"))
-            .frame(card())
-            .show(&ctx, |ui| {
-                ui.set_width(width);
-                let title = crate::i18n::tr(match (self.step, sharing) {
-                    (Step::Choose, false) => "Choose what to share",
-                    (Step::Choose, true) => "Change what you share",
-                    (Step::Desktop, _) => "Choose in your desktop's window",
-                    (Step::SelectArea, _) => "Select an area",
-                });
-                ui.allocate_ui_with_layout(
-                    vec2(width, 28.0),
-                    crate::i18n::row_layout(egui::Align::Center),
-                    |ui| {
-                        crate::i18n::ui_label(ui, title, |rt| rt.font(theme::bold(18.0)));
-                    },
-                );
-                ui.add_space(10.0);
+        let room = ui.ctx().content_rect().height() - 2.0 * S6 - DIALOG_CHROME;
+        let height = (room - self.around).clamp(LEAST_H, sources::TWO_ROWS);
+        let width = if self.step == Step::Desktop {
+            WAITING_WIDTH
+        } else {
+            WIDTH
+        };
+        let open = overlay::overlay(
+            ui,
+            "share-picker",
+            match (self.step, shown.sharing) {
+                (Step::SelectArea, _) => "Select an area",
+                (_, false) => "Share",
+                (_, true) => "Change what you share",
+            },
+            "Close",
+            width,
+            |ui| {
                 match self.step {
                     Step::Choose => {
                         self.tabs(ui);
-                        ui.add_space(10.0);
-                        self.grid(ui, choices.as_deref(), vec2(width, height), &mut clicked);
+                        self.grid(ui, shown.choices.as_deref(), height, &mut clicked);
                     }
                     Step::Desktop => {
-                        let text = crate::i18n::tr(
+                        text::centred(
+                            ui,
                             "Pick a screen or window in the window your desktop opened.",
-                        );
-                        ui.allocate_ui_with_layout(
-                            vec2(width, 24.0),
-                            crate::i18n::row_layout(egui::Align::Center),
-                            |ui| {
-                                crate::i18n::ui_label(ui, text, |rt| rt.color(MUTED));
-                            },
+                            Type::Secondary,
+                            MUTED,
                         );
                     }
-                    Step::SelectArea => self.picture(ui, vec2(width, height)),
+                    Step::SelectArea => self.picture(ui, height),
                 }
-                device_error(ui, error.clone());
-                ui.add_space(16.0);
-                self.dock(ui, sharing, sound.as_ref(), &mut clicked);
-            });
-        self.apply(app, clicked, modal.should_close())
+                if let Some(error) = &shown.error {
+                    notice::error(ui, error);
+                }
+                ui.add_space(S2);
+                self.dock(ui, shown.sharing, shown.sound.as_ref(), &mut clicked);
+                if self.step != Step::Desktop {
+                    let around = ui.min_rect().height() - height;
+                    if (around - self.around).abs() > 0.5 {
+                        self.around = around;
+                        ui.ctx().request_repaint();
+                    }
+                }
+            },
+        );
+        (clicked, open)
     }
 
-    fn apply(&mut self, app: &mut VeilApp, clicked: Clicked, dismissed: bool) -> bool {
+    fn apply(
+        &mut self,
+        app: &mut VeilApp,
+        ctx: &egui::Context,
+        clicked: Clicked,
+        dismissed: bool,
+    ) -> bool {
         if let Some(source) = clicked.pick
             && self.selected != Some(source)
         {
@@ -217,6 +258,7 @@ impl SharePicker {
             self.crop = None;
         }
         if let (true, Some(source)) = (clicked.share, self.selected) {
+            what::remember(ctx, What::of(source, self.crop.is_some()));
             app.share
                 .start(source, self.crop.map(to_crop), self.with_sound);
             return false;
@@ -248,214 +290,40 @@ impl SharePicker {
     }
 
     fn tabs(&mut self, ui: &mut Ui) {
-        ui.allocate_ui_with_layout(
-            vec2(ui.available_width(), 24.0),
-            crate::i18n::row_layout(egui::Align::Center),
-            |ui| {
-                ui.spacing_mut().item_spacing.x = 20.0;
-                for (tab, label) in [(Tab::Screen, "Screen"), (Tab::Application, "Application")] {
-                    let on = self.tab == tab;
-                    let colour = if on { TEXT } else { MUTED };
-                    let logical = crate::i18n::tr(label);
-                    let text = crate::i18n::rich_widget(ui, logical, |rt| {
-                        rt.font(theme::bold(14.0)).color(colour)
-                    });
-                    let response = ui.add(egui::Label::new(text).sense(Sense::click()));
-                    crate::i18n::set_label_name(ui, &response, logical);
-                    let rect = response.rect;
-                    if on {
-                        let y = rect.bottom() + 5.0;
-                        let line = Stroke::new(2.0, theme::LINK);
-                        ui.painter().hline(rect.x_range(), y, line);
-                    }
-                    if response
-                        .on_hover_cursor(egui::CursorIcon::PointingHand)
-                        .clicked()
-                    {
-                        self.tab = tab;
-                    }
-                }
-            },
-        );
-        ui.add_space(5.0);
-        ui.separator();
-    }
-
-    fn grid(
-        &self,
-        ui: &mut Ui,
-        choices: Option<&[ScreenChoice]>,
-        size: egui::Vec2,
-        clicked: &mut Clicked,
-    ) {
-        let height = size.y - 34.0;
-        let Some(choices) = choices else {
-            ui.allocate_ui_with_layout(
-                vec2(size.x, height),
-                egui::Layout::top_down(egui::Align::Center),
-                |ui| {
-                    ui.set_min_size(vec2(size.x, height));
-                    crate::i18n::ui_label(ui, crate::i18n::tr("Looking…"), |rt| rt.color(MUTED));
-                },
-            );
-            return;
-        };
-        let shown: Vec<&ScreenChoice> = choices
+        let widest = ["Screen", "Application"]
             .iter()
-            .filter(|c| self.tab.holds(c.source))
-            .collect();
-        // Room is left for the scroll bar.
-        let (columns, cell_w) = grid_columns(size.x - 14.0);
-        let thumb_h = cell_w * 9.0 / 16.0;
-        ScrollArea::vertical()
-            .id_salt("share-sources")
-            .max_height(height)
-            .min_scrolled_height(height)
-            .auto_shrink([false, false])
-            .show(ui, |ui| {
-                for row in shown.chunks(columns) {
-                    crate::i18n::row(ui, egui::Align::TOP, |ui| {
-                        ui.spacing_mut().item_spacing.x = CELL_GAP;
-                        for choice in row {
-                            self.cell(ui, choice, vec2(cell_w, thumb_h), clicked);
-                        }
-                    });
-                    ui.add_space(CELL_GAP);
-                }
+            .fold(0.0_f32, |widest, tab| {
+                let words = text::line(ui, crate::i18n::tr(tab), Type::Button, f32::INFINITY);
+                widest.max(words.size().x)
             });
-    }
-
-    fn cell(&self, ui: &mut Ui, choice: &ScreenChoice, thumb: egui::Vec2, clicked: &mut Clicked) {
-        let size = thumb + vec2(0.0, CELL_LABEL_H);
-        let (rect, response) = ui.allocate_exact_size(size, Sense::click());
-        let label = choice.label.as_str();
-        response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, label));
-        let on = self.selected == Some(choice.source);
-        let lit = response.hovered() || response.has_focus();
-        let picture = Rect::from_min_size(rect.min, thumb);
-        let painter = ui.painter();
-        let radius = CornerRadius::same(8);
-        let texture = self.thumbnails.get(&choice.source);
-        // A picture of the tile's own shape (16:9) is the tile: no card behind it, and the
-        // ring hugs the picture. Other shapes sit on a card so the columns stay even.
-        let bare = texture.is_some_and(|t| fills(t.resolution(), picture));
-        if !bare {
-            let fill = if lit {
-                theme::RAISED_HOVER
-            } else {
-                theme::TILE
-            };
-            painter.rect_filled(picture, radius, fill);
-        }
-        match texture {
-            Some(texture) if bare => {
-                egui::Image::new((texture.id(), picture.size()))
-                    .corner_radius(radius)
-                    .paint_at(ui, picture);
-            }
-            Some(texture) => {
-                let image = contain(texture.resolution(), picture.shrink(THUMB_PAD));
-                egui::Image::new((texture.id(), image.size()))
-                    .corner_radius(CornerRadius::same(4))
-                    .paint_at(ui, image);
-            }
-            // Until its first picture arrives.
-            None => {
-                Icon::Share.paint(painter, picture.center(), 22.0, theme::LINE);
-            }
-        }
-        let ring = match (on, lit) {
-            (true, _) => Some(Stroke::new(2.5, theme::LINK)),
-            (false, true) => Some(Stroke::new(1.0, theme::LINE)),
-            (false, false) => None,
-        };
-        // Inside the tile, in its THUMB_PAD margin: drawn outside, the scroll area clipped the
-        // top of the first row's ring.
-        if let Some(ring) = ring {
-            painter.rect_stroke(picture, radius, ring, egui::StrokeKind::Inside);
-        }
-        let colour = if on || lit { TEXT } else { MUTED };
-        let galley = crate::i18n::truncated_galley(
-            painter,
-            label,
-            FontId::proportional(13.0),
-            colour,
-            rect.width() - 4.0,
-        )
-        .galley;
-        let at = if crate::i18n::is_rtl() {
-            pos2(rect.right() - 2.0 - galley.size().x, picture.bottom() + 7.0)
+        let width = TABS_W.max(2.0 * (widest + 2.0 * S4 + S1));
+        let mut chosen = usize::from(self.tab == Tab::Application);
+        centred(ui, width, |ui| {
+            switch::segmented(
+                ui,
+                "Choose what to share",
+                &["Screen", "Application"],
+                &mut chosen,
+            );
+        });
+        self.tab = if chosen == 0 {
+            Tab::Screen
         } else {
-            pos2(rect.left() + 2.0, picture.bottom() + 7.0)
+            Tab::Application
         };
-        painter.galley(at, galley, colour);
-        let response = crate::i18n::hover_text(response, label);
-        if response.clicked() {
-            clicked.pick = Some(choice.source);
-        }
-        if response.double_clicked() {
-            clicked.pick = Some(choice.source);
-            clicked.share = true;
-        }
-    }
-
-    pub(super) fn area_hint(&self) -> &'static str {
-        crate::i18n::tr(if self.crop.is_some() {
-            "Click the picture to use all of it"
-        } else {
-            "Drag on the picture"
-        })
-    }
-
-    /// The chosen source, with its crop drawn over it and dragged out on it.
-    fn picture(&mut self, ui: &mut Ui, size: egui::Vec2) {
-        let (rect, response) = ui.allocate_exact_size(size, Sense::click_and_drag());
-        let painter = ui.painter_at(rect);
-        painter.rect_filled(rect, CornerRadius::same(8), theme::TILE);
-        let Some(texture) = &self.preview else { return };
-        let image = contain(texture.resolution(), rect);
-        painter.image(texture.id(), image, WHOLE, Color32::WHITE);
-        let to_uv = |at: Pos2| {
-            let p = (at - image.min) / image.size();
-            pos2(p.x.clamp(0.0, 1.0), p.y.clamp(0.0, 1.0))
-        };
-        let pointer = response.interact_pointer_pos().map(to_uv);
-        if response.drag_started() {
-            self.drag_from = pointer;
-            self.crop = None;
-        }
-        if let (true, Some(from), Some(to)) = (response.dragged(), self.drag_from, pointer) {
-            self.crop = Some(Rect::from_two_pos(from, to));
-        }
-        if response.drag_stopped() {
-            self.drag_from = None;
-            self.crop = self.crop.filter(|c| c.width().min(c.height()) >= MIN_CROP);
-        }
-        if response.clicked() {
-            self.crop = None;
-        }
-        let Some(crop) = self.crop else { return };
-        let at = |uv: Pos2| image.min + uv.to_vec2() * image.size();
-        let part = Rect::from_min_max(at(crop.min), at(crop.max));
-        let shade = Color32::from_black_alpha(150);
-        for dark in [
-            Rect::from_min_max(image.min, pos2(image.right(), part.top())),
-            Rect::from_min_max(pos2(image.left(), part.bottom()), image.max),
-            Rect::from_min_max(pos2(image.left(), part.top()), part.left_bottom()),
-            Rect::from_min_max(part.right_top(), pos2(image.right(), part.bottom())),
-        ] {
-            painter.rect_filled(dark, 0.0, shade);
-        }
-        let line = Stroke::new(2.0, theme::LINK);
-        painter.rect_stroke(part, 0.0, line, egui::StrokeKind::Outside);
     }
 }
 
-/// How many thumbnails fit across `width`, and how wide each one is.
-fn grid_columns(width: f32) -> (usize, f32) {
-    let columns = (((width + CELL_GAP) / (CELL_W + CELL_GAP)) as usize).max(1);
-    let gaps = CELL_GAP * (columns - 1) as f32;
-    (columns, (width - gaps) / columns as f32)
+/// Runs `add` in the middle of the column, `width` wide or as wide as there is room for.
+fn centred<R>(ui: &mut Ui, width: f32, add: impl FnOnce(&mut Ui) -> R) -> R {
+    let area = ui.available_rect_before_wrap();
+    let half = width.min(area.width()) / 2.0;
+    let middle = Rect::from_min_max(
+        pos2(area.center().x - half, area.top()),
+        pos2(area.center().x + half, area.bottom()),
+    );
+    let builder = UiBuilder::new().max_rect(middle).layout(column(rtl()));
+    ui.scope_builder(builder, add).inner
 }
 
 fn to_crop(rect: Rect) -> Crop {
@@ -464,96 +332,5 @@ fn to_crop(rect: Rect) -> Crop {
         top: rect.top(),
         right: rect.right(),
         bottom: rect.bottom(),
-    }
-}
-
-/// The largest rectangle of a `size` picture's shape that fits in `area`, centred.
-pub fn contain(size: [usize; 2], area: Rect) -> Rect {
-    let (w, h) = (size[0].max(1) as f32, size[1].max(1) as f32);
-    let scale = (area.width() / w).min(area.height() / h);
-    Rect::from_center_size(area.center(), vec2(w * scale, h * scale))
-}
-
-/// Whether a `size` picture fills the tile `area` whole, within a point each way, so it needs
-/// no card behind it.
-fn fills(size: [usize; 2], area: Rect) -> bool {
-    let image = contain(size, area);
-    image.width() >= area.width() - 1.0 && image.height() >= area.height() - 1.0
-}
-
-/// A shared screen, whole, with a line saying whose it is.
-pub fn stage(ui: &Ui, rect: Rect, (texture, size): (TextureId, [usize; 2]), label: &str) {
-    let painter = ui.painter_at(rect);
-    painter.rect_filled(rect, CornerRadius::same(theme::RADIUS), Color32::BLACK);
-    painter.image(texture, contain(size, rect), WHOLE, Color32::WHITE);
-    let font = FontId::proportional(13.0);
-    let galley = crate::i18n::visual_galley(&painter, label, font, Color32::WHITE);
-    let tag_x = if crate::i18n::is_rtl() {
-        rect.right() - (galley.size().x + 16.0) - 8.0
-    } else {
-        rect.left() + 8.0
-    };
-    let tag = Rect::from_min_size(
-        pos2(tag_x, rect.bottom() - 32.0),
-        galley.size() + vec2(16.0, 8.0),
-    );
-    painter.rect_filled(tag, CornerRadius::same(6), Color32::from_black_alpha(190));
-    let at = Align2::LEFT_CENTER.pos_in_rect(&tag.shrink2(vec2(8.0, 0.0)));
-    painter.galley(
-        at - vec2(0.0, galley.size().y / 2.0),
-        galley,
-        Color32::WHITE,
-    );
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_picture_fits_whole_and_centred() {
-        let area = Rect::from_min_size(pos2(0.0, 0.0), vec2(200.0, 200.0));
-        let wide = contain([1_920, 1_080], area);
-        assert_eq!(wide.width(), 200.0);
-        assert!((wide.height() - 112.5).abs() < 0.01);
-        assert_eq!(wide.center(), area.center());
-        let tall = contain([100, 400], area);
-        assert_eq!((tall.width(), tall.height()), (50.0, 200.0));
-    }
-
-    #[test]
-    fn only_a_picture_of_the_tiles_shape_goes_without_a_card() {
-        let tile = Rect::from_min_size(pos2(0.0, 0.0), vec2(240.0, 135.0));
-        assert!(fills([1_920, 1_080], tile));
-        assert!(fills([2_560, 1_440], tile));
-        assert!(!fills([1_920, 1_200], tile), "16:10 leaves bars");
-        assert!(!fills([3_440, 1_440], tile), "ultrawide leaves bars");
-        assert!(!fills([800, 1_200], tile), "a tall window leaves bars");
-    }
-
-    #[test]
-    fn a_crop_keeps_its_fractions() {
-        let rect = Rect::from_min_max(pos2(0.25, 0.5), pos2(0.75, 1.0));
-        let crop = to_crop(rect);
-        assert_eq!(
-            (crop.left, crop.top, crop.right, crop.bottom),
-            (0.25, 0.5, 0.75, 1.0)
-        );
-    }
-
-    #[test]
-    fn each_tab_holds_its_own_sources() {
-        assert!(Tab::Screen.holds(ScreenSource::Monitor(1)));
-        assert!(!Tab::Screen.holds(ScreenSource::Window(1)));
-        assert!(Tab::Application.holds(ScreenSource::Window(1)));
-        assert!(!Tab::Application.holds(ScreenSource::Monitor(1)));
-    }
-
-    #[test]
-    fn thumbnails_fill_the_width_of_the_grid() {
-        let (columns, width) = grid_columns(760.0);
-        assert_eq!(columns, 3);
-        assert!((width * 3.0 + CELL_GAP * 2.0 - 760.0).abs() < 0.01);
-        assert_eq!(grid_columns(100.0), (1, 100.0));
     }
 }

@@ -1,40 +1,30 @@
-//! The share picker's dock: one centred row of equal buttons under the grid, as on pre-join.
-//! Cancel and the step's own button first, then the computer sound switch, a thin divider and
-//! Share (or Switch) last. A short hint for the area step sits centred above it.
+//! The row of actions under the share picker: Cancel, the step's own button, computer sound, a
+//! thin divider, then Share (or Switch) at the end.
 //!
 //! Invariants:
-//! - Every button is [`BUTTON_W`] by [`BUTTON_H`], so the row reads as one group.
-//! - The row is sized to its buttons and centred on the picker's centre line.
-//! - Where this computer cannot capture its sound, the switch is greyed out, forced off, and
-//!   its tooltip says why.
+//! - The buttons are one width. The row is centred, and becomes two rows where it does not fit,
+//!   such as with large text.
+//! - Where this computer cannot capture its sound, the switch is off, cannot be pressed, and a
+//!   line under the row says why.
 
-use eframe::egui::{
-    self, Align, Color32, CornerRadius, Response, Role, Sense, Stroke, StrokeKind, Ui, WidgetInfo,
-    pos2, vec2,
-};
+use eframe::egui::{Response, Sense, Ui, vec2};
 use veil_media::screen;
 
-use super::{Clicked, SharePicker, Step};
-use crate::icons::Icon;
+use super::{Clicked, SharePicker, Step, centred};
+use crate::parts::button::Button;
+use crate::parts::layout::{across, bar, column, form, rtl};
+use crate::parts::switch::{self, SWITCH};
+use crate::parts::text::{self, Place};
 use crate::share::SoundSupport;
-use crate::theme::{self, ACCENT, MUTED, RAISED, RAISED_HOVER, TEXT};
-use crate::widgets::{Tone, pill_sized};
+use crate::theme::{self, MUTED, S2, S3, S4, TEXT, Type};
 
-const BUTTON_W: f32 = 124.0;
-const BUTTON_H: f32 = 40.0;
-const GAP: f32 = theme::GAP;
-/// Extra space either side of the divider before Share, on top of the usual gap.
-const DIVIDER_PAD: f32 = 4.0;
-
-/// The width of a dock of `buttons` buttons, the last set apart by the divider.
-fn dock_width(buttons: usize) -> f32 {
-    let buttons = buttons.max(1) as f32;
-    // The divider replaces one gap and adds its own on the far side.
-    buttons * BUTTON_W + (buttons - 2.0) * GAP + 2.0 * (GAP + DIVIDER_PAD) + 1.0
-}
+const BUTTON_W: f32 = 140.0;
+const BUTTON_H: f32 = 44.0;
+const DIVIDER_H: f32 = 32.0;
+const SOUND: &str = "Computer sound";
 
 impl SharePicker {
-    /// The hint for the area step, then the dock.
+    /// The hint for the area step, then the row of actions.
     pub(super) fn dock(
         &mut self,
         ui: &mut Ui,
@@ -43,77 +33,17 @@ impl SharePicker {
         clicked: &mut Clicked,
     ) {
         if self.step == Step::SelectArea {
-            ui.vertical_centered(|ui| {
-                crate::i18n::ui_label(ui, self.area_hint(), |rt| rt.color(MUTED));
-            });
-            ui.add_space(4.0);
+            text::centred(ui, self.area_hint(), Type::Small, MUTED);
         }
-        let step_button = self.step != Step::Desktop;
-        let buttons = if step_button { 4 } else { 3 };
-        let width = dock_width(buttons);
-        let row = vec2(ui.available_width(), BUTTON_H);
-        ui.allocate_ui_with_layout(row, crate::i18n::row_layout(Align::Center), |ui| {
-            ui.spacing_mut().item_spacing.x = GAP;
-            ui.add_space(((ui.available_width() - width) / 2.0).max(0.0));
-            if button(ui, crate::i18n::tr("Cancel"), Tone::Quiet).clicked() {
-                clicked.close = true;
-            }
-            if step_button {
-                self.step_button(ui, clicked);
-            }
-            self.sound(ui, sound);
-            divider(ui);
-            ui.add_enabled_ui(self.selected.is_some(), |ui| {
-                let label = crate::i18n::tr(if sharing { "Switch" } else { "Share" });
-                let share = pill_sized(
-                    ui,
-                    Some(Icon::Share),
-                    label,
-                    Tone::Primary,
-                    BUTTON_W,
-                    BUTTON_H,
-                );
-                clicked.share |= share.clicked();
-            });
-        });
-    }
-
-    /// Select area on the grid; Back or Choose again while selecting an area.
-    fn step_button(&self, ui: &mut Ui, clicked: &mut Clicked) {
-        match self.step {
-            Step::Choose => {
-                let label = crate::i18n::tr(if self.crop.is_some() {
-                    "Change area"
-                } else {
-                    "Select area"
-                });
-                let hint = crate::i18n::tr(
-                    "Share only part of this. It stays the same when you switch to \
-                     another app.",
-                );
-                ui.add_enabled_ui(self.selected.is_some(), |ui| {
-                    if crate::i18n::hover_text(button(ui, label, Tone::Quiet), hint).clicked() {
-                        clicked.step = Some(Step::SelectArea);
-                    }
-                });
-            }
-            Step::SelectArea if screen::uses_system_chooser() => {
-                if button(ui, crate::i18n::tr("Choose again"), Tone::Quiet).clicked() {
-                    clicked.step = Some(Step::Desktop);
-                }
-            }
-            Step::SelectArea => {
-                if button(ui, crate::i18n::tr("Back"), Tone::Quiet).clicked() {
-                    clicked.step = Some(Step::Choose);
-                }
-            }
-            Step::Desktop => {}
-        }
-    }
-
-    /// The computer sound switch, greyed out with the reason where it cannot work.
-    fn sound(&mut self, ui: &mut Ui, support: Option<&SoundSupport>) {
-        let why = match support {
+        let step = self.step_button();
+        let share = Button::primary(if sharing { "Switch" } else { "Share" })
+            .hint(if self.selected.is_none() {
+                "Choose what to share"
+            } else {
+                ""
+            })
+            .enabled(self.selected.is_some());
+        let why = match sound {
             Some(SoundSupport::Ready) => None,
             Some(SoundSupport::Unavailable(why)) => Some(*why),
             None => Some("Checking…"),
@@ -121,102 +51,143 @@ impl SharePicker {
         if why.is_some() {
             self.with_sound = false;
         }
-        let inner = ui
-            .add_enabled_ui(why.is_none(), |ui| {
-                sound_switch(ui, self.with_sound, vec2(BUTTON_W, BUTTON_H))
-            })
-            .inner;
-        let response = crate::i18n::hover_text(
-            inner,
-            crate::i18n::tr(
-                "Include what your computer plays, such as a video. Call sound is left out, so \
-                 nobody hears an echo.",
-            ),
-        );
-        let response = crate::i18n::disabled_hover_text(
-            response,
-            crate::i18n::tr(why.unwrap_or("Sharing sound is not available here.")),
-        );
-        if response.clicked() {
-            self.with_sound = !self.with_sound;
+
+        let labels = [
+            "Cancel",
+            step.map_or("", |step| step.0),
+            if sharing { "Switch" } else { "Share" },
+        ];
+        let widest = labels.iter().fold(BUTTON_W, |widest, label| {
+            widest.max(button_width(ui, crate::i18n::tr(label)))
+        });
+        let buttons = if step.is_some() { 3.0 } else { 2.0 };
+        let sound_w = sound_width(ui, crate::i18n::tr(SOUND));
+        let whole = buttons * widest + sound_w + 1.0 + (buttons + 1.0) * S3;
+        let one_row = whole <= ui.available_width();
+        if !one_row {
+            centred(ui, sound_w, |ui| self.sound(ui, why));
+        }
+        let room = ui.available_width() - (buttons - 1.0) * S3;
+        let each = if one_row { widest } else { room / buttons };
+        let height = labels.iter().fold(BUTTON_H, |height, label| {
+            height.max(button_height(ui, crate::i18n::tr(label), each))
+        });
+        let wide =
+            |ui: &mut Ui, button: Button<'_>| slot(ui, each, height, |ui| button.wide().show(ui));
+        let row = if one_row { whole } else { ui.available_width() };
+        centred(ui, row, |ui| {
+            bar(ui, height, |ui| {
+                ui.spacing_mut().item_spacing.x = S3;
+                clicked.close |= wide(ui, Button::secondary("Cancel")).clicked();
+                if let Some((label, hint, next)) = step {
+                    let button = Button::secondary(label)
+                        .hint(hint)
+                        .enabled(next != Step::SelectArea || self.selected.is_some());
+                    if wide(ui, button).clicked() {
+                        clicked.step = Some(next);
+                    }
+                }
+                if one_row {
+                    slot(ui, sound_w, form(ui.ctx()).target(), |ui| {
+                        self.sound(ui, why)
+                    });
+                    divider(ui, DIVIDER_H);
+                }
+                clicked.share |= wide(ui, share).clicked();
+            });
+        });
+        if let Some(SoundSupport::Unavailable(why)) = sound {
+            let words = [crate::i18n::tr(SOUND), crate::i18n::tr(why)].join(" · ");
+            text::centred(ui, &words, Type::Small, MUTED);
         }
     }
-}
 
-fn button(ui: &mut Ui, label: &str, tone: Tone) -> Response {
-    pill_sized(ui, None, label, tone, BUTTON_W, BUTTON_H)
-}
-
-/// A dock button with the sound icon, filled in the accent colour while on. The caller flips
-/// the choice on click.
-pub(in crate::screens) fn sound_switch(ui: &mut Ui, on: bool, size: egui::Vec2) -> Response {
-    const ICON: f32 = 16.0;
-    let rtl = crate::i18n::is_rtl();
-    let label = crate::i18n::tr("Sound");
-    let (rect, response) = ui.allocate_exact_size(size, Sense::click());
-    let enabled = ui.is_enabled();
-    response.widget_info(|| {
-        WidgetInfo::selected(Role::Switch, enabled, on, crate::i18n::tr("Computer sound"))
-    });
-    if !ui.is_rect_visible(rect) {
-        return response;
+    /// Select area on the grid; Back or Choose again while selecting an area. The label, the
+    /// tooltip and where it goes.
+    fn step_button(&self) -> Option<(&'static str, &'static str, Step)> {
+        const AREA: &str = "Share only part of this. It stays the same when you switch to \
+                            another app.";
+        match self.step {
+            Step::Choose if self.crop.is_some() => Some(("Change area", AREA, Step::SelectArea)),
+            Step::Choose => Some(("Select area", AREA, Step::SelectArea)),
+            Step::SelectArea if screen::uses_system_chooser() => {
+                Some(("Choose again", "", Step::Desktop))
+            }
+            Step::SelectArea => Some(("Back", "", Step::Choose)),
+            Step::Desktop => None,
+        }
     }
-    let painter = ui.painter();
-    let fill = match (enabled && on, response.hovered()) {
-        (true, true) => theme::ACCENT_HOVER,
-        (true, false) => ACCENT,
-        (false, true) if enabled => RAISED_HOVER,
-        _ => RAISED,
-    };
-    painter.rect_filled(rect, CornerRadius::same(theme::RADIUS), fill);
-    if response.has_focus() {
-        painter.rect_stroke(
-            rect.expand(2.0),
-            theme::RADIUS + 2,
-            Stroke::new(2.0, TEXT),
-            StrokeKind::Outside,
-        );
+
+    /// The computer sound switch. `why` it cannot be used, if it cannot.
+    fn sound(&mut self, ui: &mut Ui, why: Option<&str>) {
+        ui.add_enabled_ui(why.is_none(), |ui| {
+            let response = sound_switch(ui, crate::i18n::tr(SOUND), &mut self.with_sound);
+            let hint = why.unwrap_or(
+                "Include what your computer plays, such as a video. Call sound is left out, so \
+                 nobody hears an echo.",
+            );
+            let hint = crate::i18n::tr(hint);
+            let response = crate::i18n::hover_text(response, hint);
+            crate::i18n::disabled_hover_text(response, hint);
+        });
     }
-    let colour = match (enabled, on) {
-        (false, _) => MUTED,
-        (true, true) => Color32::WHITE,
-        (true, false) => TEXT,
-    };
-    let galley = crate::i18n::visual_galley(painter, label, theme::bold(14.0), colour);
-    let left = rect.center().x - (ICON + GAP + galley.size().x) / 2.0;
-    let (icon_x, text_x) = if rtl {
-        (left + galley.size().x + GAP + ICON / 2.0, left)
-    } else {
-        (left + ICON / 2.0, left + ICON + GAP)
-    };
-    Icon::Volume.paint(painter, pos2(icon_x, rect.center().y), ICON, colour);
-    let at = pos2(text_x, rect.center().y - galley.size().y / 2.0);
-    painter.galley(at, galley, colour);
-    response.on_hover_cursor(egui::CursorIcon::PointingHand)
 }
 
-/// The thin upright line before Share.
-fn divider(ui: &mut Ui) {
-    ui.add_space(DIVIDER_PAD);
-    let (rect, _) = ui.allocate_exact_size(vec2(1.0, 28.0), Sense::hover());
+/// How wide a button is for its translated `label`.
+pub(crate) fn button_width(ui: &Ui, label: &str) -> f32 {
+    let words = text::line(ui, label, Type::Button, f32::INFINITY);
+    (words.size().x + 2.0 * S4).ceil()
+}
+
+/// How wide [`sound_switch`] is for its translated `label`.
+pub(crate) fn sound_width(ui: &Ui, label: &str) -> f32 {
+    let words = text::line(ui, label, Type::Secondary, f32::INFINITY);
+    words.size().x.ceil() + S2 + SWITCH.x
+}
+
+/// A switch for the computer's sound with its translated `label` before it. A press on either
+/// changes it.
+pub(crate) fn sound_switch(ui: &mut Ui, label: &str, on: &mut bool) -> Response {
+    let words = text::line(ui, label, Type::Secondary, f32::INFINITY);
+    let height = form(ui.ctx()).target().max(words.size().y);
+    let size = vec2(sound_width(ui, label), height);
+    ui.allocate_ui_with_layout(size, across(rtl()), |ui| {
+        ui.spacing_mut().item_spacing.x = S2;
+        // Not a stop of its own for the keyboard: the switch is.
+        let sense = if ui.is_enabled() {
+            Sense::CLICK
+        } else {
+            Sense::hover()
+        };
+        let size = vec2(words.size().x.ceil(), height);
+        let (rect, name) = ui.allocate_exact_size(size, sense);
+        let ink = if ui.is_enabled() { TEXT } else { MUTED };
+        text::paint(ui, rect, words, Place::Start, ink);
+        if name.clicked() {
+            *on = !*on;
+        }
+        switch::switch(ui, on, SOUND) | name
+    })
+    .inner
+}
+
+/// Runs `add` in a part of a row, `width` wide and `height` tall.
+pub(crate) fn slot<R>(ui: &mut Ui, width: f32, height: f32, add: impl FnOnce(&mut Ui) -> R) -> R {
+    ui.allocate_ui_with_layout(vec2(width, height), column(rtl()), |ui| {
+        ui.set_width(width);
+        add(ui)
+    })
+    .inner
+}
+
+/// How tall a button is for its translated `label` at `width`, where the label may wrap.
+fn button_height(ui: &Ui, label: &str, width: f32) -> f32 {
+    let words = text::wrapped(ui, label, Type::Button, width - 2.0 * S4);
+    BUTTON_H.max(words.size().y + 2.0 * S2)
+}
+
+/// The thin upright line between two groups.
+pub(crate) fn divider(ui: &mut Ui, height: f32) {
+    let (rect, _) = ui.allocate_exact_size(vec2(1.0, height), Sense::hover());
     ui.painter().rect_filled(rect, 0.0, theme::LINE);
-    ui.add_space(DIVIDER_PAD);
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn the_dock_is_as_wide_as_its_buttons_gaps_and_divider() {
-        let divider = 2.0 * (GAP + DIVIDER_PAD) + 1.0;
-        assert_eq!(dock_width(4), 4.0 * BUTTON_W + 2.0 * GAP + divider);
-        assert_eq!(dock_width(3), 3.0 * BUTTON_W + GAP + divider);
-    }
-
-    #[test]
-    fn the_widest_dock_fits_the_narrowest_picker() {
-        // The picker is never narrower than 540 points.
-        assert!(dock_width(4) <= 540.0);
-    }
 }
