@@ -41,6 +41,8 @@
 #   federated credential trusts, accepts version tags (`v*`) only. A manual run from a branch
 #   names no environment and builds unsigned files.
 # - Build provenance (`gh attestation verify`) for every file.
+# - Most files are repeatable (docs/RELEASING.md): repeatable.yml builds every tag twice more,
+#   without secrets, and compares.
 #
 # shortcut: Linux and macOS encode H.264 with OpenH264 built from source, which Cisco's patent
 # licence does not cover (docs/TRANSPARENCY.md). Move to the OS encoders before a wide release.
@@ -61,7 +63,6 @@ concurrency:
 env:
   CARGO_TERM_COLOR: always
   RUSTFLAGS: -D warnings
-  RUST_TOOLCHAIN: "1.98.1"
 
 jobs:
   version:
@@ -69,12 +70,21 @@ jobs:
     timeout-minutes: 5
     outputs:
       version: ${{ steps.version.outputs.version }}
+      rust: ${{ steps.rust.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # The one place the Rust version is set: rust-toolchain.toml.
+      - name: Pinned Rust version
+        id: rust
+        run: |
+          version="$(python3 tools/repeatable.py toolchain)"
+          echo "version=$version" >>"$GITHUB_OUTPUT"
       - name: Version
         id: version
+        env:
+          RUSTUP_TOOLCHAIN: stable # `cargo metadata` only: no need to fetch the pinned one
         run: |
           set -euo pipefail
           version="$(cargo metadata --format-version 1 --no-deps --locked |
@@ -106,7 +116,7 @@ jobs:
       # The same toolchain as ci.yml and local builds.
       - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
         with:
-          toolchain: ${{ env.RUST_TOOLCHAIN }}
+          toolchain: ${{ needs.version.outputs.rust }}
       - name: Install WiX
         run: |
           dotnet tool install --global wix --version 5.0.2
@@ -205,7 +215,7 @@ jobs:
           persist-credentials: false
       - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
         with:
-          toolchain: ${{ env.RUST_TOOLCHAIN }}
+          toolchain: ${{ needs.version.outputs.rust }}
           targets: aarch64-apple-darwin, x86_64-apple-darwin
       - name: Import signing certificate
         env:
@@ -243,37 +253,10 @@ jobs:
           persist-credentials: false
       - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
         with:
-          toolchain: ${{ env.RUST_TOOLCHAIN }}
-      # Headers for eframe's X11 and Wayland back ends, ALSA for cpal, libclang for the v4l
-      # bindings, and nasm for OpenH264's assembly. Keep in step with ci.yml.
-      - name: Linux packages
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            libxkbcommon-dev libwayland-dev libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev \
-            libxcb-randr0-dev libpipewire-0.3-dev libegl-dev libgbm-dev libdrm-dev \
-            libasound2-dev libclang-dev nasm pkg-config desktop-file-utils
-      - name: Packaging tools (pinned, checked)
-        run: |
-          set -euo pipefail
-          tools="$RUNNER_TEMP/tools"
-          mkdir -p "$tools"
-          fetch() {
-            curl -fsSL -o "$tools/$1" "$2"
-            echo "$3  $tools/$1" | sha256sum -c -
-          }
-          fetch nfpm.deb https://github.com/goreleaser/nfpm/releases/download/v2.49.0/nfpm_2.49.0_amd64.deb \
-            45650c5f6109685436fa6ba91958eb93e09a899bb0d65dd5b7c3c66020c056d2
-          sudo dpkg -i "$tools/nfpm.deb"
-          fetch appimagetool https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage \
-            ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0
-          fetch runtime-x86_64 https://github.com/AppImage/type2-runtime/releases/download/20251108/runtime-x86_64 \
-            2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d
-          chmod +x "$tools/appimagetool"
-          {
-            echo "APPIMAGETOOL=$tools/appimagetool"
-            echo "APPIMAGE_RUNTIME=$tools/runtime-x86_64"
-          } >>"$GITHUB_ENV"
+          toolchain: ${{ needs.version.outputs.rust }}
+      # Build packages from Ubuntu, and nfpm and appimagetool (pinned, checked).
+      - name: Linux build tools
+        run: packaging/linux/install-build-deps.sh "$RUNNER_TEMP/tools"
       - name: Build and package
         run: packaging/linux/package.sh
       - name: Check the packages
@@ -319,7 +302,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
         if: steps.key.outputs.signed == 'true'
         with:
-          toolchain: ${{ env.RUST_TOOLCHAIN }}
+          toolchain: ${{ needs.version.outputs.rust }}
           targets: aarch64-linux-android
       # The same pinned SDK, NDK and JDK as android.yml.
       - name: Pinned Android SDK and JDK
