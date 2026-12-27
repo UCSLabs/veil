@@ -1,2 +1,19 @@
 # Settings and Connection (#173): Hebrew for words this redesign flow adds. Only #173 edits this file.
 # Columns: context<TAB>source<TAB>target
+	Setup	תצורה
+	Own servers	שרתים פרטיים
+	On this device	במכשיר זה
+	Automatic	אוטומטי
+	Lobby alerts	התראות לובי
+	This device	מכשיר זה
+	Version	גרסה
+	About	אודות
+	Open folder	פתיחת התיקייה
+	Run again	הרצה חוזרת
+	Report text	טקסט הדוח
+	Copies the report text, nothing more.	מעתיק את טקסט הדוח בלבד.
+	Saved changes apply to your next call.	שינויים שנשמרו חלים על השיחה הבאה.
+	New setup from Default	תצורה חדשה מברירת המחדל
+	Default always uses no outside servers.	ברירת המחדל לעולם אינה משתמשת בשרתים חיצוניים.
+	When you join. Uses a relay, slightly slower.	בעת הצטרפות. שימוש בממסר, מעט איטי יותר.
+	Join from a second device	יש להצטרף ממכשיר נוסף

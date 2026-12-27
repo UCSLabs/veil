@@ -1,26 +1,40 @@
-//! Settings, and the gear on Home that opens it.
+//! Settings, and the gear on Home that opens it: calls, sound, this device's tools and about
+//! Veil, each a group of rows (LAY-02).
 //!
-//! The gear and the way in are settled so that Home (#172) and Settings (#173) can be redrawn
-//! at the same time. What is on the page is #173's to redraw: on the desktop it is still the
-//! grid of tools that Home used to show.
+//! Invariants:
+//! - A problem from a tool here is shown here too, not only once you are back on Home.
+//! - Everything acts at once. Only Connection has a Save, on its own page.
 //!
-//! Invariant: a problem from a tool here is shown here too, not only once you are back on Home.
+//! shortcut: no camera, microphone or speaker rows yet. Listing the devices here without first
+//! choosing the saved ones would make `preferences.rs` forget them, and only `app.rs` can
+//! choose them; add the rows once it has a call that does both.
 
 use eframe::egui::{Rect, Ui, UiBuilder};
 
-use super::connection::Form as Connection;
-use super::home::HomeHelpState;
+use super::connection::{Form as Connection, in_use};
+use super::home_tools;
 use crate::app::{Screen, VeilApp};
 use crate::icons::Icon;
 use crate::parts::icon_button::{IconButton, Place};
 use crate::parts::layout::{Form, across, form, rtl};
-use crate::parts::notice;
-use crate::parts::page;
 use crate::parts::row::{Row, group};
+use crate::parts::{notice, page, text};
+use crate::theme::S2;
+
+const CONNECTION_HINT: &str =
+    "Local networks, nearby discovery, your own servers and a fixed port.";
+const REPORT_HINT: &str = "Review local evidence before copying a redacted report";
+const NOISE_HINT: &str = "Removes fans, typing, traffic and other background sound from your \
+     microphone. It runs on this computer, so your sound goes nowhere else.";
+const ECHO_HINT: &str = "Stops others hearing themselves through your speakers.";
+const AUTO_HINT: &str = "Turns your voice up or down to a steady level, so a quiet \
+     microphone is easy to hear. Learns only from speech.";
+const ALERTS_HINT: &str = "When someone starts waiting, your system shows a notification with their name and plays its sound, and Veil's taskbar button flashes.";
 
 /// Opens Settings. An error left on Home, such as a bad invite link, stays behind.
 pub fn open(app: &mut VeilApp) {
     app.clear_home_error();
+    app.confirm_new_key = false;
     app.screen = Screen::Settings;
 }
 
@@ -41,15 +55,25 @@ pub fn show(app: &mut VeilApp, ui: &mut Ui) {
         app.set_localized_home_error(problem.localized());
     }
     let back = page::page(ui, "settings", "Settings", "Home", |ui| {
-        match form(ui.ctx()) {
-            Form::Desktop => {
-                let width = ui.available_width();
-                super::home_tools::show(app, ui, width, &mut HomeHelpState::default());
-            }
-            Form::Phone => phone(app, ui),
+        let phone = form(ui.ctx()) == Form::Phone;
+        if phone {
+            sound(app, ui);
+            ui.add_space(S2);
         }
+        calls(app, ui);
+        if !phone {
+            ui.add_space(S2);
+            sound(app, ui);
+        }
+        ui.add_space(S2);
+        home_tools::this_device(app, ui);
         if let Some(problem) = &app.home_error {
             notice::error(ui, problem);
+        }
+        if form(ui.ctx()) == Form::Desktop {
+            home_tools::replace_key(app, ui);
+            ui.add_space(S2);
+            home_tools::about(app, ui);
         }
     });
     if back {
@@ -57,14 +81,54 @@ pub fn show(app: &mut VeilApp, ui: &mut Ui) {
     }
 }
 
-/// What the phone could already reach from Home: the connection and its report.
-fn phone(app: &mut VeilApp, ui: &mut Ui) {
+fn calls(app: &mut VeilApp, ui: &mut Ui) {
+    text::section(ui, "Calls");
     group(ui, |ui| {
-        if Row::new("Connection").nav(ui).clicked() {
-            app.screen = Screen::Connection(Box::new(Connection::new(&app.connection)));
+        let setup = in_use(ui, &app.connection);
+        let connection = Row::new("Connection").value(&setup).hint(CONNECTION_HINT);
+        if connection.nav(ui).clicked() {
+            app.nearby.stop();
+            app.screen = Screen::Connection(Box::new(Connection::from_settings(&app.connection)));
         }
-        if Row::new("Connection report").nav(ui).clicked() {
+        let hint = crate::i18n::tr(REPORT_HINT);
+        let hint = crate::shortcuts::label(ui.ctx(), hint, &crate::shortcuts::REPORT);
+        if Row::new("Connection report").hint(&hint).nav(ui).clicked() {
             app.diagnostics.open();
+        }
+        Row::new("Lobby alerts")
+            .hint(ALERTS_HINT)
+            .switch(ui, &mut app.lobby_alerts);
+    });
+}
+
+/// The microphone switches of the call's Audio menu, so they can be set before a call.
+fn sound(app: &VeilApp, ui: &mut Ui) {
+    let media = &app.media;
+    text::section(ui, "Sound");
+    group(ui, |ui| {
+        let mut noise = media.noise_suppression();
+        if Row::new("Noise suppression")
+            .hint(NOISE_HINT)
+            .switch(ui, &mut noise)
+            .changed()
+        {
+            media.set_noise_suppression(noise);
+        }
+        let mut echo = media.cancel_echo();
+        if Row::new("Cancel echo")
+            .hint(ECHO_HINT)
+            .switch(ui, &mut echo)
+            .changed()
+        {
+            media.set_cancel_echo(echo);
+        }
+        let mut auto = media.auto_gain();
+        if Row::new("Auto volume")
+            .hint(AUTO_HINT)
+            .switch(ui, &mut auto)
+            .changed()
+        {
+            media.set_auto_gain(auto);
         }
     });
 }

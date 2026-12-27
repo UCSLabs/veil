@@ -1,175 +1,195 @@
-//! What each setting is called and how it is explained, and the server and port inputs.
+//! The servers and the port of a setup: one row each, saying what is in use. A row opens in
+//! place to be typed in, with its explanation under it.
+//!
+//! Invariants:
+//! - Default's rows do not open while its fields are blank, because `Store` never saves a server
+//!   into it. "New setup from Default" is the way to change them.
+//! - A field with something wrong stays open until it is typed in again.
+//! - A row shows where a server is, not its key. The whole text is in the open field.
 
-use super::*;
-use crate::connection::MAX_FIELD;
-use crate::theme::{self, FORM_CONTROL_WIDTH, MUTED};
-use crate::widgets::HelpState;
-use eframe::egui::{self, TextEdit};
+use eframe::egui::{Frame, Margin, Ui};
 
-/// The contextual help shown beside the form on a wide window.
-#[derive(Clone, Copy, Debug, Default)]
-pub(super) enum Help {
-    #[default]
-    Overview,
-    Field(Field),
-    LocalOnly,
-    Nearby,
-    Router,
-    Hide,
-    Save,
-    Back,
-    Cancel,
-    Setup,
-}
+use super::Form as Editing;
+use crate::connection::{DEFAULT_SETUP, Field as Setting, MAX_FIELD, MAX_SETUPS, Settings, Store};
+use crate::icons::Icon;
+use crate::parts::button::Button;
+use crate::parts::field::Field;
+use crate::parts::layout::{Form, form as shape};
+use crate::parts::row::{Row, group};
+use crate::parts::text;
+use crate::theme::{S2, S4, S5, Type, WARN};
 
-impl Help {
-    pub(super) fn text(self) -> (&'static str, &'static str) {
-        let (title, detail) = match self {
-            Self::Setup => (
-                "Saved connections",
-                "Keep a named setup for each network or VPS. Load one to edit it; Save changes makes it active for your next call. New setup copies the current fields. Default keeps blank servers: to save servers from it, give them a new name. Discard edits before loading another setup.",
-            ),
-            Self::Overview => (
-                "Your next call",
-                "All settings are optional. Leave fields blank to use Veil's defaults. Save changes to use them from your next call.",
-            ),
-            Self::Save => (
-                "Save connection settings",
-                "Save validates the fields and checks that the connection choices can work together. Saved changes apply to your next call.",
-            ),
-            Self::Back => (
-                "Back to Home",
-                "Return Home. Your connection settings are unchanged.",
-            ),
-            Self::Cancel => (
-                "Cancel changes",
-                "Discard this draft and return Home. Your saved settings stay unchanged.",
-            ),
-            Self::Field(field) => {
-                let (label, _, _) = text(field);
-                (
-                    label,
-                    match field {
-                        Field::Rendezvous => {
-                            "Helps guests find you and relays encrypted traffic when direct links fail. Use KEY@HOST:PORT from veil-node. Leave blank to run this on your computer for calls you host."
-                        }
-                        Field::Forwarder => {
-                            "Carries larger calls without increasing your upload for every participant. Use KEY@HOST:PORT from veil-node. Leave blank to use your own, which participants must be able to reach."
-                        }
-                        Field::Advertise => {
-                            "Public IP:PORT addresses guests can dial directly. Separate multiple addresses with commas. They appear first in your invitation."
-                        }
-                        Field::Port => {
-                            "A fixed UDP port for hosting. Use 1 to 65535, or leave blank to choose a free port. Your own rendezvous and forwarder use the next two ports, so allow all three in a firewall or router."
-                        }
-                    },
-                )
+/// The group of servers, and what stands under it.
+pub(super) fn servers(ui: &mut Ui, form: &mut Editing, store: &Store) {
+    let locked = form.setup_id == Some(DEFAULT_SETUP) && !form.baseline.has_servers();
+    let overridden = Settings::overridden(|name| std::env::var(name).ok());
+    text::section(ui, "Servers");
+    group(ui, |ui| {
+        for setting in Setting::ALL {
+            row(ui, form, setting, locked);
+            if overridden.contains(&setting) {
+                replaced(ui, setting);
             }
-            Self::LocalOnly => (
-                "Local only",
-                "Keeps calls on connected local networks. Internet helpers, update checks and router port opening are disabled. Use a full invitation. Restart Veil for a clean local-only session; a request already in flight may finish.",
-            ),
-            Self::Nearby => ("Discoverable nearby", NEARBY_HELP),
-            Self::Router => (
-                "Open a port on my router",
-                "Temporarily opens the ports guests need while you host. Ports close when the call ends. Your router must support this. Local only ignores router port opening.",
-            ),
-            Self::Hide => (
-                "Hide my address",
-                "When joining, use the relay so other participants cannot see your IP. The relay still sees it. Requires a reachable relay, is slower, and does not hide a host's address. Incompatible with Local only.",
-            ),
-        };
-        (crate::i18n::tr(title), crate::i18n::tr(detail))
-    }
-}
-
-/// One labelled field, including validation and environment override feedback.
-pub(super) fn field_input(
-    ui: &mut egui::Ui,
-    form: &mut Form,
-    field: Field,
-    overridden: &[Field],
-    state: &mut HelpState<Help>,
-    show_tooltips: bool,
-) {
-    let (label, hint, help) = text(field);
-    let label = crate::i18n::ui_label(ui, crate::i18n::tr(label), |rt| rt.color(MUTED));
-    let hint_text = crate::i18n::tr(hint);
-    let edit = ui
-        .add(
-            TextEdit::singleline(form.draft.field_mut(field))
-                .align(egui::Align2::CENTER_CENTER)
-                .hint_text(crate::i18n::display_body(ui, hint_text))
-                .char_limit(MAX_FIELD)
-                .desired_width(ui.available_width().min(FORM_CONTROL_WIDTH)),
-        )
-        .labelled_by(label.id);
-    crate::i18n::set_text_edit_hint(ui, &edit, hint_text);
-    state.track(&label, Help::Field(field));
-    state.track(&edit, Help::Field(field));
-    if edit.changed() {
-        form.saved = false;
-        form.problems.retain(|(f, _)| *f != field);
-    }
-    if show_tooltips {
-        let translated_help = crate::i18n::tr(help);
-        crate::i18n::hover_text(label, translated_help);
-        crate::i18n::hover_text(edit, translated_help);
-    }
-    if overridden.contains(&field) {
-        let env_msg = crate::i18n::trf("Replaced by {env} for now", &[("env", field.env())]);
-        crate::i18n::hover_text(
-            crate::i18n::ui_label(ui, &env_msg, |rt| rt.small().color(theme::WARN)),
-            crate::i18n::tr(
-                "An environment variable is set, so calls use its value instead of \
-                     this one. Remove the variable to use this setting.",
-            ),
+        }
+    });
+    if form.draft.local_only && !form.draft.hide_address {
+        text::muted(
+            ui,
+            "Internet fields are inactive in Local only. Your values are kept.",
+            Type::Small,
         );
     }
-    for (_, problem) in form.problems.iter().filter(|(f, _)| *f == field) {
-        crate::i18n::ui_label(ui, crate::i18n::tr(problem), |rt| {
-            rt.small().color(theme::DANGER_TEXT)
-        });
+    if !locked {
+        return;
+    }
+    text::muted(ui, "Default always uses no outside servers.", Type::Small);
+    let full = store.setups().len() >= MAX_SETUPS;
+    if full {
+        text::muted(
+            ui,
+            "Keep up to 16 saved setups. Remove one first.",
+            Type::Small,
+        );
+    }
+    let new = Button::secondary("New setup from Default")
+        .icon(Icon::Plus)
+        .enabled(!full)
+        .centred();
+    if new.show(ui).clicked() {
+        form.new_setup();
     }
 }
 
-pub(super) const LOCAL_HELP: &str = "Call only devices on connected local networks. Ignores internet servers and router port opening, and disables update checks. Use a full invitation. A request already in flight may finish; restart Veil for a clean local-only session.";
-pub(super) const NEARBY_HELP: &str = "Needs Local only. Devices on this network can find your call and ask for its invitation using the six-digit code on the host's screen. The host still decides who may join.";
+fn row(ui: &mut Ui, form: &mut Editing, setting: Setting, locked: bool) {
+    let (mut name, blank, tip, help) = words(setting);
+    if setting == Setting::Rendezvous && shape(ui.ctx()) == Form::Phone {
+        // Room for the address beside it.
+        name = "Rendezvous";
+    }
+    let usable = !locked && (!form.draft.local_only || setting == Setting::Port);
+    let value = form.draft.field_mut(setting).trim().to_owned();
+    let value = shown(&value).unwrap_or(blank);
+    let row = Row::new(name).value(value).hint(tip).enabled(usable);
+    if !usable {
+        row.fact(ui);
+        return;
+    }
+    let row = row.nav(ui);
+    let mut open = form.open.contains(&setting);
+    if row.clicked() {
+        form.open.retain(|other| *other != setting);
+        open = !open;
+        if open {
+            form.open.push(setting);
+        }
+    }
+    ui.ctx()
+        .accesskit_node_builder(row.id, |node| node.set_expanded(open));
+    if !open {
+        return;
+    }
+    under(ui, |ui| {
+        let problem = form.problems.iter().find(|(field, _)| *field == setting);
+        let problem = problem.map(|(_, why)| why.clone());
+        let entered = Field::new(form.draft.field_mut(setting), name)
+            .hint(blank)
+            .error(problem.as_deref())
+            .limit(MAX_FIELD)
+            .show(ui);
+        if row.clicked() {
+            entered.response.request_focus();
+        }
+        if entered.response.changed() {
+            form.problems.retain(|(field, _)| *field != setting);
+        }
+        if entered.submitted {
+            form.open.retain(|other| *other != setting);
+        }
+        text::muted(ui, help, Type::Small);
+    });
+}
 
-pub(super) const HIDE_HELP: &str = "When you join a call, reach everyone through the call's relay \
-     only, so the others never learn your IP address. The relay still sees it, as it sees \
-     everyone's. Slightly slower, and the call fails if the relay cannot be reached. Has no \
-     effect when you host: your invite carries your addresses. Off by default.";
+/// Something more about the row just drawn, in line with its label.
+fn under(ui: &mut Ui, add: impl FnOnce(&mut Ui)) {
+    let margin = Margin {
+        left: S5 as i8,
+        right: S5 as i8,
+        top: 0,
+        bottom: S4 as i8,
+    };
+    Frame::new().inner_margin(margin).show(ui, |ui| {
+        ui.spacing_mut().item_spacing.y = S2;
+        add(ui);
+    });
+}
 
-/// Label, hint and tooltip for each field.
-pub(super) fn text(field: Field) -> (&'static str, &'static str, &'static str) {
-    match field {
-        Field::Rendezvous => (
+/// An environment variable is used instead of this field for now.
+fn replaced(ui: &mut Ui, setting: Setting) {
+    under(ui, |ui| {
+        let line = crate::i18n::trf("Replaced by {env} for now", &[("env", setting.env())]);
+        crate::i18n::hover_text(
+            text::coloured(ui, &line, Type::Small, WARN),
+            crate::i18n::tr(
+                "An environment variable is set, so calls use its value instead of \
+                 this one. Remove the variable to use this setting.",
+            ),
+        );
+    });
+}
+
+/// What a row shows of a field that is filled in: a server's address without its key.
+fn shown(value: &str) -> Option<&str> {
+    let address = value.rsplit_once('@').map_or(value, |(_, address)| address);
+    (!address.is_empty()).then_some(address)
+}
+
+/// Each field's label, what blank means, its tooltip, and the help under it once it is open.
+fn words(setting: Setting) -> (&'static str, &'static str, &'static str, &'static str) {
+    match setting {
+        Setting::Rendezvous => (
             "Rendezvous and relay",
-            "KEY@HOST:PORT",
-            "A veil-node that helps guests find you, and relays when a direct link fails. It \
-             sees IP addresses and timing, never your call. HOST is an IP or a DNS name; the \
-             key stops any other server answering. Blank: Veil runs one on your computer for \
-             each call you host.",
+            ON_THIS_DEVICE,
+            RENDEZVOUS_TIP,
+            RENDEZVOUS_HELP,
         ),
-        Field::Forwarder => (
-            "Forwarder",
-            "KEY@HOST:PORT",
-            "A veil-node that carries calls of 5 or more people, so your upload does not grow \
-             with each person. It sees sealed frames only. HOST is an IP or a DNS name. Blank: \
-             your own, which only people on your network can reach.",
-        ),
-        Field::Advertise => (
-            "Public addresses",
-            "IP:PORT, IP:PORT",
-            "Addresses guests can dial you on directly, such as your router's public IP with \
-             a port forwarded to this computer. Veil puts them first in every invite.",
-        ),
-        Field::Port => (
-            "Call port",
-            "Any",
-            "A fixed UDP port for the calls you host. Needed if you forward a port on your \
-             router. Blank: any free port.",
-        ),
+        Setting::Forwarder => ("Forwarder", ON_THIS_DEVICE, FORWARDER_TIP, FORWARDER_HELP),
+        Setting::Advertise => ("Public addresses", AUTOMATIC, ADVERTISE_TIP, ADVERTISE_HELP),
+        Setting::Port => ("Call port", "Any", PORT_TIP, PORT_HELP),
+    }
+}
+
+// Not "Veil's own", which could be read as a server that Veil's makers run.
+const ON_THIS_DEVICE: &str = "On this device";
+const AUTOMATIC: &str = "Automatic";
+
+const RENDEZVOUS_TIP: &str = "A veil-node that helps guests find you, and relays when a direct link fails. It \
+     sees IP addresses and timing, never your call. HOST is an IP or a DNS name; the \
+     key stops any other server answering. Blank: Veil runs one on your computer for \
+     each call you host.";
+const RENDEZVOUS_HELP: &str = "Helps guests find you and relays encrypted traffic when direct links fail. Use KEY@HOST:PORT from veil-node. Leave blank to run this on your computer for calls you host.";
+const FORWARDER_TIP: &str = "A veil-node that carries calls of 5 or more people, so your upload does not grow \
+     with each person. It sees sealed frames only. HOST is an IP or a DNS name. Blank: \
+     your own, which only people on your network can reach.";
+const FORWARDER_HELP: &str = "Carries larger calls without increasing your upload for every participant. Use KEY@HOST:PORT from veil-node. Leave blank to use your own, which participants must be able to reach.";
+const ADVERTISE_TIP: &str = "Addresses guests can dial you on directly, such as your router's public IP with \
+     a port forwarded to this computer. Veil puts them first in every invite.";
+const ADVERTISE_HELP: &str = "Public IP:PORT addresses guests can dial directly. Separate multiple addresses with commas. They appear first in your invitation.";
+const PORT_TIP: &str = "A fixed UDP port for the calls you host. Needed if you forward a port on your \
+     router. Blank: any free port.";
+const PORT_HELP: &str = "A fixed UDP port for hosting. Use 1 to 65535, or leave blank to choose a free port. Your own rendezvous and forwarder use the next two ports, so allow all three in a firewall or router.";
+
+#[cfg(test)]
+mod tests {
+    use super::shown;
+
+    #[test]
+    fn a_row_shows_where_a_server_is_and_not_its_key() {
+        assert_eq!(
+            shown("abc123@relay.example.org:7700"),
+            Some("relay.example.org:7700")
+        );
+        assert_eq!(shown("192.0.2.7:7710"), Some("192.0.2.7:7710"));
+        assert_eq!(shown(""), None);
+        assert_eq!(shown("abc123@"), None);
     }
 }

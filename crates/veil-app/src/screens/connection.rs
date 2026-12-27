@@ -3,21 +3,32 @@
 //! Purpose: edits a copy of the saved [`Settings`]; Save checks every field and keeps them
 //! only if all are good (`connection::Store::save`), showing each problem under its field.
 //! Back leaves without saving. A field an environment variable replaces says so.
+//! `page.rs` draws it, `check_page.rs` the connection check that is reached from it.
 //!
 //! Invariants:
 //! - Only an explicit connection check touches the network; settings apply to the next call.
-//! - Short labels, detail in the contextual helper (tooltips on narrow windows).
+//! - Short labels: a row says what is in use, its tooltip or open field explains it.
 
 use crate::connection::{DEFAULT_NAME, DEFAULT_SETUP, Field, SaveError, Settings, Store};
 
 mod check;
+mod check_page;
 mod fields;
 mod page;
 mod setups;
+pub(crate) mod status_row;
 #[cfg(test)]
 mod tests;
 
 pub use page::show;
+pub(crate) use setups::in_use;
+
+/// Which of the screen's two pages is showing.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum View {
+    Settings,
+    Check,
+}
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 enum SaveProblem {
@@ -47,7 +58,13 @@ pub struct Form {
     problems: Vec<(Field, String)>,
     saved: bool,
     check: check::Checker,
-    results_open: bool,
+    view: View,
+    /// Opened from Settings, so the way back leads there and not to Home.
+    from_settings: bool,
+    /// The rows that are open to be typed in.
+    open: Vec<Field>,
+    /// The name box takes the keyboard when it next appears.
+    name_next: bool,
     baseline: Settings,
     save_error: Option<SaveProblem>,
     setup_id: Option<u64>,
@@ -64,7 +81,10 @@ impl Form {
             problems: Vec::new(),
             saved: false,
             check: check::Checker::default(),
-            results_open: false,
+            view: View::Settings,
+            from_settings: false,
+            open: Vec::new(),
+            name_next: false,
             baseline: store.saved.clone(),
             save_error: None,
             setup_id: Some(store.active_id()),
@@ -74,6 +94,15 @@ impl Form {
             remove_confirm: false,
         }
     }
+
+    /// The same, opened from Settings.
+    pub fn from_settings(store: &Store) -> Self {
+        Self {
+            from_settings: true,
+            ..Self::new(store)
+        }
+    }
+
     fn dirty(&self) -> bool {
         self.edited() || self.setup_id != Some(self.active_baseline)
     }
@@ -99,6 +128,27 @@ impl Form {
         }
     }
 
+    /// Starts a setup with the values on the page. It exists once it is saved.
+    fn new_setup(&mut self) {
+        self.setup_id = None;
+        self.setup_name.clear();
+        self.name_next = true;
+        self.remove_confirm = false;
+        self.saved = false;
+        self.save_error = None;
+        self.check.clear();
+    }
+
+    /// Keeps what is wrong with the fields, and opens those rows so that it can be seen.
+    fn show_problems(&mut self, problems: Vec<(Field, String)>) {
+        for (field, _) in &problems {
+            if !self.open.contains(field) {
+                self.open.push(*field);
+            }
+        }
+        self.problems = problems;
+    }
+
     fn save(&mut self, store: &mut Store) -> bool {
         // Default keeps blank servers and its name: servers or a new name saved from it make
         // a new setup, so the defaults stay one load away.
@@ -121,7 +171,7 @@ impl Form {
                 true
             }
             Err(SaveError::Fields(problems)) => {
-                self.problems = problems;
+                self.show_problems(problems);
                 self.save_error = Some(SaveProblem::Fields);
                 self.saved = false;
                 false
