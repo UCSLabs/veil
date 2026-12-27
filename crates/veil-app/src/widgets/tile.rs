@@ -80,38 +80,54 @@ pub fn card_marks(painter: &egui::Painter, card: Rect, tile: &Tile<'_>, ring: bo
     }
 }
 
-/// The name tag in the bottom-left corner of `rect`, with a mute mark when muted.
+/// The name tag in the bottom-left corner (bottom-right in RTL) of `rect`, with a mute mark
+/// when muted.
 pub fn name_tag(painter: &egui::Painter, rect: Rect, tile: &Tile<'_>) {
     let small = rect.height() < 120.0;
     let label = if tile.is_you {
-        format!("{} (You)", tile.name)
+        crate::i18n::trf("{name} (You)", &[("name", tile.name)])
     } else {
         tile.name.to_string()
     };
     let font = FontId::proportional(if small { 11.0 } else { 13.0 });
-    let galley = painter.layout_no_wrap(label, font, TEXT);
+    let galley = crate::i18n::visual_galley(painter, &label, font, TEXT);
     let mut tag_w = galley.size().x + 16.0;
     if tile.muted {
         tag_w += 20.0;
     }
-    let tag = Rect::from_min_size(
-        pos2(rect.left() + 8.0, rect.bottom() - 8.0 - 24.0),
-        vec2(tag_w.min(rect.width() - 16.0), 24.0),
-    );
+    let tag_w = tag_w.min(rect.width() - 16.0);
+    let rtl = crate::i18n::is_rtl();
+    let tag_x = if rtl {
+        rect.right() - 8.0 - tag_w
+    } else {
+        rect.left() + 8.0
+    };
+    let tag = Rect::from_min_size(pos2(tag_x, rect.bottom() - 8.0 - 24.0), vec2(tag_w, 24.0));
     painter.rect_filled(tag, CornerRadius::same(6), Color32::from_black_alpha(160));
-    let mut x = tag.left() + 8.0;
-    if tile.muted {
-        Icon::MicOff.paint(
-            painter,
-            pos2(x + 7.0, tag.center().y),
-            12.0,
-            theme::DANGER_TEXT,
-        );
-        x += 20.0;
+    let text_y = tag.center().y - galley.size().y / 2.0;
+    if rtl {
+        let mut right_edge = tag.right() - 8.0;
+        if tile.muted {
+            Icon::MicOff.paint(
+                painter,
+                pos2(right_edge - 7.0, tag.center().y),
+                12.0,
+                theme::DANGER_TEXT,
+            );
+            right_edge -= 20.0;
+        }
+        painter.galley(pos2(right_edge - galley.size().x, text_y), galley, TEXT);
+    } else {
+        let mut x = tag.left() + 8.0;
+        if tile.muted {
+            Icon::MicOff.paint(
+                painter,
+                pos2(x + 7.0, tag.center().y),
+                12.0,
+                theme::DANGER_TEXT,
+            );
+            x += 20.0;
+        }
+        painter.galley(pos2(x, text_y), galley, TEXT);
     }
-    painter.galley(
-        pos2(x, tag.center().y - galley.size().y / 2.0),
-        galley,
-        TEXT,
-    );
 }

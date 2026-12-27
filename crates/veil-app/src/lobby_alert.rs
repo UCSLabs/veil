@@ -127,7 +127,7 @@ fn start_worker(window: &'static str) -> Sender<Job> {
             for job in jobs {
                 match job {
                     Job::Show(text) => {
-                        let body = "Open Veil to let them in.";
+                        let body = crate::i18n::tr("Open Veil to let them in.");
                         // The log says whether the system took it, never who is waiting.
                         match veil_media::attention::notify(window, &text, body) {
                             Ok(()) => crate::log::note("Lobby notification handed to the system"),
@@ -150,10 +150,13 @@ fn start_worker(window: &'static str) -> Sender<Job> {
 pub fn wants_to_join(names: &[&str]) -> String {
     match names {
         [] => String::new(),
-        [one] => format!("{one} wants to join"),
+        [one] => crate::i18n::trf("{name} wants to join", &[("name", one)]),
         [first, rest @ ..] => match rest.len() {
-            1 => format!("{first} and 1 other want to join"),
-            n => format!("{first} and {n} others want to join"),
+            1 => crate::i18n::trf("{name} and 1 other want to join", &[("name", first)]),
+            n => crate::i18n::trf(
+                "{name} and {n} others want to join",
+                &[("name", first), ("n", &n.to_string())],
+            ),
         },
     }
 }

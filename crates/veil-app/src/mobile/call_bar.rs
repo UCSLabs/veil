@@ -23,31 +23,53 @@ pub fn show(view: &mut CallView, app: &mut VeilApp, ui: &mut egui::Ui) -> bool {
         )
         .show(ui, |ui| {
             share::strip(app, ui);
+            let rtl = crate::i18n::is_rtl();
             ui.columns(5, |columns| {
+                let slot = |idx: usize| if rtl { 4 - idx } else { idx };
                 let mic = app.media.mic_on();
-                let label = if mic { "Mute" } else { "Unmute" };
-                if w::call_control(&mut columns[0], Icon::Mic, label, !mic, false).clicked() {
+                let label = crate::i18n::tr(if mic { "Mute" } else { "Unmute" });
+                if w::call_control(&mut columns[slot(0)], Icon::Mic, label, !mic, false).clicked() {
                     controls::toggle_mic(app);
                 }
                 let camera = app.media.camera_on();
-                let label = if camera { "Stop video" } else { "Start video" };
-                if w::call_control(&mut columns[1], Icon::Video, label, !camera, false).clicked() {
+                let label = crate::i18n::tr(if camera { "Stop video" } else { "Start video" });
+                if w::call_control(&mut columns[slot(1)], Icon::Video, label, !camera, false)
+                    .clicked()
+                {
                     controls::toggle_camera(app);
                 }
                 let sharing = app.share.is_sharing();
-                let label = if sharing { "Stop share" } else { "Share" };
-                if w::call_control(&mut columns[2], Icon::Share, label, false, sharing).clicked() {
+                let label = crate::i18n::tr(if sharing { "Stop share" } else { "Share" });
+                if w::call_control(&mut columns[slot(2)], Icon::Share, label, false, sharing)
+                    .clicked()
+                {
                     if sharing {
                         app.share.stop();
-                        view.notify("Screen sharing stopped.");
+                        view.notify(crate::i18n::tr("Screen sharing stopped."));
                     } else if sheet.is_none() {
                         sheet = Some(share::Sheet::Asking { with_sound: false });
                     }
                 }
-                if w::call_control(&mut columns[3], Icon::Refresh, "Flip", false, false).clicked() {
+                if w::call_control(
+                    &mut columns[slot(3)],
+                    Icon::Refresh,
+                    crate::i18n::tr("Flip"),
+                    false,
+                    false,
+                )
+                .clicked()
+                {
                     super::call::flip(app);
                 }
-                if w::call_control(&mut columns[4], Icon::Leave, "Leave", false, true).clicked() {
+                if w::call_control(
+                    &mut columns[slot(4)],
+                    Icon::Leave,
+                    crate::i18n::tr("Leave"),
+                    false,
+                    true,
+                )
+                .clicked()
+                {
                     stay = false;
                 }
             });

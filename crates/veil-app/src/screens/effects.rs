@@ -50,29 +50,35 @@ pub fn button(app: &mut VeilApp, ui: &mut Ui) {
     let effects = control(
         ui,
         Icon::Effects,
-        "Effects",
-        "Filters, background blur and mirror",
+        crate::i18n::tr("Effects"),
+        crate::i18n::tr("Filters, background blur and mirror"),
         ControlState::default(),
     );
     bar_menus::menu(&effects, |ui| effects_menu(app, ui));
 }
 
 fn effects_menu(app: &mut VeilApp, ui: &mut Ui) {
-    call_menus::section(ui, Icon::Effects, "Background blur");
+    call_menus::section(ui, Icon::Effects, crate::i18n::tr("Background blur"));
     blur_menu(app, ui);
     call_menus::divider(ui);
-    call_menus::section(ui, Icon::Effects, "Filter");
+    call_menus::section(ui, Icon::Effects, crate::i18n::tr("Filter"));
     look_menu(app, ui);
     call_menus::divider(ui);
     let mirrored = app.media.mirror();
-    let mirror = call_menus::toggle_button(ui, Icon::Mirror, "Mirror my camera", mirrored);
-    if mirror.on_hover_text(MIRROR_HINT).clicked() {
+    let mirror = call_menus::toggle_button(
+        ui,
+        Icon::Mirror,
+        crate::i18n::tr("Mirror my camera"),
+        mirrored,
+    );
+    if crate::i18n::hover_text(mirror, crate::i18n::tr(MIRROR_HINT)).clicked() {
         app.media.set_mirror(!mirrored);
     }
     ui.add_space(4.0);
     let framing = app.framing.enabled();
-    let button = call_menus::toggle_button(ui, Icon::People, "Face framing", framing);
-    if button.on_hover_text(FRAMING_HINT).clicked() {
+    let button =
+        call_menus::toggle_button(ui, Icon::People, crate::i18n::tr("Face framing"), framing);
+    if crate::i18n::hover_text(button, crate::i18n::tr(FRAMING_HINT)).clicked() {
         app.framing.set_enabled(!framing);
     }
 }
@@ -134,7 +140,7 @@ pub fn choose_lut(app: &VeilApp, name: &str) {
 pub fn look_label(media: &LocalMedia) -> String {
     match media.lut() {
         Some(look) => look.name,
-        None => filter_label(media.filter()).to_string(),
+        None => crate::i18n::tr(filter_label(media.filter())).to_string(),
     }
 }
 
@@ -160,29 +166,51 @@ pub fn blur_label(blur: Blur) -> &'static str {
 /// it moved.
 pub fn strength(ui: &mut Ui, id: &str, percent: u8, hint: &str) -> Option<u8> {
     let mut changed = None;
+    let rtl = crate::i18n::is_rtl();
+    let label_text = crate::i18n::tr("Strength");
+    let hint_text = crate::i18n::tr(hint);
     ui.push_id(id, |ui| {
-        ui.horizontal(|ui| {
+        crate::i18n::row(ui, egui::Align::Center, |ui| {
             ui.spacing_mut().item_spacing.x = 8.0;
             let (label, _) = ui.allocate_exact_size(vec2(58.0, 24.0), Sense::hover());
-            ui.painter().text(
-                label.left_center(),
-                Align2::LEFT_CENTER,
-                "Strength",
+            crate::i18n::paint_visual_text(
+                ui.painter(),
+                if rtl {
+                    label.right_center()
+                } else {
+                    label.left_center()
+                },
+                if rtl {
+                    Align2::RIGHT_CENTER
+                } else {
+                    Align2::LEFT_CENTER
+                },
+                label_text,
                 FontId::proportional(12.5),
                 MUTED,
             );
             let mut value = f32::from(percent) / 100.0;
             let width = (ui.available_width() - 44.0).max(40.0);
-            let moved = call_menus::slider(ui, &mut value, 1.0, width, "Strength")
-                .on_hover_text(hint)
-                .changed();
+            let moved = crate::i18n::hover_text(
+                call_menus::slider(ui, &mut value, 1.0, width, label_text),
+                hint_text,
+            )
+            .changed();
             if moved {
                 changed = Some((value * 100.0).round().clamp(0.0, f32::from(FULL)) as u8);
             }
             let (text, _) = ui.allocate_exact_size(vec2(36.0, 24.0), Sense::hover());
             ui.painter().text(
-                text.right_center(),
-                Align2::RIGHT_CENTER,
+                if rtl {
+                    text.left_center()
+                } else {
+                    text.right_center()
+                },
+                if rtl {
+                    Align2::LEFT_CENTER
+                } else {
+                    Align2::RIGHT_CENTER
+                },
                 format!("{}%", changed.unwrap_or(percent)),
                 FontId::proportional(12.5),
                 MUTED,
@@ -225,8 +253,8 @@ pub fn look_menu(app: &VeilApp, ui: &mut Ui) {
         Some(Action::Remove(_) | Action::Favourite(_)) | None => {}
     }
     ui.add_space(4.0);
-    let import = call_menus::toggle_button(ui, Icon::Folder, "Import LUT…", false);
-    if import.on_hover_text(IMPORT_HINT).clicked() {
+    let import = call_menus::toggle_button(ui, Icon::Folder, crate::i18n::tr("Import LUT…"), false);
+    if crate::i18n::hover_text(import, crate::i18n::tr(IMPORT_HINT)).clicked() {
         start_import(&app.luts);
     }
     notice(ui, &app.luts);
@@ -258,7 +286,9 @@ pub fn blur_menu(app: &VeilApp, ui: &mut Ui) {
 /// Why the last import or removal failed, in small red text, until the next try.
 pub fn notice(ui: &mut Ui, luts: &Library) {
     if let Some(why) = luts.notice() {
-        ui.label(egui::RichText::new(why).small().color(theme::DANGER_TEXT));
+        crate::i18n::ui_label(ui, crate::i18n::tr(&why), |rt| {
+            rt.small().color(theme::DANGER_TEXT)
+        });
     }
 }
 
@@ -267,18 +297,24 @@ pub fn notice(ui: &mut Ui, luts: &Library) {
 pub fn blur_switch(ui: &mut Ui, media: &LocalMedia) {
     let current = media.blur();
     let (rect, frame) = ui.allocate_exact_size(vec2(ui.available_width(), 34.0), Sense::hover());
-    frame.on_hover_text(
-        "Blur is not a privacy guarantee: edges and hair can show what is behind you.",
+    crate::i18n::hover_text(
+        frame,
+        crate::i18n::tr(
+            "Blur is not a privacy guarantee: edges and hair can show what is behind you.",
+        ),
     );
     ui.painter()
         .rect_filled(rect, CornerRadius::same(8), RAISED);
     let w = (rect.width() - 6.0) / Blur::ALL.len() as f32;
+    let rtl = crate::i18n::is_rtl();
+    let count = Blur::ALL.len();
     for (i, blur) in Blur::ALL.into_iter().enumerate() {
+        let slot = if rtl { count - 1 - i } else { i };
         let part = Rect::from_min_size(
-            pos2(rect.left() + 3.0 + i as f32 * w, rect.top() + 3.0),
+            pos2(rect.left() + 3.0 + slot as f32 * w, rect.top() + 3.0),
             vec2(w, rect.height() - 6.0),
         );
-        let label = blur_label(blur);
+        let label = crate::i18n::tr(blur_label(blur));
         let chosen = blur == current;
         let response = ui.interact(part, ui.scope_id().with(("blur", i)), Sense::click());
         response.widget_info(|| WidgetInfo::selected(Role::RadioButton, true, chosen, label));
@@ -294,7 +330,8 @@ pub fn blur_switch(ui: &mut Ui, media: &LocalMedia) {
         if response.has_focus() {
             painter.rect_stroke(part, 6, Stroke::new(2.0, TEXT), StrokeKind::Inside);
         }
-        painter.text(
+        crate::i18n::paint_visual_text(
+            painter,
             part.center(),
             Align2::CENTER_CENTER,
             label,
@@ -307,11 +344,12 @@ pub fn blur_switch(ui: &mut Ui, media: &LocalMedia) {
     }
     if let Some(notice) = media.blur_notice() {
         ui.add_space(4.0);
-        ui.label(
-            egui::RichText::new(notice)
-                .small()
-                .color(theme::DANGER_TEXT),
-        )
-        .on_hover_text("Turn the camera on again when fewer apps are running, or turn blur off.");
+        let shown_notice = crate::i18n::tr(&notice);
+        crate::i18n::hover_text(
+            crate::i18n::ui_label(ui, shown_notice, |rt| rt.small().color(theme::DANGER_TEXT)),
+            crate::i18n::tr(
+                "Turn the camera on again when fewer apps are running, or turn blur off.",
+            ),
+        );
     }
 }

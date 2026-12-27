@@ -2,7 +2,7 @@
 //! port, and whether the call answers from outside. Shown in the People panel and the phone's
 //! invite, one short line each with the detail in its tooltip.
 
-use eframe::egui::{self, RichText};
+use eframe::egui::{self};
 
 use crate::model::{Reachable, RouterPort};
 use crate::screens::call::CallView;
@@ -13,30 +13,37 @@ use crate::theme::{self, MUTED};
 fn router(ui: &mut egui::Ui, port: &RouterPort) {
     let (text, colour, tip) = match port {
         RouterPort::Off => return,
-        RouterPort::Opening => ("Opening router ports…", MUTED, String::new()),
-        RouterPort::Open(addr) => (
-            "Router port open",
+        RouterPort::Opening => (
+            crate::i18n::tr("Opening router ports…"),
             MUTED,
-            format!(
-                "Guests on the internet can reach you at {addr}. The invite link includes it. \
-                 Closed when the call ends."
+            String::new(),
+        ),
+        RouterPort::Open(addr) => (
+            crate::i18n::tr("Router port open"),
+            MUTED,
+            crate::i18n::trf(
+                "Guests on the internet can reach you at {addr}. The invite link includes it. Closed when the call ends.",
+                &[("addr", addr)],
             ),
         ),
-        RouterPort::Failed(guide) => ("Router did not open a port", theme::WARN, guide.clone()),
-        RouterPort::GuestsApart(addr) => (
-            "Guests may not see each other",
+        RouterPort::Failed(guide) => (
+            crate::i18n::tr("Router did not open a port"),
             theme::WARN,
-            format!(
-                "Guests on the internet can reach you at {addr}, but your router did not open \
-                 the second port they use to reach each other. To fix this, add a public \
-                 veil-node under Settings > Connection > Rendezvous and relay."
+            crate::i18n::tr(guide).to_owned(),
+        ),
+        RouterPort::GuestsApart(addr) => (
+            crate::i18n::tr("Guests may not see each other"),
+            theme::WARN,
+            crate::i18n::trf(
+                "Guests on the internet can reach you at {addr}, but your router did not open the second port they use to reach each other. To fix this, add a public veil-node under Settings > Connection > Rendezvous and relay.",
+                &[("addr", addr)],
             ),
         ),
     };
     ui.add_space(4.0);
-    let label = ui.label(RichText::new(text).small().color(colour));
+    let label = crate::i18n::ui_label(ui, text, |rt| rt.small().color(colour));
     if !tip.is_empty() {
-        label.on_hover_text(tip);
+        crate::i18n::hover_text(label, &tip);
     }
 }
 
@@ -46,14 +53,14 @@ fn server(ui: &mut egui::Ui, down: bool) {
         return;
     }
     ui.add_space(4.0);
-    ui.label(
-        RichText::new("Server not answering")
-            .small()
-            .color(theme::WARN),
-    )
-    .on_hover_text(
-        "The rendezvous server is not answering. Guests on your network can still join, \
-             but guests on the internet may not reach you. Veil keeps trying.",
+    let label = crate::i18n::ui_label(ui, crate::i18n::tr("Server not answering"), |rt| {
+        rt.small().color(theme::WARN)
+    });
+    crate::i18n::hover_text(
+        label,
+        crate::i18n::tr(
+            "The rendezvous server is not answering. Guests on your network can still join, but guests on the internet may not reach you. Veil keeps trying.",
+        ),
     );
 }
 
@@ -62,13 +69,21 @@ fn server(ui: &mut egui::Ui, down: bool) {
 fn reach(ui: &mut egui::Ui, reach: &Reachable) {
     let (text, colour, tip) = match reach {
         Reachable::Unknown => return,
-        Reachable::Checking => ("Checking from outside…", MUTED, ""),
-        Reachable::Yes(tip) => ("Reachable from the internet", MUTED, tip.as_str()),
-        Reachable::No(tip) => ("Not reachable from the internet", theme::WARN, tip.as_str()),
+        Reachable::Checking => (crate::i18n::tr("Checking from outside…"), MUTED, ""),
+        Reachable::Yes(tip) => (
+            crate::i18n::tr("Reachable from the internet"),
+            MUTED,
+            tip.as_str(),
+        ),
+        Reachable::No(tip) => (
+            crate::i18n::tr("Not reachable from the internet"),
+            theme::WARN,
+            tip.as_str(),
+        ),
     };
-    let label = ui.label(RichText::new(text).small().color(colour));
+    let label = crate::i18n::ui_label(ui, text, |rt| rt.small().color(colour));
     if !tip.is_empty() {
-        label.on_hover_text(tip);
+        crate::i18n::hover_text(label, crate::i18n::tr(tip));
     }
 }
 
@@ -95,14 +110,13 @@ fn apart(ui: &mut egui::Ui, apart: bool, port: &RouterPort) {
         return;
     }
     ui.add_space(4.0);
-    ui.label(
-        RichText::new("Guests may not see each other")
-            .small()
-            .color(theme::WARN),
-    )
-    .on_hover_text(
-        "Someone reached you but not your rendezvous, the server guests use to reach each \
-         other, so the others cannot see or hear them. veil.log names who. To fix this, add \
-         a public veil-node under Settings > Connection > Rendezvous and relay.",
+    let label = crate::i18n::ui_label(ui, crate::i18n::tr("Guests may not see each other"), |rt| {
+        rt.small().color(theme::WARN)
+    });
+    crate::i18n::hover_text(
+        label,
+        crate::i18n::tr(
+            "Someone reached you but not your rendezvous, the server guests use to reach each other, so the others cannot see or hear them. veil.log names who. To fix this, add a public veil-node under Settings > Connection > Rendezvous and relay.",
+        ),
     );
 }

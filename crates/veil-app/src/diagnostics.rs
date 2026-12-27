@@ -39,6 +39,38 @@ pub enum Problem {
 }
 
 impl Problem {
+    /// Visits every variant via an exhaustive match so adding one fails to compile here until
+    /// covered.
+    #[cfg(test)]
+    pub(crate) fn each(mut f: impl FnMut(Self)) {
+        let mut cur = Some(Self::Identity);
+        while let Some(v) = cur {
+            f(v);
+            cur = match v {
+                Self::Identity => Some(Self::NoUdpReply),
+                Self::NoUdpReply => Some(Self::NoRoute),
+                Self::NoRoute => Some(Self::HelperUnavailable),
+                Self::HelperUnavailable => Some(Self::HostNotAllowed),
+                Self::HostNotAllowed => Some(Self::InviteUnavailable),
+                Self::InviteUnavailable => Some(Self::InviteExpired),
+                Self::InviteExpired => Some(Self::Declined),
+                Self::Declined => Some(Self::TokenUsed),
+                Self::TokenUsed => Some(Self::CallFull),
+                Self::CallFull => Some(Self::Removed),
+                Self::Removed => Some(Self::Recovery),
+                Self::Recovery => Some(Self::PermissionDenied),
+                Self::PermissionDenied => Some(Self::DeviceUnavailable),
+                Self::DeviceUnavailable => Some(Self::Overloaded),
+                Self::Overloaded => Some(Self::Settings),
+                Self::Settings => Some(Self::NoWayIn),
+                Self::NoWayIn => Some(Self::Ipv6Only),
+                Self::Ipv6Only => Some(Self::NetworkDenied),
+                Self::NetworkDenied => Some(Self::Other),
+                Self::Other => None,
+            };
+        }
+    }
+
     pub fn label(self) -> &'static str {
         match self {
             Self::Identity => "Identity could not be verified",

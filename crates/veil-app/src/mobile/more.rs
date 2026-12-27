@@ -18,7 +18,7 @@ pub fn button(view: &mut CallView, app: &mut VeilApp, ui: &mut egui::Ui) {
         .unwrap_or(false);
     let shown = w::menu(&more, |ui| {
         if page {
-            if w::menu_back(ui, "Data use").clicked() {
+            if w::menu_back(ui, crate::i18n::tr("Data use")).clicked() {
                 page = false;
             }
             data_choices(app, ui);
@@ -28,37 +28,73 @@ pub fn button(view: &mut CallView, app: &mut VeilApp, ui: &mut egui::Ui) {
             (Icon::Grid, "Group", View::Group),
             (Icon::SpeakerView, "Focus", View::Focus),
         ] {
-            if w::menu_item(ui, Some(icon), label, view.view == choice).clicked() {
+            if w::menu_item(ui, Some(icon), crate::i18n::tr(label), view.view == choice)
+                .clicked()
+            {
                 view.view = choice;
                 ui.close();
             }
         }
         if view.call.is_host
-            && w::menu_item(ui, Some(Icon::Link), "Invite someone", false).clicked()
+            && w::menu_item(
+                ui,
+                Some(Icon::Link),
+                crate::i18n::tr("Invite someone"),
+                false,
+            )
+            .clicked()
         {
             view.mobile_invite = !view.mobile_invite;
             view.panel = None;
             ui.close();
         }
-        if w::menu_item(ui, Some(Icon::Lock), "Call security", false).clicked() {
+        if w::menu_item(
+            ui,
+            Some(Icon::Lock),
+            crate::i18n::tr("Call security"),
+            false,
+        )
+        .clicked()
+        {
             view.panel = Some(Panel::Security);
             ui.close();
         }
         let mirrored = app.media.mirror();
-        if w::menu_item(ui, Some(Icon::Mirror), "Mirror my camera", mirrored)
-            .on_hover_text(effects::MIRROR_HINT)
-            .clicked()
+        if crate::i18n::hover_text(
+            w::menu_item(
+                ui,
+                Some(Icon::Mirror),
+                crate::i18n::tr("Mirror my camera"),
+                mirrored,
+            ),
+            crate::i18n::tr(effects::MIRROR_HINT),
+        )
+        .clicked()
         {
             app.media.set_mirror(!mirrored);
         }
         let framing = app.framing.enabled();
-        if w::menu_item(ui, Some(Icon::People), "Face framing", framing)
-            .on_hover_text(effects::FRAMING_HINT)
-            .clicked()
+        if crate::i18n::hover_text(
+            w::menu_item(
+                ui,
+                Some(Icon::People),
+                crate::i18n::tr("Face framing"),
+                framing,
+            ),
+            crate::i18n::tr(effects::FRAMING_HINT),
+        )
+        .clicked()
         {
             app.framing.set_enabled(!framing);
         }
-        if w::menu_item(ui, Some(Icon::Info), "Connection report", false).clicked() {
+        if w::menu_item(
+            ui,
+            Some(Icon::Info),
+            crate::i18n::tr("Connection report"),
+            false,
+        )
+        .clicked()
+        {
             app.diagnostics.open();
             ui.close();
         }
@@ -72,12 +108,12 @@ pub fn button(view: &mut CallView, app: &mut VeilApp, ui: &mut egui::Ui) {
 /// The Data use row of a menu. Tapping it sets `page`, and the caller shows
 /// [`data_choices`] in the same menu, since egui cannot open a pop-up from inside one.
 fn data_row(app: &VeilApp, ui: &mut egui::Ui, page: &mut bool) {
-    let value = match app.data_use.get() {
+    let value = crate::i18n::tr(match app.data_use.get() {
         crate::data_use::DataUse::Auto => "Auto",
         crate::data_use::DataUse::Saver => "Saver",
         crate::data_use::DataUse::AudioOnly => "Audio",
-    };
-    if w::menu_value(ui, Some(Icon::Signal), "Data use", value).clicked() {
+    });
+    if w::menu_value(ui, Some(Icon::Signal), crate::i18n::tr("Data use"), value).clicked() {
         *page = true;
     }
 }
@@ -86,7 +122,7 @@ fn data_row(app: &VeilApp, ui: &mut egui::Ui, page: &mut bool) {
 fn data_choices(app: &mut VeilApp, ui: &mut egui::Ui) {
     let current = app.data_use.get();
     for choice in crate::data_use::DataUse::ALL {
-        if w::menu_item(ui, None, choice.label(), current == choice).clicked() {
+        if w::menu_item(ui, None, crate::i18n::tr(choice.label()), current == choice).clicked() {
             app.set_data_use(choice);
             ui.close();
         }

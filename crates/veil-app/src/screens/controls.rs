@@ -38,9 +38,15 @@ pub fn show(view: &mut CallView, app: &mut VeilApp, ui: &mut egui::Ui) {
         ..Default::default()
     };
     let (label, hint) = if sharing {
-        ("Stop share", "Stop sharing your screen")
+        (
+            crate::i18n::tr("Stop share"),
+            crate::i18n::tr("Stop sharing your screen"),
+        )
     } else {
-        ("Share", "Share a screen, a window or part of one")
+        (
+            crate::i18n::tr("Share"),
+            crate::i18n::tr("Share a screen, a window or part of one"),
+        )
     };
     if control(ui, Icon::Share, label, hint, state).clicked() {
         if sharing {
@@ -54,8 +60,20 @@ pub fn show(view: &mut CallView, app: &mut VeilApp, ui: &mut egui::Ui) {
         selected: raised,
         ..Default::default()
     };
-    let label = if raised { "Lower" } else { "Raise" };
-    if control(ui, Icon::Hand, label, "Raise or lower your hand", state).clicked() {
+    let label = if raised {
+        crate::i18n::tr("Lower")
+    } else {
+        crate::i18n::tr("Raise")
+    };
+    if control(
+        ui,
+        Icon::Hand,
+        label,
+        crate::i18n::tr("Raise or lower your hand"),
+        state,
+    )
+    .clicked()
+    {
         view.call.raise_hand(!raised);
     }
 }
@@ -69,8 +87,12 @@ pub fn media(app: &mut VeilApp, ui: &mut egui::Ui) {
         split: true,
         ..Default::default()
     };
-    let label = if mic_on { "Mute" } else { "Unmute" };
-    let tip = shortcuts::label(ui.ctx(), "Microphone", &shortcuts::MUTE);
+    let label = if mic_on {
+        crate::i18n::tr("Mute")
+    } else {
+        crate::i18n::tr("Unmute")
+    };
+    let tip = shortcuts::label(ui.ctx(), crate::i18n::tr("Microphone"), &shortcuts::MUTE);
     if control(ui, Icon::Mic, label, &tip, state).clicked() {
         toggle_mic(app);
     }
@@ -82,8 +104,12 @@ pub fn media(app: &mut VeilApp, ui: &mut egui::Ui) {
         split: true,
         ..Default::default()
     };
-    let label = if cam_on { "Stop video" } else { "Start video" };
-    let tip = shortcuts::label(ui.ctx(), "Camera", &shortcuts::VIDEO);
+    let label = if cam_on {
+        crate::i18n::tr("Stop video")
+    } else {
+        crate::i18n::tr("Start video")
+    };
+    let tip = shortcuts::label(ui.ctx(), crate::i18n::tr("Camera"), &shortcuts::VIDEO);
     if control(ui, Icon::Video, label, &tip, state).clicked() {
         toggle_camera(app);
     }

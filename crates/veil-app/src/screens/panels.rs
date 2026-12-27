@@ -11,7 +11,7 @@
 
 use std::time::Instant;
 
-use eframe::egui::{self, Align, Layout, RichText, ScrollArea, Sense, vec2};
+use eframe::egui::{self, Align, Layout, ScrollArea, Sense, vec2};
 
 use crate::icons::Icon;
 use crate::model::{Participant, clock};
@@ -44,14 +44,16 @@ pub fn show(
         )
         .show(ui, |ui| {
             let title = match panel {
-                Panel::People => "People",
-                Panel::Chat => "Chat",
-                Panel::Security => "Security",
+                Panel::People => crate::i18n::tr("People"),
+                Panel::Chat => crate::i18n::tr("Chat"),
+                Panel::Security => crate::i18n::tr("Security"),
             };
-            ui.horizontal(|ui| {
-                ui.label(RichText::new(title).font(theme::bold(17.0)));
-                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    if widgets::icon_button(ui, Icon::Close, "Close panel").clicked() {
+            crate::i18n::row(ui, Align::Center, |ui| {
+                crate::i18n::ui_label(ui, title, |rt| rt.font(theme::bold(17.0)));
+                crate::i18n::end_row(ui, Align::Center, |ui| {
+                    if widgets::icon_button(ui, Icon::Close, crate::i18n::tr("Close panel"))
+                        .clicked()
+                    {
                         view.panel = None;
                     }
                 });
@@ -81,15 +83,15 @@ pub fn mobile_content(
 }
 
 fn people(view: &mut CallView, playback: &Playback, ui: &mut egui::Ui, now: Instant) {
-    section(ui, Icon::Link, "Invite");
+    section(ui, Icon::Link, crate::i18n::tr("Invite"));
     let copy = pill(
         ui,
         Some(Icon::Copy),
-        "Copy invite link",
+        crate::i18n::tr("Copy invite link"),
         Tone::Quiet,
         ui.available_width(),
-    )
-    .on_hover_text("A new link is made after each use.");
+    );
+    let copy = crate::i18n::hover_text(copy, crate::i18n::tr("A new link is made after each use."));
     if copy.clicked() {
         view.copy_invite(ui.ctx());
     }
@@ -101,15 +103,21 @@ fn people(view: &mut CallView, playback: &Playback, ui: &mut egui::Ui, now: Inst
     }
     if view.call.is_host && !view.call.demo {
         call_menus::divider(ui);
-        section(ui, Icon::Lock, "Admission");
+        section(ui, Icon::Lock, crate::i18n::tr("Admission"));
         crate::lobby_gate::row(view, ui);
         ui.add_enabled_ui(view.call.lobby_on, |ui| {
-            call_menus::switch_row(ui, &mut view.lobby_alerts, "Alerts")
-                .on_hover_text(
-                    "When someone starts waiting, your system shows a notification with their \
-                     name and plays its sound, and Veil's taskbar button flashes.",
-                )
-                .on_disabled_hover_text("Alerts are for the lobby, which is off.");
+            let alerts =
+                call_menus::switch_row(ui, &mut view.lobby_alerts, crate::i18n::tr("Alerts"));
+            let alerts = crate::i18n::hover_text(
+                alerts,
+                crate::i18n::tr(
+                    "When someone starts waiting, your system shows a notification with their name and plays its sound, and Veil's taskbar button flashes.",
+                ),
+            );
+            crate::i18n::disabled_hover_text(
+                alerts,
+                crate::i18n::tr("Alerts are for the lobby, which is off."),
+            );
         });
     }
     crate::handover_ui::row(view, ui);
@@ -119,92 +127,97 @@ fn people(view: &mut CallView, playback: &Playback, ui: &mut egui::Ui, now: Inst
     let mut remove = None;
     let mut pick = None;
     if view.call.can_moderate() && !view.call.lobby.is_empty() {
-        section(
-            ui,
-            Icon::Hand,
-            &format!("Waiting in the lobby ({})", view.call.lobby.len()),
-        );
+        let count = view.call.lobby.len().to_string();
+        let hdr = crate::i18n::trf("Waiting in the lobby ({n})", &[("n", &count)]);
+        section(ui, Icon::Hand, &hdr);
         for waiting in &view.call.lobby {
-            ui.horizontal(|ui| {
+            crate::i18n::row(ui, Align::Center, |ui| {
                 person_avatar(ui, &waiting.name);
-                ui.vertical(|ui| {
+                ui.with_layout(Layout::top_down(crate::i18n::text_align()), |ui| {
                     ui.spacing_mut().item_spacing.y = 0.0;
-                    let name = ui.label(&waiting.name);
+                    let name = crate::i18n::ui_plain_label(ui, &waiting.name);
                     if !waiting.safety.is_empty() {
-                        name.on_hover_text(format!(
-                            "Safety number: {}
-Compare it with them before letting them in.",
-                            waiting.safety
-                        ));
+                        let tip = crate::i18n::trf(
+                            "Safety number: {safety}\nCompare it with them before letting them in.",
+                            &[("safety", &waiting.safety)],
+                        );
+                        crate::i18n::hover_text(name, &tip);
                     }
                     let waited = clock(now.saturating_duration_since(waiting.since));
-                    ui.horizontal(|ui| {
-                        ui.label(
-                            RichText::new(format!("Waiting {waited}"))
-                                .small()
-                                .color(MUTED),
-                        );
+                    crate::i18n::row(ui, Align::Center, |ui| {
+                        let wait_lbl = crate::i18n::trf("Waiting {time}", &[("time", &waited)]);
+                        crate::i18n::ui_label(ui, &wait_lbl, |rt| rt.small().color(MUTED));
                         if view.call.handover.removed_earlier.contains(&waiting.id) {
                             crate::handover_ui::removed_tag(ui);
                         } else if waiting.verified {
-                            verified_tag(ui).on_hover_text(
-                                "You verified this device in an earlier call. You still decide whether to let them in.",
-                            );
+                            crate::i18n::hover_text(verified_tag(ui), crate::i18n::tr(
+                                    "You verified this device in an earlier call. You still decide whether to let them in.",
+                                ),);
                         } else if !waiting.safety.is_empty() {
-                            ui.label(RichText::new("New device").small().color(theme::WARN))
-                                .on_hover_text(
+                            crate::i18n::hover_text(crate::i18n::ui_label(ui, crate::i18n::tr("New device"), |rt| {
+                                rt.small().color(theme::WARN)
+                            }), crate::i18n::tr(
                                     "You have not verified this device. Compare the safety number before letting them in.",
-                                );
+                                ),);
                         }
                     });
                 });
             });
-            ui.horizontal(|ui| {
+            crate::i18n::row(ui, Align::Center, |ui| {
                 ui.add_space(40.0);
-                if pill(ui, None, "Admit", Tone::Primary, 96.0).clicked() {
+                if pill(ui, None, crate::i18n::tr("Admit"), Tone::Primary, 96.0).clicked() {
                     admit = Some(waiting.id);
                 }
-                if pill(ui, None, "Decline", Tone::Quiet, 96.0).clicked() {
+                if pill(ui, None, crate::i18n::tr("Decline"), Tone::Quiet, 96.0).clicked() {
                     decline = Some(waiting.id);
                 }
             });
         }
         ui.add_space(8.0);
     }
-    section(
-        ui,
-        Icon::People,
-        &format!("In this call ({})", view.call.participants.len()),
-    );
+    let total = view.call.participants.len().to_string();
+    let hdr = crate::i18n::trf("In this call ({n})", &[("n", &total)]);
+    section(ui, Icon::People, &hdr);
     ScrollArea::vertical()
         .auto_shrink([false, false])
         .show(ui, |ui| {
             for person in &view.call.participants {
-                let row = ui.horizontal(|ui| {
+                let row = crate::i18n::row(ui, Align::Center, |ui| {
                     person_avatar(ui, &person.name);
-                    ui.vertical(|ui| {
+                    ui.with_layout(Layout::top_down(crate::i18n::text_align()), |ui| {
                         ui.spacing_mut().item_spacing.y = 0.0;
-                        let you = if person.is_you { " (You)" } else { "" };
-                        ui.horizontal(|ui| {
-                            ui.label(format!("{}{you}", person.name));
+                        let line = if person.is_you {
+                            crate::i18n::trf("{name} (You)", &[("name", &person.name)])
+                        } else {
+                            person.name.clone()
+                        };
+                        crate::i18n::row(ui, Align::Center, |ui| {
+                            crate::i18n::ui_plain_label(ui, &line);
                             if person.verified {
-                                verified_tag(ui).on_hover_text("You verified this device.");
+                                crate::i18n::hover_text(
+                                    verified_tag(ui),
+                                    crate::i18n::tr("You verified this device."),
+                                );
                             }
                         });
                         if person.is_host {
-                            ui.label(RichText::new("Host").small().color(MUTED));
+                            crate::i18n::ui_label(ui, crate::i18n::tr("Host"), |rt| {
+                                rt.small().color(MUTED)
+                            });
                         } else if view.call.is_moderator(person.id) {
-                            ui.label(RichText::new("Moderator").small().color(MUTED));
+                            crate::i18n::ui_label(ui, crate::i18n::tr("Moderator"), |rt| {
+                                rt.small().color(MUTED)
+                            });
                         }
                     });
-                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                    crate::i18n::end_row(ui, Align::Center, |ui| {
                         if view.call.can_moderate()
                             && !person.is_you
                             && !person.is_host
                             && widgets::icon_button(
                                 ui,
                                 Icon::Close,
-                                &format!("Remove {}", person.name),
+                                &crate::i18n::trf("Remove {name}", &[("name", &person.name)]),
                             )
                             .clicked()
                         {
@@ -232,7 +245,9 @@ Compare it with them before letting them in.",
     }
     if let Some(id) = remove {
         view.call.remove(id);
-        view.notify("Removed. A new key epoch started, so they cannot decrypt anything new.");
+        view.notify(crate::i18n::tr(
+            "Removed. A new key epoch started, so they cannot decrypt anything new.",
+        ));
     }
 }
 
@@ -256,33 +271,53 @@ fn status_icons(ui: &mut egui::Ui, person: &Participant) {
 
 /// A small green "Verified" label with a shield.
 fn verified_tag(ui: &mut egui::Ui) -> egui::Response {
-    ui.horizontal(|ui| {
+    crate::i18n::row(ui, Align::Center, |ui| {
         ui.spacing_mut().item_spacing.x = 2.0;
         let (rect, _) = ui.allocate_exact_size(vec2(12.0, 12.0), Sense::hover());
         Icon::Shield.paint(ui.painter(), rect.center(), 11.0, theme::SPEAKING);
-        ui.label(RichText::new("Verified").small().color(theme::SPEAKING));
+        crate::i18n::ui_label(ui, crate::i18n::tr("Verified"), |rt| {
+            rt.small().color(theme::SPEAKING)
+        });
     })
     .response
 }
 
-/// A small muted heading with an icon, flush with the panel's left edge like everything
+/// A small muted heading with an icon, flush with the panel's leading edge like everything
 /// under it.
 fn section(ui: &mut egui::Ui, icon: Icon, text: &str) {
     let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 24.0), Sense::hover());
     let painter = ui.painter();
-    icon.paint(
-        painter,
-        egui::pos2(rect.left() + 7.0, rect.center().y),
-        14.0,
-        MUTED,
-    );
-    painter.text(
-        egui::pos2(rect.left() + 21.0, rect.center().y),
-        egui::Align2::LEFT_CENTER,
-        text,
-        theme::bold(12.0),
-        MUTED,
-    );
+    if crate::i18n::is_rtl() {
+        icon.paint(
+            painter,
+            egui::pos2(rect.right() - 7.0, rect.center().y),
+            14.0,
+            MUTED,
+        );
+        crate::i18n::paint_visual_text(
+            painter,
+            egui::pos2(rect.right() - 21.0, rect.center().y),
+            egui::Align2::RIGHT_CENTER,
+            text,
+            theme::bold(12.0),
+            MUTED,
+        );
+    } else {
+        icon.paint(
+            painter,
+            egui::pos2(rect.left() + 7.0, rect.center().y),
+            14.0,
+            MUTED,
+        );
+        crate::i18n::paint_visual_text(
+            painter,
+            egui::pos2(rect.left() + 21.0, rect.center().y),
+            egui::Align2::LEFT_CENTER,
+            text,
+            theme::bold(12.0),
+            MUTED,
+        );
+    }
 }
 
 fn person_avatar(ui: &mut egui::Ui, name: &str) {

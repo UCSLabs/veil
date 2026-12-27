@@ -11,7 +11,7 @@
 //! - The preview shrinks to keep the dock and Start in the window; below the smallest preview
 //!   the page scrolls.
 
-use eframe::egui::{self, Align, CornerRadius, Layout, RichText, Sense, Vec2, vec2};
+use eframe::egui::{self, Align, CornerRadius, Layout, Sense, Vec2, vec2};
 
 use crate::app::VeilApp;
 use crate::icons::Icon;
@@ -63,9 +63,9 @@ pub fn show(app: &mut VeilApp, ui: &mut egui::Ui, host: bool) {
         )
         .show(ui, |ui| {
             let title = match (app.demo, host) {
-                (true, _) => "Try a demo call",
-                (false, true) => "Start a call",
-                (false, false) => "Join a call",
+                (true, _) => crate::i18n::tr("Try a demo call"),
+                (false, true) => crate::i18n::tr("Start a call"),
+                (false, false) => crate::i18n::tr("Join a call"),
             };
             let space = ui.available_size();
             let width = preview_width(space);
@@ -116,16 +116,17 @@ fn preview(app: &VeilApp, ui: &mut egui::Ui, width: f32) {
     };
     widgets::tile(ui, rect, &tile);
     let note = if !app.want_camera {
-        Some("Your camera is off")
+        Some(crate::i18n::tr("Your camera is off"))
     } else if app.media.camera_error().is_some() {
-        Some("Camera unavailable")
+        Some(crate::i18n::tr("Camera unavailable"))
     } else if app.preview.is_none() {
-        Some("Starting camera…")
+        Some(crate::i18n::tr("Starting camera…"))
     } else {
         None
     };
     if let Some(note) = note {
-        ui.painter().text(
+        crate::i18n::paint_visual_text(
+            ui.painter(),
             rect.center() + vec2(0.0, rect.height() * 0.3),
             egui::Align2::CENTER_CENTER,
             note,
@@ -176,7 +177,7 @@ fn dock(app: &mut VeilApp, ui: &mut egui::Ui, host: bool) {
 fn row(ui: &mut egui::Ui, width: f32, add: impl FnOnce(&mut egui::Ui)) {
     ui.allocate_ui_with_layout(
         vec2(width, 0.0),
-        Layout::left_to_right(Align::Center),
+        crate::i18n::row_layout(Align::Center),
         |ui| {
             ui.spacing_mut().item_spacing.x = DOCK_SPACING;
             add(ui);
@@ -201,14 +202,22 @@ fn title_row(app: &mut VeilApp, ui: &mut egui::Ui, title: &str, width: f32) {
             .max_rect(rect)
             .layout(Layout::centered_and_justified(egui::Direction::TopDown)),
     );
-    centre.label(RichText::new(title).font(theme::bold(26.0)));
-    let left = egui::Rect::from_min_size(rect.left_top(), vec2(TITLE_ROW_H, TITLE_ROW_H));
+    crate::i18n::ui_label(&mut centre, title, |rt| rt.font(theme::bold(26.0)));
+    let corner_x = if crate::i18n::is_rtl() {
+        rect.right() - TITLE_ROW_H
+    } else {
+        rect.left()
+    };
+    let corner_rect = egui::Rect::from_min_size(
+        egui::pos2(corner_x, rect.top()),
+        vec2(TITLE_ROW_H, TITLE_ROW_H),
+    );
     let mut corner = ui.new_child(
         egui::UiBuilder::new()
-            .max_rect(left)
+            .max_rect(corner_rect)
             .layout(Layout::centered_and_justified(egui::Direction::TopDown)),
     );
-    let back = widgets::icon_button(&mut corner, Icon::Back, "Back");
+    let back = widgets::icon_button(&mut corner, Icon::Back, crate::i18n::tr("Back"));
     // A dialog over the page (the connection report) takes Escape for itself.
     let dialog = ui.ctx().memory(|m| m.top_modal_layer()).is_some();
     let escape =
@@ -219,7 +228,11 @@ fn title_row(app: &mut VeilApp, ui: &mut egui::Ui, title: &str, width: f32) {
 }
 
 fn start(app: &mut VeilApp, ui: &mut egui::Ui, host: bool) {
-    let label = if host { "Start call" } else { "Join now" };
+    let label = if host {
+        crate::i18n::tr("Start call")
+    } else {
+        crate::i18n::tr("Join now")
+    };
     if pill_sized(
         ui,
         Some(Icon::Video),
@@ -237,11 +250,11 @@ fn start(app: &mut VeilApp, ui: &mut egui::Ui, host: bool) {
 /// Who lets you in, then a host's firewall and router questions when they apply.
 fn below(app: &mut VeilApp, ui: &mut egui::Ui, host: bool) {
     let note = match (app.demo, host) {
-        (true, _) => "Other people are simulated.",
-        (false, true) => "You let people in from the lobby.",
-        (false, false) => "The host lets you in.",
+        (true, _) => crate::i18n::tr("Other people are simulated."),
+        (false, true) => crate::i18n::tr("You let people in from the lobby."),
+        (false, false) => crate::i18n::tr("The host lets you in."),
     };
-    ui.label(RichText::new(note).small().color(MUTED));
+    crate::i18n::ui_label(ui, note, |rt| rt.small().color(MUTED));
     if host && !app.demo {
         persistent(app, ui);
         // Behind a public rendezvous the warning waits for the call: it matters only if the
@@ -257,8 +270,12 @@ fn below(app: &mut VeilApp, ui: &mut egui::Ui, host: bool) {
 fn persistent(app: &mut VeilApp, ui: &mut egui::Ui) {
     ui.add_space(8.0);
     ui.allocate_ui(vec2(280.0, 0.0), |ui| {
-        crate::screens::call_menus::switch_row(ui, &mut app.persistent_call, "Persistent call")
-            .on_hover_text(crate::handover_ui::PERSISTENT_TIP);
+        let row = crate::screens::call_menus::switch_row(
+            ui,
+            &mut app.persistent_call,
+            crate::i18n::tr("Persistent call"),
+        );
+        crate::i18n::hover_text(row, crate::i18n::tr(crate::handover_ui::PERSISTENT_TIP));
     });
 }
 
@@ -269,24 +286,26 @@ fn router_question(app: &mut VeilApp, ui: &mut egui::Ui) {
         return;
     }
     ui.add_space(8.0);
-    ui.label(
-        RichText::new("Open a port on your router?")
-            .small()
-            .color(MUTED),
-    )
-    .on_hover_text(super::connection::ROUTER_HELP);
+    let question =
+        crate::i18n::ui_label(ui, crate::i18n::tr("Open a port on your router?"), |rt| {
+            rt.small().color(MUTED)
+        });
+    crate::i18n::hover_text(question, crate::i18n::tr(super::connection::ROUTER_HELP));
     let mut answer = None;
-    ui.horizontal(|ui| {
+    crate::i18n::row(ui, Align::Center, |ui| {
         let half = (280.0 - ui.spacing().item_spacing.x) / 2.0;
-        if pill(ui, None, "Allow", Tone::Quiet, half)
-            .on_hover_text(super::connection::ROUTER_HELP)
+        let allow_btn = pill(ui, None, crate::i18n::tr("Allow"), Tone::Quiet, half);
+        if crate::i18n::hover_text(allow_btn, crate::i18n::tr(super::connection::ROUTER_HELP))
             .clicked()
         {
             answer = Some(true);
         }
-        if pill(ui, None, "Not now", Tone::Quiet, half)
-            .on_hover_text("Change it any time in Settings > Connection.")
-            .clicked()
+        let later_btn = pill(ui, None, crate::i18n::tr("Not now"), Tone::Quiet, half);
+        if crate::i18n::hover_text(
+            later_btn,
+            crate::i18n::tr("Change it any time in Settings > Connection."),
+        )
+        .clicked()
         {
             answer = Some(false);
         }

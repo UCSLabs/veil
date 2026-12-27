@@ -19,7 +19,7 @@ pub(crate) mod widgets;
 use crate::icons::Icon;
 use crate::theme;
 use crate::widgets::Tone;
-use eframe::egui::{self, Align, Layout, Margin, Rect, Sense, vec2};
+use eframe::egui::{self, Align, Margin, Rect, Sense, vec2};
 use widgets as w;
 
 pub use call::show as call;
@@ -82,7 +82,7 @@ pub fn app_bar(
         // No hairline under the bar: the page colour already separates it.
         .show_separator_line(false)
         .show(ui, |ui| {
-            ui.horizontal(|ui| {
+            crate::i18n::row(ui, Align::Center, |ui| {
                 if back {
                     result.0 = w::back(ui).clicked();
                 } else {
@@ -96,14 +96,20 @@ pub fn app_bar(
                 let width = (ui.available_width() - if settings { 56.0 } else { 0.0 }).max(1.0);
                 ui.allocate_ui_with_layout(
                     vec2(width, 48.0),
-                    Layout::left_to_right(Align::Center),
+                    crate::i18n::row_layout(Align::Center),
                     |ui| {
                         ui.set_min_width(width);
                         w::label(ui, title, 22.0, true, theme::TEXT);
                     },
                 );
                 if settings {
-                    result.1 = w::icon(ui, Icon::Signal, "Connection settings", false).clicked();
+                    result.1 = w::icon(
+                        ui,
+                        Icon::Signal,
+                        crate::i18n::tr("Connection settings"),
+                        false,
+                    )
+                    .clicked();
                 }
             });
         });

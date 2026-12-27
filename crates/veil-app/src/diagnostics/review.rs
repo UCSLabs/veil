@@ -59,53 +59,61 @@ impl Review {
             return;
         }
         let available = ctx.content_rect().size();
+        let title = crate::i18n::tr("Connection report");
         if cfg!(target_os = "android") {
             // The phone's bottom sheet, tall and scrolling, instead of a desktop window.
-            self.open =
-                crate::mobile::sheet::show(ctx, "diagnostic-review", "Connection report", |ui| {
-                    egui::ScrollArea::vertical()
-                        .max_height(available.y * 0.75)
-                        .auto_shrink([false, true])
-                        .show(ui, |ui| {
-                            ui.with_layout(egui::Layout::top_down(egui::Align::Min), |ui| {
-                                self.content(ui)
-                            });
+            self.open = crate::mobile::sheet::show(ctx, "diagnostic-review", title, |ui| {
+                egui::ScrollArea::vertical()
+                    .max_height(available.y * 0.75)
+                    .auto_shrink([false, true])
+                    .show(ui, |ui| {
+                        ui.with_layout(egui::Layout::top_down(crate::i18n::text_align()), |ui| {
+                            self.content(ui)
                         });
-                });
+                    });
+            });
             return;
         }
         let width = crate::screens::dialog::width(available.x, WIDTH);
-        self.open = crate::screens::dialog::show(
-            ctx,
-            "diagnostic-review",
-            "Connection report",
-            width,
-            |ui| {
-                self.content(ui);
-            },
-        );
+        self.open = crate::screens::dialog::show(ctx, "diagnostic-review", title, width, |ui| {
+            self.content(ui);
+        });
     }
     /// The source switch and a heading, then two columns on a wide window (the evidence on
-    /// the left, what to share on the right) or one column on a narrow one. Detail lives in
+    /// the leading side, what to share on the trailing side) or one column on a narrow one. Detail lives in
     /// tooltips.
     pub(super) fn content(&mut self, ui: &mut egui::Ui) {
-        ui.with_layout(Layout::top_down(Align::Min), |ui| self.column(ui));
+        ui.with_layout(Layout::top_down(crate::i18n::text_align()), |ui| {
+            self.column(ui)
+        });
     }
     fn column(&mut self, ui: &mut egui::Ui) {
         ui.spacing_mut().item_spacing.y = theme::GAP;
         let width = ui.available_width();
         #[cfg(feature = "dev-ui")]
         if self.previewing {
-            ui.label(RichText::new("UI preview · synthetic evidence").color(theme::WARN));
+            crate::i18n::ui_label(
+                ui,
+                crate::i18n::tr("UI preview · synthetic evidence"),
+                |rt| rt.color(theme::WARN),
+            );
         }
         if self.call.is_some() && self.check.is_some() {
             self.source(ui, width.min(SOURCE_WIDTH));
         }
         let Some(snapshot) = self.frozen.as_ref() else {
             ui.add_space(12.0);
-            ui.label(RichText::new("Nothing recorded yet").font(theme::bold(17.0)))
-                .on_hover_text(SENDS_NOTHING);
-            ui.label(RichText::new("Start a call or test your connection.").color(theme::MUTED));
+            crate::i18n::hover_text(
+                crate::i18n::ui_label(ui, crate::i18n::tr("Nothing recorded yet"), |rt| {
+                    rt.font(theme::bold(17.0))
+                }),
+                crate::i18n::tr(SENDS_NOTHING),
+            );
+            crate::i18n::ui_label(
+                ui,
+                crate::i18n::tr("Start a call or test your connection."),
+                |rt| rt.color(theme::MUTED),
+            );
             return;
         };
         header(ui, snapshot);
@@ -113,7 +121,7 @@ impl Review {
             let gutter = theme::GAP * 2.0;
             let left = ((width - gutter) * 0.45).floor();
             let right = width - gutter - left;
-            ui.horizontal_top(|ui| {
+            crate::i18n::row(ui, Align::Min, |ui| {
                 ui.spacing_mut().item_spacing.x = gutter;
                 ui.vertical(|ui| {
                     ui.set_width(left);
@@ -133,19 +141,34 @@ impl Review {
     }
     /// What to include, the exact text, and the actions.
     fn share(&mut self, ui: &mut egui::Ui, width: f32, preview_height: f32) {
-        ui.label(RichText::new("Include").font(theme::bold(15.0)))
-            .on_hover_text("Both start off. Raw logs, names, chat, invitations and private keys are never included.");
-        let mut changed = toggle_row(
-            ui,
-            &mut self.include.addresses,
-            "IP addresses and ports",
-            "",
+        crate::i18n::hover_text(
+            crate::i18n::ui_label(ui, crate::i18n::tr("Include"), |rt| {
+                rt.font(theme::bold(15.0))
+            }),
+            crate::i18n::tr(
+                "Both start off. Raw logs, names, chat, invitations and private keys are never included.",
+            ),
+        );
+        let mut changed = crate::i18n::hover_text(
+            toggle_row(
+                ui,
+                &mut self.include.addresses,
+                crate::i18n::tr("IP addresses and ports"),
+                "",
+            ),
+            crate::i18n::tr("The candidate addresses and ports this device tried."),
         )
-        .on_hover_text("The candidate addresses and ports this device tried.")
         .changed();
-        changed |= toggle_row(ui, &mut self.include.device_keys, "Device public keys", "")
-            .on_hover_text("Public keys identify devices. They cannot be used to sign in.")
-            .changed();
+        changed |= crate::i18n::hover_text(
+            toggle_row(
+                ui,
+                &mut self.include.device_keys,
+                crate::i18n::tr("Device public keys"),
+                "",
+            ),
+            crate::i18n::tr("Public keys identify devices. They cannot be used to sign in."),
+        )
+        .changed();
         if changed {
             self.rebuild();
         }
@@ -163,25 +186,31 @@ impl Review {
                     .show(ui, |ui| {
                         let mut shown = self.preview.as_str();
                         let mut layouter = preview_layouter;
-                        ui.add(
+                        crate::i18n::hover_text(ui.add(
                             egui::TextEdit::multiline(&mut shown)
                                 .font(egui::TextStyle::Monospace)
                                 .frame(egui::Frame::NONE)
                                 .desired_width(ui.available_width())
                                 .desired_rows(rows)
                                 .layouter(&mut layouter),
-                        )
-                        .on_hover_text("Exactly what Copy puts on the clipboard. A snapshot: it does not retest the network.");
+                        ), crate::i18n::tr(
+                                "Exactly what Copy puts on the clipboard. A snapshot: it does not retest the network.",
+                            ),);
                     });
             });
-        let copy_label = if self.copied { "Copied" } else { "Copy report" };
+        let copy_label = if self.copied {
+            crate::i18n::tr("Copied")
+        } else {
+            crate::i18n::tr("Copy report")
+        };
         let (refresh, copy) = pair(
             ui,
             width,
-            Choice::new(Some(Icon::Refresh), "Refresh", Tone::Quiet)
-                .hint("Take a new snapshot of what this device recorded."),
+            Choice::new(Some(Icon::Refresh), crate::i18n::tr("Refresh"), Tone::Quiet).hint(
+                crate::i18n::tr("Take a new snapshot of what this device recorded."),
+            ),
             Choice::new(Some(Icon::Copy), copy_label, Tone::Primary)
-                .hint("Copies the text above, nothing more."),
+                .hint(crate::i18n::tr("Copies the text above, nothing more.")),
         );
         if refresh.clicked() {
             self.capture();
@@ -196,9 +225,11 @@ impl Review {
         let (call, check) = pair(
             ui,
             width,
-            Choice::new(None, "Call", tone(!self.selected_check)).hint("The last or current call."),
-            Choice::new(None, "Check", tone(self.selected_check))
-                .hint("The last Test these settings in Connection."),
+            Choice::new(None, crate::i18n::tr("Call"), tone(!self.selected_check))
+                .hint(crate::i18n::tr("The last or current call.")),
+            Choice::new(None, crate::i18n::tr("Check"), tone(self.selected_check)).hint(
+                crate::i18n::tr("The last Test these settings in Connection."),
+            ),
         );
         let wanted = if call.clicked() {
             Some(false)
@@ -231,24 +262,24 @@ const SENDS_NOTHING: &str = "Recorded on this device. Opening this report sends 
 fn heading(snapshot: &Snapshot) -> &'static str {
     let report = &snapshot.report;
     if report.ended {
-        "Call ended"
+        crate::i18n::tr("Call ended")
     } else if report.reconnecting {
-        "Reconnecting to the host"
+        crate::i18n::tr("Reconnecting to the host")
     } else if report.started {
-        "Call in progress"
+        crate::i18n::tr("Call in progress")
     } else {
-        "Connection check"
+        crate::i18n::tr("Connection check")
     }
 }
 
 fn scope_label(snapshot: &Snapshot) -> &'static str {
     let scope = snapshot.report.scope;
     if scope.local_only {
-        "Local only"
+        crate::i18n::tr("Local only")
     } else if scope.relay_only {
-        "Hide my address · relay only"
+        crate::i18n::tr("Hide my address · relay only")
     } else {
-        "Internet and local calls"
+        crate::i18n::tr("Internet and local calls")
     }
 }
 
@@ -263,76 +294,133 @@ fn state_colour(state: State) -> egui::Color32 {
 /// What arrived recently from one participant, in three words or fewer.
 fn peer_media(audio: bool, video: bool) -> &'static str {
     match (audio, video) {
-        (true, true) => "audio and video",
-        (true, false) => "audio only",
-        (false, true) => "video only",
-        (false, false) => "nothing yet",
+        (true, true) => crate::i18n::tr("audio and video"),
+        (true, false) => crate::i18n::tr("audio only"),
+        (false, true) => crate::i18n::tr("video only"),
+        (false, false) => crate::i18n::tr("nothing yet"),
     }
 }
 
 /// The heading, then the call's scope and any problem on one muted line.
 fn header(ui: &mut egui::Ui, snapshot: &Snapshot) {
     ui.spacing_mut().item_spacing.y = 2.0;
-    ui.label(RichText::new(heading(snapshot)).font(theme::bold(20.0)))
-        .on_hover_text(SENDS_NOTHING);
-    ui.horizontal_wrapped(|ui| {
-        ui.label(RichText::new(scope_label(snapshot)).color(theme::MUTED));
-        if let Some(problem) = snapshot.problem() {
-            ui.label(RichText::new("·").color(theme::MUTED));
-            ui.label(RichText::new(problem.label()).color(theme::WARN))
-                .on_hover_text(problem.action());
+    crate::i18n::hover_text(
+        crate::i18n::ui_label(ui, heading(snapshot), |rt| rt.font(theme::bold(20.0))),
+        crate::i18n::tr(SENDS_NOTHING),
+    );
+    let scope = scope_label(snapshot);
+    if !crate::i18n::is_rtl() {
+        ui.horizontal_wrapped(|ui| {
+            ui.label(RichText::new(scope).color(theme::MUTED));
+            if let Some(problem) = snapshot.problem() {
+                ui.label(RichText::new("·").color(theme::MUTED));
+                ui.label(RichText::new(crate::i18n::tr(problem.label())).color(theme::WARN))
+                    .on_hover_text(crate::i18n::tr(problem.action()));
+            }
+        });
+    } else if let Some(problem) = snapshot.problem() {
+        let problem_text = crate::i18n::tr(problem.label());
+        let font = egui::TextStyle::Body.resolve(ui.style());
+        let measure = |text: &str| {
+            crate::i18n::visual_galley(ui.painter(), text, font.clone(), theme::TEXT)
+                .size()
+                .x
+        };
+        let avail = ui.available_width();
+        let scope_w = measure(scope);
+        let problem_w = measure(problem_text);
+        if scope_w <= avail && problem_w <= avail {
+            crate::i18n::wrapped_row(ui, Align::Center, |ui| {
+                crate::i18n::ui_nowrap_label(ui, scope, |rt| rt.color(theme::MUTED));
+                ui.label(RichText::new("·").color(theme::MUTED));
+                crate::i18n::hover_text(
+                    crate::i18n::ui_nowrap_label(ui, problem_text, |rt| rt.color(theme::WARN)),
+                    crate::i18n::tr(problem.action()),
+                );
+            });
+        } else {
+            crate::i18n::ui_label(ui, scope, |rt| rt.color(theme::MUTED));
+            crate::i18n::hover_text(
+                crate::i18n::ui_label(ui, problem_text, |rt| rt.color(theme::WARN)),
+                crate::i18n::tr(problem.action()),
+            );
         }
-    });
+    } else {
+        crate::i18n::ui_label(ui, scope, |rt| rt.color(theme::MUTED));
+    }
     ui.spacing_mut().item_spacing.y = theme::GAP;
 }
 
 /// The connection steps and the media seen, as two titled panels `width` wide.
 fn evidence(ui: &mut egui::Ui, snapshot: &Snapshot, width: f32) {
-    section(ui, width, "Connection", |ui| {
-        for step in Step::ALL {
-            let state = snapshot.report.steps[step as usize];
-            row(ui, step.label(), state.label(), state_colour(state));
-        }
-    })
-    .on_hover_text(
-        "A helper answering does not prove hosting permission, admission or media delivery.",
+    crate::i18n::hover_text(
+        section(ui, width, crate::i18n::tr("Connection"), |ui| {
+            for step in Step::ALL {
+                let state = snapshot.report.steps[step as usize];
+                row(
+                    ui,
+                    crate::i18n::tr(step.label()),
+                    crate::i18n::tr(state.label()),
+                    state_colour(state),
+                );
+            }
+        }),
+        crate::i18n::tr(
+            "A helper answering does not prove hosting permission, admission or media delivery.",
+        ),
     );
-    section(ui, width, snapshot.media_label(), |ui| {
-        for peer in snapshot.peers.iter().take(super::MAX_PEERS) {
-            let who = format!("Participant {} · {}", peer.id, peer.route.label());
-            let media = peer_media(peer.audio_recent, peer.video_recent);
-            row(ui, &who, media, theme::MUTED);
-        }
-        row(ui, "Camera", capture_label(snapshot.camera), theme::MUTED);
-        row(
-            ui,
-            "Microphone",
-            capture_label(snapshot.microphone),
-            theme::MUTED,
-        );
-    })
-    .on_hover_text(snapshot.media_action());
+    crate::i18n::hover_text(
+        section(ui, width, crate::i18n::tr(snapshot.media_label()), |ui| {
+            for peer in snapshot.peers.iter().take(super::MAX_PEERS) {
+                let route = crate::i18n::tr(peer.route.label());
+                let who = crate::i18n::trf(
+                    "Participant {id} · {route}",
+                    &[("id", &peer.id.to_string()), ("route", route)],
+                );
+                let media = peer_media(peer.audio_recent, peer.video_recent);
+                row(ui, &who, media, theme::MUTED);
+            }
+            row(
+                ui,
+                crate::i18n::tr("Camera"),
+                capture_label(snapshot.camera),
+                theme::MUTED,
+            );
+            row(
+                ui,
+                crate::i18n::tr("Microphone"),
+                capture_label(snapshot.microphone),
+                theme::MUTED,
+            );
+        }),
+        crate::i18n::tr(snapshot.media_action()),
+    );
 }
 
 const ROW_FONT: f32 = 13.5;
 
-/// A name at the left and its value at the right. When both do not fit on one line they
-/// become one wrapping `name · value` line, so a row never pushes past its panel.
+/// A name at the leading edge and its value at the trailing edge. When both do not fit on one line
+/// they become one wrapping line, so a row never pushes past its panel.
 fn row(ui: &mut egui::Ui, name: &str, value: &str, colour: egui::Color32) {
     let font = egui::FontId::proportional(ROW_FONT);
     let measure = |text: &str| {
-        ui.painter()
-            .layout_no_wrap(text.to_owned(), font.clone(), theme::TEXT)
+        crate::i18n::visual_galley(ui.painter(), text, font.clone(), theme::TEXT)
             .size()
             .x
     };
     if measure(name) + measure(value) + 16.0 <= ui.available_width() {
-        ui.horizontal(|ui| {
-            ui.label(RichText::new(name).font(font.clone()).color(theme::TEXT));
-            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                ui.label(RichText::new(value).font(font.clone()).color(colour));
+        crate::i18n::row(ui, Align::Center, |ui| {
+            crate::i18n::ui_label(ui, name, |rt| rt.font(font.clone()).color(theme::TEXT));
+            crate::i18n::end_row(ui, Align::Center, |ui| {
+                crate::i18n::ui_label(ui, value, |rt| rt.font(font.clone()).color(colour));
             });
         });
+    } else if crate::i18n::is_rtl() {
+        crate::i18n::ui_colored_spans(
+            ui,
+            &[(name, theme::TEXT), (" · ", theme::MUTED), (value, colour)],
+            font,
+        );
     } else {
         ui.label(pair_text(name, value, colour));
     }
@@ -370,9 +458,9 @@ fn section(
         .inner_margin(egui::Margin::same(12))
         .show(ui, |ui| {
             ui.set_width(width - 24.0);
-            ui.with_layout(Layout::top_down(Align::Min), |ui| {
+            ui.with_layout(Layout::top_down(crate::i18n::text_align()), |ui| {
                 ui.spacing_mut().item_spacing.y = 6.0;
-                ui.label(RichText::new(title).font(theme::bold(15.0)));
+                crate::i18n::ui_label(ui, title, |rt| rt.font(theme::bold(15.0)));
                 add(ui);
             });
         })
@@ -401,11 +489,11 @@ fn preview_layouter(
 
 fn capture_label(state: Capture) -> &'static str {
     match state {
-        Capture::Off => "off",
-        Capture::Starting => "waiting for frames",
-        Capture::Active => "frames observed",
-        Capture::PermissionDenied => "permission not granted",
-        Capture::Unavailable => "unavailable",
+        Capture::Off => crate::i18n::tr("off"),
+        Capture::Starting => crate::i18n::tr("waiting for frames"),
+        Capture::Active => crate::i18n::tr("frames observed"),
+        Capture::PermissionDenied => crate::i18n::tr("permission not granted"),
+        Capture::Unavailable => crate::i18n::tr("unavailable"),
     }
 }
 

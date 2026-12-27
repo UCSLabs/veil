@@ -3,13 +3,13 @@
 
 use super::waiting;
 use crate::screens::call::CallView;
-use eframe::egui;
+use eframe::egui::{self, Align};
 
 pub fn invitation(view: &mut CallView, ui: &mut egui::Ui) {
     if view.call.invite_full.is_empty() {
-        ui.horizontal(|ui| {
+        crate::i18n::row(ui, Align::Center, |ui| {
             ui.spinner();
-            ui.label("Preparing your invitation…");
+            crate::i18n::ui_plain_label(ui, crate::i18n::tr("Preparing your invitation…"));
         });
         return;
     }

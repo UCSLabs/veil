@@ -4,6 +4,10 @@ All notable changes to Veil. Dates are dd/mm/yyyy.
 
 ## Unreleased
 
+### Added
+
+- **Veil in Hebrew.** Choose the language on Home. Hebrew screens read from right to left.
+
 ### Changed
 
 - **Clearer colours, and a calmer Call ended screen.** The first step of the new design. White

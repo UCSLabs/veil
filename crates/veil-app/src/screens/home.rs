@@ -7,7 +7,7 @@
 
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use eframe::egui::{self, Align, Layout, RichText, TextEdit};
+use eframe::egui::{self, Align, Layout, TextEdit};
 use veil_security::short_invite::InviteLink;
 
 use crate::app::VeilApp;
@@ -39,7 +39,7 @@ pub(super) enum HomeHelp {
 
 impl HomeHelp {
     pub(super) fn text(self) -> (&'static str, &'static str) {
-        match self {
+        let (title, detail) = match self {
             Self::SetupSelector => (
                 "Active setup",
                 "Switch to a saved setup for your next call. Manage connections to add or edit setups.",
@@ -116,7 +116,8 @@ impl HomeHelp {
                 "Check for updates",
                 "Asks GitHub once per start whether a newer Veil is out. GitHub sees your IP address. Nothing is downloaded unless you choose Install.",
             ),
-        }
+        };
+        (crate::i18n::tr(title), crate::i18n::tr(detail))
     }
 }
 
@@ -128,7 +129,7 @@ pub(super) fn track_help(response: &egui::Response, help: HomeHelp, state: &mut 
 
 pub fn show(app: &mut VeilApp, ui: &mut egui::Ui) {
     if let Some(Err(problem)) = app.log_opener.poll() {
-        app.home_error = Some(problem);
+        app.set_localized_home_error(problem.localized());
     }
     let mut help_state = HomeHelpState::default();
     egui::CentralPanel::default()
@@ -164,7 +165,7 @@ pub fn show(app: &mut VeilApp, ui: &mut egui::Ui) {
                             update_banner(app, ui, width - 42.0);
                             let mut helper_rect = None;
                             if show_help {
-                                ui.horizontal_top(|ui| {
+                                crate::i18n::row(ui, Align::Min, |ui| {
                                     ui.spacing_mut().item_spacing.x = PAGE_COLUMN_GAP;
                                     let form = ui.allocate_ui_with_layout(
                                         egui::vec2(FORM_WIDTH, 0.0),
@@ -185,7 +186,12 @@ pub fn show(app: &mut VeilApp, ui: &mut egui::Ui) {
                             } else {
                                 home_form(app, ui, width, &mut help_state, true);
                                 ui.add_space(8.0);
-                                egui::CollapsingHeader::new("Your setup").show(ui, |ui| {
+                                let setup_hdr_lbl = crate::i18n::tr("Your setup");
+                                let hdr = egui::CollapsingHeader::new(crate::i18n::display_button(
+                                    ui,
+                                    setup_hdr_lbl,
+                                ))
+                                .show(ui, |ui| {
                                     if let Some(action) = super::home_setup::summary(
                                         ui,
                                         &app.connection,
@@ -195,9 +201,20 @@ pub fn show(app: &mut VeilApp, ui: &mut egui::Ui) {
                                         super::home_setup::apply(app, action);
                                     }
                                 });
+                                crate::i18n::set_button_name(
+                                    ui,
+                                    &hdr.header_response,
+                                    hdr.openness > 0.5,
+                                    setup_hdr_lbl,
+                                );
                             }
                             ui.add_space(20.0);
-                            ui.label(RichText::new("Tools").font(theme::bold(16.0)));
+                            crate::i18n::rich_label(
+                                ui,
+                                crate::i18n::tr("Tools"),
+                                theme::bold(16.0),
+                                theme::TEXT,
+                            );
                             ui.add_space(4.0);
                             crate::screens::home_tools::show(app, ui, width, &mut help_state);
                             // Draw help after all controls have reported hover/focus, in
@@ -233,9 +250,11 @@ pub fn show(app: &mut VeilApp, ui: &mut egui::Ui) {
 pub(super) fn helper_text(ui: &mut egui::Ui, help: HomeHelp) {
     let (title, detail) = help.text();
     let welcome = matches!(help, HomeHelp::Welcome);
-    ui.label(RichText::new(title).font(theme::bold(if welcome { 28.0 } else { 20.0 })));
+    let title_font = theme::bold(if welcome { 28.0 } else { 20.0 });
+    crate::i18n::rich_label(ui, title, title_font, ui.visuals().text_color());
     ui.add_space(8.0);
-    ui.label(RichText::new(detail).color(MUTED));
+    let detail_font = egui::TextStyle::Body.resolve(ui.style());
+    crate::i18n::rich_label(ui, detail, detail_font, MUTED);
 }
 
 fn home_form(
@@ -248,16 +267,19 @@ fn home_form(
     card()
         .show(ui, |ui| {
             ui.set_width((width - 42.0).max(0.0));
-            let label = ui.label(RichText::new("Your name").color(MUTED));
+            let name_lbl = crate::i18n::tr("Your name");
+            let label = crate::i18n::ui_label(ui, name_lbl, |rt| rt.color(MUTED));
+            let name_hint = crate::i18n::tr("How others see you");
             let name = ui
                 .add(
                     TextEdit::singleline(&mut app.name)
                         .align(egui::Align2::CENTER_CENTER)
-                        .hint_text("How others see you")
+                        .hint_text(crate::i18n::display_body(ui, name_hint))
                         .char_limit(veil_call::app_msg::MAX_NAME_CHARS)
                         .desired_width(ui.available_width().min(FORM_CONTROL_WIDTH)),
                 )
                 .labelled_by(label.id);
+            crate::i18n::set_text_edit_hint(ui, &name, name_hint);
             track_form_help(&name, HomeHelp::Name, help, show_tooltips);
             track_form_help(&label, HomeHelp::Name, help, show_tooltips);
             ui.add_space(12.0);
@@ -268,7 +290,13 @@ fn home_form(
             join_section(app, ui, help, show_tooltips);
             if let Some(error) = &app.home_error {
                 ui.add_space(8.0);
-                ui.label(RichText::new(error).color(theme::DANGER_TEXT));
+                let error_font = egui::TextStyle::Body.resolve(ui.style());
+                crate::i18n::rich_label(
+                    ui,
+                    crate::i18n::tr(error),
+                    error_font,
+                    theme::DANGER_TEXT,
+                );
             }
             let keys = app.keys.clone();
             let verified = move |key: &veil_security::PublicId| {
@@ -292,7 +320,7 @@ fn start_section(
     let button = pill(
         ui,
         Some(Icon::Video),
-        "New call",
+        crate::i18n::tr("New call"),
         Tone::Primary,
         ui.available_width().min(FORM_CONTROL_WIDTH),
     );
@@ -309,23 +337,27 @@ fn join_section(
     help: &mut HomeHelpState,
     show_tooltips: bool,
 ) {
-    let label = ui.label(RichText::new("Join a call").font(theme::bold(18.0)));
+    let label = crate::i18n::ui_label(ui, crate::i18n::tr("Join a call"), |rt| {
+        rt.font(theme::bold(18.0))
+    });
     ui.add_space(4.0);
+    let invite_hint = crate::i18n::tr("Paste an invite link (veil:...)");
     let field = ui
         .add(
             TextEdit::singleline(&mut app.invite)
                 .align(egui::Align2::CENTER_CENTER)
-                .hint_text("Paste an invite link (veil:...)")
+                .hint_text(crate::i18n::display_body(ui, invite_hint))
                 .desired_width(ui.available_width().min(FORM_CONTROL_WIDTH)),
         )
         .labelled_by(label.id);
+    crate::i18n::set_text_edit_hint(ui, &field, invite_hint);
     track_form_help(&field, HomeHelp::Join, help, show_tooltips);
     let entered = field.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
     ui.add_space(8.0);
     let button = pill(
         ui,
         Some(Icon::Link),
-        "Join",
+        crate::i18n::tr("Join"),
         Tone::Quiet,
         ui.available_width().min(FORM_CONTROL_WIDTH),
     );
@@ -339,9 +371,12 @@ fn join_section(
             }
             Err(mut problem) => {
                 if matches!(app.updates.status(), crate::update::Status::Available(_)) {
-                    problem.push_str(" It may be from a newer Veil: update above, then try again.");
+                    problem.push(' ');
+                    problem.push_str(crate::i18n::tr(
+                        "It may be from a newer Veil: update above, then try again.",
+                    ));
                 }
-                app.home_error = Some(problem);
+                app.set_localized_home_error(problem);
             }
         }
     }
@@ -355,13 +390,16 @@ fn track_form_help(
 ) {
     track_help(response, topic, help);
     if show_tooltips {
-        response.clone().on_hover_text(topic.text().1);
+        crate::i18n::hover_text(response.clone(), topic.text().1);
     }
 }
 
 /// A small text button with no frame.
-fn link(ui: &mut egui::Ui, text: &str, colour: egui::Color32) -> egui::Response {
-    ui.add(egui::Button::new(RichText::new(text).small().color(colour)).frame(false))
+pub(crate) fn link(ui: &mut egui::Ui, text: &str, colour: egui::Color32) -> egui::Response {
+    let shown = crate::i18n::rich_widget(ui, text, |rt| rt.small().color(colour));
+    let resp = ui.add(egui::Button::new(shown).frame(false));
+    crate::i18n::set_button_name(ui, &resp, false, text);
+    resp
 }
 
 /// A card above everything else while a newer Veil is out, so it is not missed: older
@@ -380,21 +418,25 @@ fn update_banner(app: &mut VeilApp, ui: &mut egui::Ui, width: f32) {
         .show(ui, |ui| {
             // `width` assumes the card's usual 20 px side margin; this one uses 16.
             ui.set_width(width + 8.0);
-            ui.horizontal(|ui| {
+            crate::i18n::row(ui, Align::Center, |ui| {
                 let installed = update::shown_version(update::DEV_BUILD);
-                ui.label(RichText::new(format!("Veil {version} is out")).strong())
-                    .on_hover_text(format!(
-                        "You have {installed}. Update so you can open the newest invite links."
-                    ));
-                ui.label(
-                    RichText::new(format!("You have {installed}"))
-                        .small()
-                        .color(MUTED),
+                let out = crate::i18n::trf("Veil {version} is out", &[("version", &version.to_string())]);
+                let tip = crate::i18n::trf(
+                    "You have {installed}. Update so you can open the newest invite links.",
+                    &[("installed", &installed)],
                 );
-                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                let have = crate::i18n::trf("You have {installed}", &[("installed", &installed)]);
+                crate::i18n::hover_text(crate::i18n::ui_label(ui, &out, |rt| rt.strong()), &tip);
+                crate::i18n::ui_label(ui, &have, |rt| rt.small().color(MUTED));
+                crate::i18n::end_row(ui, Align::Center, |ui| {
                     if !app.updates.can_install() {
-                        let button = pill(ui, None, "Get the update", Tone::Primary, 150.0)
-                            .on_hover_text("Opens the release page.");
+                        let button = crate::i18n::hover_text(pill(
+                            ui,
+                            None,
+                            crate::i18n::tr("Get the update"),
+                            Tone::Primary,
+                            150.0,
+                        ), crate::i18n::tr("Opens the release page."),);
                         if button.clicked() {
                             update::open(version);
                         }
@@ -402,25 +444,28 @@ fn update_banner(app: &mut VeilApp, ui: &mut egui::Ui, width: f32) {
                     }
                     match &install {
                         Install::Idle | Install::Failed(_) => {
-                            let button =
-                                pill(ui, None, "Install and restart", Tone::Primary, 170.0)
-                                    .on_hover_text(
-                                        "Downloads it from GitHub, checks Veil's release \
-                                         signature, then installs it. Veil restarts to finish.",
-                                    );
+                            let button = crate::i18n::hover_text(pill(
+                                ui,
+                                None,
+                                crate::i18n::tr("Install and restart"),
+                                Tone::Primary,
+                                170.0,
+                            ), crate::i18n::tr(
+                                    "Downloads it from GitHub, checks Veil's release signature, then installs it. Veil restarts to finish.",
+                                ),);
                             if button.clicked() {
                                 app.updates.install(version, ui.ctx());
                             }
                         }
                         Install::Working(step) => {
-                            ui.label(RichText::new(step.as_str()).color(MUTED));
+                            let msg = translate_install_step(step);
+                            crate::i18n::ui_label(ui, &msg, |rt| rt.color(MUTED));
                         }
                         Install::Started => {
                             ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
                         }
                     }
-                    if link(ui, "What's new", MUTED)
-                        .on_hover_text("Opens the release page.")
+                    if crate::i18n::hover_text(link(ui, crate::i18n::tr("What's new"), MUTED), crate::i18n::tr("Opens the release page."),)
                         .clicked()
                     {
                         update::open(version);
@@ -428,11 +473,11 @@ fn update_banner(app: &mut VeilApp, ui: &mut egui::Ui, width: f32) {
                 });
             });
             if let Install::Failed(why) = &install {
-                ui.label(
-                    RichText::new(format!("Update failed: {why}"))
-                        .small()
-                        .color(theme::WARN),
-                );
+                crate::i18n::ui_label(ui, crate::i18n::tr("Update failed."), |rt| {
+                    rt.small().color(theme::WARN)
+                });
+                let detail = translate_install_failure(why);
+                crate::i18n::ui_label(ui, &detail, |rt| rt.small().color(MUTED));
             }
         });
     ui.add_space(12.0);
@@ -442,26 +487,175 @@ fn update_banner(app: &mut VeilApp, ui: &mut egui::Ui, width: f32) {
 fn check_invite(text: &str) -> Result<InviteLink, String> {
     let text = text.trim();
     if text.is_empty() {
-        return Err(String::from("Paste the invite link you were sent."));
+        return Err(crate::i18n::tr("Paste the invite link you were sent.").to_owned());
     }
     let now = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_or(0, |d| d.as_secs());
-    InviteLink::parse(text, now).map_err(|e| format!("This invite link does not work: {e}"))
+    InviteLink::parse(text, now).map_err(|e| {
+        let reason = invite_error_reason(&e);
+        crate::i18n::trf(
+            "This invite link does not work: {error}",
+            &[("error", &reason)],
+        )
+    })
+}
+
+fn invite_error_reason(err: &veil_security::SecurityError) -> String {
+    use veil_security::SecurityError;
+    match err {
+        SecurityError::BadSignature => crate::i18n::tr("signature did not verify").to_owned(),
+        SecurityError::BadKey => crate::i18n::tr("key is not valid").to_owned(),
+        SecurityError::Malformed(part) => {
+            let part_tr = crate::i18n::tr(part);
+            crate::i18n::trf("malformed input: {part}", &[("part", part_tr)])
+        }
+        SecurityError::Expired => crate::i18n::tr("invite has expired").to_owned(),
+        SecurityError::TooLarge => crate::i18n::tr("input is too large").to_owned(),
+        SecurityError::UnknownKey => crate::i18n::tr("frame uses an unknown key").to_owned(),
+        SecurityError::Replay => crate::i18n::tr("frame was replayed or is too old").to_owned(),
+        SecurityError::Decrypt => crate::i18n::tr("decryption failed").to_owned(),
+        SecurityError::Encrypt => crate::i18n::tr("encryption failed").to_owned(),
+        SecurityError::CounterExhausted => {
+            crate::i18n::tr("frame counter exhausted, rekey required").to_owned()
+        }
+    }
 }
 
 pub(crate) fn start(app: &mut VeilApp, host: bool) {
     if app.name.trim().is_empty() {
-        app.home_error = Some(String::from("Enter your name first."));
+        app.set_localized_home_error(crate::i18n::tr("Enter your name first.").to_owned());
         return;
     }
-    app.home_error = None;
+    app.clear_home_error();
     app.nearby.stop();
     app.go_pre_join(host);
 }
 
+/// Translates an updater step string, separating dynamic `"Downloading <amount>"` suffixes so
+/// progress percentages and megabytes use a translated template.
+fn translate_install_step(step: &str) -> String {
+    if let Some(amount) = step.strip_prefix("Downloading ") {
+        return crate::i18n::trf("Downloading {amount}", &[("amount", amount)]);
+    }
+    match step {
+        "Starting" => crate::i18n::tr("Starting").to_owned(),
+        "Checking the release" => crate::i18n::tr("Checking the release").to_owned(),
+        "Installing" => crate::i18n::tr("Installing").to_owned(),
+        _ => crate::i18n::tr(step).to_owned(),
+    }
+}
+
+fn translate_install_failure(why: &str) -> String {
+    match why {
+        "this copy of Veil is updated by hand"
+        | "cannot start the download"
+        | "update stopped: Local only is enabled"
+        | "the download timed out"
+        | "invalid release URL"
+        | "the release URL must use HTTPS"
+        | "the redirect has no valid location"
+        | "too many release redirects"
+        | "the release does not have this file"
+        | "the release key is not valid"
+        | "the release signature is the wrong size"
+        | "the release signature does not match Veil's release key"
+        | "the checksum list is not text"
+        | "the download does not match the signed checksum, so it was deleted"
+        | "an unexpected HTTP request was attempted"
+        | "cannot find the AppImage's folder"
+        | "cannot find Veil's folder"
+        | "no download folder"
+        | "not a Windows install"
+        | "not a macOS app"
+        | "not an AppImage" => return crate::i18n::tr(why).to_owned(),
+        _ => {}
+    }
+    if let Some(code) = why.strip_prefix("GitHub answered ") {
+        return crate::i18n::trf("GitHub answered {code}", &[("code", code)]);
+    }
+    if let Some(name) = why
+        .strip_prefix("the checksum list names ")
+        .and_then(|rest| rest.strip_suffix(" twice"))
+    {
+        return crate::i18n::trf("the checksum list names {name} twice", &[("name", name)]);
+    }
+    if let Some(name) = why.strip_prefix("the signed checksum list does not name ") {
+        return crate::i18n::trf(
+            "the signed checksum list does not name {name}",
+            &[("name", name)],
+        );
+    }
+    for (prefix, template) in [
+        (
+            "could not reach GitHub (",
+            "could not reach GitHub ({detail})",
+        ),
+        ("the download failed (", "the download failed ({detail})"),
+        (
+            "could not keep the download (",
+            "could not keep the download ({detail})",
+        ),
+        ("could not save (", "could not save ({detail})"),
+        (
+            "cannot make a download folder (",
+            "cannot make a download folder ({detail})",
+        ),
+        ("cannot replace Veil (", "cannot replace Veil ({detail})"),
+        (
+            "cannot start the install (",
+            "cannot start the install ({detail})",
+        ),
+        ("cannot find Veil (", "cannot find Veil ({detail})"),
+        (
+            "cannot prepare the install (",
+            "cannot prepare the install ({detail})",
+        ),
+        (
+            "cannot mount the update (",
+            "cannot mount the update ({detail})",
+        ),
+    ] {
+        if let Some(detail) = why
+            .strip_prefix(prefix)
+            .and_then(|rest| rest.strip_suffix(')'))
+        {
+            return crate::i18n::trf(template, &[("detail", detail)]);
+        }
+    }
+    if let Some(rest) = why.strip_prefix("cannot start ")
+        && let Some((program, detail)) = rest.split_once(" (")
+        && let Some(detail) = detail.strip_suffix(')')
+    {
+        return crate::i18n::trf(
+            "cannot start {program} ({detail})",
+            &[("program", program), ("detail", detail)],
+        );
+    }
+    if let Some(rest) = why.strip_prefix("cannot write to ")
+        && let Some((folder, detail)) = rest.split_once(" (")
+        && let Some(detail) = detail.strip_suffix(')')
+    {
+        return crate::i18n::trf(
+            "cannot write to {folder} ({detail})",
+            &[("folder", folder), ("detail", detail)],
+        );
+    }
+    if let Some((program, rest)) = why.split_once(" failed (")
+        && let Some((status, reason)) = rest.split_once("): ")
+    {
+        return crate::i18n::trf(
+            "{program} failed ({status}): {why}",
+            &[("program", program), ("status", status), ("why", reason)],
+        );
+    }
+    why.to_owned()
+}
+
 #[cfg(test)]
 mod tests {
+    use super::translate_install_failure;
+    use super::translate_install_step;
     use super::{HomeHelp, HomeHelpState, track_help};
     use eframe::egui;
 
@@ -519,5 +713,69 @@ mod tests {
             HomeHelp::Join
         );
         assert_eq!(help_frame(&ctx, None, true).0, HomeHelp::Name);
+    }
+
+    #[test]
+    fn install_step_translates_dynamic_download_progress() {
+        let _guard = crate::i18n::lock_lang_for_test();
+        {
+            let _lang = crate::i18n::LangGuard::set(crate::i18n::Lang::En);
+            assert_eq!(translate_install_step("Downloading 50%"), "Downloading 50%");
+            assert_eq!(
+                translate_install_step("Downloading 12 MB"),
+                "Downloading 12 MB"
+            );
+        }
+        let _lang = crate::i18n::LangGuard::set(crate::i18n::Lang::He);
+        assert_eq!(translate_install_step("Starting"), "התחלה");
+        assert_eq!(translate_install_step("Downloading 50%"), "הורדה 50%");
+        assert_eq!(translate_install_step("Downloading 12 MB"), "הורדה 12 MB");
+        assert_eq!(translate_install_step("Installing"), "התקנה");
+    }
+
+    #[test]
+    fn install_failure_translates_formatted_updater_reasons() {
+        let _lock = crate::i18n::lock_lang_for_test();
+        let _lang = crate::i18n::LangGuard::set(crate::i18n::Lang::He);
+        assert_eq!(
+            translate_install_failure("the download failed (connection reset)"),
+            "ההורדה נכשלה (connection reset)"
+        );
+        assert_eq!(
+            translate_install_failure("could not reach GitHub (timed out)"),
+            "לא ניתן היה ליצור קשר עם GitHub (timed out)"
+        );
+        assert_eq!(
+            translate_install_failure("GitHub answered 503"),
+            "GitHub השיב בקוד 503"
+        );
+        assert_eq!(
+            translate_install_failure("the signed checksum list does not name veil.dmg"),
+            "רשימת סכומי הבדיקה החתומה אינה כוללת את veil.dmg"
+        );
+        assert_eq!(
+            translate_install_failure("the checksum list names veil.dmg twice"),
+            "רשימת סכומי הבדיקה כוללת את veil.dmg פעמיים"
+        );
+        assert_eq!(
+            translate_install_failure("cannot replace Veil (Permission denied (os error 13))"),
+            "לא ניתן להחליף את Veil (Permission denied (os error 13))"
+        );
+        assert_eq!(
+            translate_install_failure(
+                "cannot start /usr/bin/hdiutil (No such file or directory (os error 2))"
+            ),
+            "לא ניתן להפעיל את /usr/bin/hdiutil (No such file or directory (os error 2))"
+        );
+        assert_eq!(
+            translate_install_failure(
+                "cannot write to /Applications/.Veil.app.update (cannot start /usr/bin/ditto (No such file or directory))"
+            ),
+            "לא ניתן לכתוב אל /Applications/.Veil.app.update (cannot start /usr/bin/ditto (No such file or directory))"
+        );
+        assert_eq!(
+            translate_install_failure("hdiutil failed (exit status: 1): resource busy"),
+            "hdiutil נכשל (exit status: 1): resource busy"
+        );
     }
 }

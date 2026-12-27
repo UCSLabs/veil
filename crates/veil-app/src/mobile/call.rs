@@ -15,7 +15,7 @@ use eframe::egui::{self, Align, Layout, Margin, Sense, vec2};
 use std::time::Duration;
 
 pub fn show(view: &mut CallView, app: &mut VeilApp, ui: &mut egui::Ui) -> bool {
-    let mut stay = !super::leave::confirmed(ui.ctx());
+    let mut stay = !super::leave::confirmed(ui);
     egui::Panel::top("mobile-call-bar")
         .frame(egui::Frame::new().fill(theme::PAGE).inner_margin(Margin {
             left: 16,
@@ -24,24 +24,28 @@ pub fn show(view: &mut CallView, app: &mut VeilApp, ui: &mut egui::Ui) -> bool {
             bottom: 8,
         }))
         .show(ui, |ui| {
-            ui.horizontal(|ui| {
+            crate::i18n::row(ui, Align::Center, |ui| {
                 let width = (ui.available_width() - 168.0).max(1.0);
-                ui.allocate_ui_with_layout(vec2(width, 48.0), Layout::top_down(Align::Min), |ui| {
-                    ui.set_min_width(width);
-                    ui.spacing_mut().item_spacing.y = 2.0;
-                    w::label(ui, "Veil call", 20.0, true, theme::TEXT);
-                    let status = match view.call.status {
-                        CallStatus::Connecting => "Connecting…",
-                        CallStatus::Lobby => "Waiting for host",
-                        CallStatus::Reconnecting => "Reconnecting…",
-                        _ => "Encrypted",
-                    };
-                    w::label(ui, status, 12.0, false, theme::MUTED);
-                });
+                ui.allocate_ui_with_layout(
+                    vec2(width, 48.0),
+                    Layout::top_down(crate::i18n::text_align()),
+                    |ui| {
+                        ui.set_min_width(width);
+                        ui.spacing_mut().item_spacing.y = 2.0;
+                        w::label(ui, crate::i18n::tr("Veil call"), 20.0, true, theme::TEXT);
+                        let status = crate::i18n::tr(match view.call.status {
+                            CallStatus::Connecting => "Connecting…",
+                            CallStatus::Lobby => "Waiting for host",
+                            CallStatus::Reconnecting => "Reconnecting…",
+                            _ => "Encrypted",
+                        });
+                        w::label(ui, status, 12.0, false, theme::MUTED);
+                    },
+                );
                 let people = w::icon(
                     ui,
                     Icon::People,
-                    "People and lobby",
+                    crate::i18n::tr("People and lobby"),
                     view.panel == Some(Panel::People),
                 );
                 w::badge(ui, &people, view.call.lobby.len());
@@ -52,7 +56,12 @@ pub fn show(view: &mut CallView, app: &mut VeilApp, ui: &mut egui::Ui) -> bool {
                         Some(Panel::People)
                     };
                 }
-                let chat = w::icon(ui, Icon::Chat, "Chat", view.panel == Some(Panel::Chat));
+                let chat = w::icon(
+                    ui,
+                    Icon::Chat,
+                    crate::i18n::tr("Chat"),
+                    view.panel == Some(Panel::Chat),
+                );
                 w::badge(ui, &chat, view.call.unread);
                 if chat.clicked() {
                     view.panel = if view.panel == Some(Panel::Chat) {
@@ -76,17 +85,15 @@ pub fn show(view: &mut CallView, app: &mut VeilApp, ui: &mut egui::Ui) -> bool {
             }
             if view.mobile_invite && view.call.is_host {
                 let ctx = ui.ctx().clone();
-                view.mobile_invite = sheet::show(&ctx, "invite-sheet", "Invite", |ui| {
-                    invite::invitation(view, ui);
-                });
+                view.mobile_invite =
+                    sheet::show(&ctx, "invite-sheet", crate::i18n::tr("Invite"), |ui| {
+                        invite::invitation(view, ui);
+                    });
             }
             if !view.call.lobby.is_empty() {
-                if action(
-                    ui,
-                    Some(Icon::People),
-                    &format!("{} waiting", view.call.lobby.len()),
-                    Tone::Primary,
-                ) {
+                let waiting_label =
+                    crate::i18n::plural("{n} waiting|{n} waiting", view.call.lobby.len());
+                if action(ui, Some(Icon::People), &waiting_label, Tone::Primary) {
                     view.panel = Some(Panel::People);
                 }
                 ui.add_space(8.0);
