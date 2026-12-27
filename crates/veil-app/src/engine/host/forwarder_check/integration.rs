@@ -25,11 +25,12 @@ fn node(identity: &Identity) -> Node {
     Node::bind(identity, "127.0.0.1:0".parse().unwrap()).unwrap()
 }
 
-struct Call {
+/// A real host with its session. `lobby.rs` tests use it too.
+pub(in crate::engine::host) struct Call {
     node: CallNode,
-    host: HostHandle,
+    pub(in crate::engine::host) host: HostHandle,
     events: mpsc::Receiver<HostEvent>,
-    session: Session,
+    pub(in crate::engine::host) session: Session,
     roster: Vec<(u32, PublicId)>,
     guests: Vec<(CallNode, MemberHandle)>,
     relay: NodeAddr,
@@ -48,7 +49,7 @@ impl Drop for Call {
 }
 
 impl Call {
-    async fn start() -> Self {
+    pub(in crate::engine::host) async fn start() -> Self {
         let identity = Identity::generate();
         let rendezvous = RendezvousServer::new(node(&Identity::generate()));
         let relay = NodeAddr {

@@ -23,6 +23,7 @@ use veil_security::PublicId;
 
 use super::apart::{OwnRoom, Unregistered};
 use super::forwarder_check::{PendingPlan, checked_plan, finish_checked_plan, own_check};
+use super::lobby::{self, Knocks};
 use super::{
     check, close_router, hosted_addresses, moderated, new_invite, next_router, next_v6,
     publish_addresses, until,
@@ -33,7 +34,7 @@ use crate::engine::plan::{NetConfig, advertised, lan_ip};
 use crate::engine::reach::Reachability;
 use crate::engine::router::{Event, PortStatus, Router};
 use crate::engine::session::Session;
-use crate::engine::view::{Knocker, Shared};
+use crate::engine::view::Shared;
 use crate::engine::way_in;
 use crate::engine::{Command, short};
 use crate::diagnostics::{Problem, State, Step};
@@ -193,7 +194,7 @@ impl Hosting {
     /// Runs the call until this device leaves it, ends it or hands it over.
     pub async fn run(mut self, commands: &mut UnboundedReceiver<Command>) -> Result<(), String> {
         let me = self.me;
-        let mut knocks: Vec<(u32, PublicId)> = Vec::new();
+        let mut knocks = Knocks::new();
         let mut roster = Vec::new();
         let mut peer_addrs: HashMap<PublicId, Vec<SocketAddr>> = HashMap::new();
         let mut pending_plan: Option<PendingPlan> = None;
@@ -286,16 +287,16 @@ impl Hosting {
                     // host heard of each.
                     Some(HostEvent::Joined { device, .. }) => {
                         crate::note!("call: {} joined", short(&device));
-                        let id = self.session.ids.id(device);
-                        knocks.retain(|(_, d)| *d != device);
-                        self.shared.update(|view| view.lobby.retain(|k| k.id != id));
+                        lobby::leave(&self.session, &mut knocks, &device);
                     }
                     Some(HostEvent::Left(device)) => {
                         crate::note!("call: {} left", short(&device));
-                        let id = self.session.ids.id(device);
-                        knocks.retain(|(_, d)| *d != device);
-                        self.shared.update(|view| view.lobby.retain(|k| k.id != id));
+                        lobby::leave(&self.session, &mut knocks, &device);
                         peer_addrs.remove(&device);
+                    }
+                    Some(HostEvent::LeftLobby(device)) => {
+                        crate::note!("call: {} left before joining", short(&device));
+                        lobby::forget(&mut self.session, &mut knocks, &device);
                     }
                     Some(HostEvent::Keys(keys)) => {
                         self.shared.diagnose(|d| d.set(Step::Membership, State::Passed));
@@ -326,6 +327,10 @@ impl Hosting {
                     }
                     Some(HostEvent::Refused(device, reason)) => {
                         crate::note!("call: turned {} away: {reason:?}", short(&device));
+                        // The refusal also ends any wait. A member keeps its name.
+                        if !roster.iter().any(|(_, d)| *d == device) {
+                            lobby::forget(&mut self.session, &mut knocks, &device);
+                        }
                     }
                     Some(HostEvent::Error(e)) => crate::note!("group error: {e}"),
                 },
@@ -475,28 +480,20 @@ impl Hosting {
 
     async fn knock(
         &mut self,
-        knocks: &mut Vec<(u32, PublicId)>,
+        knocks: &mut Knocks,
         device: PublicId,
         name: &str,
         removed_earlier: bool,
     ) {
-        let label = self.session.knocked_as(device, name);
         let id = self.session.ids.id(device);
-        knocks.push((id, device));
-        let knocker = Knocker {
-            id,
-            device,
-            name: label,
-            safety: self.session.safety_with(&device),
-            since: Instant::now(),
-        };
+        // Before the row shows, so it never shows without its warning.
         self.shared.update(|view| {
             view.invites_used = view.invites_used.saturating_add(1);
-            view.lobby.push(knocker);
             if removed_earlier && !view.handover.removed_earlier.contains(&id) {
                 view.handover.removed_earlier.push(id);
             }
         });
+        lobby::arrive(&mut self.session, knocks, device, name);
         // The knock used the invite's token: give out a fresh one.
         self.invite().await;
     }

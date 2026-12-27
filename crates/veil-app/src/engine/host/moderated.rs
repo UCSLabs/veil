@@ -5,11 +5,14 @@
 //! - A moderator's admit or decline goes through the same lobby decision as the host's own
 //!   (`HostHandle::decide`), and only for someone who is waiting now. A remove goes through
 //!   `HostHandle::remove`, so MLS removal and a new epoch follow as always.
+//! - Whoever decides, the guest leaves the lobby through `lobby.rs`, so a moderator's decline
+//!   clears the host's screen as the host's own does.
 //! - After every turn of the host loop, moderators learn who waits ([`carry_out`]).
 
 use veil_call::{HostHandle, Moderation};
 use veil_security::PublicId;
 
+use super::lobby::{self, Knocks};
 use crate::engine::session::Session;
 use crate::model::Action;
 
@@ -17,20 +20,21 @@ use crate::model::Action;
 pub(super) async fn act(
     host: &HostHandle,
     session: &mut Session,
-    knocks: &mut Vec<(u32, PublicId)>,
+    knocks: &mut Knocks,
     action: Action,
 ) {
     let result = match action {
         Action::Admit(id) | Action::Decline(id) => {
-            let Some(index) = knocks.iter().position(|(k, _)| *k == id) else {
+            let Some(&(_, device)) = knocks.iter().find(|(k, _)| *k == id) else {
                 return;
             };
-            let (_, device) = knocks.remove(index);
-            if matches!(action, Action::Decline(_)) {
-                session.forget_name(&device);
+            let admit = matches!(action, Action::Admit(_));
+            if admit {
+                lobby::leave(session, knocks, &device);
+            } else {
+                lobby::forget(session, knocks, &device);
             }
-            host.decide(device, matches!(action, Action::Admit(_)))
-                .await
+            host.decide(device, admit).await
         }
         Action::Lobby(on) => host.set_gate(on).await,
         Action::Remove(id) => match session.ids.device(id) {
@@ -71,7 +75,7 @@ pub(super) async fn act(
 pub(super) async fn carry_out(
     host: &HostHandle,
     session: &mut Session,
-    knocks: &mut Vec<(u32, PublicId)>,
+    knocks: &mut Knocks,
 ) {
     for request in session.take_requests() {
         match request {
