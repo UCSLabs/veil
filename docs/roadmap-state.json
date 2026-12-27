@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "revision": 47,
-  "updated_at": "2026-12-27T14:01:26+00:00",
+  "revision": 49,
+  "updated_at": "2026-12-27T14:09:43+00:00",
   "next_step": {
     "capability": "SHARE-01",
     "title": "Share computer sound with a screen",
@@ -319,9 +319,26 @@
       "started_at": "2026-12-27T13:43:20+00:00",
       "updated_at": "2026-12-27T14:01:26+00:00",
       "note": "Unused code removed, tests and Windows strict clippy pass; next: remaining checks, release build, then ask about the UI PR"
+    },
+    "ui-finish-5": {
+      "title": "Finish the screen redesign: docs, dropped-control audit, release build",
+      "status": "idle",
+      "started_at": "2026-12-27T14:04:10+00:00",
+      "updated_at": "2026-12-27T14:09:43+00:00",
+      "note": "Screen redesign: controls compared with main, one lost warning restored, tests and Windows clippy pass, release build open. Waits on Jeremy to say push and open the UI PR."
     }
   },
   "activity": [
+    {
+      "at": "2026-12-27T14:09:43+00:00",
+      "session": "ui-finish-5",
+      "note": "Screen redesign: controls compared with main, one lost warning restored, tests and Windows clippy pass, release build open. Waits on Jeremy to say push and open the UI PR."
+    },
+    {
+      "at": "2026-12-27T14:04:10+00:00",
+      "session": "ui-finish-5",
+      "note": "Session opened: Finish the screen redesign: docs, dropped-control audit, release build"
+    },
     {
       "at": "2026-12-27T14:01:26+00:00",
       "session": "ui-space-rest",
