@@ -29,8 +29,9 @@ precedence over old next-step lists. User setup is in
 
 ## Build and test
 
-Veil builds on Windows, Linux and macOS with Rust 1.98.1. `rust-toolchain.toml` pins
-that version for local builds, CI and releases. Media uses
+Veil builds on Windows, Linux and macOS with Rust 1.98.1. `rust-toolchain.toml` sets
+that version for local builds and releases. CI workflows keep their own copy, so change those
+too: `python tools/repeatable.py check-pins` lists any that differ, and CI runs it. Media uses
 Media Foundation and WASAPI on Windows, Video4Linux2 and ALSA on Linux, and AVFoundation and
 Core Audio on macOS. Linux also needs the development packages listed in
 `.github/workflows/ci.yml`; released Linux binaries need glibc 2.39 or later.

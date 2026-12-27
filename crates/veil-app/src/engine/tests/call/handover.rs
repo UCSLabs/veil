@@ -45,11 +45,18 @@ async fn an_available_member_takes_over_and_the_call_goes_on() {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_handover_with_nobody_available_leaves_you_the_host() {
-    let (mut host, gil, _ana) = call().await;
+    let (mut host, mut gil, mut ana) = call().await;
     host.engine.act(Action::HandOver(None));
     host.until("failure", |c| c.handover.stage == Stage::Failed).await;
     assert!(host.call.is_host && host.call.status == CallStatus::Live);
-    assert!(!gil.call.is_host);
+    // Sent after the failure, so whatever the failure told a guest has arrived before it.
+    host.engine.act(Action::Chat(1, "Still here".into()));
+    for side in [&mut gil, &mut ana] {
+        side.until("message", |c| !c.chat.is_empty()).await;
+        assert!(!side.call.is_host && side.call.status == CallStatus::Live);
+        let hosts = side.call.participants.iter().filter(|p| p.is_host);
+        assert_eq!(hosts.map(|p| p.name.as_str()).collect::<Vec<_>>(), ["Hana"]);
+    }
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

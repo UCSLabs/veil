@@ -40,6 +40,8 @@ pub enum Screen {
 
 pub struct VeilApp {
     pub screen: Screen,
+    /// Whether to draw the phone layout. Android sets it; the headless tests can too.
+    pub phone: bool,
     pub name: String,
     pub invite: String,
     pub home_error: Option<String>,
@@ -136,6 +138,7 @@ impl VeilApp {
             .unwrap_or_default();
         Self {
             screen: Screen::Home,
+            phone: cfg!(target_os = "android"),
             name,
             invite: String::new(),
             home_error: None,
@@ -541,7 +544,7 @@ impl eframe::App for VeilApp {
         match std::mem::replace(&mut self.screen, Screen::Home) {
             Screen::Home => {
                 self.screen = Screen::Home;
-                if cfg!(target_os = "android") {
+                if self.phone {
                     crate::mobile::home(self, ui);
                 } else {
                     crate::screens::home::show(self, ui);
@@ -549,7 +552,7 @@ impl eframe::App for VeilApp {
             }
             Screen::PreJoin { host } => {
                 self.screen = Screen::PreJoin { host };
-                if cfg!(target_os = "android") {
+                if self.phone {
                     crate::mobile::prejoin(self, ui, host);
                 } else {
                     crate::screens::prejoin::show(self, ui, host);
@@ -577,7 +580,7 @@ impl eframe::App for VeilApp {
                     lasted,
                     reason,
                 };
-                if cfg!(target_os = "android") {
+                if self.phone {
                     crate::mobile::ended(self, ui);
                 } else {
                     crate::screens::home::ended(self, ui);

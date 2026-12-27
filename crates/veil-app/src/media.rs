@@ -238,6 +238,12 @@ impl LocalMedia {
         }));
     }
 
+    /// Reads as an open camera without opening one: its thread has already ended.
+    #[cfg(test)]
+    pub fn pretend_camera(&mut self) {
+        self.camera = Some(Worker::spawn(|_stop| {}));
+    }
+
     pub fn set_mic(&mut self, on: bool) {
         if on == self.mic_on() {
             return;
@@ -506,7 +512,7 @@ mod tests {
         let mut media = super::LocalMedia::new(eframe::egui::Context::default());
         media.set_blur(veil_media::Blur::Strong);
         // A finished worker stands in for the camera thread that closed the camera itself.
-        media.camera = Some(super::Worker::spawn(|_stop| {}));
+        media.pretend_camera();
         *super::lock(&media.shared.blur_notice) = Some(super::BLUR_TOO_BUSY.to_string());
         media.shared.camera_stopped.store(true, Ordering::Release);
         assert!(media.take_camera_stopped());

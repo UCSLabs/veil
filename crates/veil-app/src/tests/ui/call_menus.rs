@@ -96,10 +96,16 @@ fn a_volume_slider_follows_a_click_and_the_arrow_keys() {
     page.click_at(start - vec2(30.0, 0.0), PointerButton::Primary);
     let clicked = page.app.media.mic_volume();
     assert!(clicked < crate::volume::MIC_MAX / 2.0);
-    // Clicking does not focus a slider; Tab does.
     page.click_at(start, PointerButton::Primary);
     let middle = page.app.media.mic_volume();
     assert!(middle > clicked);
+    // Clicking does not focus a slider; Tab does.
+    page.tab_to("Mic volume");
+    page.press(Modifiers::NONE, Key::ArrowLeft);
+    let lower = page.app.media.mic_volume();
+    assert!(lower < middle);
+    page.press(Modifiers::NONE, Key::ArrowRight);
+    assert!(page.app.media.mic_volume() > lower);
 }
 
 #[test]
@@ -144,13 +150,19 @@ fn blur_strength_shows_only_while_blur_is_on() {
 }
 
 #[test]
-fn audio_only_is_saved_and_turns_the_camera_choice_off() {
+fn audio_only_is_saved_and_turns_the_camera_off() {
     let mut page = in_call(false);
+    page.app.want_camera = true;
+    page.app.media.pretend_camera();
+    page.settle();
+    assert!(page.view().call.participants[0].camera);
     page.click("Data use");
     page.click(DataUse::AudioOnly.label());
     assert_eq!(page.app.data_use.get(), DataUse::AudioOnly);
     assert_eq!(page.app.connection.saved.data_use, DataUse::AudioOnly);
     assert!(page.is_on(DataUse::AudioOnly.label()));
+    assert!(!page.app.media.camera_on() && !page.app.want_camera);
+    assert!(!page.view().call.participants[0].camera, "your tile shows it off");
 }
 
 #[test]

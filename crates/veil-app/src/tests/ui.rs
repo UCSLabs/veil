@@ -35,16 +35,15 @@ const STEP: f64 = 0.5;
 /// Frames drawn after an action, for layouts that measure themselves on the first.
 const SETTLE: usize = 3;
 
-type Draw = fn(&mut VeilApp, &mut egui::Ui);
-
 /// The app, a page to draw it on, and what the last frame showed.
 pub struct Page {
     pub ctx: egui::Context,
     pub app: VeilApp,
-    draw: Draw,
     size: Vec2,
     time: f64,
     nodes: Vec<Node>,
+    /// The name of what has keyboard focus.
+    focused: Option<String>,
     painted: Vec<String>,
     commands: Vec<OutputCommand>,
 }
@@ -52,36 +51,38 @@ pub struct Page {
 impl Page {
     /// The desktop app on Home, in its default window size.
     pub fn desktop() -> Self {
-        Self::open(vec2(1280.0, 1000.0), draw_desktop, None)
+        Self::open(vec2(1280.0, 1000.0), false, None)
     }
 
     /// The desktop app with its settings kept in `folder`. The device key is never saved, as that
     /// asks this person's keychain on Linux and macOS.
     pub fn desktop_in(folder: &Folder) -> Self {
-        Self::open(vec2(1280.0, 1000.0), draw_desktop, Some(&folder.0))
+        Self::open(vec2(1280.0, 1000.0), false, Some(&folder.0))
     }
 
-    /// The phone layout, which only Android picks by itself.
+    /// The phone layout, which only Android picks by itself. It goes through the same
+    /// `App::ui` as the real app; text sizes and system bars stay the desktop's.
     pub fn phone() -> Self {
-        Self::open(vec2(412.0, 1100.0), draw_phone, None)
+        Self::open(vec2(412.0, 1100.0), true, None)
     }
 
-    fn open(size: Vec2, draw: Draw, folder: Option<&Path>) -> Self {
+    fn open(size: Vec2, phone: bool, folder: Option<&Path>) -> Self {
         let ctx = egui::Context::default();
         crate::theme::load_fonts(&ctx).expect("system fonts");
         crate::theme::apply(&ctx);
         ctx.enable_accesskit();
         let mut app = VeilApp::open(&ctx, folder.map(Path::to_path_buf), None, false);
         app.name = String::from("Jo");
+        app.phone = phone;
         app.want_camera = false;
         app.want_mic = false;
         let mut page = Self {
             ctx,
             app,
-            draw,
             size,
             time: 0.0,
             nodes: Vec::new(),
+            focused: None,
             painted: Vec::new(),
             commands: Vec::new(),
         };
@@ -106,19 +107,22 @@ impl Page {
             events,
             ..Default::default()
         };
-        let (app, draw) = (&mut self.app, self.draw);
-        let mut output = self.ctx.run_ui(input, |ui| draw(app, ui));
+        let app = &mut self.app;
+        let mut output = self.ctx.run_ui(input, |ui| {
+            eframe::App::ui(app, ui, &mut eframe::Frame::_new_kittest());
+        });
         output.textures_delta.clear();
         self.painted.clear();
         for shape in &output.shapes {
             collect_text(&shape.shape, &mut self.painted);
         }
         self.commands.append(&mut output.platform_output.commands);
-        self.nodes = output
-            .platform_output
-            .accesskit_update
-            .map(in_reading_order)
-            .unwrap_or_default();
+        let update = output.platform_output.accesskit_update;
+        self.focused = update.as_ref().and_then(|update| {
+            let (_, node) = update.nodes.iter().find(|(id, _)| *id == update.focus)?;
+            name_of(node).map(str::to_owned)
+        });
+        self.nodes = update.map(in_reading_order).unwrap_or_default();
     }
 
     pub fn settle(&mut self) {
@@ -263,6 +267,18 @@ impl Page {
         self.settle();
     }
 
+    /// Presses Tab until the control called `name` has focus, as a keyboard user would.
+    #[track_caller]
+    pub fn tab_to(&mut self, name: &str) {
+        for _ in 0..100 {
+            if self.focused.as_deref() == Some(name) {
+                return;
+            }
+            self.press(Modifiers::NONE, egui::Key::Tab);
+        }
+        panic!("Tab never reaches {name:?}");
+    }
+
     /// The last text put on the clipboard.
     pub fn copied(&self) -> Option<&str> {
         self.commands
@@ -306,34 +322,6 @@ impl Drop for Folder {
     fn drop(&mut self) {
         let _ = std::fs::remove_dir_all(&self.0);
     }
-}
-
-fn draw_desktop(app: &mut VeilApp, ui: &mut egui::Ui) {
-    eframe::App::ui(app, ui, &mut eframe::Frame::_new_kittest());
-}
-
-/// `App::ui`'s Android branch, for the screens that have a phone layout.
-fn draw_phone(app: &mut VeilApp, ui: &mut egui::Ui) {
-    match std::mem::replace(&mut app.screen, Screen::Home) {
-        Screen::Home => crate::mobile::home(app, ui),
-        Screen::PreJoin { host } => {
-            app.screen = Screen::PreJoin { host };
-            crate::mobile::prejoin(app, ui, host);
-        }
-        Screen::Call(mut view) => {
-            if crate::mobile::call(&mut view, app, ui) {
-                app.screen = Screen::Call(view);
-            } else {
-                app.leave(&view.call);
-            }
-        }
-        ended @ Screen::Ended { .. } => {
-            app.screen = ended;
-            crate::mobile::ended(app, ui);
-        }
-        other @ Screen::Connection(_) => app.screen = other,
-    }
-    app.diagnostics.ui(&ui.ctx().clone());
 }
 
 /// The nodes as a screen reader walks them, so tests do not depend on a hash map's order.

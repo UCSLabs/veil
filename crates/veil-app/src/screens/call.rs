@@ -251,7 +251,7 @@ impl CallView {
         // Asking to verify, on both desktop and phone (`verify_ask.rs`).
         let verify_stay = super::verify_ask::show(self, ui.ctx())
             || crate::handover_ui::leave_clicked(self);
-        if cfg!(target_os = "android") {
+        if app.phone {
             let stay = crate::mobile::call(self, app, ui) && verify_stay;
             if self.call.is_host && !self.call.demo {
                 crate::invite_qr::show(ui.ctx(), &self.call.invite_full);

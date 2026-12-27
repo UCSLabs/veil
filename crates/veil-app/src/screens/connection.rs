@@ -206,7 +206,7 @@ pub fn show(app: &mut VeilApp, ui: &mut egui::Ui, form: &mut Form) -> bool {
     if let Some(snapshot) = form.check.snapshot() {
         app.diagnostics.check = Some(snapshot);
     }
-    if cfg!(target_os = "android") {
+    if app.phone {
         return mobile_show(app, ui, form);
     }
     let mut stay = true;
