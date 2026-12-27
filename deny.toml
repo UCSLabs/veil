@@ -14,6 +14,11 @@ ignore = [
     { id = "RUSTSEC-2026-0370", reason = "zvariant merged into zbus 6; zbus 5 waits on accesskit/atspi and secret-service" },
     { id = "RUSTSEC-2026-0371", reason = "zbus_names merged into zbus 6; zbus 5 waits on accesskit/atspi and secret-service" },
     { id = "RUSTSEC-2026-0372", reason = "zvariant_derive merged into zbus 6; zbus 5 waits on accesskit/atspi and secret-service" },
+    # zbus 5 has no fixed release. A program on the same Linux desktop session can cut Veil's
+    # D-Bus connection, so a notification, keyring or screen-reader call fails; it exposes no data.
+    # zbus 6 is fixed from 6.9.0 and the ban below keeps older 6.x out, because an ignored
+    # advisory is ignored for every version. Remove both when zbus 5 leaves Cargo.lock.
+    { id = "RUSTSEC-2026-0724", reason = "local denial of service; no fixed zbus 5 release, and accesskit/atspi still need zbus 5" },
 ]
 
 [bans]
@@ -22,6 +27,7 @@ multiple-versions = "warn"
 deny = [
     { crate = "aws-lc-rs", reason = "C crypto; Veil uses ring until PQ-01 picks a provider" },
     { crate = "aws-lc-sys", reason = "C crypto; Veil uses ring until PQ-01 picks a provider" },
+    { crate = "zbus:>=6.0.0, <6.9.0", reason = "RUSTSEC-2026-0724, fixed in 6.9.0" },
 ]
 
 [sources]
