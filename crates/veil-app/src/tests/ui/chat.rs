@@ -37,7 +37,10 @@ fn an_empty_chat_says_so() {
     page.show_call(live(false, &["Ana"]));
     page.click("Chat");
     page.expect("No messages yet.");
-    page.expect("Encrypted");
+    let who = "Only people in this call. Not kept after it ends.";
+    page.expect(who);
+    page.hover(who);
+    page.expect("encrypted on your device");
 }
 
 #[test]
@@ -100,4 +103,16 @@ fn close_shuts_the_panel() {
     page.click("Close panel");
     assert_eq!(page.view().panel, None);
     page.expect_none("Good morning");
+}
+
+#[test]
+fn a_long_word_stays_inside_the_panel() {
+    let mut page = Page::desktop();
+    let mut call = live(false, &["Ana"]);
+    let long = "a".repeat(400);
+    call.receive("Ana".into(), Some(7), long.clone(), Instant::now());
+    call.send(&long, Instant::now());
+    page.show_call(call);
+    page.click("Chat");
+    page.fits();
 }

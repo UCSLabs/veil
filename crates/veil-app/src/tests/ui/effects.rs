@@ -37,3 +37,26 @@ fn blur_strength_shows_only_while_blur_is_on() {
     page.click("Off");
     assert_eq!(sliders(&page), 1);
 }
+
+#[test]
+fn blur_says_it_is_not_a_privacy_guarantee() {
+    let mut page = in_call();
+    page.click("Effects");
+    page.hover("Strong");
+    page.expect("Blur is not a privacy guarantee");
+}
+
+#[test]
+fn every_effect_can_be_reached_in_a_short_window() {
+    let mut page = in_call();
+    page.size = eframe::egui::vec2(1024.0, 640.0);
+    page.settle();
+    page.click("Effects");
+    page.click("Light");
+    let at = page.centre("Light");
+    page.scroll_at(at);
+    let framing = page.app.framing.enabled();
+    page.click("Face framing");
+    assert_eq!(page.app.framing.enabled(), !framing);
+    page.expect("Import LUT…");
+}

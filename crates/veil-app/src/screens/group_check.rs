@@ -12,14 +12,19 @@
 //! - The pasted text is kept per group number, so it clears when someone joins or leaves.
 //! - In a demo call the codes are made up, like the pair codes.
 
-use eframe::egui::{self, Color32, CornerRadius, Margin, TextEdit, Ui};
+use eframe::egui::{Color32, Ui};
 use veil_security::group_code::{GroupCheck, check_group, group_code};
 use veil_security::safety::{PASTE_LIMIT, tags};
 
+use super::panels::short_name;
+use super::security_panel::said;
+use crate::i18n::hover_text;
 use crate::icons::Icon;
 use crate::model::Participant;
-use crate::theme::{self, MUTED};
-use crate::widgets::{Tone, pill};
+use crate::parts::button::{Button, Size, link};
+use crate::parts::field::Field;
+use crate::parts::text;
+use crate::theme::{self, MUTED, S1, Type};
 
 /// One other person, as the group check sees them.
 struct Member {
@@ -65,14 +70,10 @@ fn members<'a>(others: impl Iterator<Item = &'a Participant>) -> Option<(String,
     Some((yours?, list))
 }
 
-fn first_name(name: &str) -> &str {
-    name.split_whitespace().next().unwrap_or(name)
-}
-
-fn names(list: &[&str]) -> String {
+fn names(list: &[String]) -> String {
     match list {
         [] => String::new(),
-        [one] => (*one).to_string(),
+        [one] => one.clone(),
         [rest @ .., last] => crate::i18n::trf(
             "{rest} and {last}",
             &[("rest", &rest.join(", ")), ("last", last)],
@@ -98,7 +99,7 @@ fn outcome(checks: &[GroupCheck], members: &[Member]) -> Outcome {
                     if !m.verified && !out.verify.contains(&m.id) {
                         out.verify.push(m.id);
                     }
-                    matched.push(first_name(&m.name));
+                    matched.push(short_name(&m.name));
                 } else {
                     out.lines.push((
                         crate::i18n::tr(
@@ -110,8 +111,10 @@ fn outcome(checks: &[GroupCheck], members: &[Member]) -> Outcome {
                 }
             }
             GroupCheck::Different(tag) => {
-                different
-                    .push(by_tag(tag).map_or(crate::i18n::tr("Someone"), |m| first_name(&m.name)));
+                different.push(by_tag(tag).map_or_else(
+                    || crate::i18n::tr("Someone").to_owned(),
+                    |m| short_name(&m.name),
+                ));
             }
             GroupCheck::OwnCode => own = true,
             GroupCheck::Old => old = true,
@@ -174,88 +177,56 @@ pub fn show<'a>(
     let mut pasted: String = ui.data(|d| d.get_temp(store)).unwrap_or_default();
     let mut verify = Vec::new();
 
-    egui::Frame::new()
-        .fill(theme::RAISED)
-        .corner_radius(CornerRadius::same(6))
-        .inner_margin(Margin::same(10))
-        .show(ui, |ui| {
-            ui.spacing_mut().item_spacing.y = 6.0;
-            crate::i18n::ui_label(ui, crate::i18n::tr("Check everyone at once"), |rt| {
-                rt.strong()
-            });
-            crate::i18n::hover_text(crate::i18n::ui_label(
-                ui,
-                crate::i18n::tr("Post your code in a group chat you all trust, then paste theirs."),
-                |rt| rt.small().color(MUTED),
-            ), crate::i18n::tr(
-                    "Not this call's chat: someone between you could change it.\n\
-                     Each matching code verifies the person who posted it.",
-                ),);
-            let width = ui.available_width();
-            // The phone uses its 48-point action; desktop keeps the pill.
-            let copy = if cfg!(target_os = "android") {
-                crate::mobile::widgets::action(
-                    ui,
-                    Some(Icon::Copy),
-                    crate::i18n::tr("Copy my group code"),
-                    Tone::Quiet,
-                    width,
-                )
-            } else {
-                pill(
-                    ui,
-                    Some(Icon::Copy),
-                    crate::i18n::tr("Copy my group code"),
-                    Tone::Quiet,
-                    width,
-                )
-            };
-            if copy.clicked() {
-                ui.ctx().copy_text(crate::i18n::trf(
-                    "Veil group code from {name}. Paste everyone's codes into Veil to check.\n{code}",
-                    &[("name", first_name(group.your_name)), ("code", &code)],
-                ));
+    super::security_panel::card(ui, |ui| {
+        let title = text::label(ui, "Check everyone at once", Type::Button);
+        hover_text(
+            title,
+            crate::i18n::tr(
+                "Not this call's chat: someone between you could change it.\n\
+                 Each matching code verifies the person who posted it.",
+            ),
+        );
+        text::muted(
+            ui,
+            "Post your code in a group chat you all trust, then paste theirs.",
+            Type::Small,
+        );
+        ui.add_space(S1);
+        let copy = Button::secondary("Copy my group code").icon(Icon::Copy);
+        if copy.size(Size::Dialog).wide().show(ui).clicked() {
+            ui.ctx().copy_text(crate::i18n::trf(
+                "Veil group code from {name}. Paste everyone's codes into Veil to check.\n{code}",
+                &[("name", &short_name(group.your_name)), ("code", &code)],
+            ));
+        }
+        let hint = "Paste the codes from the group chat";
+        Field::new(&mut pasted, hint)
+            .hint(hint)
+            .limit(PASTE_LIMIT)
+            .show(ui);
+        if !pasted.trim().is_empty() {
+            let checks = check_group(group.number, &your_tag, group.epoch, &pasted);
+            let result = outcome(&checks, &members);
+            for (text, colour) in &result.lines {
+                said(ui, text, *colour);
             }
-            let paste_hint = crate::i18n::tr("Paste the codes from the group chat");
-            let paste_resp = ui.add_sized(
-                [width, if cfg!(target_os = "android") { 48.0 } else { 20.0 }],
-                TextEdit::singleline(&mut pasted)
-                    .hint_text(crate::i18n::display_body(ui, paste_hint))
-                    .align(egui::Align2::LEFT_CENTER)
-                    .char_limit(PASTE_LIMIT)
-                    .desired_width(width),
+            verify = result.verify;
+        }
+        if group.demo {
+            let fill = hover_text(
+                link(ui, "Fill demo codes"),
+                crate::i18n::tr("Pretends everyone posted their group code."),
             );
-            crate::i18n::set_text_edit_hint(ui, &paste_resp, paste_hint);
-            if !pasted.trim().is_empty() {
-                let checks = check_group(group.number, &your_tag, group.epoch, &pasted);
-                let result = outcome(&checks, &members);
-                for (text, colour) in &result.lines {
-                    crate::i18n::ui_label(ui, text, |rt| rt.small().color(*colour));
-                }
-                verify = result.verify;
+            if fill.clicked() {
+                pasted = members
+                    .iter()
+                    .map(|m| group_code(group.number, &m.tag, group.epoch))
+                    .collect::<Vec<_>>()
+                    .join("\n");
             }
-            if group.demo {
-                let fill_lbl = crate::i18n::tr("Fill demo codes");
-                let fill_resp = ui.add(
-                    egui::Button::new(crate::i18n::rich_widget(ui, fill_lbl, |rt| {
-                        rt.small().color(theme::WARN)
-                    }))
-                    .frame(false),
-                );
-                crate::i18n::set_button_name(ui, &fill_resp, false, fill_lbl);
-                if crate::i18n::hover_text(fill_resp, crate::i18n::tr("Pretends everyone posted their group code."),)
-                    .clicked()
-                {
-                    pasted = members
-                        .iter()
-                        .map(|m| group_code(group.number, &m.tag, group.epoch))
-                        .collect::<Vec<_>>()
-                        .join("\n");
-                }
-            }
-        });
+        }
+    });
     ui.data_mut(|d| d.insert_temp(store, pasted));
-    ui.add_space(10.0);
     verify
 }
 
@@ -357,8 +328,9 @@ mod tests {
 
     #[test]
     fn names_read_naturally() {
-        assert_eq!(names(&["Jo"]), "Jo");
-        assert_eq!(names(&["Jo", "Sam"]), "Jo and Sam");
-        assert_eq!(names(&["Jo", "Sam", "Al"]), "Jo, Sam and Al");
+        let list = |all: &[&str]| all.iter().map(|&n| n.to_owned()).collect::<Vec<_>>();
+        assert_eq!(names(&list(&["Jo"])), "Jo");
+        assert_eq!(names(&list(&["Jo", "Sam"])), "Jo and Sam");
+        assert_eq!(names(&list(&["Jo", "Sam", "Al"])), "Jo, Sam and Al");
     }
 }

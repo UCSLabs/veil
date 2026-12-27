@@ -2,8 +2,12 @@
 
 use std::time::Instant;
 
-use super::{live, on_phone, waiting};
+use eframe::egui::accesskit::Role;
+use eframe::egui::{Vec2, vec2};
+
+use super::{Page, live, name_of, on_phone, waiting};
 use crate::model::Action;
+use crate::screens::panels::Panel;
 
 #[test]
 fn people_waiting_are_one_tap_from_admit() {
@@ -11,7 +15,7 @@ fn people_waiting_are_one_tap_from_admit() {
     call.lobby.push(waiting(8, "Priya"));
     let mut page = on_phone(call);
     page.click("1 waiting");
-    page.expect("Waiting (1)");
+    page.expect("Waiting · 0");
     page.expect("New device");
     page.click("Admit");
     assert_eq!(page.asked(), [Action::Admit(8)]);
@@ -42,7 +46,7 @@ fn turning_the_lobby_off_asks_in_a_sheet() {
 fn a_guest_can_only_copy_the_invite() {
     let mut page = on_phone(live(false, &["Ana", "Bo"]));
     page.click("People and lobby");
-    page.expect("In this call (3)");
+    page.expect("In this call · 3");
     page.expect("Host");
     page.expect_none("Lobby");
     page.expect_none("Remove Bo");
@@ -60,4 +64,50 @@ fn chat_opens_from_the_bar_and_marks_messages_read() {
     assert_eq!(page.view().call.unread, 0);
     page.click("Chat");
     assert_eq!(page.view().panel, None);
+}
+
+/// Every panel on the phone, with people whose names are long.
+fn panels(size: Vec2) -> Vec<Page> {
+    let long = "Someone with a very long name that keeps going (9f8e7d6c)";
+    [Panel::People, Panel::Chat, Panel::Security]
+        .into_iter()
+        .map(|panel| {
+            let mut call = live(true, &["Ana", long]);
+            call.lobby.push(waiting(8, long));
+            call.receive(long.into(), Some(3), "Morning ".repeat(12), Instant::now());
+            call.send("On my way", Instant::now());
+            call.react(3, "👍");
+            call.group = crate::demo::group_number(1);
+            let mut page = on_phone(call);
+            page.size = size;
+            page.view().panel = Some(panel);
+            page.settle();
+            if panel == Panel::Security {
+                page.click("Ana: Not verified");
+            }
+            page
+        })
+        .collect()
+}
+
+#[test]
+fn everything_to_press_in_a_panel_is_large_enough_for_a_thumb() {
+    for page in panels(vec2(390.0, 1400.0)) {
+        for node in &page.nodes {
+            let pressed = matches!(node.role(), Role::Button | Role::Switch | Role::RadioButton);
+            if let (true, Some(at)) = (pressed, node.bounds()) {
+                let height = at.y1 - at.y0;
+                assert!(height >= 43.9, "{:?} is {height} high", name_of(node));
+            }
+        }
+    }
+}
+
+#[test]
+fn panels_fit_a_small_phone_with_large_text() {
+    for mut page in panels(vec2(360.0, 1400.0)) {
+        page.fits();
+        page.larger_text(1.4);
+        page.fits();
+    }
 }

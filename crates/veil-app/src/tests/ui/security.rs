@@ -2,10 +2,13 @@
 
 use veil_security::safety::{Side, share_code};
 
-use super::{Page, live};
+use eframe::egui::vec2;
+
+use super::{Page, live, waiting};
 use crate::app::Screen;
 use crate::model::Action;
 use crate::model::verify_ask::{Stage, VerifyAsk};
+use crate::parts::layout::{Form, set_form};
 use crate::screens::panels::Panel;
 
 /// The Security panel open with `people` in the call.
@@ -14,6 +17,15 @@ fn checking(people: &[&str]) -> Page {
     page.show_call(live(false, people));
     page.view().panel = Some(Panel::Security);
     page.settle();
+    page
+}
+
+/// The call screen as Android draws what sits over it: the asks come from `CallView::show`, which
+/// the harness's phone skips.
+fn phone_overlay() -> Page {
+    let mut page = Page::desktop();
+    page.size = vec2(360.0, 640.0);
+    set_form(&page.ctx, Form::Phone);
     page
 }
 
@@ -76,8 +88,10 @@ fn comparing_by_hand_shows_every_digit() {
     page.click("Ana Silva: Not verified");
     page.click("Compare by hand");
     let safety = page.view().call.participants[1].safety.clone();
-    for line in safety.split(' ').collect::<Vec<_>>().chunks(4) {
-        page.expect(&line.join("  "));
+    assert_eq!(safety.split(' ').count(), 12);
+    page.expect(&safety);
+    for group in safety.split(' ') {
+        page.expect(group);
     }
     page.click("Swap codes instead");
     page.expect("Swap codes with Ana");
@@ -200,4 +214,64 @@ fn the_demo_group_codes_verify_everyone() {
     let others = page.view().call.participants.iter().filter(|p| !p.is_you);
     assert!(others.clone().count() > 1 && others.clone().all(|p| p.verified));
     page.expect("Everyone verified");
+}
+
+#[test]
+fn two_people_with_one_name_keep_the_key_that_tells_them_apart() {
+    let mut page = checking(&["Ana (1a2b3c4d)", "Ana (9f8e7d6c)"]);
+    page.click("Ana (9f8e7d6c): Not verified");
+    page.click("Ask Ana (9f8e7d6c) to verify");
+    assert_eq!(page.asked(), [Action::AskVerify(2)]);
+    page.expect("Waiting for Ana (9f8e7d6c) to accept");
+}
+
+#[test]
+fn a_code_that_differs_says_to_leave_without_a_hover() {
+    let mut page = checking(&["Ana Silva"]);
+    page.click("Ana Silva: Not verified");
+    page.click("Paste Ana's message");
+    page.type_text(&share_code(&crate::demo::safety_number(99), Side::B));
+    page.expect("someone may be listening: leave the call.");
+}
+
+#[test]
+fn the_whole_number_shows_on_a_phone_with_large_text() {
+    let mut page = phone_overlay();
+    let mut call = live(false, &["Ana Silva"]);
+    call.verify_ask = Some(VerifyAsk {
+        id: 1,
+        name: "Ana Silva".into(),
+        stage: Stage::Comparing { same: true },
+    });
+    page.show_call(call);
+    page.larger_text(1.4);
+    let safety = page.view().call.participants[1].safety.clone();
+    assert_eq!(safety.split(' ').count(), 12);
+    page.expect(&safety);
+    for group in safety.split(' ') {
+        page.expect(group);
+    }
+}
+
+#[test]
+fn every_panel_is_in_hebrew_and_fits_right_to_left() {
+    use crate::i18n::{Lang, set_current};
+    use crate::parts::missed;
+    for size in [vec2(1280.0, 1000.0), vec2(1024.0, 640.0)] {
+        for panel in [Panel::People, Panel::Chat, Panel::Security] {
+            let mut call = live(true, &["Ana", "Bo"]);
+            call.lobby.push(waiting(8, "Priya (1a2b3c4d)"));
+            call.group = crate::demo::group_number(1);
+            let mut page = Page::desktop();
+            page.size = size;
+            page.show_call(call);
+            page.view().panel = Some(panel);
+            page.view().verifying = None;
+            set_current(Lang::He);
+            missed::take();
+            page.settle();
+            assert_eq!(missed::take(), Vec::<String>::new(), "{panel:?}");
+            page.fits();
+        }
+    }
 }
