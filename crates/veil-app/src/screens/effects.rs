@@ -1,5 +1,5 @@
-//! The effects controls shared by the call bar's Effects menu, the pre-join screen and the
-//! phone layout: the colour look (built-in Filters and imported LUTs), importing and removing
+//! The effects controls shared by the call's Effects panel, the pre-join screen and the phone
+//! layout: the colour look (built-in Filters and imported LUTs), importing and removing
 //! a LUT, and a Strength slider for the look and for Background blur.
 //!
 //! Purpose: one place decides how a LUT is imported ([`start_import`], [`take_imports`]) and
@@ -8,11 +8,11 @@
 //! Invariants:
 //! - Importing never blocks the window: the system chooser runs on its own thread (or, on
 //!   macOS, as a panel queued on the main thread) and [`take_imports`] collects the result.
-//! - A refused file leaves the current look as it was and shows the reason in the menu.
-//! - Nothing here opens a pop-up inside the call menu (see `call_menus.rs`).
+//! - A refused file leaves the current look as it was and shows the reason beside it.
+//! - Nothing here opens a pop-up, and nothing here covers the picture it changes.
 //! - Blur always says, on hover, that it is not a privacy guarantee.
 
-use eframe::egui::{self, ScrollArea, Sense, Ui, UiBuilder, vec2};
+use eframe::egui::{self, Rect, Sense, Ui, UiBuilder, vec2};
 use veil_media::effects::FULL;
 use veil_media::lut::MAX_FILE;
 use veil_media::pick::{self, Outcome};
@@ -20,18 +20,16 @@ use veil_media::{Blur, Filter};
 
 use crate::app::VeilApp;
 use crate::i18n::{hover_text, tr};
-use crate::icons::Icon;
 use crate::luts::Library;
 use crate::media::LocalMedia;
-use crate::parts::button::{Button, Size};
-use crate::parts::layout::{Lane, form};
+use crate::parts::button::link;
+use crate::parts::layout::{Lane, across, column, form, rtl};
 use crate::parts::row::{Row, inset_group};
 use crate::parts::text::{self, Place};
 use crate::parts::{notice as notices, switch};
 use crate::screens::bar_menus;
 use crate::screens::swatches::{self, Action, Paint, Swatch};
-use crate::theme::{MUTED, S2, S3, Type};
-use crate::parts::icon_button::{self, IconButton};
+use crate::theme::{MUTED, S2, S3, S6, Type};
 
 /// Tooltip for the look's strength.
 pub const LOOK_STRENGTH_HINT: &str =
@@ -39,6 +37,8 @@ pub const LOOK_STRENGTH_HINT: &str =
 /// Tooltip for blur's strength.
 pub const BLUR_STRENGTH_HINT: &str =
     "How much of the blurred background replaces the real one. 0% is no blur.";
+/// The most width three blur pictures need in the strip.
+const BLUR_MOST: f32 = 400.0;
 const IMPORT_HINT: &str =
     "Add a colour look from a .cube LUT file. Veil keeps its own copy on this device.";
 
@@ -52,60 +52,68 @@ pub const MIRROR_HINT: &str =
 /// Shown wherever face framing can be turned on or off.
 pub const FRAMING_HINT: &str = "Keeps faces in view when a tile crops a picture to fill it.      Faces are found on this device and nothing is sent. Off keeps every crop centred.";
 
-/// The bar's Effects button and the menu it opens.
-pub fn button(app: &mut VeilApp, ui: &mut Ui) {
-    let effects = IconButton::new(Icon::Effects, "Effects")
-        .hint("Filters, background blur and mirror")
-        .place(icon_button::Place::Bar)
-        .show(ui);
-    bar_menus::menu(&effects, |ui| effects_menu(app, ui));
+/// The call's Effects panel.
+pub fn panel(app: &mut VeilApp, ui: &mut Ui) {
+    looks(app, ui);
+    ui.add_space(S2);
+    inset_group(ui, |ui| {
+        bar_menus::mirror(app, ui);
+        framing(app, ui);
+    });
 }
 
-/// The room the menu leaves for the call bar under it and the window's edge above.
-const AROUND: f32 = 140.0;
-
-fn effects_menu(app: &mut VeilApp, ui: &mut Ui) {
-    let most = (ui.ctx().content_rect().height() - AROUND).max(160.0);
-    // A pop-up remembers its last height; without this the content could never grow.
-    ui.set_max_height(most);
-    ScrollArea::vertical()
-        .max_height(most)
-        .auto_shrink([false, true])
-        .show(ui, |ui| {
-            ui.spacing_mut().item_spacing.y = S2;
-            text::section(ui, "Background blur");
-            blur_menu(app, ui);
-            ui.add_space(S2);
-            text::section(ui, "Filter");
-            look_menu(app, ui);
-            ui.add_space(S2);
-            inset_group(ui, |ui| {
-                let mut mirrored = app.media.mirror();
-                let mirror = Row::new("Mirror my camera").hint(MIRROR_HINT);
-                if mirror.switch(ui, &mut mirrored).changed() {
-                    app.media.set_mirror(mirrored);
-                }
-                let mut framing = app.framing.enabled();
-                let row = Row::new("Face framing").hint(FRAMING_HINT);
-                if row.switch(ui, &mut framing).changed() {
-                    app.framing.set_enabled(framing);
-                }
-            });
-            import(ui, &app.luts);
-        });
+/// Blur, then the look, in one column.
+pub fn looks(app: &VeilApp, ui: &mut Ui) {
+    ui.spacing_mut().item_spacing.y = S2;
+    text::section(ui, "Background blur");
+    blur_menu(app, ui);
+    ui.add_space(S2);
+    look_section(app, ui);
 }
 
-/// Import, and why the last one failed.
-fn import(ui: &mut Ui, luts: &Library) {
-    let button = Button::secondary("Import LUT…")
-        .icon(Icon::Folder)
-        .size(Size::Dialog)
-        .wide()
-        .hint(IMPORT_HINT);
-    if button.show(ui).clicked() {
-        start_import(luts);
+/// Blur and the look side by side, for the wide space under the pre-join picture.
+pub fn strip(app: &VeilApp, ui: &mut Ui) {
+    let whole = ui.available_rect_before_wrap();
+    let mut lane = Lane::new(whole, 0.0);
+    let blur = lane.start(((whole.width() - S6) * 0.36).min(BLUR_MOST));
+    lane.start(S6);
+    let look = lane.rest();
+    let mut half = |rect, id, add: &dyn Fn(&mut Ui)| {
+        let build = UiBuilder::new().id_salt(id).max_rect(rect).layout(column(rtl()));
+        let mut ui = ui.new_child(build);
+        ui.spacing_mut().item_spacing.y = S2;
+        add(&mut ui);
+        ui.min_rect().height()
+    };
+    let left = half(blur, "strip-blur", &|ui| {
+        text::section(ui, "Background blur");
+        blur_menu(app, ui);
+    });
+    let right = half(look, "strip-look", &|ui| look_section(app, ui));
+    ui.allocate_space(vec2(whole.width(), left.max(right)));
+}
+
+/// The switch that keeps faces in view.
+pub fn framing(app: &mut VeilApp, ui: &mut Ui) {
+    let mut framing = app.framing.enabled();
+    let row = Row::new("Face framing").hint(FRAMING_HINT);
+    if row.switch(ui, &mut framing).changed() {
+        app.framing.set_enabled(framing);
     }
-    notice(ui, luts);
+}
+
+/// The look, with Import at the end of its heading.
+fn look_section(app: &VeilApp, ui: &mut Ui) {
+    let heading = text::section(ui, "Filter").rect;
+    let size = vec2(heading.width(), form(ui.ctx()).target());
+    let place = Rect::from_center_size(heading.center(), size);
+    let build = UiBuilder::new().max_rect(place).layout(across(!rtl()));
+    let import = link(&mut ui.new_child(build), "Import LUT…");
+    if hover_text(import, tr(IMPORT_HINT)).clicked() {
+        start_import(&app.luts);
+    }
+    look_menu(app, ui);
+    notice(ui, &app.luts);
 }
 
 /// Opens the system's file chooser for a `.cube` file. Does nothing if one is open.
@@ -222,7 +230,7 @@ pub fn strength(ui: &mut Ui, id: &str, percent: u8, hint: &str) -> Option<u8> {
     .inner
 }
 
-/// The Effects menu's look section: one grid of swatches for the built-in Filters and the
+/// The look: one grid of swatches for the built-in Filters and the
 /// imported LUTs (`swatches.rs`), and the look's strength.
 pub fn look_menu(app: &VeilApp, ui: &mut Ui) {
     let chosen = app.media.lut().map(|look| look.name);
@@ -239,7 +247,7 @@ pub fn look_menu(app: &VeilApp, ui: &mut Ui) {
         lut: true,
         favourite: app.luts.is_favourite(name),
     }));
-    match swatches::grid(ui, swatches::LOOKS, &cells) {
+    match swatches::grid(ui, swatches::looks(ui.available_width(), cells.len()), &cells) {
         Some(Action::Choose(i)) if i < first_lut => app.media.set_filter(Filter::ALL[i]),
         Some(Action::Choose(i)) => choose_lut(app, &names[i - first_lut]),
         Some(Action::Remove(i)) if i >= first_lut => {
@@ -264,7 +272,7 @@ pub fn look_menu(app: &VeilApp, ui: &mut Ui) {
     }
 }
 
-/// The Effects menu's blur section: Off, Light and Strong, then its strength.
+/// Blur: Off, Light and Strong, then its strength.
 pub fn blur_menu(app: &VeilApp, ui: &mut Ui) {
     blur_choice(ui, &app.media);
     if app.media.blur() != Blur::Off
@@ -307,7 +315,7 @@ fn blur_choice(ui: &mut Ui, media: &LocalMedia) {
     let chosen = ui.push_id("blur", |ui| {
         swatches::grid_with(
             ui,
-            swatches::BACKGROUNDS,
+            swatches::backgrounds(ui.available_width()),
             &cells,
             tr("Blur is not a privacy guarantee: edges and hair can show what is behind you."),
         )

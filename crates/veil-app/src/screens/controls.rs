@@ -1,10 +1,10 @@
 //! The call's floating bar (BAR-01 to BAR-05): microphone, camera, share and hand, then chat,
-//! people and more, with Leave apart at the end. The menus are in `bar_menus.rs`.
+//! people and more, with Leave apart at the end. What the arrows open is in `bar_menus.rs`.
 //!
 //! Purpose: during a call you can pick another microphone, speaker or camera and set the
 //! microphone and speaker volume without leaving, from the small arrow beside Mute and beside
-//! Stop video, as in Zoom or Teams. The menus are in `bar_menus.rs`, and the choice goes through
-//! `LocalMedia`, so the call follows. The pre-join screen has the same menus:
+//! Stop video, in a panel beside the stage (`device_settings.rs`). The choice goes through
+//! `LocalMedia`, so the call follows. The pre-join screen has the same choices:
 //! a new microphone or camera reopens its capture thread (the engine's taps stay), and a new
 //! speaker or speaker volume reaches the playback thread through `volume::Playback`.
 //!
@@ -25,7 +25,7 @@ use crate::parts::layout::{across, rtl};
 use crate::screens::call::{CallView, toggle};
 use crate::screens::panels::Panel;
 use crate::screens::share::SharePicker;
-use crate::screens::{bar_menus, effects};
+use crate::screens::bar_menus;
 use crate::shortcuts;
 use crate::theme::{LINE, PAGE, R_LG, S2, S4, S5, SURFACE};
 
@@ -92,15 +92,15 @@ fn divider(ui: &mut egui::Ui) {
 fn media_group(view: &mut CallView, app: &mut VeilApp, ui: &mut egui::Ui) {
     let gap = std::mem::take(&mut ui.spacing_mut().item_spacing.x);
     mic(app, ui, true);
-    bar_menus::audio(app, ui);
+    bar_menus::audio(view, app, ui);
     ui.add_space(gap);
     camera(app, ui, true);
-    bar_menus::video(app, ui);
+    bar_menus::video(view, app, ui);
     ui.add_space(gap);
     ui.spacing_mut().item_spacing.x = gap;
     share(view, app, ui);
     hand(view, ui);
-    effects::button(app, ui);
+    bar_menus::effects(view, ui);
 }
 
 /// The people you are with: chat, who is here, and everything else.

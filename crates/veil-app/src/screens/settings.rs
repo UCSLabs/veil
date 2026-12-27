@@ -101,7 +101,7 @@ fn calls(app: &mut VeilApp, ui: &mut Ui) {
     });
 }
 
-/// The microphone switches of the call's Audio menu, so they can be set before a call.
+/// The microphone switches of the call's Audio panel, so they can be set before a call.
 fn sound(app: &VeilApp, ui: &mut Ui) {
     let media = &app.media;
     text::section(ui, "Sound");

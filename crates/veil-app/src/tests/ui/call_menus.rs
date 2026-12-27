@@ -1,4 +1,4 @@
-//! The call bar's menus: sound, camera and More, and the menu on a person. How they fit the
+//! What the call bar opens: the Audio and Video panels and More, and the menu on a person. How they fit the
 //! window, the keyboard and Hebrew is in `call_menus/reach.rs`.
 //! The microphone and camera stay off throughout.
 
@@ -37,7 +37,7 @@ fn person_menu(page: &mut Page, name: &str) {
 }
 
 #[test]
-fn a_microphone_and_speaker_are_picked_from_the_audio_menu() {
+fn a_microphone_and_speaker_are_picked_from_the_audio_panel() {
     let mut page = in_call(false);
     page.click("Audio settings");
     // Opening reads the real devices, so these replace them.
@@ -163,7 +163,7 @@ fn a_data_use_option_explains_itself_under_the_pointer() {
 }
 
 #[test]
-fn the_video_menu_has_data_use_and_mirror_too() {
+fn the_video_panel_has_data_use_and_mirror_too() {
     let mut page = in_call(false);
     let mirror = page.app.media.mirror();
     page.click("Video settings");

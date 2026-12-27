@@ -18,6 +18,7 @@ pub mod chat_panel;
 pub mod connection;
 pub mod controls;
 pub(crate) mod cover;
+pub mod device_settings;
 pub mod dialog;
 pub mod effects;
 pub mod ended;

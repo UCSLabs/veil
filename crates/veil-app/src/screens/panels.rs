@@ -1,6 +1,7 @@
-//! The call's side panels: People (`panels/people.rs`, with the lobby), Chat (`chat_panel.rs`)
-//! and Security (`security_panel.rs`). One is open at a time. Desktop and phone share them:
-//! the part `page::side_panel` puts the panel beside the stage or in its place.
+//! The call's side panels: People (`panels/people.rs`, with the lobby), Chat (`chat_panel.rs`),
+//! Security (`security_panel.rs`), and on the desktop Audio and Video (`device_settings.rs`) and
+//! Effects (`effects.rs`). One is open at a time. Desktop and phone share them: the part
+//! `page::side_panel` puts the panel beside the stage or in its place.
 //!
 //! Invariants:
 //! - A panel's main action stays at its foot, in reach of a thumb, while the rest scrolls
@@ -11,12 +12,12 @@ use std::time::Instant;
 
 use eframe::egui::{Context, Id, ScrollArea, Ui, UiBuilder};
 
+use crate::app::VeilApp;
 use crate::parts::layout::{Form, column, form, rtl};
 use crate::parts::page;
 use crate::screens::call::CallView;
-use crate::screens::{chat_panel, security_panel};
+use crate::screens::{bar_menus, chat_panel, device_settings, effects, security_panel};
 use crate::theme::{S2, S3};
-use crate::volume::Playback;
 
 mod people;
 mod phone_invite;
@@ -26,23 +27,32 @@ pub enum Panel {
     People,
     Chat,
     Security,
+    Audio,
+    Video,
+    Effects,
 }
 
 /// Draws the open panel. Draw it before the stage, which takes what is left.
-pub fn show(view: &mut CallView, playback: &Playback, ui: &mut Ui, panel: Panel, now: Instant) {
+pub fn show(view: &mut CallView, app: &mut VeilApp, ui: &mut Ui, panel: Panel, now: Instant) {
     let (id, title) = match panel {
         Panel::People => ("people", "People"),
         Panel::Chat => ("chat", "Chat"),
         Panel::Security => ("security", "Security"),
+        Panel::Audio => ("audio", "Audio"),
+        Panel::Video => ("video", "Video"),
+        Panel::Effects => ("effects", "Effects"),
     };
     let close = match form(ui.ctx()) {
         Form::Desktop => "Close panel",
         Form::Phone => "Back",
     };
     let open = page::side_panel(ui, id, title, close, |ui| match panel {
-        Panel::People => people::show(view, playback, ui, now),
+        Panel::People => people::show(view, &app.media.playback(), ui, now),
         Panel::Chat => chat_panel::show(view, ui, now),
         Panel::Security => security_panel::show(view, ui),
+        Panel::Audio => settings(ui, id, |ui| device_settings::audio_panel(app, ui)),
+        Panel::Video => settings(ui, id, |ui| device_settings::video_panel(app, ui)),
+        Panel::Effects => settings(ui, id, |ui| effects::panel(app, ui)),
     });
     if !open {
         view.panel = None;
@@ -101,6 +111,14 @@ pub(super) fn scrolled(ui: &mut Ui, id: &str, add: impl FnOnce(&mut Ui)) {
                 add(ui);
             });
         });
+}
+
+/// A panel of settings, which follows the keyboard down.
+fn settings(ui: &mut Ui, id: &str, add: impl FnOnce(&mut Ui)) {
+    scrolled(ui, id, |ui| {
+        add(ui);
+        bar_menus::follow_keyboard(ui);
+    });
 }
 
 /// A name short enough for a line of words: the first word, and the key prefix after it where

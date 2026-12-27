@@ -154,7 +154,7 @@ pop-up from a menu: egui keeps only one.
 | `page::start(ui, id, width, \|ui, Part\| ..)` | First run, Home, joining, and the screens after a call. `draw` runs for `Part::Body`, then `Part::Actions`, which the phone keeps at the bottom. Width is `page::COLUMN` 320 |
 | `page::page(ui, id, title, back, add) -> bool` | Settings and Connection. True when back was pressed |
 | `page::back_link(ui, to) -> Response` | The same arrow elsewhere |
-| `page::side_panel(ui, id, title, close, add) -> bool` | People, Chat, Security. False once closed. Draw it before the stage |
+| `page::side_panel(ui, id, title, close, add) -> bool` | People, Chat, Security, Audio, Video, Effects. False once closed. Draw it before the stage |
 | `overlay::overlay(&ui, id, title, close, width, add) -> bool` | A dialog, or a sheet on the phone. False once closed. Width is `overlay::DIALOG` 440. Closing must mean that nothing happened |
 
 New icons: `Settings`, `More`, `Calendar`, `Plus`, `Edit`, `Search`, `Clock`, `Warn`, `Qr`,
@@ -198,7 +198,7 @@ Paths are under `crates/veil-app/src/`. Frames are the files under `ui-concept/`
 | #177 Joining and invites | start 17 to 20, F08 to F10 | M25 to M28, Fm07 to Fm09 | `screens/joining.rs`, `screens/invite.rs`, `screens/host_status.rs`, `invite_qr.rs`, `mobile/waiting.rs`, `mobile/invite.rs` |
 | #178 The call | `3 Call`, calendar 7, incall 04 and 10 to 12, F06, F07 | M29 to M31, M41, M46, M47, Fm06 | `screens/call.rs`, `screens/call_top.rs`, `screens/controls.rs`, `screens/bento.rs`, `screens/cover.rs`, `screens/speaker.rs`, `screens/stats.rs`, `widgets/tile.rs`, `layout.rs`, `layout/`, `lobby_reminder.rs`, `mobile/call.rs`, `mobile/call_bar.rs`, `mobile/focus.rs` |
 | #179 Side panels | `4 People`, panels 1 to 4, incall 05 and 06, F01 to F05 | M32 to M36, M42, Fm01 to Fm05 | `screens/panels.rs`, `screens/chat_panel.rs`, `screens/security_panel.rs`, `screens/group_check.rs`, `screens/verify_ask.rs`, `screens/effects.rs`, `screens/swatches.rs`, `lobby_gate.rs`, `mobile/panel.rs`, `mobile/people.rs`, `mobile/effects.rs` |
-| #180 Bar menus | panels 5, incall 01 to 03 | M37 to M40 | `screens/bar_menus.rs`, `screens/person_menu.rs`, `mobile/more.rs` |
+| #180 Bar menus | panels 5, incall 01 to 03 | M37 to M40 | `screens/bar_menus.rs`, `screens/device_settings.rs`, `screens/person_menu.rs`, `mobile/more.rs` |
 | #181 Sharing | incall 07 to 09 | M43 to M45 | `screens/share.rs`, `screens/share/`, `screens/share_bar.rs`, `screens/share_sound.rs`, `mobile/share.rs` |
 | #182 Leaving | `7 Call ended`, incall 13 to 17 | M48 to M53 | `screens/ended.rs`, `screens/ended/`, `handover_ui.rs`, `mobile/leave.rs` |
 
@@ -237,8 +237,9 @@ submodule of it, so `tests/ui.rs` does not change.
 
 Code moved between files and no screen changed:
 
-- `screens/controls.rs`: the menus went to `screens/bar_menus.rs` (#180), and the Effects menu and its
-  blur switch to `screens/effects.rs` (#179). The bar's buttons stayed (#178).
+- `screens/controls.rs`: the menus went to `screens/bar_menus.rs` (#180), and the effects to
+  `screens/effects.rs` (#179). The bar's buttons stayed (#178). Audio, Video and Effects are now side
+  panels, and what they hold for a device is in `screens/device_settings.rs`, which pre-join shares.
 - `screens/call.rs`: the lines said on the way in went to `screens/joining.rs` (#177).
 - `screens/panels.rs`: how guests reach the host went to `screens/host_status.rs` (#177).
 - `screens/home.rs`: the end screen went to `screens/ended.rs` (#182).
@@ -254,7 +255,9 @@ Keep the signature of a function another flow calls. These are the meeting point
 
 | Seam | Owner of the function | Caller |
 |---|---|---|
-| `bar_menus::audio`, `video`, `more`, `effects::button` | #180, #179 | `controls.rs` (#178) |
+| `bar_menus::audio`, `video`, `effects`, `more_in_call` | #180 | `controls.rs` (#178) |
+| `device_settings::audio_panel`, `video_panel`, `effects::panel` | #180, #179 | `panels.rs` (#179) |
+| `device_settings::microphones`, `speakers`, `cameras`, `effects::strip`, `effects::looks` | #180, #179 | `prejoin.rs` (#176) |
 | `person_menu` | #180 | tiles (#178), People (#179) |
 | `more::button`, `more::data_menu` | #180 | `mobile/call.rs` (#178), `mobile/prejoin.rs` (#176) |
 | `call::flip` | #178 | `mobile/prejoin.rs` (#176) |
@@ -289,7 +292,6 @@ Each is a follow-up after UI-01.
 | Drawn | For now | Issue |
 |---|---|---|
 | Rejoin, Try again, and asking again after a call | One button, Back to home, and the report link | #182 |
-| A question about the router port before the first call you host (start 16, M24) | No question. The setting stays in Connection | #176 |
 | Connection with no Save button | Connection keeps Save and its "Unsaved changes" | #173 |
 | The calendar and today's meetings on the phone (M02, M03, M16 to M19, M21, M31) | The calendar is desktop only, as #160 made it, and these issues cover the phone only where it has the screen already | #172, #175, #176, #178 |
 

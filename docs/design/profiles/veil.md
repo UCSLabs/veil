@@ -28,11 +28,12 @@ Drawings: [`../ui-concept/`](../ui-concept/) and its [slide show](../ui-concept/
 | Screen | Pattern | Primary action |
 |---|---|---|
 | Home | Start (LAY-01) | New call |
-| Pre-join | Start, with the preview as the content | Join now |
+| Pre-join | Two columns: the preview with the effects under it, and the devices, settings and main button beside it. One scrolling column in a narrow or low window | Join now |
 | Call | Workspace (LAY-03) | none: Leave is the danger action |
 | Calendar | Workspace (LAY-03) | New meeting |
 | People, Chat, Security | Side panel (LAY-04) | Admit, Send, none |
-| Effects, audio, video, More | Menus (MEN-01) | none |
+| Effects, Audio, Video | Side panel (LAY-04), so the stage moves over | none |
+| More | Menu (MEN-01) | none |
 | Settings, Connection, Connection check | Page (LAY-02) | none |
 | Leave the call, Update, Nearby code | Dialog (LAY-05) | Hand over and leave, Update, Join |
 | Call ended, Removed, Not let in | Start, two choices (STA-02) | Rejoin or Home |
@@ -50,7 +51,8 @@ Groups, left to right: **media** (microphone, camera, share screen, reactions) Â
 |---|---|
 | VEIL-01 | Microphone off: `danger-tint` fill with the crossed microphone in `danger-text`. |
 | VEIL-02 | Chat unread: `link` dot. Someone in the lobby: `warn` dot on People. |
-| VEIL-03 | Effects and data use live in the camera and More menus, not on the bar. |
+| VEIL-03 | The arrows beside the microphone and the camera, and Effects, each open a side panel. One panel is open at a time. Data use is in the Video panel and in More. |
+| VEIL-09 | Nothing is laid over a picture that can stand beside it. On Pre-join the preview has nothing on it but what is wrong with it; in a call, only names, the notes and the menu on a person. |
 
 ## Call view
 

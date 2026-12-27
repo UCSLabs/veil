@@ -1,8 +1,8 @@
-//! The call's own settings before it starts: how much data it uses, and for a host whether it
-//! goes on without them. The desktop shows them on the page ([`settings`]); the phone puts
+//! The settings before a call that are not a device's: how your picture is shown, how much data
+//! the call uses, and for a host whether it goes on without them. The desktop shows them on the page ([`settings`]); the phone puts
 //! [`data_use`] and [`mirror`] in its sheets.
 
-use eframe::egui::{Rect, Sense, Ui, UiBuilder, vec2};
+use eframe::egui::{Rect, Sense, Stroke, Ui, UiBuilder, vec2};
 
 use crate::app::VeilApp;
 use crate::data_use::DataUse;
@@ -11,7 +11,7 @@ use crate::parts::row::{Row, group};
 use crate::parts::switch::segmented;
 use crate::parts::text;
 use crate::screens::effects;
-use crate::theme::{S1, S5, TEXT, Type};
+use crate::theme::{LINE, S1, S5, TEXT, Type};
 
 /// The least height of the Data use row, as the row under it.
 const ROW: f32 = 52.0;
@@ -20,9 +20,17 @@ const CHOICES: f32 = 208.0;
 /// The settings as one block. `host` adds what only a host chooses.
 pub fn settings(app: &mut VeilApp, ui: &mut Ui, host: bool) {
     group(ui, |ui| {
+        mirror(app, ui);
+        effects::framing(app, ui);
         let label = text::line(ui, crate::i18n::tr("Data use"), Type::Body, f32::INFINITY);
         let height = ROW.max(label.size().y + S5);
         let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), height), Sense::hover());
+        // The hairline of the rows round it (`parts::row`).
+        let mut line = Lane::new(rect, 0.0);
+        line.start(S5);
+        let along = line.rest().x_range();
+        ui.painter()
+            .hline(along, rect.top(), Stroke::new(1.0, LINE));
         let mut lane = Lane::new(rect, 0.0);
         lane.end(S1 * 2.0);
         let choices = lane.end(CHOICES);

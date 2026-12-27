@@ -1,4 +1,4 @@
-//! The menus by keyboard alone, in a small window, with large text, and in Hebrew.
+//! The menus and panels of the bar by keyboard alone, in a small window, with large text, and in Hebrew.
 
 use eframe::egui::accesskit::{Node, Role};
 use eframe::egui::{FontId, Key, Modifiers, PointerButton, Rect, TextStyle, pos2, vec2};
@@ -44,11 +44,12 @@ fn key(page: &mut Page, key: Key) {
 }
 
 #[test]
-fn every_bar_menu_opens_works_and_closes_by_keyboard() {
+fn all_the_bar_opens_works_and_closes_by_keyboard() {
     let mut page = in_call(false);
     for (button, inside) in [
         ("Audio settings", "Noise suppression"),
         ("Video settings", "Mirror my camera"),
+        ("Effects", "Face framing"),
         ("More", "Data use, Saver"),
     ] {
         tab_to(&mut page, button);
@@ -106,7 +107,7 @@ fn check_inside(page: &Page, inside: &str) {
 }
 
 #[test]
-fn the_menus_stay_inside_a_small_window_with_large_text() {
+fn menus_and_panels_stay_inside_a_small_window_with_large_text() {
     for scale in [1.0, 2.0] {
         let mut page = in_call(true);
         page.ctx.global_style_mut(|style| {
@@ -118,7 +119,6 @@ fn the_menus_stay_inside_a_small_window_with_large_text() {
         page.click("Audio settings");
         page.app.devices.mics = vec![device("m1", LONG)];
         page.settle();
-        check_inside(&page, "Microphone");
         let row = page.node(LONG).map(rect).expect("the long name");
         assert!(row.left() >= 0.0 && row.right() <= page.size.x, "{row:?}");
         // The last switch starts below the fold. Tab brings it into view.
@@ -128,7 +128,10 @@ fn the_menus_stay_inside_a_small_window_with_large_text() {
         assert!(last.bottom() <= page.size.y, "{last:?}");
         key(&mut page, Key::Escape);
         page.click("Video settings");
-        check_inside(&page, "Camera");
+        tab_to(&mut page, "Mirror my camera");
+        page.settle();
+        let last = page.node("Mirror my camera").map(rect);
+        assert!(last.expect("the last row").bottom() <= page.size.y);
         key(&mut page, Key::Escape);
         // The bottom corner, where there is least room.
         let tile = page.node("Bo").map(rect).expect("a tile");

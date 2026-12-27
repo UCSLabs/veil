@@ -18,6 +18,7 @@
 use eframe::egui::{Context, Id, Key, PointerButton, Popup, Pos2, Rect, Response, Role};
 use eframe::egui::{Sense, Ui, UiBuilder, Vec2};
 
+use crate::icons::Icon;
 use crate::model::{Call, Participant};
 use crate::parts::layout::{Form, focus_ring_inside, form};
 use crate::parts::row::{Row, inset_group};
@@ -206,7 +207,14 @@ fn content(ui: &mut Ui, call: &Call, playback: &Playback, person: &Participant) 
         });
     }
     let mut level = playback.voice_level(person.id);
-    let mut heard = volume(ui, "Volume", &mut level.volume, VOICE_MAX, VOLUME_HINT);
+    let mut heard = volume(
+        ui,
+        Some(Icon::Volume),
+        "Volume",
+        &mut level.volume,
+        VOICE_MAX,
+        VOLUME_HINT,
+    );
     let moderating = call.can_moderate() && !person.is_host;
     let mut pick = None;
     block(ui, phone, |ui| {

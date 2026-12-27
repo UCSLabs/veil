@@ -96,7 +96,7 @@ fn draw(app: &mut VeilApp, ui: &mut Ui, host: bool, devices: &Devices) {
         .frame(Frame::new().fill(theme::PAGE).inner_margin(margin(S2, 0.0)))
         .show(ui, |ui| {
             let (area, _) = ui.allocate_exact_size(ui.available_size(), Sense::hover());
-            let card = preview::card(app, ui, area, devices, 0.0);
+            let card = preview::card(app, ui, area, devices);
             let corner = Rect::from_min_size(card.min, vec2(card.width(), BAR + 2.0 * S2));
             let corner = Lane::new(corner, S2).end(BAR);
             let mut corner = ui.new_child(
@@ -178,8 +178,8 @@ fn buttons(app: &mut VeilApp, ui: &mut Ui, devices: &Devices) -> Option<Sheet> {
     let row = Rect::from_center_size(row.center(), vec2(4.0 * BUTTON + 3.0 * S4, BUTTON));
     let mut ui = ui.new_child(UiBuilder::new().max_rect(row).layout(across(rtl())));
     ui.spacing_mut().item_spacing.x = S4;
-    preview::mic_button(app, &mut ui, devices, false);
-    preview::camera_button(app, &mut ui, devices, false);
+    preview::mic_button(app, &mut ui, devices);
+    preview::camera_button(app, &mut ui, devices);
     let mut sheet = None;
     for (icon, name, opens) in [
         (Icon::Effects, "Effects", Sheet::Effects),

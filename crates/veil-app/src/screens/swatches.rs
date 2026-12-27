@@ -1,4 +1,4 @@
-//! The thumbnails in the Effects menu: what each background blur, built-in Filter and imported
+//! The thumbnails of the effects: what each background blur, built-in Filter and imported
 //! LUT does, with its short name under it.
 //!
 //! Purpose: a LUT reads at a glance like the built-in filters. Its thumbnail is its tone ramp
@@ -36,16 +36,24 @@ pub struct Tiles {
     height: f32,
 }
 
-/// Three large ones, for the background.
-pub const BACKGROUNDS: Tiles = Tiles {
-    columns: 3,
-    height: 64.0,
-};
-/// Five to a row, for the look: the built-in filters fill the first.
-pub const LOOKS: Tiles = Tiles {
-    columns: 5,
-    height: 40.0,
-};
+/// Three, for the background, large where there is room.
+pub fn backgrounds(width: f32) -> Tiles {
+    Tiles {
+        columns: 3,
+        height: if width > 3.0 * LOOK_W { 64.0 } else { 40.0 },
+    }
+}
+/// For `count` looks: five to a row, which the built-in filters fill, and more where there is
+/// room.
+pub fn looks(width: f32, count: usize) -> Tiles {
+    let fit = ((width + S2) / (LOOK_W + S2)).floor();
+    Tiles {
+        columns: (fit as usize).min(count).max(5),
+        height: if width > 5.0 * LOOK_W { 64.0 } else { 40.0 },
+    }
+}
+/// The least width of a look, once there is room for more than five.
+const LOOK_W: f32 = 84.0;
 /// The star and remove buttons in a LUT's top corners.
 const CORNER: f32 = 24.0;
 

@@ -22,7 +22,7 @@ use crate::parts::layout::{column, rtl};
 use crate::parts::person;
 use crate::parts::text::{self, Place};
 use crate::screens::controls;
-use crate::theme::{self, MUTED, R_MD, S1, S2, S3, S4, TEXT, TILE, Type};
+use crate::theme::{self, MUTED, R_MD, S1, S3, S4, TEXT, TILE, Type};
 
 const AVATAR: f32 = 112.0;
 const TROUBLE_ICON: f32 = 34.0;
@@ -30,7 +30,7 @@ const TROUBLE_ICON: f32 = 34.0;
 const SPEAKING: f32 = 0.45;
 
 const NEITHER: &str = "No camera or microphone";
-const NO_MIC: &str = "Veil can't use your microphone";
+pub const NO_MIC: &str = "Veil can't use your microphone";
 
 /// What one device is doing.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -122,35 +122,6 @@ impl Devices {
         reasons.join("\n")
     }
 
-    /// The desktop's quiet line under the preview: the devices in use, or that they are off.
-    pub fn line(&self, app: &VeilApp, ui: &mut Ui) {
-        if self.neither() {
-            one_line(ui, tr(NEITHER), Type::Small, MUTED, Role::Label);
-        } else if !self.mic_trouble(ui) {
-            let choice = app.media.choice();
-            let name = |list: &[crate::devices::Device], id: &Option<String>| {
-                list.iter()
-                    .find(|device| Some(&device.id) == id.as_ref())
-                    .map(|device| device.name.clone())
-            };
-            let mic = match self.mic {
-                Device::Off => tr("Microphone off").to_owned(),
-                _ => name(&app.devices.mics, &choice.mic)
-                    .unwrap_or_else(|| tr("Default microphone").to_owned()),
-            };
-            let camera = match self.camera {
-                Device::Off => tr("Camera off").to_owned(),
-                Device::Failed(_) => tr("Camera unavailable").to_owned(),
-                // Veil's default is the first camera.
-                Device::On => name(&app.devices.cameras, &choice.camera)
-                    .or_else(|| app.devices.cameras.first().map(|first| first.name.clone()))
-                    .unwrap_or_else(|| tr("Default camera").to_owned()),
-            };
-            let both = format!("{mic} · {camera}");
-            one_line(ui, &both, Type::Small, MUTED, Role::Label);
-        }
-    }
-
     /// The phone's quiet line under the controls: who you join as, or what is missing.
     pub fn joining_line(&self, name: &str, ui: &mut Ui) {
         if self.neither() {
@@ -175,13 +146,25 @@ impl Devices {
 /// `line` in the middle of the column, cut with "…" and whole in the tooltip when it is long.
 /// It is drawn as it is, because it holds names.
 pub fn one_line(ui: &mut Ui, line: &str, role: Type, ink: Color32, spoken: Role) -> Response {
+    one_line_at(ui, line, role, ink, spoken, Place::Middle)
+}
+
+/// [`one_line`], in another place in the column.
+pub fn one_line_at(
+    ui: &mut Ui,
+    line: &str,
+    role: Type,
+    ink: Color32,
+    spoken: Role,
+    place: Place,
+) -> Response {
     let width = ui.available_width();
     let words = text::line(ui, line, role, width);
     let (rect, response) =
         ui.allocate_exact_size(vec2(width, words.size().y), eframe::egui::Sense::hover());
     response.widget_info(|| WidgetInfo::labeled(spoken, true, line));
     let cut = words.elided;
-    text::paint(ui, rect, words, Place::Middle, ink);
+    text::paint(ui, rect, words, place, ink);
     if cut {
         crate::i18n::hover_text(response, line)
     } else {
@@ -189,13 +172,11 @@ pub fn one_line(ui: &mut Ui, line: &str, role: Type, ink: Color32, spoken: Role)
     }
 }
 
-/// The microphone button, `joined` to its menu on the desktop.
-pub fn mic_button(app: &mut VeilApp, ui: &mut Ui, devices: &Devices, joined: bool) {
+/// The microphone button.
+pub fn mic_button(app: &mut VeilApp, ui: &mut Ui, devices: &Devices) {
     let on = devices.mic == Device::On;
     let hint = if on { "Mute" } else { "Unmute" };
-    let button = IconButton::device(Icon::Mic, "Microphone", on)
-        .hint(hint)
-        .joined(joined);
+    let button = IconButton::device(Icon::Mic, "Microphone", on).hint(hint);
     if button.show(ui).clicked() {
         if devices.mic.why().is_some() {
             app.media.set_mic(false);
@@ -204,13 +185,11 @@ pub fn mic_button(app: &mut VeilApp, ui: &mut Ui, devices: &Devices, joined: boo
     }
 }
 
-/// The camera button, `joined` to its menu on the desktop.
-pub fn camera_button(app: &mut VeilApp, ui: &mut Ui, devices: &Devices, joined: bool) {
+/// The camera button.
+pub fn camera_button(app: &mut VeilApp, ui: &mut Ui, devices: &Devices) {
     let on = devices.camera == Device::On;
     let hint = if on { "Stop video" } else { "Start video" };
-    let button = IconButton::device(Icon::Video, "Camera", on)
-        .hint(hint)
-        .joined(joined);
+    let button = IconButton::device(Icon::Video, "Camera", on).hint(hint);
     if button.show(ui).clicked() {
         if devices.camera.why().is_some() {
             app.media.set_camera(false);
@@ -249,10 +228,9 @@ fn measure(ui: &Ui, trouble: &Trouble, width: f32) -> (f32, f32) {
     (title.size().y, detail.size().y)
 }
 
-/// Draws the preview in `area`, leaving `controls` free at its foot for buttons laid over it.
-/// Returns the card, which fits round the whole picture (the picture is never cropped here, so
+/// Draws the preview in `area`. Returns the card, which fits round the whole picture (the picture is never cropped here, so
 /// you see all that you send).
-pub fn card(app: &VeilApp, ui: &mut Ui, area: Rect, devices: &Devices, controls: f32) -> Rect {
+pub fn card(app: &VeilApp, ui: &mut Ui, area: Rect, devices: &Devices) -> Rect {
     let picture = app.preview_video().filter(|_| devices.camera == Device::On);
     let card = match picture {
         Some((texture, size)) => {
@@ -276,8 +254,7 @@ pub fn card(app: &VeilApp, ui: &mut Ui, area: Rect, devices: &Devices, controls:
     if picture.is_some() {
         return card;
     }
-    let mut room = card.shrink(S4);
-    room.max.y -= controls;
+    let room = card.shrink(S4);
     match devices.trouble() {
         Some(trouble) => message(ui, room, devices, &trouble),
         None => empty(app, ui, room, devices),
@@ -342,9 +319,6 @@ fn message(ui: &mut Ui, room: Rect, devices: &Devices, trouble: &Trouble) {
         }
     }
 }
-
-/// The space under the bar laid over the desktop's preview.
-pub const FOOT: f32 = S4 + S2;
 
 #[cfg(test)]
 mod tests {

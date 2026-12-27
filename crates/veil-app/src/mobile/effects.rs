@@ -1,7 +1,7 @@
 //! The phone layout's effects: Filter or imported LUT, Import, Background blur and the
 //! strength of each, on the pre-join page.
 //!
-//! Purpose: the same choices as the desktop Effects menu (`screens/effects.rs`), one list each,
+//! Purpose: the same choices as the desktop (`screens/effects.rs`), one list each,
 //! with the phone's large touch targets. Choices made here stay on for the call.
 //!
 //! Invariants:

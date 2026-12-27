@@ -25,6 +25,7 @@ use crate::theme::{self, MUTED, R_MD, S1, S2, S4, TEXT, TILE, Type};
 /// How long "Copied" shows on the Copy command button, in seconds.
 const COPIED_FOR: f64 = 2.0;
 const ICON: f32 = 18.0;
+const CHECKING: &str = "Checking your firewall…";
 /// The space round the button at the end of the row.
 const PAD: f32 = 6.0;
 
@@ -57,12 +58,10 @@ pub fn says(state: &State) -> bool {
     !matches!(state, State::Unknown | State::Allowed)
 }
 
-/// Whether guests may be blocked until you do something.
-pub fn needs_you(state: &State) -> bool {
-    matches!(
-        state,
-        State::Blocked(_) | State::Failed(_) | State::Closed(..)
-    )
+/// The height of a note that only informs, such as while the firewall is being checked.
+pub fn line_height(ui: &Ui) -> f32 {
+    let line = crate::i18n::tr(CHECKING);
+    text::line(ui, line, Type::Small, f32::INFINITY).size().y
 }
 
 /// Does what was pressed.
@@ -88,7 +87,7 @@ pub fn note(
         State::Unknown | State::Allowed => return None,
         State::Checking | State::Asking => {
             let line = if *state == State::Checking {
-                "Checking your firewall…"
+                CHECKING
             } else {
                 "Confirm in the Windows prompt"
             };

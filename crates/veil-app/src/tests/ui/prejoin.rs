@@ -1,7 +1,7 @@
-//! The desktop pre-join screen: the preview with its bar of devices, the name, the
-//! call's settings, the firewall and the demo.
+//! The desktop pre-join screen: the picture with nothing on it, the devices, the name and the
+//! call's settings beside it, the effects under it, the firewall and the demo.
 
-use eframe::egui::{Key, Modifiers, vec2};
+use eframe::egui::{self, Key, Modifiers, Rect, vec2};
 use veil_media::{Blur, Filter};
 
 use super::{Folder, Page};
@@ -21,6 +21,9 @@ fn pre_join(host: bool) -> Page {
     page.settle();
     page
 }
+
+/// The microphone's row, while it is off and the computer's default.
+const MIC: &str = "Microphone off, System default";
 
 fn devices(camera: Device, mic: Device) -> Devices {
     Devices {
@@ -42,7 +45,7 @@ fn drawn(show: fn(&mut VeilApp, &mut eframe::egui::Ui)) -> Page {
     page
 }
 
-/// A window tall enough to show a whole page of Options without scrolling it.
+/// A window tall enough to show everything in the column without scrolling it.
 fn tall() -> Page {
     let mut page = pre_join(true);
     page.size = vec2(1280.0, 1600.0);
@@ -91,10 +94,10 @@ fn escape_closes_the_top_layer_before_it_leaves_the_page() {
     assert!(!page.app.diagnostics.open);
     assert!(matches!(page.app.screen, Screen::PreJoin { .. }));
 
-    page.click("Audio settings");
-    page.expect("Speaker");
+    page.click(MIC);
+    page.expect("Noise suppression");
     page.press(Modifiers::NONE, Key::Escape);
-    page.expect_none("Speaker");
+    page.expect_none("Noise suppression");
     assert!(matches!(page.app.screen, Screen::PreJoin { .. }));
 
     page.click("Your name");
@@ -107,23 +110,30 @@ fn escape_closes_the_top_layer_before_it_leaves_the_page() {
 #[test]
 fn devices_that_are_off_say_so_in_words_and_state() {
     let page = pre_join(false);
-    page.expect("Microphone off · Camera off");
+    page.expect("Microphone off");
+    page.expect("Camera off");
     assert!(!page.is_on("Microphone") && !page.is_on("Camera"));
 }
 
 #[test]
-fn devices_in_use_are_named_in_one_line() {
+fn devices_in_use_are_named() {
     let mut page = drawn(|app, ui| {
         draw(app, ui, false, &devices(Device::On, Device::On), None);
     });
     assert!(page.is_on("Microphone") && page.is_on("Camera"));
-    page.expect("Default microphone · Default camera");
+    page.app.devices = crate::devices::DeviceLists::default();
+    page.settle();
+    for name in ["Microphone, System default", "Speaker, System default", "Camera, Default camera"]
+    {
+        page.centre(name);
+    }
     page.expect("Starting camera…");
     page.app.devices.mics = vec![listed("m1", "Headset")];
     page.app.media.choose_mic(Some("m1".into()));
     page.app.devices.cameras = vec![listed("c1", "Webcam")];
     page.settle();
-    page.expect("Headset · Webcam");
+    page.centre("Microphone, Headset");
+    page.centre("Camera, Webcam");
 }
 
 #[test]
@@ -133,7 +143,8 @@ fn devices_that_do_not_work_look_off_and_you_can_still_join() {
     });
     assert!(!page.is_on("Microphone") && !page.is_on("Camera"));
     page.expect("Veil can't use your camera or microphone");
-    page.expect("No camera or microphone");
+    page.expect("Veil can't use your microphone");
+    page.expect("Camera unavailable");
     page.hover("Veil can't use your camera or microphone");
     page.expect("capture failed: open");
     // The demo, so that no engine starts.
@@ -162,7 +173,7 @@ fn one_broken_device_does_not_blame_the_other() {
         draw(app, ui, true, &devices(failed(), Device::On), None);
     });
     page.expect("Veil can't use your camera");
-    page.expect("Default microphone · Camera unavailable");
+    page.expect("Camera unavailable");
     assert!(page.is_on("Microphone"));
 }
 
@@ -239,6 +250,12 @@ fn checking_the_firewall_does_not_move_the_main_button() {
         );
     });
     page.expect("Checking your firewall…");
+    assert!((page.centre("Start call").y - still.y).abs() < 1.0);
+    let page = drawn(|app, ui| {
+        let allowed = (State::Allowed, None);
+        let off = devices(Device::Off, Device::Off);
+        draw(app, ui, true, &off, Some(&allowed));
+    });
     assert!((page.centre("Start call").y - still.y).abs() < 1.0);
 }
 
@@ -330,26 +347,27 @@ fn the_calls_settings_are_on_the_page() {
 }
 
 #[test]
-fn each_device_has_its_menu_beside_it() {
+fn each_device_opens_its_list_under_it() {
     let mut page = tall();
     // Opening a menu reads the real devices, so these replace them.
-    page.click("Audio settings");
+    page.click(MIC);
     page.app.devices.mics = vec![listed("m1", "Desk mic")];
-    page.app.devices.speakers = vec![listed("s1", "Headphones")];
     page.settle();
     page.click("Desk mic");
     assert_eq!(page.app.media.choice().mic.as_deref(), Some("m1"));
     assert!(!page.app.media.mic_on(), "choosing one does not open it");
-    if !page.shows("Headphones") {
-        page.click("Audio settings");
-        page.app.devices.speakers = vec![listed("s1", "Headphones")];
-        page.settle();
-    }
+    page.press(Modifiers::NONE, Key::Escape);
+
+    page.click("Speaker, System default");
+    page.app.devices.speakers = vec![listed("s1", "Headphones")];
+    page.settle();
     page.click("Headphones");
     assert_eq!(page.app.media.choice().speaker.as_deref(), Some("s1"));
     page.press(Modifiers::NONE, Key::Escape);
 
-    page.click("Video settings");
+    page.app.devices.cameras.clear();
+    page.settle();
+    page.click("Camera off, Default camera");
     page.app.devices.cameras = vec![listed("c1", "Webcam")];
     page.settle();
     page.click("Webcam");
@@ -358,22 +376,106 @@ fn each_device_has_its_menu_beside_it() {
 }
 
 #[test]
-fn effects_open_from_the_bar() {
+fn effects_are_in_the_open() {
     let mut page = tall();
-    page.click("Effects");
     page.click("Light");
     assert_eq!(page.app.media.blur(), Blur::Light);
     page.click("Cool");
     assert_eq!(page.app.media.filter(), Filter::Cool);
+    page.expect("Import LUT…");
+    let (mirror, framing) = (page.app.media.mirror(), page.app.framing.enabled());
+    page.click("Mirror my camera");
+    page.click("Face framing");
+    assert_eq!(page.app.media.mirror(), !mirror);
+    assert_eq!(page.app.framing.enabled(), !framing);
+}
+
+/// Shows a camera picture, and finds where it is drawn.
+fn picture(page: &mut Page) -> Rect {
+    let image = egui::ColorImage::filled([640, 360], egui::Color32::GRAY);
+    let camera = page.ctx.load_texture("camera", image, Default::default());
+    let id = camera.id();
+    page.app.preview = Some(camera);
+    page.settle();
+    let input = egui::RawInput {
+        screen_rect: Some(Rect::from_min_size(egui::Pos2::ZERO, page.size)),
+        ..Default::default()
+    };
+    let (app, draw) = (&mut page.app, page.draw);
+    let output = page.ctx.run_ui(input, |ui| draw(app, ui));
+    let found = output.shapes.iter().find_map(|shape| match &shape.shape {
+        egui::Shape::Rect(rect) if rect.fill_texture_id() == id => Some(rect.rect),
+        _ => None,
+    });
+    page.settle();
+    found.expect("the picture is drawn")
 }
 
 #[test]
-fn a_device_and_its_arrow_are_one_shape() {
-    let page = pre_join(true);
-    for (device, arrow) in [("Microphone", "Audio settings"), ("Camera", "Video settings")] {
-        let (device, arrow) = (page.rect(device), page.rect(arrow));
-        assert_eq!(device.right(), arrow.left(), "no gap");
-        assert_eq!(device.y_range(), arrow.y_range(), "nothing sticks out");
+fn nothing_stands_on_the_picture() {
+    for size in [
+        vec2(1920.0, 1040.0),
+        vec2(1280.0, 800.0),
+        vec2(880.0, 600.0),
+        vec2(480.0, 900.0),
+    ] {
+        let mut page = drawn(|app, ui| {
+            draw(app, ui, true, &devices(Device::On, Device::On), None);
+        });
+        page.size = size;
+        page.settle();
+        let picture = picture(&mut page);
+        assert!((picture.aspect_ratio() - 16.0 / 9.0).abs() < 0.02);
+        for node in &page.nodes {
+            let (Some(name), Some(b)) = (super::name_of(node), node.bounds()) else {
+                continue;
+            };
+            let at = Rect::from_min_max(
+                egui::pos2(b.x0 as f32, b.y0 as f32),
+                egui::pos2(b.x1 as f32, b.y1 as f32),
+            );
+            assert!(!picture.shrink(1.0).intersects(at), "{name} at {size:?}");
+        }
+        // Opening a device's list does not cover it either.
+        page.click("Microphone, System default");
+        let list = page.rect("Noise suppression");
+        assert!(!picture.intersects(list), "{list:?} at {size:?}");
+    }
+}
+
+#[test]
+fn a_wide_window_puts_the_picture_beside_the_controls_and_a_narrow_one_above() {
+    let mut page = drawn(|app, ui| {
+        draw(app, ui, true, &devices(Device::On, Device::On), None);
+    });
+    page.size = vec2(1280.0, 800.0);
+    page.settle();
+    let wide = picture(&mut page);
+    assert!(wide.width() > 1280.0 * 0.6, "{wide:?}");
+    for name in ["Your name", "Microphone", "Camera", "Start call"] {
+        assert!(page.rect(name).left() > wide.right(), "{name}");
+    }
+    assert!(page.rect("Light").top() > wide.bottom());
+
+    page.size = vec2(560.0, 900.0);
+    page.settle();
+    let narrow = picture(&mut page);
+    for name in ["Your name", "Microphone", "Start call"] {
+        assert!(page.rect(name).top() > narrow.bottom(), "{name}");
+    }
+}
+
+#[test]
+fn a_low_window_scrolls_to_the_last_setting_and_keeps_the_main_button() {
+    for size in [vec2(880.0, 600.0), vec2(1100.0, 440.0), vec2(480.0, 700.0)] {
+        let mut page = pre_join(true);
+        page.size = size;
+        page.settle();
+        let join = page.rect("Start call");
+        let over = join.center_top() - vec2(0.0, 40.0);
+        page.scroll_at(over);
+        assert!(page.rect("Keep going if I leave").bottom() <= join.top());
+        assert_eq!(page.rect("Start call"), join, "it does not move");
     }
 }
 
@@ -382,7 +484,7 @@ fn large_text_keeps_the_main_button_in_reach() {
     let mut page = pre_join(true);
     page.ctx.set_zoom_factor(1.5);
     page.settle();
-    for name in ["Home", "Microphone", "Start call", "Effects"] {
+    for name in ["Home", "Microphone", "Start call"] {
         page.centre(name);
     }
 }
@@ -407,25 +509,32 @@ fn small_windows_keep_everything_in_reach() {
             page.size = size;
             page.settle();
             // `centre` fails for anything off the page.
-            for name in ["Home", "Microphone", "Camera", "Start call", "Effects"] {
+            for name in ["Home", "Microphone", "Start call"] {
                 page.centre(name);
             }
-            assert!(page.centre("Camera").y + 23.0 < page.centre("Your name").y);
+            let join = page.rect("Start call");
+            assert!(Rect::from_min_size(Default::default(), size).contains_rect(join));
         }
     }
 }
 
 #[test]
-fn tab_goes_through_the_page_in_reading_order() {
+fn tab_goes_down_the_column_then_to_the_effects() {
     let mut page = pre_join(true);
+    page.app.devices = crate::devices::DeviceLists::default();
+    page.settle();
     let names = [
         "Home",
-        "Microphone",
-        "Audio settings",
-        "Camera",
-        "Video settings",
-        "Effects",
         "Your name",
+        "Microphone",
+        MIC,
+        "Mic volume",
+        "Speaker, System default",
+        "Speaker volume",
+        "Camera",
+        "Camera off, Default camera",
+        "Mirror my camera",
+        "Face framing",
         "Data use, Auto",
         "Data use, Saver",
         "Data use, Audio",
@@ -433,6 +542,11 @@ fn tab_goes_through_the_page_in_reading_order() {
         "Allow",
         "Not now",
         "Start call",
+        "Off",
+        "Light",
+        "Strong",
+        "Import LUT…",
+        "No filter",
     ];
     let mut order = Vec::new();
     for _ in 0..names.len() {
@@ -486,9 +600,12 @@ fn hebrew_says_everything_from_the_right() {
     page.settle();
     let tr = crate::i18n::tr;
     assert!(page.centre(tr("Home")).x > page.size.x * 0.8);
-    assert!(page.centre(tr("Microphone")).x > page.centre(tr("Camera")).x);
+    let name = page.centre(tr("Your name")).x;
+    assert!(page.centre(tr("Background blur")).x > name, "the picture is first");
+    assert!(page.centre(tr("Microphone")).x > name, "and so is the switch");
     let words = page.centre(tr("Your firewall may block guests"));
-    assert!(page.centre(tr("Allow guests")).x < words.x);
+    let fix = page.centre(tr("Allow guests"));
+    assert!(fix.x < words.x || fix.y > words.y, "after the words, or under");
     page.expect(tr("Keep going if I leave"));
     assert_eq!(missed::take(), Vec::<String>::new());
     set_current(Lang::En);

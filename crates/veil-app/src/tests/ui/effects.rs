@@ -1,8 +1,10 @@
-//! The Effects menu: blur, filters, mirror and framing. The camera stays off throughout.
+//! The Effects panel: blur, filters, mirror and framing. The camera stays off throughout.
 
+use eframe::egui::vec2;
 use veil_media::{Blur, Filter};
 
 use super::{Page, live};
+use crate::screens::panels::Panel;
 
 fn in_call() -> Page {
     let mut page = Page::desktop();
@@ -24,6 +26,38 @@ fn effects_set_blur_filter_mirror_and_framing() {
     page.click("Face framing");
     assert_eq!(page.app.media.mirror(), !mirror);
     assert_eq!(page.app.framing.enabled(), !framing);
+}
+
+#[test]
+fn effects_stand_beside_the_people_and_never_on_them() {
+    for size in [vec2(1280.0, 800.0), vec2(880.0, 600.0)] {
+        let mut page = in_call();
+        page.size = size;
+        page.settle();
+        let before = page.rect("Ana Silva");
+        for button in ["Effects", "Audio settings", "Video settings"] {
+            page.click(button);
+            let edge = page.rect("Close panel").left() - 300.0;
+            for name in ["Ana Silva", "Bo"] {
+                assert!(page.rect(name).right() < edge, "{name} beside {button}");
+            }
+            page.click(button);
+            page.expect_none("Close panel");
+            assert_eq!(page.rect("Ana Silva"), before, "the stage comes back");
+        }
+    }
+}
+
+#[test]
+fn one_panel_is_open_at_a_time() {
+    let mut page = in_call();
+    page.click("Chat");
+    page.click("Effects");
+    assert_eq!(page.view().panel, Some(Panel::Effects));
+    assert!(page.is_on("Effects") && !page.is_on("Chat"));
+    page.click("Audio settings");
+    page.expect("Noise suppression");
+    page.expect_none("Background blur");
 }
 
 #[test]
@@ -49,7 +83,7 @@ fn blur_says_it_is_not_a_privacy_guarantee() {
 #[test]
 fn every_effect_can_be_reached_in_a_short_window() {
     let mut page = in_call();
-    page.size = eframe::egui::vec2(1024.0, 640.0);
+    page.size = vec2(880.0, 600.0);
     page.settle();
     page.click("Effects");
     page.click("Light");
