@@ -1,0 +1,157 @@
+# Builds one commit twice, on two computers and in different folders, and compares the files.
+# Fails when a file that docs/RELEASING.md ("Repeatable builds") calls repeatable differs;
+# packaging/repeatable.json is the list. Differences in the other files are only shown.
+#
+# Runs on release tags and by hand, not on pull requests: it is eight release builds. It has no
+# secrets, signs nothing and publishes nothing, so it compares unsigned files. It does not hold
+# up release.yml: read its result before publishing the draft.
+#
+# Copy b also keeps Cargo's downloads in another folder. Keep the steps in step with
+# release.yml: the packaging scripts are shared, the runner images and toolchains are repeated.
+name: Repeatable builds
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: repeatable-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+  RUSTFLAGS: -D warnings
+
+jobs:
+  build:
+    name: ${{ matrix.platform }} (${{ matrix.copy }})
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [linux, windows, macos, android]
+        copy: [a, b]
+        include:
+          - { platform: linux, os: ubuntu-24.04, targets: "" }
+          - { platform: windows, os: windows-2025, targets: "" }
+          - { platform: macos, os: macos-15, targets: "aarch64-apple-darwin, x86_64-apple-darwin" }
+          - { platform: android, os: windows-2025, targets: aarch64-linux-android }
+          - { copy: a, folder: veil }
+          - { copy: b, folder: other/veil }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: ${{ matrix.folder }}
+    env:
+      COPY: ${{ matrix.copy }}
+      PLATFORM: ${{ matrix.platform }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          path: ${{ matrix.folder }}
+      - name: Pinned Rust version
+        id: rust
+        shell: bash
+        run: |
+          python="$(command -v python3 || command -v python)"
+          version="$("$python" tools/repeatable.py toolchain | tr -d '\r')"
+          echo "version=$version" >>"$GITHUB_OUTPUT"
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: ${{ steps.rust.outputs.version }}
+          targets: ${{ matrix.targets }}
+      - name: Keep Cargo's downloads elsewhere
+        if: matrix.copy == 'b'
+        run: |
+          "CARGO_HOME=$(Join-Path $env:RUNNER_TEMP 'cargo-home')" >> $env:GITHUB_ENV
+
+      - name: Linux build tools
+        if: matrix.platform == 'linux'
+        shell: bash
+        run: packaging/linux/install-build-deps.sh "$RUNNER_TEMP/tools"
+      - name: Install WiX
+        if: matrix.platform == 'windows'
+        run: |
+          dotnet tool install --global wix --version 5.0.2
+          wix extension add -g WixToolset.Firewall.wixext/5.0.2
+      # The same pinned SDK, NDK and JDK as android.yml.
+      - name: Pinned Android SDK and JDK
+        if: matrix.platform == 'android'
+        run: |
+          $pins = Get-Content mobile/android/toolchain.json -Raw | ConvertFrom-Json
+          "JAVA_HOME=$env:JAVA_HOME_17_X64" >> $env:GITHUB_ENV
+          "$env:JAVA_HOME_17_X64\bin" >> $env:GITHUB_PATH
+          & "$env:ANDROID_HOME\cmdline-tools\latest\bin\sdkmanager.bat" "platforms;android-$($pins.compileSdk)" "build-tools;$($pins.buildTools)" "ndk;$($pins.ndk)"
+          if ($LASTEXITCODE -ne 0) { throw 'Android SDK installation failed.' }
+
+      - name: Build and package (Linux)
+        if: matrix.platform == 'linux'
+        shell: bash
+        run: packaging/linux/package.sh
+      - name: Build and package (Windows)
+        if: matrix.platform == 'windows'
+        env:
+          VEIL_REQUIRE_WINRES: "1"
+        run: ./packaging/windows/package.ps1
+      # No signing certificate here: the programs carry an ad-hoc signature, which holds no
+      # time. The app's program is compared by itself as well, because the disk image cannot be.
+      - name: Build and package (macOS)
+        if: matrix.platform == 'macos'
+        shell: bash
+        run: |
+          packaging/macos/package.sh
+          cp target/macos-package/Veil.app/Contents/MacOS/veil-app dist/veil-app-macos-universal
+      - name: Build (Android, unsigned)
+        if: matrix.platform == 'android'
+        run: |
+          ./mobile/android/build.ps1 -AndroidSdk $env:ANDROID_HOME -Release
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Copy-Item mobile/android/app/build/outputs/apk/release/app-release-unsigned.apk dist/
+
+      # Shown when the copies ran on different images, the first thing to rule out.
+      - name: Describe this computer
+        shell: bash
+        run: |
+          {
+            echo "image: ${ImageOS:-unknown} ${ImageVersion:-unknown}"
+            rustc -vV
+            if [ "$PLATFORM" = linux ]; then gcc --version | head -1; ld --version | head -1; nasm --version; fi
+            if [ "$PLATFORM" = macos ]; then xcodebuild -version; fi
+          } | tee "dist/builder-$PLATFORM.txt"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: repeatable-${{ matrix.platform }}-${{ matrix.copy }}
+          path: ${{ matrix.folder }}/dist/
+          if-no-files-found: error
+          retention-days: 14
+
+  compare:
+    needs: build
+    # Also after a failed build: the platforms that did build are still compared, and a missing
+    # repeatable file fails this job.
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          path: src
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: repeatable-*-a
+          merge-multiple: true
+          path: a
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: repeatable-*-b
+          merge-multiple: true
+          path: b
+      - name: Compare the two builds
+        run: python3 src/tools/compare_builds.py a b

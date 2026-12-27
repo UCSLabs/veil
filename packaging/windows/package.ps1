@@ -11,7 +11,7 @@
   redistributable. Signing is sign.ps1's job: without signing secrets it warns and leaves the
   files unsigned. The approach follows ArtCraft's packaging/windows/package.ps1.
 
-  Needs: Rust (MSVC), the Windows SDK (signtool.exe), and WiX v5:
+  Needs: Rust (MSVC), Python 3 (tools/repeatable.py), the Windows SDK (signtool.exe), and WiX v5:
     dotnet tool install --global wix --version 5.0.2
     wix extension add -g WixToolset.Firewall.wixext/5.0.2
 
@@ -42,10 +42,24 @@ $TargetDir = if ($env:CARGO_TARGET_DIR) { $env:CARGO_TARGET_DIR } else { Join-Pa
 New-Item -ItemType Directory -Force -Path $Dist | Out-Null
 Write-Output "Veil $Version for Windows x64"
 
+# The same source gives the same bytes: docs/RELEASING.md, "Repeatable builds".
+. (Join-Path $PSScriptRoot '..\repeatable-env.ps1')
+$env:SOURCE_DATE_EPOCH = Get-SourceDateEpoch $Root
+$Repeatable = Join-Path $Root 'tools\repeatable.py'
+
 if (-not $SkipBuild) {
   # Static CRT. With an explicit --target, RUSTFLAGS reaches only the target's code, not build
   # scripts or proc-macros. RUSTFLAGS wins over every target-specific flag, so append to it.
-  $env:RUSTFLAGS = (("$env:RUSTFLAGS" + ' -C target-feature=+crt-static').Trim())
+  # /Brepro: the linker and compiler write a hash of the contents where they would write the
+  # time. The compiler takes /pathmap only with /experimental:deterministic.
+  $prefixes = Get-RepeatablePrefix $Root $TargetDir
+  $env:CARGO_ENCODED_RUSTFLAGS = Get-RepeatableRustFlags $prefixes @(
+    '-Ctarget-feature=+crt-static', '-Clink-arg=/Brepro')
+  foreach ($name in 'CFLAGS', 'CXXFLAGS') {
+    $name = "${name}_$($Target.Replace('-', '_'))"
+    $own = "$([Environment]::GetEnvironmentVariable($name)) /Brepro /experimental:deterministic".Trim()
+    [Environment]::SetEnvironmentVariable($name, (Get-RepeatableCFlags $own $prefixes '/pathmap:'))
+  }
   Invoke-Native "cargo build ($Target)" {
     cargo build --release --locked -p veil-app -p veil-node -p veil-probe --target $Target --manifest-path (Join-Path $Root 'Cargo.toml')
   }
@@ -91,13 +105,23 @@ $w.Write([uint16]1); $w.Write([uint16]32); $w.Write([uint32]$Png.Length); $w.Wri
 $w.Write($Png); $w.Flush()
 [IO.File]::WriteAllBytes($Ico, $stream.ToArray())
 
+# One time for every file: the MSI's cabinet records it. Signing changed the programs, so now.
+$Stamp = [DateTimeOffset]::FromUnixTimeSeconds([long]$env:SOURCE_DATE_EPOCH).UtcDateTime
+Get-ChildItem $Stage -File | ForEach-Object { $_.LastWriteTimeUtc = $Stamp }
+
 # ---- MSI ---------------------------------------------------------------------------------------
 $Msi = Join-Path $Dist "veil-$Version-windows-x64.msi"
+# WiX makes a random ProductCode; this one comes from the contents, so a package with any other
+# contents still has another code, as Windows Installer requires.
+$ProductCode = python $Repeatable msi-product-code $Version (Join-Path $PSScriptRoot 'veil.wxs') @((Get-ChildItem $Stage -File).FullName)
+if ($LASTEXITCODE -ne 0) { throw 'Cannot make the MSI product code' }
 Invoke-Native 'wix build' {
   wix build (Join-Path $PSScriptRoot 'veil.wxs') -arch x64 -ext WixToolset.Firewall.wixext `
-    -d "Version=$Version" -d "BinDir=$Stage" -d "IconPath=$Ico" -o $Msi
+    -d "Version=$Version" -d "ProductCode=$ProductCode" -d "BinDir=$Stage" -d "IconPath=$Ico" -o $Msi
 }
 Remove-Item -Force -ErrorAction SilentlyContinue ([IO.Path]::ChangeExtension($Msi, '.wixpdb'))
+# The package code and times, which WiX takes no value for. Before signing, which covers them.
+Invoke-Native 'MSI times and package code' { python $Repeatable msi $Msi }
 & (Join-Path $PSScriptRoot 'sign.ps1') $Msi
 
 # ---- portable zip ------------------------------------------------------------------------------
@@ -109,6 +133,6 @@ New-Item -ItemType Directory -Force -Path $Portable | Out-Null
 Get-ChildItem $Stage -File | Where-Object { $_.Name -notin 'installed-by-msi', 'veil.ico' } | Copy-Item -Destination $Portable
 $Zip = Join-Path $Dist "$Name.zip"
 Remove-Item -Force $Zip -ErrorAction SilentlyContinue
-Compress-Archive -Path "$Portable\*" -DestinationPath $Zip
+Invoke-Native 'zip' { python $Repeatable zip $Zip $Portable }
 
 Get-Item $Msi, $Zip | Format-Table Name, Length

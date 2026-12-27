@@ -37,6 +37,8 @@ DIST="${DIST:-$ROOT/dist}"
 CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$ROOT/target}"
 mkdir -p "$DIST"
 DIST="$(cd "$DIST" && pwd)"
+# shellcheck source=packaging/repeatable-env.sh
+. "$HERE/../repeatable-env.sh"
 IDENTITY="${MACOS_SIGN_IDENTITY:--}"
 TARGETS=(aarch64-apple-darwin x86_64-apple-darwin)
 WORK="$CARGO_TARGET_DIR/macos-package"
@@ -159,6 +161,6 @@ if [ "$NOTARISE" = 1 ]; then
   ditto -c -k --keepParent "$TOOLS_DIR" "$WORK/tools-notarise.zip"
   notarise "$WORK/tools-notarise.zip"
 fi
-tar -czf "$DIST/$TOOLS.tar.gz" -C "$WORK" "$TOOLS"
+python3 "$ROOT/tools/repeatable.py" targz "$DIST/$TOOLS.tar.gz" "$TOOLS_DIR"
 
 ls -l "$DMG" "$DIST/$TOOLS.tar.gz"

@@ -53,7 +53,8 @@ $abi = if ($Emulator) { 'x86_64' } else { 'arm64-v8a' }
 $cargoKey = $rustTarget.ToUpperInvariant().Replace('-', '_')
 $ccKey = $rustTarget.Replace('-', '_')
 $jniDir = Join-Path $PSScriptRoot "app\src\main\jniLibs\$abi"
-$variables = @('ANDROID_HOME','ANDROID_NDK_HOME','CARGO_TARGET_DIR',"CARGO_TARGET_$($cargoKey)_LINKER","CC_$ccKey","CXX_$ccKey","AR_$ccKey",'RUSTFLAGS')
+$variables = @('ANDROID_HOME','ANDROID_NDK_HOME','CARGO_TARGET_DIR',"CARGO_TARGET_$($cargoKey)_LINKER","CC_$ccKey","CXX_$ccKey","AR_$ccKey",'RUSTFLAGS',
+    'CARGO_ENCODED_RUSTFLAGS','SOURCE_DATE_EPOCH',"CFLAGS_$ccKey","CXXFLAGS_$ccKey")
 $previous = @{}
 foreach ($name in $variables) { $previous[$name] = [Environment]::GetEnvironmentVariable($name, 'Process') }
 try {
@@ -66,6 +67,16 @@ try {
     Set-Item -LiteralPath "Env:CXX_$ccKey" -Value (Join-Path $toolchain "$($rustTarget)29-clang++.cmd")
     Set-Item -LiteralPath "Env:AR_$ccKey" -Value (Join-Path $toolchain 'llvm-ar.exe')
     $env:RUSTFLAGS = (($previous.RUSTFLAGS + ' -C link-arg=-Wl,-z,max-page-size=16384').Trim())
+    if ($Release) {
+        # The same source gives the same bytes: docs/RELEASING.md, "Repeatable builds".
+        . (Join-Path $repo 'packaging\repeatable-env.ps1')
+        $env:SOURCE_DATE_EPOCH = Get-SourceDateEpoch $repo
+        $prefixes = Get-RepeatablePrefix $repo $targetRoot "+$($pins.rust)"
+        $env:CARGO_ENCODED_RUSTFLAGS = Get-RepeatableRustFlags $prefixes
+        foreach ($name in "CFLAGS_$ccKey", "CXXFLAGS_$ccKey") {
+            Set-Item -LiteralPath "Env:$name" -Value (Get-RepeatableCFlags $previous[$name] $prefixes '-ffile-prefix-map=')
+        }
+    }
     Push-Location $repo
     try {
         # A one-item array, so splatting passes the flag rather than its characters.
