@@ -204,8 +204,7 @@ fn action(ui: &mut egui::Ui, icon: Icon, label: &str, danger: bool) -> egui::Res
         painter.rect_filled(rect, CornerRadius::same(6), theme::RAISED_HOVER);
     }
     let (icon_colour, text_colour) = match (danger, hot) {
-        (true, true) => (theme::DANGER_HOVER, theme::DANGER_HOVER),
-        (true, false) => (theme::DANGER, theme::DANGER),
+        (true, _) => (theme::DANGER_TEXT, theme::DANGER_TEXT),
         (false, _) => (theme::MUTED, theme::TEXT),
     };
     let at = pos2(rect.left() + call_menus::ROW_ICON_X, rect.center().y);

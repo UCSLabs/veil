@@ -239,7 +239,7 @@ Compare it with them before letting them in.",
 fn status_icons(ui: &mut egui::Ui, person: &Participant) {
     let (rect, _) = ui.allocate_exact_size(vec2(20.0, 20.0), Sense::hover());
     if person.muted {
-        Icon::MicOff.paint(ui.painter(), rect.center(), 14.0, theme::DANGER_HOVER);
+        Icon::MicOff.paint(ui.painter(), rect.center(), 14.0, theme::DANGER_TEXT);
     } else {
         let colour = if person.speaking {
             theme::SPEAKING

@@ -110,7 +110,7 @@ pub fn section(app: &VeilApp, ui: &mut egui::Ui) {
         ui.label(
             egui::RichText::new(notice)
                 .small()
-                .color(theme::DANGER_HOVER),
+                .color(theme::DANGER_TEXT),
         );
     }
 }

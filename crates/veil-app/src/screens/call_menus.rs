@@ -176,7 +176,7 @@ pub fn choice(ui: &mut Ui, label: &str, chosen: bool) -> Response {
         painter.rect_filled(rect, CornerRadius::same(6), RAISED_HOVER);
     }
     if chosen {
-        tick(painter, pos2(rect.left() + 13.0, rect.center().y), ACCENT);
+        tick(painter, pos2(rect.left() + 13.0, rect.center().y), theme::LINK);
     }
     let text_left = rect.left() + 28.0;
     let mut job = egui::text::LayoutJob::single_section(
@@ -323,7 +323,7 @@ pub(crate) fn slider(ui: &mut Ui, gain: &mut f32, max: f32, width: f32, label: &
     let knob = pos2(x, rect.center().y);
     painter.circle_filled(knob, if active { KNOB + 1.0 } else { KNOB }, TEXT);
     if response.has_focus() {
-        painter.circle_stroke(knob, KNOB + 3.0, Stroke::new(2.0, ACCENT));
+        painter.circle_stroke(knob, KNOB + 3.0, Stroke::new(2.0, theme::LINK));
     }
     response
 }

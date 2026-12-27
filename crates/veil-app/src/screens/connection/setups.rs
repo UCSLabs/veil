@@ -75,7 +75,7 @@ pub(super) fn controls(
                 ui.label(RichText::new("Remove this setup?").small());
                 if ui
                     .add(
-                        egui::Button::new(RichText::new("Remove").color(theme::DANGER_HOVER))
+                        egui::Button::new(RichText::new("Remove").color(theme::DANGER_TEXT))
                             .min_size(egui::vec2(88.0, 32.0)),
                     )
                     .clicked()

@@ -268,7 +268,7 @@ fn home_form(
             join_section(app, ui, help, show_tooltips);
             if let Some(error) = &app.home_error {
                 ui.add_space(8.0);
-                ui.label(RichText::new(error).color(theme::DANGER_HOVER));
+                ui.label(RichText::new(error).color(theme::DANGER_TEXT));
             }
             let keys = app.keys.clone();
             let verified = move |key: &veil_security::PublicId| {
@@ -375,7 +375,7 @@ fn update_banner(app: &mut VeilApp, ui: &mut egui::Ui, width: f32) {
     let install = app.updates.install_state();
     // One row, so the form below stays in view without scrolling. Detail is in tooltips.
     card()
-        .stroke(egui::Stroke::new(1.5, theme::ACCENT))
+        .stroke(egui::Stroke::new(1.5, theme::LINK))
         .inner_margin(egui::Margin::symmetric(16, 8))
         .show(ui, |ui| {
             // `width` assumes the card's usual 20 px side margin; this one uses 16.

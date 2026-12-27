@@ -214,7 +214,7 @@ fn menu_button(ui: &mut egui::Ui, label: &str, hint: &str) -> egui::Response {
             Stroke::new(1.0, theme::LINE),
         );
         if response.has_focus() {
-            let stroke = Stroke::new(2.0, theme::ACCENT);
+            let stroke = Stroke::new(2.0, theme::LINK);
             painter.rect_stroke(rect, corners, stroke, egui::StrokeKind::Inside);
         }
         // An upward chevron, centred on the divider: the menu opens above the bar.

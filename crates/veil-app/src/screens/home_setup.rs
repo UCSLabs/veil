@@ -138,11 +138,8 @@ pub(super) fn summary(
         } else {
             "Manage connections"
         };
-        ui.add_space(4.0);
         let manage = ui.add(egui::Link::new(
-            RichText::new(manage_label)
-                .color(theme::ACCENT_HOVER)
-                .underline(),
+            RichText::new(manage_label).color(theme::LINK).underline(),
         ));
         track_help(&manage, HomeHelp::SetupManage, help);
         let manage = if show_tooltips {

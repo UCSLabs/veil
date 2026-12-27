@@ -25,7 +25,7 @@ use crate::icons::Icon;
 use crate::model::{LinkPath, Participant};
 use crate::screens::call::CallView;
 use crate::screens::group_check::{self, Group};
-use crate::theme::{self, ACCENT, MUTED, RAISED, RAISED_HOVER, TEXT};
+use crate::theme::{self, MUTED, RAISED, RAISED_HOVER, TEXT};
 use crate::widgets::{self, Tone, pill};
 
 /// The phone gets a centred header, taller rows and larger type, in the Apple manner.
@@ -121,7 +121,7 @@ fn paste_message(check: CodeCheck) -> Option<(&'static str, &'static str, egui::
         CodeCheck::Different => Some((
             "Codes do not match.",
             "Check it came from them. If it did, someone may be listening: leave the call.",
-            theme::DANGER_HOVER,
+            theme::DANGER_TEXT,
         )),
         CodeCheck::NotACode => Some((
             "That is not a Veil code.",
@@ -289,7 +289,7 @@ fn row(ui: &mut Ui, person: &Participant, open: bool) -> Response {
         painter.rect_filled(rect, corners, RAISED);
     }
     if response.has_focus() {
-        painter.rect_stroke(rect, corners, Stroke::new(2.0, ACCENT), StrokeKind::Inside);
+        painter.rect_stroke(rect, corners, Stroke::new(2.0, theme::LINK), StrokeKind::Inside);
     }
     let y = rect.center().y;
     widgets::avatar(painter, pos2(rect.left() + 6.0 + AVATAR_R, y), AVATAR_R, &person.name);

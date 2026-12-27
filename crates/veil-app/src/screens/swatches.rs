@@ -23,7 +23,7 @@ use veil_media::Filter;
 use crate::icons::Icon;
 use crate::luts::Ramp;
 use crate::media::LocalMedia;
-use crate::theme::{self, ACCENT, LINE, MUTED, RAISED, RAISED_HOVER, TEXT};
+use crate::theme::{self, LINE, MUTED, RAISED, RAISED_HOVER, TEXT};
 
 const COLUMNS: usize = 5;
 /// Rows shown before the grid scrolls.
@@ -137,7 +137,7 @@ fn one(ui: &mut Ui, area: Rect, i: usize, cell: &Swatch) -> Option<Action> {
         }
     }
     if cell.chosen {
-        painter.circle_stroke(centre, RADIUS + 3.5, Stroke::new(2.0, ACCENT));
+        painter.circle_stroke(centre, RADIUS + 3.5, Stroke::new(2.0, theme::LINK));
     }
     let colour = if cell.chosen { TEXT } else { MUTED };
     let label = painter.layout_job(one_line(&cell.short, area.width() - 6.0, colour));
@@ -205,7 +205,7 @@ fn corner_button(ui: &mut Ui, rect: Rect, id: egui::Id, label: &str, hint: &str)
     response.widget_info(|| WidgetInfo::labeled(Role::Button, true, label));
     if response.has_focus() {
         ui.painter()
-            .rect_stroke(rect, 4, Stroke::new(1.5, ACCENT), egui::StrokeKind::Inside);
+            .rect_stroke(rect, 4, Stroke::new(1.5, theme::LINK), egui::StrokeKind::Inside);
     }
     response
 }

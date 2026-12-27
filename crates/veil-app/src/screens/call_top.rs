@@ -194,7 +194,7 @@ fn chip(ui: &mut Ui, icon: Option<Icon>, label: &str, look: Look) -> Response {
         painter.rect_stroke(
             ring,
             radius,
-            Stroke::new(2.0, theme::ACCENT),
+            Stroke::new(2.0, theme::LINK),
             StrokeKind::Outside,
         );
     }

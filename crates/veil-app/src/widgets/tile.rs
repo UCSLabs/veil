@@ -105,7 +105,7 @@ pub fn name_tag(painter: &egui::Painter, rect: Rect, tile: &Tile<'_>) {
             painter,
             pos2(x + 7.0, tag.center().y),
             12.0,
-            theme::DANGER_HOVER,
+            theme::DANGER_TEXT,
         );
         x += 20.0;
     }

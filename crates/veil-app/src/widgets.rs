@@ -92,9 +92,9 @@ pub fn control(ui: &mut Ui, icon: Icon, label: &str, hint: &str, state: ControlS
         let corners = control_corners(state.split);
         painter.rect_filled(rect, corners, fill);
         if response.has_focus() {
-            painter.rect_stroke(rect, corners, Stroke::new(2.0, ACCENT), StrokeKind::Inside);
+            painter.rect_stroke(rect, corners, Stroke::new(2.0, theme::LINK), StrokeKind::Inside);
         }
-        let colour = if state.off { theme::DANGER_HOVER } else { TEXT };
+        let colour = if state.off { theme::DANGER_TEXT } else { TEXT };
         let center = pos2(rect.center().x, rect.top() + 22.0);
         if state.off {
             icon.paint_off(painter, center, 20.0, colour, fill);
@@ -111,7 +111,7 @@ pub fn control(ui: &mut Ui, icon: Icon, label: &str, hint: &str, state: ControlS
         if state.selected {
             let bar =
                 Rect::from_center_size(pos2(rect.center().x, rect.bottom() - 2.0), vec2(22.0, 3.0));
-            painter.rect_filled(bar, CornerRadius::same(2), ACCENT);
+            painter.rect_filled(bar, CornerRadius::same(2), theme::LINK);
         }
         if state.badge > 0 {
             badge(
@@ -388,7 +388,7 @@ pub fn device_error(ui: &mut Ui, error: Option<String>) {
         ui.label(
             egui::RichText::new(error)
                 .small()
-                .color(theme::DANGER_HOVER),
+                .color(theme::DANGER_TEXT),
         );
     }
 }

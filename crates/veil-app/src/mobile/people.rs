@@ -267,7 +267,7 @@ fn row(
 fn mic(ui: &mut egui::Ui, person: &Participant) {
     let (rect, _) = ui.allocate_exact_size(vec2(24.0, 24.0), Sense::hover());
     if person.muted {
-        Icon::MicOff.paint(ui.painter(), rect.center(), 18.0, theme::DANGER_HOVER);
+        Icon::MicOff.paint(ui.painter(), rect.center(), 18.0, theme::DANGER_TEXT);
     } else {
         let ink = if person.speaking {
             theme::SPEAKING

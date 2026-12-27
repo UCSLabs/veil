@@ -258,7 +258,7 @@ pub fn blur_menu(app: &VeilApp, ui: &mut Ui) {
 /// Why the last import or removal failed, in small red text, until the next try.
 pub fn notice(ui: &mut Ui, luts: &Library) {
     if let Some(why) = luts.notice() {
-        ui.label(egui::RichText::new(why).small().color(theme::DANGER_HOVER));
+        ui.label(egui::RichText::new(why).small().color(theme::DANGER_TEXT));
     }
 }
 
@@ -310,7 +310,7 @@ pub fn blur_switch(ui: &mut Ui, media: &LocalMedia) {
         ui.label(
             egui::RichText::new(notice)
                 .small()
-                .color(theme::DANGER_HOVER),
+                .color(theme::DANGER_TEXT),
         )
         .on_hover_text("Turn the camera on again when fewer apps are running, or turn blur off.");
     }
