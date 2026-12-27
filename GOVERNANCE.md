@@ -11,7 +11,9 @@ account is shared with MailCraft ([docs/CODE_SIGNING.md](docs/CODE_SIGNING.md)).
   issues or pull requests. Decisions that change the mission or trust model are recorded in
   [docs/ROADMAP.md](docs/ROADMAP.md) or as an ADR in [docs/adr/](docs/adr/).
 - **Code changes:** go through a pull request. CI must pass, including the required checks
-  on `main`. [CODEOWNERS](.github/CODEOWNERS) asks the right maintainer to review.
+  on `main`. A person other than the author approves it before it merges
+  ([CONTRIBUTING.md](CONTRIBUTING.md#code-review)). [CODEOWNERS](.github/CODEOWNERS) asks the
+  right maintainer to review.
 - **Releases:** any maintainer may cut, tag and publish a release by following
   [docs/RELEASING.md](docs/RELEASING.md). The organisation owner sets release, signing and
   supply-chain policy ([docs/CODE_SIGNING.md](docs/CODE_SIGNING.md)) and can stop a release.
