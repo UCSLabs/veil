@@ -292,8 +292,9 @@ impl Engine {
         if let Action::InviteUntilEnd(until_end) = action {
             self.shared.update(|view| view.invite_until_end = until_end);
         }
-        // Shown at once too. The host session applies it before the next knock it reads; if
-        // the call has ended, the switch no longer matters.
+        // Shown at once too, a moment before the host session applies it. Someone who knocks in
+        // that moment is treated as before the switch: with it just turned off, they wait in the
+        // lobby, where the host sees them. If the call has ended, it no longer matters.
         if let Action::Lobby(on) = action {
             self.shared.update(|view| view.lobby_on = on);
         }
