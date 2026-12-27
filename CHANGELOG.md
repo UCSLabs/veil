@@ -4,6 +4,10 @@ All notable changes to Veil. Dates are dd/mm/yyyy.
 
 ## Unreleased
 
+### Added
+
+- **Veil in Hebrew.** Choose the language on Home. Hebrew screens read from right to left.
+
 ### Fixed
 
 - **A member whose address changed is still reached directly.** A helper kept telling others

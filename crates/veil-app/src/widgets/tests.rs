@@ -2,6 +2,11 @@
 
 use super::*;
 
+/// `text` without spaces: a word wider than the row is split inside, not at a space.
+fn letters(text: &str) -> String {
+    text.split_whitespace().collect()
+}
+
 #[test]
 #[allow(clippy::expect_used)]
 fn switch_titles_and_details_are_painted_on_the_row_centre_line() {
@@ -94,7 +99,7 @@ fn switch_titles_and_details_are_painted_on_the_row_centre_line() {
                     !painted_title_lines.is_empty(),
                     "missing painted title lines for {label:?} at width={width}"
                 );
-                assert_eq!(painted_title_lines.join(" "), label);
+                assert_eq!(letters(&painted_title_lines.concat()), letters(label));
                 if detail.is_empty() {
                     assert!(painted_detail_lines.is_empty());
                 } else {
@@ -102,7 +107,7 @@ fn switch_titles_and_details_are_painted_on_the_row_centre_line() {
                         !painted_detail_lines.is_empty(),
                         "missing painted detail lines for {detail:?} at width={width}"
                     );
-                    assert_eq!(painted_detail_lines.join(" "), detail);
+                    assert_eq!(letters(&painted_detail_lines.concat()), letters(detail));
                 }
             }
         }

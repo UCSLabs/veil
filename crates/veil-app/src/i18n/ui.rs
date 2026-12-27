@@ -90,6 +90,7 @@ fn push_section(job: &mut egui::text::LayoutJob, text: &str, format: egui::TextF
     let end = job.text.len();
     job.sections.push(egui::text::LayoutSection {
         leading_space: 0.0,
+        wrap_indent: 0.0,
         byte_range: epaint::text::ByteIndex(start)..epaint::text::ByteIndex(end),
         format,
     });
