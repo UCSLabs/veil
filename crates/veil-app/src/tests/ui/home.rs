@@ -173,7 +173,8 @@ fn when_the_host_ends_the_call_you_see_why_and_how_long() {
     call.status = CallStatus::Ended("The host ended the call".into());
     page.show_call(call);
     page.expect("The host ended the call");
-    page.expect("Team call · 01:05");
+    // The seconds come from the real clock (`clock` has its own test).
+    page.expect("Team call · 01:");
     page.click("Connection report");
     assert!(page.app.diagnostics.open);
     page.press(Modifiers::NONE, Key::Escape);

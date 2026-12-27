@@ -167,7 +167,8 @@ fn a_long_wait_brings_up_a_reminder() {
     call.lobby.push(guest);
     let mut page = Page::desktop();
     page.show_call(call);
-    page.expect("Priya has waited 00:31.");
+    // The seconds come from the real clock (`clock` has its own test).
+    page.expect("Priya has waited 00:");
     page.click("Admit");
     assert_eq!(page.asked(), [Action::Admit(8)]);
     page.expect_none("Still waiting");
