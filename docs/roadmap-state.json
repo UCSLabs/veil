@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "revision": 46,
-  "updated_at": "2026-12-27T13:43:20+00:00",
+  "revision": 47,
+  "updated_at": "2026-12-27T14:01:26+00:00",
   "next_step": {
     "capability": "SHARE-01",
     "title": "Share computer sound with a screen",
@@ -315,13 +315,18 @@
     },
     "ui-space-rest": {
       "title": "Use the space on Home, Settings, Connection, Call ended",
-      "status": "active",
+      "status": "idle",
       "started_at": "2026-12-27T13:43:20+00:00",
-      "updated_at": "2026-12-27T13:43:20+00:00",
-      "note": "Reading the roadmap and current evidence."
+      "updated_at": "2026-12-27T14:01:26+00:00",
+      "note": "Unused code removed, tests and Windows strict clippy pass; next: remaining checks, release build, then ask about the UI PR"
     }
   },
   "activity": [
+    {
+      "at": "2026-12-27T14:01:26+00:00",
+      "session": "ui-space-rest",
+      "note": "Unused code removed, tests and Windows strict clippy pass; next: remaining checks, release build, then ask about the UI PR"
+    },
     {
       "at": "2026-12-27T13:43:20+00:00",
       "session": "ui-space-rest",
