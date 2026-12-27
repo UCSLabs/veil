@@ -1,6 +1,10 @@
 //! Editing a saved connection never activates it before Save changes.
 
+use super::fields::Help;
 use super::*;
+use crate::theme::{self, FORM_CONTROL_WIDTH, MUTED};
+use crate::widgets::HelpState;
+use eframe::egui::{self, Align, Layout, TextEdit};
 
 pub(super) fn controls(
     ui: &mut egui::Ui,
