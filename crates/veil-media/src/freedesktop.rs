@@ -38,14 +38,16 @@ pub fn show_notification(_window: &str, heading: &str, body: &str) -> Result<(),
 /// Closes the notifications [`show_notification`] showed. Failure is harmless: the
 /// notification stays until the person dismisses it.
 pub fn clear_notifications() {
-    let ids = std::mem::take(&mut *SHOWN.lock().unwrap_or_else(PoisonError::into_inner));
-    if ids.is_empty() {
+    let shown = || SHOWN.lock().unwrap_or_else(PoisonError::into_inner);
+    if shown().is_empty() {
         return;
     }
     pollster::block_on(async {
         let Ok(bus) = Connection::session().await else {
             return;
         };
+        // Taken only once connected, so a later clear can still close them after a failure.
+        let ids = std::mem::take(&mut *shown());
         for id in ids {
             let _ = bus
                 .call_method(Some(SERVICE), PATH, Some(SERVICE), "CloseNotification", &id)
