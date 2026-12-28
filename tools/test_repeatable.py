@@ -6,6 +6,7 @@ import shutil
 import struct
 import tempfile
 import unittest
+from unittest import mock
 import zipfile
 
 import compare_builds
@@ -70,6 +71,44 @@ class Pins(Folder):
         self.write('rust-toolchain.toml', b'[toolchain]\nchannel = "stable"\n')
         with self.assertRaises(repeatable.RepeatableError):
             repeatable.toolchain(self.root)
+
+
+class Paths(Folder):
+    """The command line takes files from the build folders only, wherever those are."""
+
+    def run_main(self, *args, **settings):
+        clean = {k: v for k, v in os.environ.items() if k not in ('CARGO_TARGET_DIR', 'DIST')}
+        clean.update(SOURCE_DATE_EPOCH=str(EPOCH), **{k: str(v) for k, v in settings.items()})
+        with mock.patch.dict(os.environ, clean, clear=True):
+            return repeatable.main([str(arg) for arg in args])
+
+    def test_build_folders_may_be_outside_the_repository(self):
+        self.write('target/veil/a')
+        dist = self.root / 'dist'
+        dist.mkdir()
+        msi = self.write('dist/veil.msi', fake_msi())
+        folders = {'CARGO_TARGET_DIR': self.root / 'target', 'DIST': dist}
+        for command, name in (('targz', 'veil.tar.gz'), ('zip', 'veil.zip')):
+            self.assertEqual(
+                self.run_main(command, dist / name, self.root / 'target/veil', **folders), 0)
+            self.assertTrue((dist / name).is_file())
+        self.assertEqual(self.run_main('msi', msi, **folders), 0)
+        self.assertEqual(msi.read_bytes(), repeatable.normalise_msi(fake_msi(), EPOCH))
+
+    def test_the_repository_needs_no_setting(self):
+        self.assertEqual(self.run_main(
+            'msi-product-code', '1.2.3', repeatable.ROOT / 'packaging/windows/veil.wxs'), 0)
+
+    def test_any_other_path_is_refused_and_left_alone(self):
+        msi = self.write('target-other/veil.msi', fake_msi())
+        target = self.root / 'target'
+        target.mkdir()
+        for path in (msi, target / '../target-other/veil.msi'):
+            for command in (('msi', path), ('msi-product-code', '1.2.3', path),
+                            ('zip', path, target), ('targz', target / 'out', path.parent)):
+                with self.assertRaises(repeatable.RepeatableError):
+                    self.run_main(*command, CARGO_TARGET_DIR=target)
+        self.assertEqual(msi.read_bytes(), fake_msi())
 
 
 class Archives(Folder):

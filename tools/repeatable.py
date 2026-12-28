@@ -12,6 +12,8 @@ library only.
   repeatable.py msi FILE                       replace the times and random id WiX writes
 
 targz, zip and msi take every time from SOURCE_DATE_EPOCH (seconds since 1970, UTC).
+Files must be in the repository, CARGO_TARGET_DIR or DIST (the package scripts' settings), which
+may be outside the repository. Any other path is refused.
 """
 import gzip
 import hashlib
@@ -42,6 +44,18 @@ def source_date_epoch():
     if not re.fullmatch(r'\d+', value):
         raise RepeatableError('SOURCE_DATE_EPOCH must be set to seconds since 1970')
     return int(value)
+
+
+def build_path(name):
+    """`name` in full, links followed, if it is in a folder that the package scripts use.
+
+    `msi` rewrites its file in place, so a wrong path must not reach a file outside the build.
+    """
+    path = Path(name).resolve()
+    for folder in (ROOT, os.environ.get('CARGO_TARGET_DIR'), os.environ.get('DIST')):
+        if folder and path.is_relative_to(Path(folder).resolve()):
+            return path
+    raise RepeatableError(f'{path} is not in the repository, CARGO_TARGET_DIR or DIST')
 
 
 # ---- toolchain pin -------------------------------------------------------------------------
@@ -194,13 +208,13 @@ def main(args):
             raise RepeatableError('\n'.join(errors))
         print(f'Every Rust version matches rust-toolchain.toml ({toolchain()})')
     elif command == 'targz' and count == 2:
-        write_targz(Path(args[1]), Path(args[2]).resolve(), source_date_epoch())
+        write_targz(build_path(args[1]), build_path(args[2]), source_date_epoch())
     elif command == 'zip' and count == 2:
-        write_zip(Path(args[1]), Path(args[2]).resolve(), source_date_epoch())
+        write_zip(build_path(args[1]), build_path(args[2]), source_date_epoch())
     elif command == 'msi-product-code' and count >= 2:
-        print(msi_product_code(args[1], [Path(name) for name in args[2:]]))
+        print(msi_product_code(args[1], [build_path(name) for name in args[2:]]))
     elif command == 'msi' and count == 1:
-        path = Path(args[1])
+        path = build_path(args[1])
         path.write_bytes(normalise_msi(path.read_bytes(), source_date_epoch()))
     else:
         print(__doc__, file=sys.stderr)
