@@ -61,7 +61,12 @@ impl Page {
     }
 
     /// The phone layout, which only Android picks by itself. It goes through the same
-    /// `App::ui` as the real app; text sizes and system bars stay the desktop's.
+    /// `App::ui` as the real app.
+    ///
+    /// shortcut: only the screens follow `VeilApp::phone`. What asks `cfg!(target_os)` itself
+    /// stays the desktop's: text and touch sizes (`widgets.rs`), system bars, and the phone
+    /// branches inside the chat, security, group check, effects, nearby, diagnostics and QR
+    /// code. Pass them the flag when a test needs one of those branches.
     pub fn phone() -> Self {
         Self::open(vec2(412.0, 1100.0), true, None)
     }

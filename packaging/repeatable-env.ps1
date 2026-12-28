@@ -37,8 +37,9 @@ function Get-RepeatablePrefix([string] $Root, [string] $TargetDir, [string[]] $T
   )
 }
 
-# CARGO_ENCODED_RUSTFLAGS: the caller's RUSTFLAGS, then $Extra, then the folders. Flags are
-# separated with 0x1f, so folders may contain spaces.
+# CARGO_ENCODED_RUSTFLAGS: the caller's flags, then $Extra, then the folders. Flags are
+# separated with 0x1f, so folders may contain spaces. As in cargo, a CARGO_ENCODED_RUSTFLAGS the
+# caller set replaces RUSTFLAGS, so a script passes the flags it needs itself in $Extra.
 function Get-RepeatableRustFlags([string[]] $Prefix, [string[]] $Extra = @()) {
   $own = if ($env:CARGO_ENCODED_RUSTFLAGS) { $env:CARGO_ENCODED_RUSTFLAGS -split [char]0x1f }
          else { "$env:RUSTFLAGS" -split '\s+' | Where-Object { $_ } }

@@ -247,6 +247,7 @@ impl CallView {
             }
             self.notify(&format!("{by} muted you. Unmute when you are ready."));
         }
+        crate::handover_ui::tell(self);
         self.sync_you(app);
         // Asking to verify, on both desktop and phone (`verify_ask.rs`).
         let verify_stay = super::verify_ask::show(self, ui.ctx())

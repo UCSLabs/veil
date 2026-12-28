@@ -66,10 +66,12 @@ try {
     Set-Item -LiteralPath "Env:CC_$ccKey" -Value $linker
     Set-Item -LiteralPath "Env:CXX_$ccKey" -Value (Join-Path $toolchain "$($rustTarget)29-clang++.cmd")
     Set-Item -LiteralPath "Env:AR_$ccKey" -Value (Join-Path $toolchain 'llvm-ar.exe')
-    $env:RUSTFLAGS = (($previous.RUSTFLAGS + ' -C link-arg=-Wl,-z,max-page-size=16384').Trim())
+    . (Join-Path $repo 'packaging\repeatable-env.ps1')
+    # Added to the encoded flags, because cargo ignores RUSTFLAGS when those are set.
+    $pageSize = '-Clink-arg=-Wl,-z,max-page-size=16384'
+    $env:CARGO_ENCODED_RUSTFLAGS = Get-RepeatableRustFlags @() $pageSize
     if ($Release) {
         # The same source gives the same bytes: docs/RELEASING.md, "Repeatable builds".
-        . (Join-Path $repo 'packaging\repeatable-env.ps1')
         $env:SOURCE_DATE_EPOCH = Get-SourceDateEpoch $repo
         $prefixes = Get-RepeatablePrefix $repo $targetRoot "+$($pins.rust)"
         $env:CARGO_ENCODED_RUSTFLAGS = Get-RepeatableRustFlags $prefixes

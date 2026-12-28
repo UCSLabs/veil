@@ -237,29 +237,35 @@ pub async fn run(
     // The presence keeps retrying a helper that blipped at join; keep its row current.
     let mut helper_tick = tokio::time::interval(std::time::Duration::from_secs(2));
     loop {
-        if std::mem::take(&mut held.undecided) {
-            session.show_lobby_again();
-        }
-        // What arrived during a link-up comes first, so nothing overtakes it. A Stay goes before
-        // even the events: it answers a question asked before them, and a later host change
-        // among them asks its own.
-        let next = if std::mem::take(&mut held.stay) {
-            handover.relay_answer(true, &call, &member, &mut session, &shared).await;
-            Next::Flow(Flow::Stay)
-        } else if let Some(event) = held.events.pop_front() {
-            Next::Event(event)
-        } else if let Some(said) = held.chat.pop_front() {
-            session.say(&said).await;
-            Next::Flow(Flow::Stay)
-        } else if let Some(raised) = held.hand.take() {
-            session.set_hand(raised).await;
-            Next::Flow(Flow::Stay)
-        } else if let Some(action) = held.asks.pop_front() {
-            ask(&mut session, &action).await;
-            Next::Flow(Flow::Stay)
-        } else if let Some(on) = held.available.take() {
-            handover.set_available(on, &member, &shared).await;
-            Next::Flow(Flow::Stay)
+        // What arrived during a link-up comes first, so nothing overtakes it.
+        let next = if let Some(due) = held.next() {
+            match due {
+                Due::Event(event) => Next::Event(event),
+                Due::LobbyAgain => {
+                    session.show_lobby_again();
+                    Next::Flow(Flow::Stay)
+                }
+                Due::StayWithRelay => {
+                    handover.relay_answer(true, &call, &member, &mut session, &shared).await;
+                    Next::Flow(Flow::Stay)
+                }
+                Due::Say(said) => {
+                    session.say(&said).await;
+                    Next::Flow(Flow::Stay)
+                }
+                Due::Hand(raised) => {
+                    session.set_hand(raised).await;
+                    Next::Flow(Flow::Stay)
+                }
+                Due::Ask(action) => {
+                    ask(&mut session, &action).await;
+                    Next::Flow(Flow::Stay)
+                }
+                Due::Available(on) => {
+                    handover.set_available(on, &member, &shared).await;
+                    Next::Flow(Flow::Stay)
+                }
+            }
         } else {
             tokio::select! {
                 command = commands.recv() => Next::Flow(match command {
@@ -414,7 +420,36 @@ struct Held {
     stay: bool,
 }
 
+/// One thing [`Held`] kept, for the guest loop to carry out. The loop matches every kind, so
+/// none can be kept and then forgotten.
+#[derive(Debug)]
+enum Due {
+    LobbyAgain,
+    StayWithRelay,
+    Event(MemberEvent),
+    Say(Action),
+    Hand(bool),
+    Ask(Action),
+    Available(bool),
+}
+
 impl Held {
+    /// Takes what is due next. A Stay goes before even the events: it answers a question asked
+    /// before them, and a later host change among them asks its own.
+    fn next(&mut self) -> Option<Due> {
+        if std::mem::take(&mut self.undecided) {
+            return Some(Due::LobbyAgain);
+        }
+        if std::mem::take(&mut self.stay) {
+            return Some(Due::StayWithRelay);
+        }
+        (self.events.pop_front().map(Due::Event))
+            .or_else(|| self.chat.pop_front().map(Due::Say))
+            .or_else(|| self.hand.take().map(Due::Hand))
+            .or_else(|| self.asks.pop_front().map(Due::Ask))
+            .or_else(|| self.available.take().map(Due::Available))
+    }
+
     fn event(&mut self, event: MemberEvent) -> Result<(), String> {
         // Terminal events always interrupt, even if the holding queue is already full.
         if let Some(reason) = ending(&event) {

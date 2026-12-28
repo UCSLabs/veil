@@ -128,6 +128,29 @@ async fn clicks_wait_for_the_link_up_and_only_the_newest_switch_counts() {
     assert_eq!(held.asks, [Action::Mute(2)]);
 }
 
+#[test]
+fn everything_kept_is_handed_over_once_and_in_order() {
+    let mut held = Held {
+        events: [MemberEvent::Reconnecting, MemberEvent::Reconnected].into(),
+        chat: [Action::Chat(1, "hi".into())].into(),
+        hand: Some(true),
+        asks: [Action::Mute(2), Action::Remove(3)].into(),
+        undecided: true,
+        available: Some(false),
+        stay: true,
+    };
+    assert!(matches!(held.next(), Some(Due::LobbyAgain)));
+    assert!(matches!(held.next(), Some(Due::StayWithRelay)), "before a later host change");
+    assert!(matches!(held.next(), Some(Due::Event(MemberEvent::Reconnecting))));
+    assert!(matches!(held.next(), Some(Due::Event(MemberEvent::Reconnected))));
+    assert!(matches!(held.next(), Some(Due::Say(Action::Chat(1, _)))));
+    assert!(matches!(held.next(), Some(Due::Hand(true))));
+    assert!(matches!(held.next(), Some(Due::Ask(Action::Mute(2)))));
+    assert!(matches!(held.next(), Some(Due::Ask(Action::Remove(3)))));
+    assert!(matches!(held.next(), Some(Due::Available(false))));
+    assert!(held.next().is_none());
+}
+
 /// What a guest still sends after a link-up in which the person chose `actions`.
 async fn sent_after_link_up(actions: Vec<Action>) -> Vec<Action> {
     link_up_with(actions, None).await.asks.into()

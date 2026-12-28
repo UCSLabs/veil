@@ -38,6 +38,10 @@ if (-not $Version) {
 }
 if ($Version -notmatch '^\d+\.\d+\.\d+$') { throw "'$Version' is not a version like 1.2.3" }
 $Dist = if ($env:DIST) { $env:DIST } else { Join-Path $Root 'dist' }
+# In full, because the build below runs in $Root and cargo reads a relative folder from there.
+if ($env:CARGO_TARGET_DIR) {
+  $env:CARGO_TARGET_DIR = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($env:CARGO_TARGET_DIR)
+}
 $TargetDir = if ($env:CARGO_TARGET_DIR) { $env:CARGO_TARGET_DIR } else { Join-Path $Root 'target' }
 New-Item -ItemType Directory -Force -Path $Dist | Out-Null
 Write-Output "Veil $Version for Windows x64"
@@ -60,9 +64,13 @@ if (-not $SkipBuild) {
     $own = "$([Environment]::GetEnvironmentVariable($name)) /Brepro /experimental:deterministic".Trim()
     [Environment]::SetEnvironmentVariable($name, (Get-RepeatableCFlags $own $prefixes '/pathmap:'))
   }
-  Invoke-Native "cargo build ($Target)" {
-    cargo build --release --locked -p veil-app -p veil-node -p veil-probe --target $Target --manifest-path (Join-Path $Root 'Cargo.toml')
-  }
+  # In $Root, where rustup reads rust-toolchain.toml: the folders above are that Rust's.
+  Push-Location $Root
+  try {
+    Invoke-Native "cargo build ($Target)" {
+      cargo build --release --locked -p veil-app -p veil-node -p veil-probe --target $Target
+    }
+  } finally { Pop-Location }
 }
 # release.yml builds first, then signs in to Azure: the sign-in lasts only five minutes.
 if ($BuildOnly) { return }

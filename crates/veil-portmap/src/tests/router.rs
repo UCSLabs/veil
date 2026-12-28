@@ -100,6 +100,7 @@ async fn a_pcp_lease_is_renewed_at_the_port_given_and_then_deleted() {
     assert_eq!(port(&log[1]), 50_001, "then for the one it was given");
     assert!(log.iter().all(|r| r[24..36] == log[0][24..36]), "one nonce");
     assert_eq!(log[3][4..8], [0; 4], "a lifetime of zero deletes it");
+    assert_eq!(port(&log[3]), 50_002, "at the port the router moved it to");
 }
 
 #[cfg(not(target_os = "macos"))]

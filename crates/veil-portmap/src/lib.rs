@@ -212,6 +212,10 @@ impl Lease {
             external = SocketAddrV4::new(*external_ip, external.port());
         }
         self.external = external;
+        // The next renewal and the delete must name the port the router holds now.
+        if let Way::Pcp { request, .. } = &mut self.way {
+            request.external_port = external.port();
+        }
         if self.lifetime.is_some() {
             self.lifetime = Some(lifetime);
         }

@@ -1,6 +1,6 @@
 //! A persistent call's handover on the desktop (ADR 0010 §5, §7, §8 and §9): the host's leave
 //! dialog, the member's Available to host switch, the relay question and the one-line notices.
-//! The phone keeps its plain Leave, which counts as Automatic.
+//! The phone keeps its plain Leave, which counts as Automatic, and shows the notices too.
 //!
 //! Invariants:
 //! - Automatic (best connection) is the default pick, and the list shows names and a
@@ -63,11 +63,15 @@ pub fn row(view: &mut CallView, ui: &mut egui::Ui) {
     }
 }
 
-/// Shows whatever handover dialog or notice is due this frame.
-pub fn show(view: &mut CallView, ctx: &egui::Context) {
+/// Says a one-line notice that is due, on the desktop and the phone.
+pub fn tell(view: &mut CallView) {
     if let Some(notice) = view.call.handover.notice.take() {
         view.notify(&notice);
     }
+}
+
+/// Shows whatever handover dialog is due this frame.
+pub fn show(view: &mut CallView, ctx: &egui::Context) {
     relay_question(view, ctx);
     if view.leave_dialog.is_some() && !view.call.is_host {
         view.leave_dialog = None;
