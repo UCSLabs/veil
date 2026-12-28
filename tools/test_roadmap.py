@@ -8,7 +8,7 @@ import tempfile
 import threading
 import unittest
 
-from roadmap import Handler
+from roadmap import ROOT, Handler
 from roadmap_state import mutate, read_state, scaffold, set_capability
 
 
@@ -66,20 +66,27 @@ class PreviewAllowListTests(unittest.TestCase):
         self.addCleanup(self.server.shutdown)
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
 
-    def status(self, path):
+    def get(self, path):
         connection = HTTPConnection('127.0.0.1', self.server.server_port, timeout=5)
         self.addCleanup(connection.close)
         connection.request('GET', path)
-        return connection.getresponse().status
+        return connection.getresponse()
 
-    def test_roadmap_links_to_decision_records_open(self):
-        self.assertEqual(self.status('/adr/0011-keep-own-transport-revisit-iroh.md'), 200)
+    def test_every_decision_record_opens_as_plain_text(self):
+        records = sorted((ROOT / 'docs/adr').glob('*.md'))
+        self.assertTrue(records)
+        for record in records:
+            with self.subTest(record=record.name):
+                response = self.get(f'/adr/{record.name}')
+                self.assertEqual(response.status, 200)
+                self.assertEqual(response.getheader('Content-Type'), 'text/plain; charset=utf-8')
+                self.assertEqual(response.read(), record.read_bytes())
 
     def test_files_outside_the_documentation_stay_hidden(self):
         for path in ('/adr/', '/adr/missing.md', '/adr/../../Cargo.toml', '/adr/%2e%2e/%2e%2e/README.md',
                      '/roadmap-state.json', '/../tools/roadmap.py'):
             with self.subTest(path=path):
-                self.assertEqual(self.status(path), 404)
+                self.assertEqual(self.get(path).status, 404)
 
 
 if __name__ == '__main__':

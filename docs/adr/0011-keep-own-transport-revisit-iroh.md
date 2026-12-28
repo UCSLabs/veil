@@ -39,10 +39,11 @@ in place of quinn, and learning from iroh's relay for NET-01.
 
 ## Considered options
 
-- **Move to iroh now.** Rejected for the reasons above. It would give TCP 443 fallback, multipath
-  QUIC and hybrid key exchange sooner, but would put Local only and pinned identities at risk.
+- **Move to iroh now.** Rejected for the reasons above. It would give TCP 443 fallback and hybrid
+  key exchange sooner, and multipath QUIC, which Veil has not planned, but would put Local only and
+  pinned identities at risk.
 - **Keep quinn and never look again.** Rejected. iroh is ahead on TCP 443 fallback
-  (NET-01) and hybrid key exchange (PQ-01), and has multipath QUIC, which Veil has not planned.
+  (NET-01) and hybrid key exchange (PQ-01), and has multipath QUIC.
 - **Keep Veil's layer, test noq, and look at iroh again later** (chosen). noq started as a quinn
   fork and still accepts a custom UDP socket, so the Local only filter could probably stay.
 

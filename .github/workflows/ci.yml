@@ -102,3 +102,6 @@ jobs:
         run: cargo deny --locked check advisories bans sources
       - name: Licences
         run: python3 tools/licences.py --check
+      # Standard library only: the tests never render the page.
+      - name: Roadmap tool tests
+        run: python3 tools/test_roadmap.py

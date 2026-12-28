@@ -558,7 +558,8 @@ Signal added post-quantum key agreement (PQXDH) and a post-quantum ratchet to it
 - Transport: enable hybrid TLS 1.3 key exchange (X25519MLKEM768) in rustls for every QUIC
   hop, so control traffic and invite fetches gain the same protection. noq's pure-Rust ML-KEM
   for ring is one candidate; [ADR 0011](adr/0011-keep-own-transport-revisit-iroh.md)
-  lists the port knock and fallback checks.
+  lists two checks: no silent fallback to classical-only peers, and a port knock that survives
+  a repeated ClientHello.
 - Negotiate the suite by protocol version. An older client fails clearly, never falls back
   silently to a classical-only call when both ends support the hybrid.
 - Record post-quantum signatures as a later step; harvest-now-decrypt-later affects key
