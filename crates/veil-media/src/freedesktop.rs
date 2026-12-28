@@ -11,6 +11,7 @@
 //! - Only notifications this process showed are closed, by the ids the service returned.
 
 use std::collections::HashMap;
+use std::future::Future;
 use std::sync::{Mutex, PoisonError};
 
 use zbus::{Connection, Variant};
@@ -38,22 +39,31 @@ pub fn show_notification(_window: &str, heading: &str, body: &str) -> Result<(),
 /// Closes the notifications [`show_notification`] showed. Failure is harmless: the
 /// notification stays until the person dismisses it.
 pub fn clear_notifications() {
-    let shown = || SHOWN.lock().unwrap_or_else(PoisonError::into_inner);
-    if shown().is_empty() {
-        return;
-    }
     pollster::block_on(async {
-        let Ok(bus) = Connection::session().await else {
+        let Some((bus, ids)) = take_connected(&SHOWN, Connection::session()).await else {
             return;
         };
-        // Taken only once connected, so a later clear can still close them after a failure.
-        let ids = std::mem::take(&mut *shown());
         for id in ids {
             let _ = bus
                 .call_method(Some(SERVICE), PATH, Some(SERVICE), "CloseNotification", &id)
                 .await;
         }
     });
+}
+
+/// Empties `shown`, but only once `connecting` works, so a later clear can still close the
+/// notifications after a failure. With nothing shown it does not connect at all.
+async fn take_connected<B, E>(
+    shown: &Mutex<Vec<u32>>,
+    connecting: impl Future<Output = Result<B, E>>,
+) -> Option<(B, Vec<u32>)> {
+    let ids = || shown.lock().unwrap_or_else(PoisonError::into_inner);
+    if ids().is_empty() {
+        return None;
+    }
+    let bus = connecting.await.ok()?;
+    let taken = std::mem::take(&mut *ids());
+    Some((bus, taken))
 }
 
 async fn notify(summary: &str, body: &str) -> zbus::Result<u32> {
@@ -106,6 +116,24 @@ fn escape_markup(text: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_failed_connection_keeps_the_ids_for_a_later_clear() {
+        let shown = Mutex::new(vec![4, 7]);
+        let down = take_connected(&shown, async { Err::<(), _>("no session bus") });
+        assert_eq!(pollster::block_on(down), None);
+        assert_eq!(*shown.lock().unwrap(), [4, 7]);
+        let up = take_connected(&shown, async { Ok::<_, &str>("bus") });
+        assert_eq!(pollster::block_on(up), Some(("bus", vec![4, 7])));
+        assert!(shown.lock().unwrap().is_empty());
+        let unused = take_connected(
+            &shown,
+            std::future::poll_fn(|_| -> std::task::Poll<Result<(), ()>> {
+                panic!("nothing to close, so nothing to connect to")
+            }),
+        );
+        assert_eq!(pollster::block_on(unused), None);
+    }
 
     #[test]
     fn markup_is_shown_as_text() {
