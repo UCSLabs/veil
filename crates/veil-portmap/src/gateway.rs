@@ -124,7 +124,7 @@ fn is_tunnel(interface: &str, kinds: &[&str]) -> bool {
 /// hexadecimal in the kernel's (little-endian) order. Off-route when that interface has subnet
 /// routes and `local` is in none of them, or `local` is on it and `tunnel` says it is one. Also
 /// off-route when a default route without a gateway leaves through a tunnel (`ip route add default
-/// dev wg0`) and either no default route names a gateway or this one has a lower metric.
+/// dev wg0`) and its metric is lower than that of every other default route.
 /// `ppp` is not taken for a tunnel here: Linux also uses it for the internet connection itself.
 #[cfg_attr(not(target_os = "linux"), allow(dead_code, reason = "Linux only"))]
 fn parse_proc_route(text: &str, local: Ipv4Addr, tunnel: impl Fn(&str) -> bool) -> Option<Found> {
@@ -152,16 +152,22 @@ fn parse_proc_route(text: &str, local: Ipv4Addr, tunnel: impl Fn(&str) -> bool) 
             .fold((false, false), |(_, on_it), here| (true, on_it || here))
     };
     let defaults = || rows.iter().filter(|r| r.1 == 0 && r.5 == 0);
-    let Some((iface, gateway, metric)) = defaults()
+    // The kernel takes the lowest metric, so a tunnel with it carries the call's traffic, even
+    // when its route names no gateway. An equal metric is not evidence enough.
+    let on_link_tunnel =
+        |r: &&(&str, u32, u32, u32, u32, u32)| (r.3 & RTF_GATEWAY == 0 || r.2 == 0) && tunnel(r.0);
+    let others = defaults().filter(|r| !on_link_tunnel(r)).map(|r| r.4).min();
+    let preferred = defaults()
+        .filter(on_link_tunnel)
+        .any(|r| others.is_none_or(|metric| r.4 < metric));
+    let Some((iface, gateway)) = defaults()
         .filter(|r| r.3 & RTF_GATEWAY != 0 && r.2 != 0)
         .min_by_key(|r| (!subnets(r.0).1, r.4))
-        .map(|r| (r.0, ip(r.2), r.4))
+        .map(|r| (r.0, ip(r.2)))
     else {
-        return defaults().any(|r| tunnel(r.0)).then_some(Found::OffRoute);
+        return preferred.then_some(Found::OffRoute);
     };
     let (has_subnets, on_it) = subnets(iface);
-    // The kernel takes the lowest metric, so such a tunnel carries the call's traffic.
-    let preferred = defaults().any(|r| r.3 & RTF_GATEWAY == 0 && r.4 < metric && tunnel(r.0));
     let vpn = preferred || (on_it && tunnel(iface));
     Some(if vpn || (has_subnets && !on_it) {
         Found::OffRoute
@@ -288,6 +294,12 @@ mod tests {
         assert_eq!(parse_proc_route(&beside(600), LOCAL, wg), Some(Found::OffRoute));
         assert_eq!(parse_proc_route(&beside(600), LOCAL, none), router);
         assert_eq!(parse_proc_route(&beside(0), LOCAL, wg), router, "the tunnel is not preferred");
+        // A line without a gateway carries the traffic, and the tunnel stands by.
+        let standby = text.replace("0001\t0\t0\t0\t", "0001\t0\t0\t100\t")
+            + "eth0\t00000000\t00000000\t0001\t0\t0\t50\t00000000\t0\t0\t0\n";
+        assert_eq!(parse_proc_route(&standby, LOCAL, wg), None);
+        let standby = standby + "wlan0\t00000000\t0101A8C0\t0003\t0\t0\t600\t00000000\t0\t0\t0\n";
+        assert_eq!(parse_proc_route(&standby, LOCAL, wg), router);
     }
 
     #[test]

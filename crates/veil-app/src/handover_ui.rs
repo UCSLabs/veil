@@ -63,10 +63,12 @@ pub fn row(view: &mut CallView, ui: &mut egui::Ui) {
     }
 }
 
-/// Says a one-line notice that is due, on the desktop and the phone.
-pub fn tell(view: &mut CallView) {
+/// Says a one-line notice that is due, on the desktop and the phone. Call it after the panels:
+/// a click there, such as Admit, sets a notice of its own that would replace this one.
+pub fn tell(view: &mut CallView, ctx: &egui::Context) {
     if let Some(notice) = view.call.handover.notice.take() {
         view.notify(&notice);
+        ctx.request_repaint(); // the phone has drawn this frame's notice already
     }
 }
 

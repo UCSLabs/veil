@@ -247,13 +247,13 @@ impl CallView {
             }
             self.notify(&format!("{by} muted you. Unmute when you are ready."));
         }
-        crate::handover_ui::tell(self);
         self.sync_you(app);
         // Asking to verify, on both desktop and phone (`verify_ask.rs`).
         let verify_stay = super::verify_ask::show(self, ui.ctx())
             || crate::handover_ui::leave_clicked(self);
         if app.phone {
             let stay = crate::mobile::call(self, app, ui) && verify_stay;
+            crate::handover_ui::tell(self, ui.ctx());
             if self.call.is_host && !self.call.demo {
                 crate::invite_qr::show(ui.ctx(), &self.call.invite_full);
             }
@@ -272,6 +272,7 @@ impl CallView {
         app.lobby_alerts = self.lobby_alerts;
         crate::lobby_reminder::show(self, ui.ctx(), now);
         crate::lobby_gate::show(self, ui.ctx());
+        crate::handover_ui::tell(self, ui.ctx());
         crate::handover_ui::show(self, ui.ctx());
         egui::CentralPanel::default()
             .frame(

@@ -52,6 +52,17 @@ fn a_handover_notice_is_shown_once_on_the_phone() {
 }
 
 #[test]
+fn a_notice_shows_over_an_open_panel_on_the_phone() {
+    for panel in [Panel::People, Panel::Chat, Panel::Security] {
+        let mut page = on_phone(live(false, &["Ana"]));
+        page.view().panel = Some(panel);
+        page.view().call.handover.notice = Some("Choose again.".into());
+        page.settle();
+        page.expect("Choose again.");
+    }
+}
+
+#[test]
 fn the_menu_changes_the_view_and_opens_security() {
     let mut page = on_phone(live(false, &["Ana", "Bo"]));
     page.click("Call options");

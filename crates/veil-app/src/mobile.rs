@@ -325,6 +325,7 @@ pub fn call(view: &mut CallView, app: &mut VeilApp, ui: &mut egui::Ui) -> bool {
                     );
                 });
                 ui.add_space(8.0);
+                notice(view, ui);
                 if panel == Panel::People {
                     egui::ScrollArea::vertical()
                         .id_salt(page_id)
@@ -361,17 +362,22 @@ pub fn call(view: &mut CallView, app: &mut VeilApp, ui: &mut egui::Ui) -> bool {
                 }
                 ui.add_space(8.0);
             }
-            if let Some((message, at)) = &view.notice
-                && at.elapsed() < Duration::from_secs(3)
-            {
-                w::label(ui, message, 13.0, false, w::ON_SELECTED);
-            }
+            notice(view, ui);
             stage(view, app, ui);
         });
     if view.panel == Some(Panel::Chat) {
         view.call.unread = 0;
     }
     stay
+}
+
+/// The last notice, for three seconds, above the stage or the open panel.
+fn notice(view: &CallView, ui: &mut egui::Ui) {
+    if let Some((message, at)) = &view.notice
+        && at.elapsed() < Duration::from_secs(3)
+    {
+        w::label(ui, message, 13.0, false, w::ON_SELECTED);
+    }
 }
 
 fn invitation(view: &mut CallView, ui: &mut egui::Ui) {
