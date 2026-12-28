@@ -1,6 +1,6 @@
 """Draws Veil's mark and writes every icon file the app and the installers use.
 
-Purpose: one place for the logo's geometry, so the README logo, the window icon and the
+Purpose: one place for the logo's geometry, so the vector logo, the window icon and the
 installer icons always match. The mark is the shipped icon (design concept 33b) without its
 rounded teal square: two rings around a disc, with the V cut out of the disc (transparent).
 The mark is plain white.
@@ -84,7 +84,7 @@ def render(size, form):
 
 
 def svg():
-    """The full mark as SVG, for the README. The V is a mask, so it is a true cut-out."""
+    """The full mark as SVG, for the roadmap page and the Linux package. The V is a mask, so it is a true cut-out."""
     s = 256 * (1 - PAD)
 
     def n(value):
