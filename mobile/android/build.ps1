@@ -74,6 +74,7 @@ try {
         # The same source gives the same bytes: docs/RELEASING.md, "Repeatable builds".
         $env:SOURCE_DATE_EPOCH = Get-SourceDateEpoch $repo
         $prefixes = Get-RepeatablePrefix $repo $targetRoot "+$($pins.rust)"
+        # Adds to the flags set above, so the page size stays.
         $env:CARGO_ENCODED_RUSTFLAGS = Get-RepeatableRustFlags $prefixes
         foreach ($name in "CFLAGS_$ccKey", "CXXFLAGS_$ccKey") {
             Set-Item -LiteralPath "Env:$name" -Value (Get-RepeatableCFlags $previous[$name] $prefixes '-ffile-prefix-map=')

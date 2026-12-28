@@ -19,7 +19,8 @@ All notable changes to Veil. Dates are dd/mm/yyyy.
 ### Fixed
 
 - **A port the router moved is closed when the call ends.** With PCP, Veil renewed and removed the
-  first port it was given, so a moved one stayed open for up to 20 minutes.
+  first port it was given, so a moved one stayed open for up to 20 minutes. This covers ports on
+  IPv4 and openings in the router's IPv6 firewall.
 - **A guest's clicks are no longer lost while links are being made.** While Veil was still
   connecting to other people, a moderator's mute or remove, an ask to verify and Available to
   host did nothing. Available to host even showed as on, but the host never heard of it. They

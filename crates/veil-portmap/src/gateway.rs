@@ -18,8 +18,9 @@
 //!   "On-link" (WireGuard) or split in two halves (OpenVPN), and neither is listed as a gateway.
 //! - Linux: `local` lies in none of the subnets on the default route's interface (wg-quick and
 //!   Tailscale exit nodes route by policy, so the main table still names the physical router),
-//!   or the call's own default route, or the only one, is on a tunnel. The kernel says which interfaces are
-//!   tunnels (`/sys/class/net`), so one with a name of its own, such as `tun-home`, counts too.
+//!   or the call's own default route, the only one, or a preferred one that names no gateway is
+//!   on a tunnel. The kernel says which interfaces are tunnels (`/sys/class/net`), so one with a
+//!   name of its own, such as `tun-home`, counts too.
 //! - macOS: the route's interface is a tunnel (`utun`, `ipsec`, `ppp`, `tun`, `tap`). Asking for
 //!   a real destination, not `default`, also finds a VPN that adds two half routes.
 //!
@@ -122,8 +123,8 @@ fn is_tunnel(interface: &str, kinds: &[&str]) -> bool {
 /// one on an interface whose subnet holds `local` first, then lowest metric. Addresses are
 /// hexadecimal in the kernel's (little-endian) order. Off-route when that interface has subnet
 /// routes and `local` is in none of them, or `local` is on it and `tunnel` says it is one. Also
-/// off-route when no default route names a gateway and one leaves through a tunnel, which is how
-/// `ip route replace default dev wg0` looks.
+/// off-route when a default route without a gateway leaves through a tunnel (`ip route add default
+/// dev wg0`) and either no default route names a gateway or this one has a lower metric.
 /// `ppp` is not taken for a tunnel here: Linux also uses it for the internet connection itself.
 #[cfg_attr(not(target_os = "linux"), allow(dead_code, reason = "Linux only"))]
 fn parse_proc_route(text: &str, local: Ipv4Addr, tunnel: impl Fn(&str) -> bool) -> Option<Found> {
@@ -151,15 +152,17 @@ fn parse_proc_route(text: &str, local: Ipv4Addr, tunnel: impl Fn(&str) -> bool) 
             .fold((false, false), |(_, on_it), here| (true, on_it || here))
     };
     let defaults = || rows.iter().filter(|r| r.1 == 0 && r.5 == 0);
-    let Some((iface, gateway)) = defaults()
+    let Some((iface, gateway, metric)) = defaults()
         .filter(|r| r.3 & RTF_GATEWAY != 0 && r.2 != 0)
         .min_by_key(|r| (!subnets(r.0).1, r.4))
-        .map(|r| (r.0, ip(r.2)))
+        .map(|r| (r.0, ip(r.2), r.4))
     else {
         return defaults().any(|r| tunnel(r.0)).then_some(Found::OffRoute);
     };
     let (has_subnets, on_it) = subnets(iface);
-    let vpn = on_it && tunnel(iface);
+    // The kernel takes the lowest metric, so such a tunnel carries the call's traffic.
+    let preferred = defaults().any(|r| r.3 & RTF_GATEWAY == 0 && r.4 < metric && tunnel(r.0));
+    let vpn = preferred || (on_it && tunnel(iface));
     Some(if vpn || (has_subnets && !on_it) {
         Found::OffRoute
     } else {
@@ -276,6 +279,15 @@ mod tests {
         let wg = |interface: &str| interface == "wg0";
         assert_eq!(parse_proc_route(text, LOCAL, wg), Some(Found::OffRoute));
         assert_eq!(parse_proc_route(text, LOCAL, none), None, "no tunnel, no warning");
+
+        // `ip route add default dev wg0`: the router's own route stays.
+        let router = Some(Found::Gateway(Ipv4Addr::new(192, 168, 1, 1)));
+        let beside = |metric: u32| {
+            format!("{text}wlan0\t00000000\t0101A8C0\t0003\t0\t0\t{metric}\t00000000\t0\t0\t0\n")
+        };
+        assert_eq!(parse_proc_route(&beside(600), LOCAL, wg), Some(Found::OffRoute));
+        assert_eq!(parse_proc_route(&beside(600), LOCAL, none), router);
+        assert_eq!(parse_proc_route(&beside(0), LOCAL, wg), router, "the tunnel is not preferred");
     }
 
     #[test]

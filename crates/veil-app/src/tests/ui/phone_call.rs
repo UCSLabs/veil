@@ -43,7 +43,7 @@ fn a_host_alone_can_copy_or_show_the_invite() {
 }
 
 #[test]
-fn a_lobby_choice_that_was_not_sent_is_said_on_the_phone() {
+fn a_handover_notice_is_shown_once_on_the_phone() {
     let mut page = on_phone(live(false, &["Ana"]));
     page.view().call.handover.notice = Some("Choose again.".into());
     page.settle();
