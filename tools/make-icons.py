@@ -6,7 +6,7 @@ rounded teal square: two rings around a disc, with the V cut out of the disc (tr
 The mark is plain white.
 
 Writes:
-- crates/veil-app/assets/veil-logo.svg  the README logo (vector)
+- crates/veil-app/assets/veil-logo.svg  the logo (vector), for the roadmap page and the Linux package
 - crates/veil-app/assets/veil-256.png   window icon, and the 256 px size of every package
 - crates/veil-app/assets/veil.ico       exe icon, 16 to 256 px
 - crates/veil-app/assets/icons/veil-<n>.png   the other sizes: Linux installs 16 to 512 in
