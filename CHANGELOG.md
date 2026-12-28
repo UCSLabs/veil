@@ -24,6 +24,13 @@ All notable changes to Veil. Dates are dd/mm/yyyy.
   Veil keep working and use the registered address, as before. Not yet tried on a real
   network change.
 
+### Security
+
+- zbus 6.9.0 for RUSTSEC-2026-0724 (Linux). Another program in the same desktop session could cut
+  Veil's D-Bus connection. Notifications, the desktop portal and KDE screen sharing now use the
+  fixed release. The keyring and screen-reader support stay exposed through zbus 5, which has no
+  fix yet. No data is exposed. Not yet tried on a real Linux desktop.
+
 ## 0.1.20, 08/12/2026
 
 ### Added

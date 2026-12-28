@@ -8,6 +8,8 @@ all-features = true
 [advisories]
 version = 2
 yanked = "deny"
+# Fails once an ignored advisory no longer applies, so an exception cannot outlive its reason.
+unused-ignored-advisory = "deny"
 ignore = [
     # zbus 6 absorbed these crates; zbus 5 stays until accesskit/atspi (egui's screen-reader
     # support) and secret-service move to zbus 6. Unmaintained, no vulnerability.
@@ -15,10 +17,12 @@ ignore = [
     { id = "RUSTSEC-2026-0371", reason = "zbus_names merged into zbus 6; zbus 5 waits on accesskit/atspi and secret-service" },
     { id = "RUSTSEC-2026-0372", reason = "zvariant_derive merged into zbus 6; zbus 5 waits on accesskit/atspi and secret-service" },
     # zbus 5 has no fixed release. A program on the same Linux desktop session can cut Veil's
-    # D-Bus connection, so a notification, keyring or screen-reader call fails; it exposes no data.
+    # D-Bus connection, so a keyring or screen-reader call fails; it exposes no data. Veil's own
+    # code (notifications, portal, KDE sharing) uses zbus 6.
     # zbus 6 is fixed from 6.9.0 and the ban below keeps older 6.x out, because an ignored
-    # advisory is ignored for every version. Remove both when zbus 5 leaves Cargo.lock.
-    { id = "RUSTSEC-2026-0724", reason = "local denial of service; no fixed zbus 5 release, and accesskit/atspi still need zbus 5" },
+    # advisory is ignored for every version. Remove both, and the entry in
+    # .cargo/audit.toml, when zbus 5 leaves Cargo.lock.
+    { id = "RUSTSEC-2026-0724", reason = "local denial of service; no fixed zbus 5 release, and accesskit/atspi, secret-service and the keyring store still need zbus 5" },
 ]
 
 [bans]

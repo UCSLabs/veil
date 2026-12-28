@@ -13,8 +13,7 @@
 use std::collections::HashMap;
 use std::sync::{Mutex, PoisonError};
 
-use zbus::blocking::Connection;
-use zbus::zvariant::Value;
+use zbus::{Connection, Variant};
 
 const SERVICE: &str = "org.freedesktop.Notifications";
 const PATH: &str = "/org/freedesktop/Notifications";
@@ -27,7 +26,8 @@ static SHOWN: Mutex<Vec<u32>> = Mutex::new(Vec::new());
 
 /// Shows a notification. `_window` is unused: the desktop raises Veil from the urgency hint.
 pub fn show_notification(_window: &str, heading: &str, body: &str) -> Result<(), String> {
-    let id = notify(heading, &escape_markup(body)).map_err(|e| e.to_string())?;
+    let id =
+        pollster::block_on(notify(heading, &escape_markup(body))).map_err(|e| e.to_string())?;
     SHOWN
         .lock()
         .unwrap_or_else(PoisonError::into_inner)
@@ -42,42 +42,48 @@ pub fn clear_notifications() {
     if ids.is_empty() {
         return;
     }
-    let Ok(bus) = Connection::session() else {
-        return;
-    };
-    for id in ids {
-        let _ = bus.call_method(Some(SERVICE), PATH, Some(SERVICE), "CloseNotification", &id);
-    }
+    pollster::block_on(async {
+        let Ok(bus) = Connection::session().await else {
+            return;
+        };
+        for id in ids {
+            let _ = bus
+                .call_method(Some(SERVICE), PATH, Some(SERVICE), "CloseNotification", &id)
+                .await;
+        }
+    });
 }
 
-fn notify(summary: &str, body: &str) -> zbus::Result<u32> {
-    let bus = Connection::session()?;
-    let mut hints: HashMap<&str, Value> = HashMap::new();
-    hints.insert("desktop-entry", Value::from(DESKTOP_ENTRY));
+async fn notify(summary: &str, body: &str) -> zbus::Result<u32> {
+    let bus = Connection::session().await?;
+    let mut hints: HashMap<&str, Variant> = HashMap::new();
+    hints.insert("desktop-entry", Variant::from(DESKTOP_ENTRY));
     // Normal urgency: shown like a chat message, not held on screen like an alarm.
-    hints.insert("urgency", Value::U8(1));
+    hints.insert("urgency", Variant::U8(1));
     // Many daemons play a sound only when asked; this is the theme's chat message sound.
-    hints.insert("sound-name", Value::from("message-new-instant"));
-    hints.insert("category", Value::from("im.received"));
+    hints.insert("sound-name", Variant::from("message-new-instant"));
+    hints.insert("category", Variant::from("im.received"));
     let actions: Vec<&str> = Vec::new();
     // Notify(app_name, replaces_id, app_icon, summary, body, actions, hints, expire_timeout),
     // with -1 leaving the timeout to the desktop.
-    let reply = bus.call_method(
-        Some(SERVICE),
-        PATH,
-        Some(SERVICE),
-        "Notify",
-        &(
-            "Veil",
-            0u32,
-            DESKTOP_ENTRY,
-            summary,
-            body,
-            actions,
-            hints,
-            -1i32,
-        ),
-    )?;
+    let reply = bus
+        .call_method(
+            Some(SERVICE),
+            PATH,
+            Some(SERVICE),
+            "Notify",
+            &(
+                "Veil",
+                0u32,
+                DESKTOP_ENTRY,
+                summary,
+                body,
+                actions,
+                hints,
+                -1i32,
+            ),
+        )
+        .await?;
     reply.body().deserialize::<u32>()
 }
 
