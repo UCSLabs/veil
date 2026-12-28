@@ -499,15 +499,6 @@ interface's index. The code is `crates/veil-portmap` and `crates/veil-app/src/en
   [DEPENDENCIES.md](DEPENDENCIES.md). It is generated from `Cargo.lock` by
   `python tools/licences.py`, which also fails if a crate's licence is not allowed. Run it with
   `--check` before each commit that changes `Cargo.lock`.
-- Known vulnerability, Linux only: the keyring and screen-reader support still use `zbus` 5, which
-  has no fix for RUSTSEC-2026-0724. Another program in your desktop session can cut those D-Bus
-  connections, so a screen reader may stop working with Veil, or Veil may fail to read its key
-  from the keyring. Veil then uses a new device key for that run only and does not load your
-  verified list, so people you verified show as not verified and changes to the list are not
-  saved. The saved files are left as they are: your usual key and list return on a later start
-  when the keyring answers. It exposes no data. Notifications, the desktop portal and KDE screen sharing
-  use the fixed `zbus` 6.9.0. The exception is in [deny.toml](../deny.toml), and goes when
-  `accesskit`, `atspi`, `secret-service` and the keyring store leave `zbus` 5.
 - Only permissive licences are allowed (MIT, Apache-2.0, BSD, ISC, Zlib and similar). Copyleft
   licences (GPL, LGPL, MPL) are kept out so anyone can reuse any part of Veil. For this reason
   Veil writes its own MLS crypto backend instead of using `openmls_rust_crypto` (which pulls in

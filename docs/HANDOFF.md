@@ -523,7 +523,7 @@ the PR state before acting on an older next-step list.
     5.2.1 parses without quick-xml. The resolver held it back only because the workspace says
     Rust 1.85 and it asks for 1.87; it is Linux-only, so the Windows build is unchanged.
     `deny.toml` is the advisory policy now. `.cargo/audit.toml` repeats only the
-    vulnerabilities ignored there, not the unmaintained crates or the bans. Do not run a
+    vulnerabilities ignored there (none now), not the unmaintained crates or the bans. Do not run a
     plain `cargo update` expecting it to stay: re-check `cargo tree -i quick-xml` after any lockfile change.
   Every audit finding (M1 to M4, L1 to L7) is now fixed.
 

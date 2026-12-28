@@ -1,4 +1,4 @@
 # Advisories a local `cargo audit` accepts. CI runs cargo-deny instead: deny.toml is the policy and
-# holds the reasons. Keep this list the same as the vulnerabilities ignored there.
+# holds the reasons. Keep this list the same as the vulnerabilities ignored there. None are accepted now.
 [advisories]
-ignore = ["RUSTSEC-2026-0724"]
+ignore = []
