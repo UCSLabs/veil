@@ -10,7 +10,7 @@
 
 use eframe::egui::{self, RichText};
 
-use crate::firewall::{Firewall, Profile, State};
+use crate::firewall::{Failure, Firewall, Profile, State};
 use crate::icons::Icon;
 use crate::theme::{self, MUTED};
 use crate::widgets::{Tone, pill};
@@ -122,36 +122,8 @@ pub fn show(firewall: &Firewall, ui: &mut egui::Ui) {
     }
 }
 
-/// Windows failure reasons come from `crate::firewall` as English text, some with the OS
-/// error appended; translate the known shapes and keep that OS detail verbatim.
-fn translate_failure(why: &str) -> String {
-    for (prefix, template) in [
-        ("cannot find Veil: ", "cannot find Veil: {detail}"),
-        (
-            "cannot start PowerShell: ",
-            "cannot start PowerShell: {detail}",
-        ),
-        (
-            "cannot talk to PowerShell: ",
-            "cannot talk to PowerShell: {detail}",
-        ),
-        ("PowerShell failed: ", "PowerShell failed: {detail}"),
-    ] {
-        if let Some(detail) = why.strip_prefix(prefix) {
-            return crate::i18n::trf(template, &[("detail", detail)]);
-        }
-    }
-    if let Some(code) = why
-        .strip_prefix("netsh failed (")
-        .and_then(|rest| rest.strip_suffix(')'))
-    {
-        return crate::i18n::trf("netsh failed ({code})", &[("code", code)]);
-    }
-    crate::i18n::tr(why).to_owned()
-}
-
-fn failed_tooltip(why: &str, profile: Option<Profile>) -> String {
-    let why = translate_failure(why);
+fn failed_tooltip(why: &Failure, profile: Option<Profile>) -> String {
+    let why = why.text();
     if profile.is_some() {
         why
     } else {
@@ -228,62 +200,74 @@ mod tests {
         }
     }
 
-    #[test]
-    fn failed_tooltip_translates_reason_with_and_without_profile() {
-        let _lock = lock_lang_for_test();
-        let _he = LangGuard::set(Lang::He);
-        let reason = "could not read the firewall rules";
-        let he_reason = crate::i18n::tr(reason);
-        assert_ne!(he_reason, reason);
-
-        let with_profile = failed_tooltip(reason, Some(Profile::Private));
-        assert_eq!(with_profile, he_reason);
-
-        let without_profile = failed_tooltip(reason, None);
-        assert!(
-            without_profile.contains(he_reason),
-            "got: {without_profile}"
-        );
-        assert!(
-            !without_profile.contains(reason),
-            "untranslated English remained: {without_profile}"
-        );
+    fn has_hebrew(text: &str) -> bool {
+        text.chars().any(|c| ('\u{0590}'..='\u{05FF}').contains(&c))
     }
 
     #[test]
-    fn failed_tooltip_translates_windows_reasons_built_with_an_os_error() {
+    fn failed_tooltip_translates_every_reason_and_the_unknown_network_sentence() {
         let _lock = lock_lang_for_test();
         let os_error = "The system cannot find the file specified. (os error 2)";
-        // (reason as `crate::firewall` builds it, its English part, its verbatim detail)
-        let mut reasons: Vec<(String, &str, &str)> = [
-            "cannot find Veil",
-            "cannot start PowerShell",
-            "cannot talk to PowerShell",
-            "PowerShell failed",
-        ]
-        .into_iter()
-        .map(|english| (format!("{english}: {os_error}"), english, os_error))
-        .collect();
-        reasons.push((
-            format!("netsh failed ({:?})", Some(5)),
-            "netsh failed",
-            "Some(5)",
-        ));
-        for (reason, english, detail) in &reasons {
-            let reason = reason.as_str();
+        // (failure, its English text, the part kept as the system gave it)
+        let cases = [
+            (
+                Failure::FindVeil(os_error.into()),
+                format!("cannot find Veil: {os_error}"),
+                os_error,
+            ),
+            (
+                Failure::StartPowerShell(os_error.into()),
+                format!("cannot start PowerShell: {os_error}"),
+                os_error,
+            ),
+            (
+                Failure::TalkToPowerShell(os_error.into()),
+                format!("cannot talk to PowerShell: {os_error}"),
+                os_error,
+            ),
+            (
+                Failure::PowerShell(os_error.into()),
+                format!("PowerShell failed: {os_error}"),
+                os_error,
+            ),
+            (
+                Failure::ReadRules,
+                "could not read the firewall rules".into(),
+                "",
+            ),
+            (
+                Failure::UnusablePath,
+                "Veil's path cannot be used in a rule".into(),
+                "",
+            ),
+            (
+                Failure::Declined,
+                "Windows did not allow the change".into(),
+                "",
+            ),
+            (
+                Failure::Netsh(Some(5)),
+                "netsh failed (Some(5))".into(),
+                "Some(5)",
+            ),
+        ];
+        for (failure, english, detail) in &cases {
             let _en = LangGuard::set(Lang::En);
-            assert_eq!(failed_tooltip(reason, Some(Profile::Private)), reason);
+            assert_eq!(&failed_tooltip(failure, Some(Profile::Private)), english);
 
             let _he = LangGuard::set(Lang::He);
-            for profile in [Some(Profile::Private), None] {
-                let he = failed_tooltip(reason, profile);
-                assert!(
-                    he.chars().any(|c| ('\u{0590}'..='\u{05FF}').contains(&c)),
-                    "expected Hebrew in {he:?}"
-                );
-                assert!(!he.contains(*english), "untranslated English in {he:?}");
-                assert!(he.contains(*detail), "OS detail missing in {he:?}");
-            }
+            let reason = failed_tooltip(failure, Some(Profile::Private));
+            assert!(has_hebrew(&reason), "expected Hebrew in {reason:?}");
+            assert!(reason.contains(detail), "OS detail missing in {reason:?}");
+
+            // Without a known network the reason is followed by what to do. Check that part on
+            // its own: the reason's Hebrew must not hide an untranslated sentence.
+            let whole = failed_tooltip(failure, None);
+            let sentence = whole.strip_prefix(&reason);
+            assert!(
+                sentence.is_some_and(|s| has_hebrew(s) && !s.contains("could not tell")),
+                "expected {reason:?} then a Hebrew sentence, got {whole:?}"
+            );
         }
     }
 }
