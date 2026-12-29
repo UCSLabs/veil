@@ -62,6 +62,7 @@ use veil_security::Identity;
 mod apart;
 mod forwarder_check;
 mod hosting;
+mod lobby;
 mod moderated;
 pub(super) mod successor;
 

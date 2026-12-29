@@ -48,11 +48,13 @@ jobs:
       matrix:
         os: [ubuntu-24.04, macos-15]
     # macOS runs on UCSLabs' own Mac (org runner group `macos`) for pushes and branches of this
-    # repository; fork pull requests keep GitHub's macos-15, so outside code never runs on it.
+    # repository; fork and Dependabot pull requests keep GitHub's macos-15, so outside code never
+    # runs on it before a person has reviewed it.
     # The check name stays `build (macos-15)` either way. release.yml stays on hosted runners.
     runs-on: >-
       ${{ matrix.os == 'macos-15'
-      && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository)
+      && (github.event_name == 'push' || (github.event.pull_request.head.repo.full_name == github.repository
+      && github.event.pull_request.user.login != 'dependabot[bot]'))
       && fromJSON('["self-hosted","macOS","ARM64"]') || matrix.os }}
     timeout-minutes: 60
     steps:
@@ -81,6 +83,10 @@ jobs:
         run: cargo build --locked -p veil-app -p veil-node -p veil-probe
       - name: Log folder tests
         run: cargo test --locked -p veil-app log::tests
+      # Compiled on Linux only, so the Windows job never runs them.
+      - name: Linux notification tests
+        if: runner.os == 'Linux'
+        run: cargo test --locked -p veil-media --lib freedesktop
 
   supply-chain:
     runs-on: ubuntu-latest
@@ -92,7 +98,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
         with:
           toolchain: stable
-      - uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
+      - uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
         with:
           tool: cargo-deny@0.20.2
       # Advisories, yanked crates, bans and sources (deny.toml); licences are the next step's.

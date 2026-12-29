@@ -227,7 +227,7 @@ pub(super) async fn finish_checked_plan(
 }
 
 #[cfg(test)]
-mod integration;
+pub(super) mod integration;
 
 #[cfg(test)]
 mod tests {

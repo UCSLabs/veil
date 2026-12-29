@@ -140,7 +140,7 @@ impl Call {
         });
         loop {
             match within(self.events.recv()).await.unwrap() {
-                HostEvent::Knock(device) => {
+                HostEvent::Knock(device, _) => {
                     self.host.decide(device, true).await.unwrap();
                     break;
                 }
