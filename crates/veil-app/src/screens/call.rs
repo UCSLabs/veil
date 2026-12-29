@@ -249,11 +249,13 @@ impl CallView {
         }
         self.sync_you(app);
         // Asking to verify, on both desktop and phone (`verify_ask.rs`).
+        // The phone has no leave dialog, so its Leave is always the plain one.
         let verify_stay = super::verify_ask::show(self, ui.ctx())
-            || crate::handover_ui::leave_clicked(self);
+            || (!app.phone && crate::handover_ui::leave_clicked(self));
         if app.phone {
             let stay = crate::mobile::call(self, app, ui) && verify_stay;
             crate::handover_ui::tell(self, ui.ctx());
+            crate::handover_ui::relay_question(self, ui.ctx());
             if self.call.is_host && !self.call.demo {
                 crate::invite_qr::show(ui.ctx(), &self.call.invite_full);
             }

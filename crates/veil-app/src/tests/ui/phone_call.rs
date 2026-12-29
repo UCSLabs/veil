@@ -5,6 +5,7 @@ use std::time::Instant;
 use super::{Page, live, waiting};
 use crate::app::Screen;
 use crate::data_use::DataUse;
+use crate::model::verify_ask::{Stage, VerifyAsk};
 use crate::model::{Action, Call, CallStatus};
 use crate::screens::call::View;
 use crate::screens::panels::Panel;
@@ -60,6 +61,35 @@ fn a_notice_shows_over_an_open_panel_on_the_phone() {
         page.settle();
         page.expect("Choose again.");
     }
+}
+
+#[test]
+fn the_phone_asks_before_your_relay_changes() {
+    for (button, stay) in [("Stay", true), ("Leave", false)] {
+        let mut page = on_phone(live(false, &["Ana"]));
+        page.view().call.handover.relay_ask = Some("Ana".into());
+        page.settle();
+        page.expect("Your relay changes");
+        // The call's own Leave can share the name, and the dialog is drawn after it.
+        page.click_last(button);
+        assert_eq!(page.asked(), [Action::RelayChange(stay)]);
+        page.expect_none("Your relay changes");
+    }
+}
+
+#[test]
+fn a_host_on_the_phone_leaves_a_failed_check_at_once() {
+    let mut call = live(true, &["Ana"]);
+    call.handover.persistent = true;
+    let id = call.participants.iter().find(|p| p.name == "Ana").expect("Ana").id;
+    call.verify_ask = Some(VerifyAsk {
+        id,
+        name: String::from("Ana"),
+        stage: Stage::Comparing { same: false },
+    });
+    let mut page = on_phone(call);
+    page.click("Leave call");
+    assert!(!matches!(page.app.screen, Screen::Call(_)));
 }
 
 #[test]

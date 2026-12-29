@@ -73,8 +73,9 @@ fn a_quick_reaction_is_sent_and_a_second_click_takes_it_back() {
     let reactions = &page.view().call.chat[0].reactions;
     assert_eq!(reactions.len(), 1);
     assert!(reactions[0].includes_you());
-    page.view().call.react(7, "🎉");
+    page.click("🎉 1");
     assert_eq!(page.asked(), [Action::React(7, "🎉".into(), false)]);
+    assert!(page.view().call.chat[0].reactions.is_empty());
 }
 
 #[test]

@@ -1,6 +1,7 @@
 //! A persistent call's handover on the desktop (ADR 0010 §5, §7, §8 and §9): the host's leave
 //! dialog, the member's Available to host switch, the relay question and the one-line notices.
-//! The phone keeps its plain Leave, which counts as Automatic, and shows the notices too.
+//! The phone keeps its plain Leave, which counts as Automatic. It shows the relay question and
+//! the notices too.
 //!
 //! Invariants:
 //! - Automatic (best connection) is the default pick, and the list shows names and a
@@ -63,8 +64,9 @@ pub fn row(view: &mut CallView, ui: &mut egui::Ui) {
     }
 }
 
-/// Says a one-line notice that is due, on the desktop and the phone. Call it after the panels:
-/// a click there, such as Admit, sets a notice of its own that would replace this one.
+/// Says a one-line notice that is due, on the desktop and the phone. Call it after the panels,
+/// so that this notice wins on purpose: it is said only once, and a click there, such as Admit,
+/// may have set a notice of its own in the same frame.
 pub fn tell(view: &mut CallView, ctx: &egui::Context) {
     if let Some(notice) = view.call.handover.notice.take() {
         view.notify(&notice);
@@ -166,8 +168,9 @@ fn leave_dialog(view: &mut CallView, ctx: &egui::Context, mut state: LeaveDialog
     Some(state)
 }
 
-/// Relay-only member: the new host's relay is another machine. Stay or leave.
-fn relay_question(view: &mut CallView, ctx: &egui::Context) {
+/// Relay-only member: the new host's relay is another machine. Stay or leave. On the desktop
+/// and the phone, because no answer within 20 seconds leaves the call.
+pub fn relay_question(view: &mut CallView, ctx: &egui::Context) {
     let Some(name) = view.call.handover.relay_ask.clone() else {
         return;
     };
