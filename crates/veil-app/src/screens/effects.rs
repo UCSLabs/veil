@@ -291,6 +291,9 @@ pub fn blur_switch(ui: &mut Ui, media: &LocalMedia) {
             Color32::TRANSPARENT
         };
         painter.rect_filled(part, CornerRadius::same(6), fill);
+        if chosen {
+            call_menus::chosen_edge(painter, part, 6);
+        }
         if response.has_focus() {
             painter.rect_stroke(part, 6, Stroke::new(2.0, TEXT), StrokeKind::Inside);
         }
@@ -313,5 +316,41 @@ pub fn blur_switch(ui: &mut Ui, media: &LocalMedia) {
                 .color(theme::DANGER_TEXT),
         )
         .on_hover_text("Turn the camera on again when fewer apps are running, or turn blur off.");
+    }
+}
+
+#[cfg(all(test, windows))]
+mod tests {
+    use super::*;
+    use crate::parts::layout::Form;
+    use crate::parts::testing::{Bench, painted};
+    use crate::screens::share::dock::sound_switch;
+
+    /// The edges in the mark colour, which show what is chosen without relying on the fill.
+    fn edges(output: &egui::FullOutput) -> Vec<Rect> {
+        let edge = |shape: &egui::epaint::ClippedShape| match &shape.shape {
+            egui::Shape::Rect(rect) if rect.stroke.color == theme::LINK => Some(rect.rect),
+            _ => None,
+        };
+        output.shapes.iter().filter_map(edge).collect()
+    }
+
+    #[test]
+    fn only_what_is_chosen_has_an_edge() {
+        let mut bench = Bench::new(Form::Desktop, false);
+        let media = LocalMedia::new(bench.ctx.clone());
+        media.set_blur(Blur::Strong);
+        let output = bench.frame(|ui| blur_switch(ui, &media));
+        let words = painted(&output, blur_label(Blur::Strong));
+        let found = edges(&output);
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(words.is_some_and(|words| found[0].contains_rect(words)));
+        for on in [false, true] {
+            let output = bench.frame(|ui| {
+                call_menus::toggle_button(ui, Icon::Mirror, "Mirror my camera", on);
+                sound_switch(ui, on, vec2(124.0, 40.0));
+            });
+            assert_eq!(edges(&output).len(), if on { 2 } else { 0 });
+        }
     }
 }

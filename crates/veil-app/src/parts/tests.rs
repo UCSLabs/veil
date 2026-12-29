@@ -3,7 +3,7 @@
 //!
 //! Windows only, because the theme's fonts come from the system.
 
-use eframe::egui::{Key, Role, Sense, Ui, vec2};
+use eframe::egui::{Key, Role, Sense, Ui, output::OutputEvent, vec2};
 
 use super::button::{self, Button};
 use super::chip::{self, Meaning};
@@ -147,6 +147,69 @@ fn the_keyboard_presses_what_has_the_focus() {
     bench.press(Key::Space);
     draw(&mut bench);
     assert!(on);
+}
+
+#[test]
+fn a_switch_row_announces_the_state_it_was_just_given() {
+    let mut bench = Bench::new(Form::Desktop, false);
+    let mut on = false;
+    let mut draw = |bench: &mut Bench| {
+        bench.frame(|ui| {
+            group(ui, |ui| Row::new("Quiet joins").switch(ui, &mut on));
+        })
+    };
+    let at = named(&nodes(&draw(&mut bench)), "Quiet joins")
+        .rect
+        .center();
+    bench.click(at);
+    let mut said = Vec::new();
+    for _ in 0..2 {
+        for event in draw(&mut bench).platform_output.events {
+            if let OutputEvent::Clicked(info) = event {
+                said.push(info.selected);
+            }
+        }
+    }
+    assert_eq!(said, [Some(true)]);
+    assert!(on);
+}
+
+#[test]
+fn a_short_link_is_still_a_fingertip_wide() {
+    let found = Bench::new(Form::Phone, false).nodes(|ui| {
+        button::link(ui, "Go");
+        button::centred_link(ui, "Hm");
+    });
+    for name in ["Go", "Hm"] {
+        let rect = named(&found, name).rect;
+        assert!(rect.width() >= 43.9, "{name} {rect:?}");
+    }
+}
+
+#[test]
+fn a_field_turned_off_as_enter_is_pressed_submits_nothing() {
+    for off in [false, true] {
+        let mut bench = Bench::new(Form::Desktop, false);
+        let mut value = String::from("abc");
+        let mut submitted = false;
+        let mut draw = |bench: &mut Bench, off: bool| {
+            let output = bench.frame(|ui| {
+                if off {
+                    ui.disable();
+                }
+                submitted |= Field::new(&mut value, "Invite link").show(ui).submitted;
+            });
+            nodes(&output)
+        };
+        let at = named(&draw(&mut bench, false), "Invite link").rect.center();
+        bench.click(at);
+        draw(&mut bench, false);
+        draw(&mut bench, false);
+        bench.press(Key::Enter);
+        draw(&mut bench, off);
+        draw(&mut bench, off);
+        assert_eq!(submitted, !off);
+    }
 }
 
 #[test]

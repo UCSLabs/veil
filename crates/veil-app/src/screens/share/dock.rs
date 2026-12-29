@@ -16,6 +16,7 @@ use veil_media::screen;
 
 use super::{Clicked, SharePicker, Step};
 use crate::icons::Icon;
+use crate::screens::call_menus::chosen_edge;
 use crate::share::SoundSupport;
 use crate::theme::{self, ACCENT, MUTED, RAISED, RAISED_HOVER, TEXT};
 use crate::widgets::{Tone, pill_sized};
@@ -158,6 +159,9 @@ pub(in crate::screens) fn sound_switch(ui: &mut Ui, on: bool, size: egui::Vec2) 
         _ => RAISED,
     };
     painter.rect_filled(rect, CornerRadius::same(theme::RADIUS), fill);
+    if enabled && on {
+        chosen_edge(painter, rect, theme::RADIUS);
+    }
     if response.has_focus() {
         painter.rect_stroke(
             rect.expand(2.0),

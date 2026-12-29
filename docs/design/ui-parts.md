@@ -121,7 +121,7 @@ pop-up from a menu: egui keeps only one.
 
 | Signature | When |
 |---|---|
-| `page::start(ui, id, width, \|ui, Part\| ..)` | First run, Home, joining, and the screens after a call. `draw` runs for `Part::Body`, then `Part::Actions`, which the phone keeps at the bottom. Width is `page::COLUMN` 320 |
+| `page::start(ui, id, width, \|ui, Part\| ..)` | First run, Home, joining, and the screens after a call. `draw` runs once for `Part::Body` and once for `Part::Actions`. The phone keeps the actions at the bottom and draws them first, so neither part may rely on the other having run. Width is `page::COLUMN` 320 |
 | `page::page(ui, id, title, back, add) -> bool` | Settings and Connection. True when back was pressed |
 | `page::back_link(ui, to) -> Response` | The same arrow elsewhere |
 | `page::side_panel(ui, id, title, close, add) -> bool` | People, Chat, Security. False once closed. Draw it before the stage |

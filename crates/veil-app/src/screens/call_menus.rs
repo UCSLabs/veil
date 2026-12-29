@@ -348,6 +348,17 @@ pub(crate) fn slider_sized(
     response
 }
 
+/// The edge round a choice filled in the accent colour. The fill alone is under 3:1 against the
+/// surfaces around it (A11Y-03). Paint it before the focus ring, which goes over it.
+pub(in crate::screens) fn chosen_edge(painter: &egui::Painter, rect: Rect, radius: u8) {
+    painter.rect_stroke(
+        rect,
+        radius,
+        Stroke::new(1.5, theme::LINK),
+        StrokeKind::Inside,
+    );
+}
+
 /// A full-width button with an icon, filled in the accent colour while `on`. Sized and coloured
 /// like the blur switch above it.
 pub fn toggle_button(ui: &mut Ui, icon: Icon, label: &str, on: bool) -> Response {
@@ -367,6 +378,9 @@ pub fn toggle_button(ui: &mut Ui, icon: Icon, label: &str, on: bool) -> Response
         RAISED
     };
     painter.rect_filled(rect, CornerRadius::same(8), fill);
+    if on {
+        chosen_edge(painter, rect, 8);
+    }
     if response.has_focus() {
         painter.rect_stroke(rect, 8, Stroke::new(2.0, TEXT), StrokeKind::Inside);
     }

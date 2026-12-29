@@ -272,7 +272,7 @@ mod tests {
 
     #[test]
     fn marks_and_knobs_reach_three_to_one() {
-        check("focus ring", 3.0, &[LINK], &PLAIN);
+        check("focus ring, chosen edge", 3.0, &[LINK], &PLAIN);
         check("knob", 3.0, &[TEXT], &[ACCENT, SWITCH_OFF]);
     }
 

@@ -235,13 +235,15 @@ pub fn danger_link(ui: &mut Ui, label: &str) -> Response {
 
 fn text_action(ui: &mut Ui, label: &str, colour: Color32, centred: bool) -> Response {
     let words = text::wrapped(ui, label, Type::Secondary, ui.available_width() - 2.0 * S2);
-    let height = form(ui.ctx()).target().max(words.size().y + S2);
+    let target = form(ui.ctx()).target();
+    let height = target.max(words.size().y + S2);
     let sense = if ui.is_enabled() {
         Sense::click()
     } else {
         Sense::hover()
     };
-    let natural = words.size().x + 2.0 * S2;
+    // A short word such as "Go" still gets a whole fingertip (SIZ-01).
+    let natural = target.max(words.size().x + 2.0 * S2);
     let row = if centred {
         ui.available_width()
     } else {

@@ -35,7 +35,8 @@ pub enum Part {
 }
 
 /// A start screen: one column `width` wide in the middle of the page. `draw` is called once
-/// for each [`Part`], so it can borrow the app for both. `id` names the screen: its height is
+/// for each [`Part`], so it can borrow the app for both. The phone draws the actions first, so
+/// neither part may rely on the other having run. `id` names the screen: its height is
 /// remembered, so it settles one frame after it first shows.
 pub fn start(ui: &mut Ui, id: &str, width: f32, mut draw: impl FnMut(&mut Ui, Part)) {
     let mirrored = rtl(ui);

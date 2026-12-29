@@ -153,7 +153,9 @@ impl<'a> Field<'a> {
             ui.painter()
                 .rect_stroke(rect, R_SM, stroke, StrokeKind::Inside);
         }
-        let enter = response.lost_focus() && ui.input(|input| input.key_pressed(Key::Enter));
+        let enter = ui.is_enabled()
+            && response.lost_focus()
+            && ui.input(|input| input.key_pressed(Key::Enter));
         let mut submitted = enter && button.is_none();
         if let Some((label, enabled, place)) = button {
             let place = place.shrink2(vec2(0.0, S1));

@@ -205,6 +205,12 @@ impl<'a> Row<'a> {
             Sense::hover()
         };
         let (rect, response) = ui.allocate_exact_size(vec2(width, height), sense);
+        // `switch` flips the setting after this. Say and paint the new state at once, or a screen
+        // reader would announce the old one.
+        let end = match end {
+            End::Switch(on) if response.clicked() => End::Switch(!on),
+            end => end,
+        };
         response.widget_info(|| self.info(end, press, !grouped, enabled));
         let cut = label.elided || value.elided;
         if ui.is_rect_visible(rect) {
