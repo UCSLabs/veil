@@ -83,6 +83,10 @@ jobs:
         run: cargo build --locked -p veil-app -p veil-node -p veil-probe
       - name: Log folder tests
         run: cargo test --locked -p veil-app log::tests
+      # Compiled on Linux only, so the Windows job never runs them.
+      - name: Linux notification tests
+        if: runner.os == 'Linux'
+        run: cargo test --locked -p veil-media --lib freedesktop
 
   supply-chain:
     runs-on: ubuntu-latest
