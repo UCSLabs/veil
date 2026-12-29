@@ -105,7 +105,8 @@ jobs:
         id: deps
         if: github.event_name == 'pull_request'
         run: |
-          files=$(git diff --name-only HEAD^1 HEAD)
+          # Without --no-renames, a renamed deny.toml would show only its new name.
+          files=$(git diff --no-renames --name-only HEAD^1 HEAD)
           if grep -qE '(^|/)Cargo\.(lock|toml)$|^deny\.toml$|^\.cargo/|^\.github/workflows/ci\.yml$' <<< "$files"; then
             echo "changed=true" >> "$GITHUB_OUTPUT"
           else
