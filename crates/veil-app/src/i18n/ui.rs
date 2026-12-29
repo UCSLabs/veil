@@ -105,7 +105,7 @@ pub fn visual_layout_job(lines: &[&str], format: egui::TextFormat) -> egui::text
         if idx > 0 {
             push_section(&mut job, "\n", format.clone());
         }
-        if rtl && bidi::contains_rtl(line) {
+        if rtl && bidi::needs_visual_sections(line) {
             for section in bidi::visual_sections(line) {
                 push_section(&mut job, &section, format.clone());
             }
@@ -124,7 +124,7 @@ pub fn visual_galley(
     font: FontId,
     colour: Color32,
 ) -> std::sync::Arc<egui::Galley> {
-    if is_rtl() && bidi::contains_rtl(logical) {
+    if is_rtl() && bidi::needs_visual_sections(logical) {
         let lines: Vec<&str> = logical.split('\n').collect();
         let mut job = visual_layout_job(&lines, egui::TextFormat::simple(font, colour));
         if lines.len() > 1 {
@@ -154,7 +154,7 @@ pub fn truncated_galley(
     colour: Color32,
     max_width: f32,
 ) -> TruncatedGalley {
-    if !(is_rtl() && bidi::contains_rtl(logical)) {
+    if !(is_rtl() && bidi::needs_visual_sections(logical)) {
         let mut job = visual_layout_job(&[logical], egui::TextFormat::simple(font, colour));
         job.wrap = egui::text::TextWrapping::truncate_at_width(max_width);
         let galley = painter.layout_job(job);
@@ -254,7 +254,7 @@ pub fn display_button(ui: &Ui, logical: &str) -> egui::WidgetText {
 /// Attaches a hover tooltip whose wrapped lines preserve logical RTL paragraph order and whose
 /// AccessKit description uses the logical string instead of visually reordered text.
 pub fn hover_text(response: Response, logical: &str) -> Response {
-    if !is_rtl() || !bidi::contains_rtl(logical) {
+    if !is_rtl() || !bidi::needs_visual_sections(logical) {
         return response.on_hover_text(logical);
     }
     describe_tooltip_for_accessibility(&response, logical);
@@ -267,7 +267,7 @@ pub fn hover_text(response: Response, logical: &str) -> Response {
 
 /// Disabled-widget variant of [`hover_text`].
 pub fn disabled_hover_text(response: Response, logical: &str) -> Response {
-    if !is_rtl() || !bidi::contains_rtl(logical) {
+    if !is_rtl() || !bidi::needs_visual_sections(logical) {
         return response.on_disabled_hover_text(logical);
     }
     describe_tooltip_for_accessibility(&response, logical);
@@ -485,7 +485,7 @@ fn ui_label_inner(
     style: impl FnOnce(egui::RichText) -> egui::RichText,
     wrap: bool,
 ) -> Response {
-    if !is_rtl() || !bidi::contains_rtl(logical) {
+    if !is_rtl() || !bidi::needs_visual_sections(logical) {
         let mut label = egui::Label::new(style(egui::RichText::new(logical)));
         if !wrap {
             label = label.extend();
@@ -542,7 +542,7 @@ pub fn ui_plain_label(ui: &mut Ui, logical: &str) -> Response {
 /// the logical joined string as its AccessKit label when RTL is active.
 pub fn ui_colored_spans(ui: &mut Ui, spans: &[(&str, Color32)], font: FontId) -> Response {
     let logical: String = spans.iter().map(|(text, _)| *text).collect();
-    if !is_rtl() || !bidi::contains_rtl(&logical) {
+    if !is_rtl() || !bidi::needs_visual_sections(&logical) {
         let mut job = egui::text::LayoutJob::default();
         for &(text, colour) in spans {
             if !text.is_empty() {

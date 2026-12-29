@@ -203,9 +203,9 @@ fn visual_sections_preserve_percent_currency_and_arabic_indic_digits() {
     assert!(!bidi::contains_rtl("٠١٢٣"));
     let arabic_digits = bidi::visual_sections("שלום ٠١٢٣");
     assert_eq!(
-        arabic_digits.first().map(String::as_str),
-        Some("٠١٢٣ "),
-        "expected Arabic-Indic digits preserved LTR, got {arabic_digits:?}"
+        arabic_digits,
+        ["٠", "١", "٢", "٣", " ", "שלום"],
+        "expected each Arabic-Indic digit alone and in logical order"
     );
 }
 

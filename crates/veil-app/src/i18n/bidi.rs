@@ -1,4 +1,4 @@
-//! Visual right-to-left (RTL) line segmentation for `egui` 0.37 (`epaint` / `harfrust`).
+//! Visual right-to-left (RTL) line segmentation for `egui` 0.38 (`epaint` / `harfrust`).
 //!
 //! Callers keep every UI string in logical reading order (`i18n::tr`, `i18n::trf`, AccessKit
 //! labels, and text edits) and split lines into [`visual_sections`] so contiguous Hebrew runs
@@ -29,11 +29,16 @@ enum Class {
     N,
 }
 
+/// Arabic-Indic (`U+0660..=U+0669`) and Extended Arabic-Indic (`U+06F0..=U+06F9`) digits.
+fn is_arabic_digit(c: char) -> bool {
+    matches!(c, '\u{0660}'..='\u{0669}' | '\u{06F0}'..='\u{06F9}')
+}
+
 /// Returns `true` when `c` is an RTL letter (Hebrew, Arabic, Syriac, Thaana, N'Ko, Adlam).
-/// Excludes Arabic-Indic and Extended Arabic-Indic digits (`U+0660..=U+0669`, `U+06F0..=U+06F9`).
+/// Excludes Arabic-Indic digits, which are written left to right.
 pub fn is_rtl_char(c: char) -> bool {
     let cp = c as u32;
-    if matches!(cp, 0x0660..=0x0669 | 0x06F0..=0x06F9) {
+    if is_arabic_digit(c) {
         return false;
     }
     matches!(
@@ -57,6 +62,12 @@ pub fn contains_rtl(text: &str) -> bool {
     text.chars().any(is_rtl_char)
 }
 
+/// Returns `true` when `text` must be laid out as [`visual_sections`]: it has RTL letters, or
+/// Arabic-Indic digits, which `harfrust` would otherwise draw reversed.
+pub fn needs_visual_sections(text: &str) -> bool {
+    text.chars().any(|c| is_rtl_char(c) || is_arabic_digit(c))
+}
+
 /// Strips explicit directional formatting characters so logical strings stay free of control marks.
 fn is_bidi_format(g: &str) -> bool {
     g.chars().all(|c| {
@@ -73,7 +84,7 @@ fn is_bidi_format(g: &str) -> bool {
 
 fn classify_grapheme(g: &str) -> Class {
     for c in g.chars() {
-        if c.is_ascii_digit() || matches!(c as u32, 0x0660..=0x0669 | 0x06F0..=0x06F9) {
+        if c.is_ascii_digit() || is_arabic_digit(c) {
             return Class::En;
         }
         if is_rtl_char(c) {
@@ -358,11 +369,38 @@ pub fn reorder_rtl_line(line: &str) -> String {
 /// Each contiguous strong-RTL script run (`Class::R` letters/marks) is kept in logical character
 /// order so `harfrust` (`guess_segment_properties`) shapes and reverses it **once**, while
 /// surrounding neutrals, mirrored delimiters, and LTR/numeric runs stay in visual LTR order.
+/// Each Arabic-Indic digit is a section of its own ([`push_ltr_sections`]).
 pub fn visual_sections(line: &str) -> Vec<String> {
     visual_tagged_sections(&[(line, 0)])
         .into_iter()
         .map(|(section, _)| section)
         .collect()
+}
+
+/// Appends left-to-right `graphemes` as sections, with each Arabic-Indic digit alone.
+///
+/// `epaint` shapes each section separately and lets `harfrust` guess its direction from the
+/// script. These digits read as Arabic, so a section holding them is drawn right to left, along
+/// with any Latin text in it. A section of one digit has no order to reverse.
+fn push_ltr_sections<'a>(
+    sections: &mut Vec<(String, usize)>,
+    graphemes: impl Iterator<Item = &'a str>,
+    tag: usize,
+) {
+    let mut chunk = String::new();
+    for g in graphemes {
+        if g.chars().any(is_arabic_digit) {
+            if !chunk.is_empty() {
+                sections.push((std::mem::take(&mut chunk), tag));
+            }
+            sections.push((g.to_owned(), tag));
+        } else {
+            chunk.push_str(g);
+        }
+    }
+    if !chunk.is_empty() {
+        sections.push((chunk, tag));
+    }
 }
 
 /// Splits tagged logical spans on one line into visually ordered `(text, tag)` `LayoutJob`
@@ -381,15 +419,14 @@ pub fn visual_tagged_sections(spans: &[(&str, usize)]) -> Vec<(String, usize)> {
     if line.is_empty() {
         return Vec::new();
     }
+    let mut sections = Vec::new();
     if !contains_rtl(&line) {
-        return spans
-            .iter()
-            .filter(|(part, _)| !part.is_empty())
-            .map(|&(part, tag)| (part.to_owned(), tag))
-            .collect();
+        for &(part, tag) in spans {
+            push_ltr_sections(&mut sections, part.graphemes(true), tag);
+        }
+        return sections;
     }
     let items = visual_items(&line);
-    let mut sections = Vec::new();
     let mut idx = 0;
     while idx < items.len() {
         let is_rtl_script = items[idx].2;
@@ -398,19 +435,18 @@ pub fn visual_tagged_sections(spans: &[(&str, usize)]) -> Vec<(String, usize)> {
         while idx < items.len() && items[idx].2 == is_rtl_script && tags[items[idx].3] == tag {
             idx += 1;
         }
-        let mut chunk = String::new();
         if is_rtl_script {
+            let mut chunk = String::new();
             // `items` is in visual LTR order; restore logical order within this RTL-script span
             // so `harfrust` shapes it RTL once without double-reversing.
             for (g, _, _, _) in items[start..idx].iter().rev() {
                 chunk.push_str(g);
             }
+            sections.push((chunk, tag));
         } else {
-            for (g, _, _, _) in &items[start..idx] {
-                chunk.push_str(g);
-            }
+            let run = items[start..idx].iter().map(|(g, _, _, _)| g.as_ref());
+            push_ltr_sections(&mut sections, run, tag);
         }
-        sections.push((chunk, tag));
     }
     sections
 }

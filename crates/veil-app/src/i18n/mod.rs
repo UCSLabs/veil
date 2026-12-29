@@ -59,4 +59,6 @@ impl Drop for LangGuard {
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
+mod digit_tests;
+#[cfg(test)]
 mod ui_tests;
