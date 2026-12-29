@@ -1,12 +1,12 @@
 """Draws Veil's mark and writes every icon file the app and the installers use.
 
-Purpose: one place for the logo's geometry, so the README logo, the window icon and the
+Purpose: one place for the logo's geometry, so the vector logo, the window icon and the
 installer icons always match. The mark is the shipped icon (design concept 33b) without its
 rounded teal square: two rings around a disc, with the V cut out of the disc (transparent).
 The mark is plain white.
 
 Writes:
-- crates/veil-app/assets/veil-logo.svg  the README logo (vector)
+- crates/veil-app/assets/veil-logo.svg  the logo (vector), for the roadmap page and the Linux package
 - crates/veil-app/assets/veil-256.png   window icon, and the 256 px size of every package
 - crates/veil-app/assets/veil.ico       exe icon, 16 to 256 px
 - crates/veil-app/assets/icons/veil-<n>.png   the other sizes: Linux installs 16 to 512 in
@@ -84,7 +84,7 @@ def render(size, form):
 
 
 def svg():
-    """The full mark as SVG, for the README. The V is a mask, so it is a true cut-out."""
+    """The full mark as SVG, for the roadmap page and the Linux package. The V is a mask, so it is a true cut-out."""
     s = 256 * (1 - PAD)
 
     def n(value):
