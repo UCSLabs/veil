@@ -59,7 +59,8 @@ getrandom = { version = "0.4.3", features = ["sys_rng"] }
 
 # The OS keychain that holds that wrapping key: Keychain on macOS, the Secret Service
 # (GNOME Keyring, KWallet) over D-Bus on Linux. Pure Rust on Linux: zbus with async-io,
-# the zbus 5 already pulled in by the desktop portal, and RustCrypto for the session.
+# the zbus 5 already pulled in by egui's screen-reader support (accesskit_unix), and
+# RustCrypto for the session.
 [target.'cfg(any(target_os = "linux", target_os = "macos"))'.dependencies]
 keyring-core = "1.1.0"
 

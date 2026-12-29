@@ -563,8 +563,9 @@ the PR state before acting on an older next-step list.
     `zbus_xml` 5.1 (Linux accessibility, under eframe), not the Wayland scanner. `zbus_xml`
     5.2.1 parses without quick-xml. The resolver held it back only because the workspace says
     Rust 1.85 and it asks for 1.87; it is Linux-only, so the Windows build is unchanged.
-    `.cargo/audit.toml` accepts nothing now. Do not run a plain `cargo update` expecting it to
-    stay: re-check `cargo tree -i quick-xml` after any lockfile change.
+    `deny.toml` is the advisory policy now. `.cargo/audit.toml` repeats only the
+    vulnerabilities ignored there (none now), not the unmaintained crates or the bans. Do not run a
+    plain `cargo update` expecting it to stay: re-check `cargo tree -i quick-xml` after any lockfile change.
   Every audit finding (M1 to M4, L1 to L7) is now fixed.
 
 Tests: `cargo test -j 8 --workspace` (233 tests, two ignored; `veil-media` alone: `cargo test -j 8 -p veil-media`), `cargo clippy -j 8 --workspace --all-targets`.
@@ -642,8 +643,8 @@ workspace `Cargo.toml`; each crate has `license.workspace = true`).
 
 RustCrypto crates move in generations (digest, hybrid-array, rand_core); one bumped alone does
 not build. Since 16/11/2026 Veil is on the digest 0.11 generation (chacha20poly1305 0.11, hkdf
-0.13, hmac 0.13, sha2 0.11, ed25519-dalek 3, hpke 0.15, rand_core 0.10 only) and Dependabot
-groups the set into one PR (`rustcrypto` in `.github/dependabot.yml`). Upgrade them together and
+0.13, hmac 0.13, sha2 0.11, ed25519-dalek 3, hpke 0.15, rand_core 0.10 only) and the
+`rustcrypto` group in `.github/dependabot.yml` lists the set (its pull requests are off). Upgrade them together and
 keep the known-answer tests green (`veil-security/tests/known_answers.rs`,
 `veil-group/tests/crypto_known_answers.rs`): they pin wire bytes. The one change hpke 0.15
 brought is that X25519 private keys are stored clamped (RFC 9180 section 7.1.2); same key, and

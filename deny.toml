@@ -8,6 +8,8 @@ all-features = true
 [advisories]
 version = 2
 yanked = "deny"
+# Fails once an ignored advisory no longer applies, so an exception cannot outlive its reason.
+unused-ignored-advisory = "deny"
 ignore = [
     # zbus 6 absorbed these crates; zbus 5 stays until accesskit/atspi (egui's screen-reader
     # support) and secret-service move to zbus 6. Unmaintained, no vulnerability.
