@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="crates/veil-app/assets/veil-logo.svg" alt="Veil" width="96">
+<img src="docs/images/banner.svg" alt="The four letters of Veil talk on a video call. Everyone outside the call sees only noise." width="820">
 
 # Veil
 

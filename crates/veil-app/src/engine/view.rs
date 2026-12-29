@@ -607,6 +607,35 @@ mod tests {
     }
 
     #[test]
+    fn two_knocks_with_one_name_show_each_key_once() {
+        let now = Instant::now();
+        let mut call = Call::live("Call".into(), "Jo", true, now);
+        let mut names = crate::engine::names::Names::default();
+        let mut v = view(now);
+        let host = v.people[0].device;
+        v.lobby = [(3, "Ana"), (4, "ana"), (5, "Sam")]
+            .map(|(n, name)| Knocker {
+                id: u32::from(n),
+                device: PublicId([n; 32]),
+                name: names.knocked(PublicId([n; 32]), name, &host),
+                safety: String::new(),
+                since: now,
+            })
+            .to_vec();
+        apply(&v, &Seen::default(), |_| false, &mut call, now);
+        let shown: Vec<&str> = call.lobby.iter().map(|w| w.name.as_str()).collect();
+        let key = |n| short(&PublicId([n; 32]));
+        assert_eq!(
+            shown,
+            [
+                format!("Ana ({})", key(3)),
+                format!("ana ({})", key(4)),
+                format!("Sam ({})", key(5)),
+            ]
+        );
+    }
+
+    #[test]
     fn someone_who_left_disappears_and_you_stay() {
         let now = Instant::now();
         let mut call = Call::live("Call".into(), "Jo", true, now);
