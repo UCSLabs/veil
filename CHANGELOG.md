@@ -41,6 +41,13 @@ All notable changes to Veil. Dates are dd/mm/yyyy.
   off instead of blaming the router. With two networks on Linux, Veil asks the router on the
   one the call uses. Not yet tried on a real Linux machine or Mac.
 
+### Security
+
+- zbus 6.9.0 and 5.19.1 for RUSTSEC-2026-0724 (Linux). Another program in the same desktop session
+  could cut Veil's D-Bus connection. Notifications, the desktop portal and KDE screen sharing use
+  6.9.0; the keyring and screen-reader support use 5.19.1. Both releases have the fix. No data was
+  exposed. Not yet tried on a real Linux desktop.
+
 ## 0.1.20, 08/12/2026
 
 ### Added
