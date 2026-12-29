@@ -19,10 +19,12 @@ fn switch_titles_and_details_are_painted_on_the_row_centre_line() {
             "Discoverable nearby",
             "Open a port on my router",
             "Hide my address",
+            "Internationalisation",
         ] {
             for detail in [
                 "",
                 "Temporarily open the ports guests need while you host a call.",
+                "Uses rendezvous.internationalisation.example:7710",
             ] {
                 let mut row = Rect::NOTHING;
                 let mut output = ctx.run_ui(
@@ -48,19 +50,10 @@ fn switch_titles_and_details_are_painted_on_the_row_centre_line() {
                 for shape in &output.shapes {
                     if let egui::Shape::Text(text) = &shape.shape {
                         let line_text = text.galley.job.text.as_str();
-                        let is_title = (text
-                            .galley
-                            .job
-                            .sections
-                            .first()
-                            .is_some_and(|s| s.format.font_id == theme::bold(14.0)))
-                            && label.contains(line_text);
-                        let is_detail =
-                            !detail.is_empty()
-                                && text.galley.job.sections.first().is_some_and(|s| {
-                                    s.format.font_id == FontId::proportional(13.0)
-                                })
-                                && detail.contains(line_text);
+                        // By font, not by text: a word wider than the row is split inside.
+                        let font = text.galley.job.sections.first().map(|s| &s.format.font_id);
+                        let is_title = font == Some(&theme::bold(14.0));
+                        let is_detail = font == Some(&FontId::proportional(13.0));
                         if is_title || is_detail {
                             if is_title {
                                 painted_title_lines.push(line_text.to_owned());
