@@ -16,7 +16,8 @@
 //!   kept in memory only. The reason is kept for the home screen.
 //! - Files are written to a temporary name, flushed to disk and renamed, so a crash never
 //!   leaves half a key.
-//! - Opened key bytes are wiped once copied into the store.
+//! - The store and every call share one [`Identity`], so there is one copy of the device key.
+//!   Opened key bytes are wiped once it is made, and closing the store wipes the sealing key.
 //! - With no data folder, or on a system [`crate::keyseal`] cannot seal for (see
 //!   [`key_dir`]), nothing is saved: the key lasts one run. Other settings still use
 //!   [`default_dir`].
@@ -27,7 +28,7 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 
 use veil_security::{Identity, PublicId};
-use zeroize::Zeroize;
+use zeroize::Zeroizing;
 
 use crate::keyseal::{self, Unseal};
 
@@ -80,7 +81,7 @@ fn dir_for(os: &str, var: impl Fn(&str) -> Option<PathBuf>) -> Option<PathBuf> {
 
 pub struct KeyStore {
     dir: Option<PathBuf>,
-    secret: [u8; 32],
+    identity: Identity,
     trusted: BTreeSet<PublicId>,
     /// False while a key file Veil could not read is still in place: saving would replace it.
     save_key: bool,
@@ -101,8 +102,8 @@ impl KeyStore {
     /// Opens the store in `dir`, making a device key on first use.
     pub fn open(dir: Option<PathBuf>) -> Self {
         let mut problem = None;
-        let (secret, save_key) = match dir.as_deref().map(load_key) {
-            Some(Ok(secret)) => (secret, true),
+        let (saved, save_key) = match dir.as_deref().map(load_key) {
+            Some(Ok(identity)) => (identity, true),
             None => (None, true),
             Some(Err(p)) => {
                 problem = Some(p.message);
@@ -117,35 +118,39 @@ impl KeyStore {
                 (BTreeSet::new(), !p.in_place)
             }
         };
+        let fresh = saved.is_none();
         let mut store = Self {
             dir,
-            secret: [0; 32],
+            identity: saved.unwrap_or_else(Identity::generate),
             trusted,
             save_key,
             save_trusted,
             problem,
         };
-        match secret {
-            Some(secret) => store.secret = secret,
-            None => store.renew(),
+        if fresh {
+            store.save_identity();
         }
         store
     }
 
-    /// A copy of your device key, for one call.
+    /// Your device key, for one call. It shares the store's key rather than copying it.
     pub fn identity(&self) -> Identity {
-        Identity::from_secret(&self.secret)
+        self.identity.clone()
     }
 
     pub fn public(&self) -> PublicId {
-        self.identity().public()
+        self.identity.public()
     }
 
     /// Makes a new device key and saves it. People who verified the old one see you as new.
     /// While an unreadable key file is in place the new key is kept for this run only.
     pub fn renew(&mut self) {
-        let fresh = Identity::generate();
-        self.secret = *fresh.secret_bytes();
+        self.identity = Identity::generate();
+        self.save_identity();
+    }
+
+    /// Saves the device key, unless an unreadable key file is still in place.
+    fn save_identity(&mut self) {
         let Some(dir) = &self.dir else { return };
         if !self.save_key {
             // Keep the first, more specific, reason if there is one.
@@ -157,7 +162,12 @@ impl KeyStore {
             });
             return;
         }
-        if let Err(e) = save(dir, KEY_FILE, &self.secret, KEY_LABEL) {
+        if let Err(e) = save(
+            dir,
+            KEY_FILE,
+            self.identity.secret_bytes().as_ref(),
+            KEY_LABEL,
+        ) {
             self.problem = Some(format!("Your device key could not be saved: {e}"));
         }
     }
@@ -195,20 +205,18 @@ impl KeyStore {
 
 impl Drop for KeyStore {
     fn drop(&mut self) {
-        // Best effort: the key also sits in the identity copies handed to calls.
-        self.secret.zeroize();
+        // The device key wipes itself once no call shares it.
+        keyseal::forget();
     }
 }
 
 /// `Ok(None)` when there is no key yet.
-fn load_key(dir: &Path) -> Result<Option<[u8; 32]>, Problem> {
-    let Some(mut bytes) = load(dir, KEY_FILE, KEY_LABEL)? else {
+fn load_key(dir: &Path) -> Result<Option<Identity>, Problem> {
+    let Some(bytes) = load(dir, KEY_FILE, KEY_LABEL)?.map(Zeroizing::new) else {
         return Ok(None);
     };
-    let secret = <[u8; 32]>::try_from(bytes.as_slice());
-    bytes.zeroize();
-    match secret {
-        Ok(secret) => Ok(Some(secret)),
+    match <&[u8; 32]>::try_from(bytes.as_slice()) {
+        Ok(secret) => Ok(Some(Identity::from_secret(secret))),
         Err(_) => Err(set_aside(dir, KEY_FILE, "has the wrong length")),
     }
 }
@@ -425,5 +433,28 @@ mod tests {
         let a = KeyStore::open(None);
         assert!(a.problem.is_none());
         assert_ne!(a.public(), KeyStore::open(None).public());
+    }
+}
+
+/// Tests that save nothing, so they run on every system.
+#[cfg(test)]
+mod unsaved_tests {
+    use super::*;
+
+    #[test]
+    fn a_new_key_leaves_the_identity_a_call_already_holds() {
+        let mut store = KeyStore::open(None);
+        let in_call = store.identity();
+        assert_eq!(in_call.public(), store.public());
+        store.renew();
+        assert_ne!(in_call.public(), store.public());
+        let signature = in_call.sign(b"hello");
+        drop(store);
+        assert_eq!(in_call.public().verify(b"hello", &signature), Ok(()));
+        assert_eq!(
+            in_call.sign(b"hello"),
+            signature,
+            "still signs once the store is closed"
+        );
     }
 }

@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "revision": 43,
-  "updated_at": "2026-11-27T14:44:54+00:00",
+  "revision": 50,
+  "updated_at": "2026-12-31T16:08:17+00:00",
   "next_step": {
     "capability": "SHARE-01",
     "title": "Share computer sound with a screen",
@@ -305,9 +305,51 @@
       "started_at": "2026-11-27T14:16:50+00:00",
       "updated_at": "2026-11-27T14:44:54+00:00",
       "note": "HOST-01 steps 1-5 committed locally; next: Jeremy's real-device test, then push/PR on his yes"
+    },
+    "claude-asr-analysis": {
+      "title": "ASR adoption analysis",
+      "status": "idle",
+      "started_at": "2026-12-31T15:39:29+00:00",
+      "updated_at": "2026-12-31T16:08:17+00:00",
+      "note": "ADR 0012 (proposed) and its step 1 committed locally, not pushed: calls share one device key, sealing key wiped when the key store closes. Linux tests pass except an existing flaky veil-call media test. Windows, macOS and Android not built. Next: push and open a PR when the user asks."
     }
   },
   "activity": [
+    {
+      "at": "2026-12-31T16:08:17+00:00",
+      "session": "claude-asr-analysis",
+      "note": "ADR 0012 (proposed) and its step 1 committed locally, not pushed: calls share one device key, sealing key wiped when the key store closes. Linux tests pass except an existing flaky veil-call media test. Windows, macOS and Android not built. Next: push and open a PR when the user asks."
+    },
+    {
+      "at": "2026-12-31T16:07:51+00:00",
+      "session": "claude-asr-analysis",
+      "note": "ADR 0012 step 1 built, uncommitted: calls share one device key, sealing key wiped when the key store closes. Linux tests pass except an existing flaky veil-call media test. Windows, macOS and Android not built. Next: review and commit."
+    },
+    {
+      "at": "2026-12-31T15:58:04+00:00",
+      "session": "claude-asr-analysis",
+      "note": "Building ADR 0012 step 1: one shared device key, sealing key wiped on every path (no ASR dependency)"
+    },
+    {
+      "at": "2026-12-31T15:45:14+00:00",
+      "session": "claude-asr-analysis",
+      "note": "Drafted docs/adr/0012 (proposed): hold keys in asr-memory, check releases with asr-inspect. Not implemented or committed. Next: maintainers review; step 1 (fewer key copies) needs no ASR."
+    },
+    {
+      "at": "2026-12-31T15:43:04+00:00",
+      "session": "claude-asr-analysis",
+      "note": "Drafting a proposed ADR for adopting ASR (documentation only)"
+    },
+    {
+      "at": "2026-12-31T15:41:38+00:00",
+      "session": "claude-asr-analysis",
+      "note": "Read-only analysis of where Veil should use UCSLabs/asr; no product code changed. Next: decide on an asr-memory adoption ADR once ASR code is exported."
+    },
+    {
+      "at": "2026-12-31T15:39:29+00:00",
+      "session": "claude-asr-analysis",
+      "note": "Session opened: ASR adoption analysis"
+    },
     {
       "at": "2026-11-27T14:44:54+00:00",
       "session": "host-01-handover-s2",

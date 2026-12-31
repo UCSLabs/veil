@@ -67,10 +67,6 @@ fn credential(identity: &Identity) -> CredentialWithKey {
     }
 }
 
-fn copy_identity(identity: &Identity) -> Identity {
-    Identity::from_secret(&identity.secret_bytes())
-}
-
 fn create_config(authority: Option<CallAuthority>) -> Result<MlsGroupCreateConfig, GroupError> {
     let builder = MlsGroupCreateConfig::builder()
         .ciphersuite(CIPHERSUITE)
@@ -129,7 +125,7 @@ impl Joiner {
     pub fn new(identity: &Identity) -> Result<Self, GroupError> {
         Ok(Self {
             provider: VeilProvider::new().map_err(GroupError::mls)?,
-            identity: copy_identity(identity),
+            identity: identity.clone(),
         })
     }
 
@@ -226,7 +222,7 @@ impl Group {
         .map_err(GroupError::mls)?;
         Ok(Self {
             provider,
-            identity: copy_identity(identity),
+            identity: identity.clone(),
             mls,
         })
     }

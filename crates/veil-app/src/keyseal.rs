@@ -14,8 +14,10 @@
 //!   none. An existing one is never replaced, so earlier files keep opening.
 //! - The file's label is bound as associated data, so the key file and the verified list
 //!   cannot be swapped for each other.
-//! - The wrapping key is kept in memory for the process, so saving the verified list does
-//!   not ask the keychain (or the person, through an unlock prompt) again.
+//! - The wrapping key is kept in memory until [`forget`], so saving the verified list does not
+//!   ask the keychain (or the person, through an unlock prompt) again. There is one copy, it is
+//!   shared, and it is wiped when the last user drops it. The keychain libraries make copies of
+//!   their own, which Veil cannot reach.
 
 /// Why a sealed file did not open.
 #[derive(Debug, PartialEq, Eq)]
@@ -83,6 +85,12 @@ pub fn unseal(sealed: &[u8], label: &[u8]) -> Result<Vec<u8>, Unseal> {
     }
 }
 
+/// Wipes the wrapping key kept in memory. A later [`seal`] or [`unseal`] asks the keychain again.
+pub fn forget() {
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
+    os::forget();
+}
+
 // Never called: `CAN_SEAL` is false, so no key folder is given (keystore::key_dir).
 #[cfg(not(any(windows, target_os = "android", target_os = "linux", target_os = "macos")))]
 pub fn seal(_: &[u8], _: &[u8]) -> Result<Vec<u8>, String> {
@@ -97,23 +105,31 @@ pub fn unseal(_: &[u8], _: &[u8]) -> Result<Vec<u8>, Unseal> {
 /// The keychain entry that holds the wrapping key.
 #[cfg(any(target_os = "linux", target_os = "macos"))]
 mod os {
-    use std::sync::{Arc, Mutex, PoisonError};
+    use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
     use keyring_core::{CredentialStore, Entry, Error};
-    use zeroize::Zeroize;
+    use zeroize::Zeroizing;
 
     const SERVICE: &str = "Veil";
     const ACCOUNT: &str = "file-sealing-key-v1";
 
+    /// The wrapping key: one copy, shared, and wiped when the last user drops it.
+    pub(super) type Key = Arc<Zeroizing<[u8; 32]>>;
+
     /// What the keychain said this run: its key, or why it could not be used.
-    enum Cached {
-        Key([u8; 32]),
+    #[derive(Default)]
+    enum Cache {
+        #[default]
+        Empty,
+        Key(Key),
         Failed(String),
     }
 
-    // shortcut: the cached key is a plain array that lives until the process ends, like the
-    // device key it protects. Wipe it on exit if Veil ever keeps running after sign-out.
-    static CACHE: Mutex<Option<Cached>> = Mutex::new(None);
+    static CACHE: Mutex<Cache> = Mutex::new(Cache::Empty);
+
+    fn cache() -> MutexGuard<'static, Cache> {
+        CACHE.lock().unwrap_or_else(PoisonError::into_inner)
+    }
 
     #[cfg(target_os = "linux")]
     fn entry() -> Result<Entry, Error> {
@@ -133,53 +149,71 @@ mod os {
     ///
     /// A failure is kept for the rest of the run, so a refused unlock is asked once, not once
     /// per file.
-    pub(super) fn wrapping_key(create: bool) -> Result<Option<[u8; 32]>, String> {
-        let mut cache = CACHE.lock().unwrap_or_else(PoisonError::into_inner);
-        match &*cache {
-            Some(Cached::Key(key)) => return Ok(Some(*key)),
-            Some(Cached::Failed(why)) => return Err(why.clone()),
-            None => {}
-        }
-        match ask(create) {
-            Ok(Some(key)) => {
-                *cache = Some(Cached::Key(key));
-                Ok(Some(key))
+    pub(super) fn wrapping_key(create: bool) -> Result<Option<Key>, String> {
+        cache().get(|| ask(&entry().map_err(|e| unavailable(&e))?, create))
+    }
+
+    pub(super) fn forget() {
+        cache().forget();
+    }
+
+    impl Cache {
+        fn get(
+            &mut self,
+            ask: impl FnOnce() -> Result<Option<Key>, String>,
+        ) -> Result<Option<Key>, String> {
+            match self {
+                Self::Key(key) => return Ok(Some(Arc::clone(key))),
+                Self::Failed(why) => return Err(why.clone()),
+                Self::Empty => {}
             }
-            // Not cached: a later save may still make the key.
-            Ok(None) => Ok(None),
-            Err(why) => {
-                *cache = Some(Cached::Failed(why.clone()));
-                Err(why)
+            let answer = ask();
+            match &answer {
+                Ok(Some(key)) => *self = Self::Key(Arc::clone(key)),
+                // Not cached: a later save may still make the key.
+                Ok(None) => {}
+                Err(why) => *self = Self::Failed(why.clone()),
+            }
+            answer
+        }
+
+        /// Drops the key. A failure stays, so the person is not asked again this run.
+        fn forget(&mut self) {
+            if matches!(self, Self::Key(_)) {
+                *self = Self::Empty;
             }
         }
     }
 
-    fn ask(create: bool) -> Result<Option<[u8; 32]>, String> {
-        let entry = entry().map_err(|e| unavailable(&e))?;
-        match read(&entry) {
+    fn ask(entry: &Entry, create: bool) -> Result<Option<Key>, String> {
+        match read(entry) {
             Err(Error::NoEntry) if create => {}
             Err(Error::NoEntry) => return Ok(None),
             other => return other.map(Some).map_err(|e| unavailable(&e)),
         }
-        let mut key = [0u8; 32];
-        getrandom::fill(&mut key).map_err(|e| e.to_string())?;
-        entry.set_secret(&key).map_err(|e| unavailable(&e))?;
-        key.zeroize();
+        // Wiped on drop, so also when the keychain refuses it.
+        let mut key = Zeroizing::new([0u8; 32]);
+        getrandom::fill(key.as_mut()).map_err(|e| e.to_string())?;
+        entry
+            .set_secret(key.as_ref())
+            .map_err(|e| unavailable(&e))?;
+        drop(key);
         // Read back rather than trust our own copy: another Veil starting at the same moment
         // may have stored its key last, and both must seal with the one the keychain keeps.
-        read(&entry).map(Some).map_err(|e| unavailable(&e))
+        read(entry).map(Some).map_err(|e| unavailable(&e))
     }
 
-    fn read(entry: &Entry) -> Result<[u8; 32], Error> {
-        let mut bytes = entry.get_secret()?;
-        let key = <[u8; 32]>::try_from(bytes.as_slice());
-        bytes.zeroize();
-        key.map_err(|_| {
-            Error::Invalid(
+    fn read(entry: &Entry) -> Result<Key, Error> {
+        let bytes = Zeroizing::new(entry.get_secret()?);
+        let mut key = Zeroizing::new([0u8; 32]);
+        if bytes.len() != key.len() {
+            return Err(Error::Invalid(
                 String::from("secret"),
                 String::from("the keychain entry for Veil has the wrong length"),
-            )
-        })
+            ));
+        }
+        key.copy_from_slice(&bytes);
+        Ok(Arc::new(key))
     }
 
     fn unavailable(e: &Error) -> String {
@@ -189,6 +223,62 @@ mod os {
             "the keyring (Secret Service)"
         };
         format!("{store} could not be used: {e}")
+    }
+
+    #[cfg(test)]
+    #[allow(clippy::unwrap_used, clippy::panic)]
+    mod tests {
+        use keyring_core::mock;
+
+        use super::*;
+
+        fn mock_entry() -> Entry {
+            let store: Arc<CredentialStore> = mock::Store::new().unwrap();
+            Entry::new_in_store(&store, SERVICE, ACCOUNT).unwrap()
+        }
+
+        #[test]
+        fn forgetting_drops_the_only_copy_and_the_next_use_asks_again() {
+            let entry = mock_entry();
+            let mut cache = Cache::default();
+            let key = cache.get(|| ask(&entry, true)).unwrap().unwrap();
+            let again = cache.get(|| panic!("asked twice")).unwrap().unwrap();
+            assert!(Arc::ptr_eq(&key, &again), "one copy, shared");
+
+            let bytes = **key;
+            let gone = Arc::downgrade(&key);
+            drop((key, again));
+            assert!(gone.upgrade().is_some(), "kept for the next file");
+            cache.forget();
+            assert!(gone.upgrade().is_none(), "dropped, and so wiped");
+            assert_eq!(**cache.get(|| ask(&entry, false)).unwrap().unwrap(), bytes);
+        }
+
+        #[test]
+        fn a_failure_is_kept_and_forgetting_does_not_clear_it() {
+            let mut cache = Cache::default();
+            assert!(cache.get(|| Err(String::from("locked"))).is_err());
+            cache.forget();
+            let again = cache.get(|| panic!("asked twice")).err();
+            assert_eq!(again.as_deref(), Some("locked"));
+        }
+
+        #[test]
+        fn a_missing_key_is_made_only_when_sealing_and_never_replaced() {
+            let entry = mock_entry();
+            assert!(ask(&entry, false).unwrap().is_none());
+            let made = ask(&entry, true).unwrap().unwrap();
+            assert_ne!(**made, [0; 32]);
+            assert_eq!(ask(&entry, true).unwrap().unwrap(), made);
+        }
+
+        #[test]
+        fn an_entry_of_the_wrong_length_is_an_error_not_a_new_key() {
+            let entry = mock_entry();
+            entry.set_secret(b"short").unwrap();
+            assert!(ask(&entry, true).is_err());
+            assert_eq!(entry.get_secret().unwrap(), b"short");
+        }
     }
 }
 

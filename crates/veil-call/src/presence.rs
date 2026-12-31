@@ -142,7 +142,7 @@ impl Presence {
         let connected = Arc::new(AtomicBool::new(client.is_some()));
         let issue = Arc::new(Mutex::new(initial_issue));
         let actor = Actor {
-            identity: Identity::from_secret(&identity.secret_bytes()),
+            identity: identity.clone(),
             node,
             client,
             router,

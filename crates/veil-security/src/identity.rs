@@ -4,6 +4,7 @@
 //! safety numbers (see [`crate::safety`]) to confirm it.
 
 use std::fmt;
+use std::sync::Arc;
 
 use ed25519_dalek::{Signature, Signer, SigningKey, VerifyingKey};
 use getrandom::SysRng;
@@ -13,9 +14,12 @@ use zeroize::Zeroizing;
 
 use crate::SecurityError;
 
-/// A device's signing key. Wiped from memory on drop (ed25519-dalek zeroizes `SigningKey`).
+/// A device's signing key. Clones share one key in memory, which is wiped when the last of them
+/// is dropped (ed25519-dalek zeroizes `SigningKey`). Clone an identity rather than rebuild it
+/// from [`Identity::secret_bytes`], which would make a second copy of the key.
+#[derive(Clone)]
 pub struct Identity {
-    key: SigningKey,
+    key: Arc<SigningKey>,
 }
 
 impl Identity {
@@ -36,7 +40,7 @@ impl Identity {
     /// Restores an identity from its 32-byte secret.
     pub fn from_secret(secret: &[u8; 32]) -> Self {
         Self {
-            key: SigningKey::from_bytes(secret),
+            key: Arc::new(SigningKey::from_bytes(secret)),
         }
     }
 
@@ -114,6 +118,29 @@ mod tests {
         assert_eq!(
             Identity::from_secret(&secret).public(),
             Identity::from_secret(&secret).public()
+        );
+    }
+
+    #[test]
+    fn clones_share_one_key_that_goes_with_the_last_of_them() {
+        let id = Identity::generate();
+        let clone = id.clone();
+        assert!(
+            Arc::ptr_eq(&id.key, &clone.key),
+            "no second copy of the key"
+        );
+        assert_eq!(id.public(), clone.public());
+        let key = Arc::downgrade(&id.key);
+        drop(id);
+        assert!(key.upgrade().is_some(), "the clone still signs");
+        assert_eq!(
+            clone.public().verify(b"hello", &clone.sign(b"hello")),
+            Ok(())
+        );
+        drop(clone);
+        assert!(
+            key.upgrade().is_none(),
+            "dropped, and so wiped, with the last clone"
         );
     }
 
