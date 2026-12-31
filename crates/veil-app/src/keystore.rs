@@ -17,7 +17,8 @@
 //! - Files are written to a temporary name, flushed to disk and renamed, so a crash never
 //!   leaves half a key.
 //! - The store and every call share one [`Identity`], so there is one copy of the device key.
-//!   Opened key bytes are wiped once it is made, and closing the store wipes the sealing key.
+//!   Opened key bytes are wiped once it is made, and closing the store wipes its
+//!   sealing key.
 //! - With no data folder, or on a system [`crate::keyseal`] cannot seal for (see
 //!   [`key_dir`]), nothing is saved: the key lasts one run. Other settings still use
 //!   [`default_dir`].
@@ -30,7 +31,7 @@ use std::path::{Path, PathBuf};
 use veil_security::{Identity, PublicId};
 use zeroize::Zeroizing;
 
-use crate::keyseal::{self, Unseal};
+use crate::keyseal::{self, Sealer, Unseal};
 
 const KEY_FILE: &str = "device.key";
 const TRUSTED_FILE: &str = "verified.keys";
@@ -82,6 +83,8 @@ fn dir_for(os: &str, var: impl Fn(&str) -> Option<PathBuf>) -> Option<PathBuf> {
 pub struct KeyStore {
     dir: Option<PathBuf>,
     identity: Identity,
+    /// Holds the key that seals both files, and wipes it when the store is dropped.
+    sealer: Sealer,
     trusted: BTreeSet<PublicId>,
     /// False while a key file Veil could not read is still in place: saving would replace it.
     save_key: bool,
@@ -101,8 +104,12 @@ struct Problem {
 impl KeyStore {
     /// Opens the store in `dir`, making a device key on first use.
     pub fn open(dir: Option<PathBuf>) -> Self {
+        Self::open_with(dir, Sealer::default())
+    }
+
+    fn open_with(dir: Option<PathBuf>, mut sealer: Sealer) -> Self {
         let mut problem = None;
-        let (saved, save_key) = match dir.as_deref().map(load_key) {
+        let (saved, save_key) = match dir.as_deref().map(|dir| load_key(&mut sealer, dir)) {
             Some(Ok(identity)) => (identity, true),
             None => (None, true),
             Some(Err(p)) => {
@@ -110,7 +117,7 @@ impl KeyStore {
                 (None, !p.in_place)
             }
         };
-        let (trusted, save_trusted) = match dir.as_deref().map(load_trusted) {
+        let (trusted, save_trusted) = match dir.as_deref().map(|dir| load_trusted(&mut sealer, dir)) {
             Some(Ok(keys)) => (keys, true),
             None => (BTreeSet::new(), true),
             Some(Err(p)) => {
@@ -122,6 +129,7 @@ impl KeyStore {
         let mut store = Self {
             dir,
             identity: saved.unwrap_or_else(Identity::generate),
+            sealer,
             trusted,
             save_key,
             save_trusted,
@@ -163,6 +171,7 @@ impl KeyStore {
             return;
         }
         if let Err(e) = save(
+            &mut self.sealer,
             dir,
             KEY_FILE,
             self.identity.secret_bytes().as_ref(),
@@ -197,22 +206,15 @@ impl KeyStore {
             return;
         }
         let bytes: Vec<u8> = self.trusted.iter().flat_map(|k| k.0).collect();
-        if let Err(e) = save(dir, TRUSTED_FILE, &bytes, TRUSTED_LABEL) {
+        if let Err(e) = save(&mut self.sealer, dir, TRUSTED_FILE, &bytes, TRUSTED_LABEL) {
             self.problem = Some(format!("Your verified list could not be saved: {e}"));
         }
     }
 }
 
-impl Drop for KeyStore {
-    fn drop(&mut self) {
-        // The device key wipes itself once no call shares it.
-        keyseal::forget();
-    }
-}
-
 /// `Ok(None)` when there is no key yet.
-fn load_key(dir: &Path) -> Result<Option<Identity>, Problem> {
-    let Some(bytes) = load(dir, KEY_FILE, KEY_LABEL)?.map(Zeroizing::new) else {
+fn load_key(sealer: &mut Sealer, dir: &Path) -> Result<Option<Identity>, Problem> {
+    let Some(bytes) = load(sealer, dir, KEY_FILE, KEY_LABEL)?.map(Zeroizing::new) else {
         return Ok(None);
     };
     match <&[u8; 32]>::try_from(bytes.as_slice()) {
@@ -221,8 +223,8 @@ fn load_key(dir: &Path) -> Result<Option<Identity>, Problem> {
     }
 }
 
-fn load_trusted(dir: &Path) -> Result<BTreeSet<PublicId>, Problem> {
-    let Some(bytes) = load(dir, TRUSTED_FILE, TRUSTED_LABEL)? else {
+fn load_trusted(sealer: &mut Sealer, dir: &Path) -> Result<BTreeSet<PublicId>, Problem> {
+    let Some(bytes) = load(sealer, dir, TRUSTED_FILE, TRUSTED_LABEL)? else {
         return Ok(BTreeSet::new());
     };
     if bytes.len() % 32 != 0 || bytes.len() / 32 > MAX_TRUSTED {
@@ -233,7 +235,12 @@ fn load_trusted(dir: &Path) -> Result<BTreeSet<PublicId>, Problem> {
 
 /// Reads and opens `name`. A missing file is `Ok(None)`; one that does not open is moved
 /// aside; one that cannot be read is left in place. Both are reported.
-fn load(dir: &Path, name: &str, label: &[u8]) -> Result<Option<Vec<u8>>, Problem> {
+fn load(
+    sealer: &mut Sealer,
+    dir: &Path,
+    name: &str,
+    label: &[u8],
+) -> Result<Option<Vec<u8>>, Problem> {
     let sealed = match fs::read(dir.join(name)) {
         Ok(sealed) => sealed,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
@@ -247,7 +254,7 @@ fn load(dir: &Path, name: &str, label: &[u8]) -> Result<Option<Vec<u8>>, Problem
             });
         }
     };
-    match keyseal::unseal(&sealed, label) {
+    match sealer.unseal(&sealed, label) {
         Ok(bytes) => Ok(Some(bytes)),
         Err(Unseal::WrongKey) => Err(set_aside(dir, name, keyseal::WRONG_KEY)),
         // It may open once the keychain can be used, so it must not be replaced.
@@ -288,8 +295,14 @@ fn set_aside(dir: &Path, name: &str, why: &str) -> Problem {
     }
 }
 
-fn save(dir: &Path, name: &str, bytes: &[u8], label: &[u8]) -> Result<(), String> {
-    let sealed = keyseal::seal(bytes, label)?;
+fn save(
+    sealer: &mut Sealer,
+    dir: &Path,
+    name: &str,
+    bytes: &[u8],
+    label: &[u8],
+) -> Result<(), String> {
+    let sealed = sealer.seal(bytes, label)?;
     fs::create_dir_all(dir).map_err(|e| e.to_string())?;
     let temp = dir.join(format!("{name}.new"));
     let mut file = fs::File::create(&temp).map_err(|e| e.to_string())?;
@@ -456,5 +469,44 @@ mod unsaved_tests {
             signature,
             "still signs once the store is closed"
         );
+    }
+}
+
+/// The store with a stand-in keychain, where the wrapping key is Veil's to keep and wipe.
+#[cfg(all(test, any(target_os = "linux", target_os = "macos")))]
+#[allow(clippy::unwrap_used)]
+mod keychain_tests {
+    use super::*;
+    use crate::keyseal::os::fake::Keychain;
+
+    #[test]
+    fn closing_a_store_wipes_its_sealing_key_and_leaves_other_stores_theirs() {
+        let dir = std::env::temp_dir().join(format!("veil-keystore-wipe-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        let keychain = Keychain::new();
+        let open = || KeyStore::open_with(Some(dir.clone()), keychain.sealer());
+
+        let first = open();
+        assert!(first.problem.is_none(), "{:?}", first.problem);
+        let me = first.public();
+        let mut second = open();
+        assert_eq!(second.public(), me, "the saved key opened");
+        assert_eq!(keychain.asked(), 2, "each store asks once, however many files");
+
+        let (of_first, of_second) = (first.sealer.watch_key(), second.sealer.watch_key());
+        drop(first);
+        assert!(of_first.upgrade().is_none(), "dropped, and so wiped");
+        assert!(of_second.upgrade().is_some());
+        let friend = Identity::generate().public();
+        second.set_verified(friend, true);
+        assert!(second.problem.is_none(), "{:?}", second.problem);
+        assert_eq!(keychain.asked(), 2, "the open store did not ask again");
+
+        drop(second);
+        let third = open();
+        assert_eq!(keychain.asked(), 3, "a new store asks for the key again");
+        assert_eq!(third.public(), me);
+        assert!(third.is_verified(&friend));
+        let _ = fs::remove_dir_all(&dir);
     }
 }

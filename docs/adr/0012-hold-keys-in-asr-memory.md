@@ -26,8 +26,9 @@ Veil takes `asr-memory` for its long-lived secrets and `asr-inspect` for its rel
 takes no other part of ASR, and changes no protocol or saved file.
 
 1. **Fewer copies first. This needs no ASR.** `Identity` keeps its key behind an `Arc` and becomes
-   `Clone`, so the five places share one key. `keyseal.rs` wipes its cached key and every copy on
-   every path.
+   `Clone`, so the five places share one key. Each key store owns its copy of the sealing key
+   and wipes it when it closes, and `keyseal.rs` wipes every other copy it makes on every path.
+   The keychain libraries keep copies of their own, which Veil cannot reach.
 2. **Check release binaries with `asr-inspect`.** `release.yml` builds it from a pinned commit and
    checks each program before it is signed or packaged. A failed check stops the release. It is a
    build tool and is never linked into Veil, so it does not wait for the review.
@@ -113,8 +114,8 @@ would inherit it.
 
 ## Done when
 
-- Veil's own code holds one device key per run, and tests show that every copy of the sealing key is
-  wiped.
+- Veil's own code holds one device key per run, and tests show that closing a key store wipes
+  its sealing key. Copies inside the keychain libraries stay out of reach.
 - A release build with a planted bad binary fails.
 - `is_locked` is true for the device key on Linux, Windows and macOS in CI, and Veil still makes a
   call when locking is refused.

@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "revision": 50,
-  "updated_at": "2026-12-31T16:08:17+00:00",
+  "revision": 51,
+  "updated_at": "2026-12-31T17:41:51+00:00",
   "next_step": {
     "capability": "SHARE-01",
     "title": "Share computer sound with a screen",
@@ -310,11 +310,16 @@
       "title": "ASR adoption analysis",
       "status": "idle",
       "started_at": "2026-12-31T15:39:29+00:00",
-      "updated_at": "2026-12-31T16:08:17+00:00",
-      "note": "ADR 0012 (proposed) and its step 1 committed locally, not pushed: calls share one device key, sealing key wiped when the key store closes. Linux tests pass except an existing flaky veil-call media test. Windows, macOS and Android not built. Next: push and open a PR when the user asks."
+      "updated_at": "2026-12-31T17:41:51+00:00",
+      "note": "ADR 0012 step 1 is in PR 219. Review fixes: each key store owns its sealing key and wipes it when it closes. Linux tests pass; Windows, macOS and Android rely on CI. Next: maintainer review."
     }
   },
   "activity": [
+    {
+      "at": "2026-12-31T17:41:51+00:00",
+      "session": "claude-asr-analysis",
+      "note": "ADR 0012 step 1 is in PR 219. Review fixes: each key store owns its sealing key and wipes it when it closes. Linux tests pass; Windows, macOS and Android rely on CI. Next: maintainer review."
+    },
     {
       "at": "2026-12-31T16:08:17+00:00",
       "session": "claude-asr-analysis",
