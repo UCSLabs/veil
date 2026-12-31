@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "revision": 43,
-  "updated_at": "2026-11-27T14:44:54+00:00",
+  "revision": 45,
+  "updated_at": "2026-12-31T16:24:00+00:00",
   "next_step": {
     "capability": "SHARE-01",
     "title": "Share computer sound with a screen",
@@ -305,9 +305,26 @@
       "started_at": "2026-11-27T14:16:50+00:00",
       "updated_at": "2026-11-27T14:44:54+00:00",
       "note": "HOST-01 steps 1-5 committed locally; next: Jeremy's real-device test, then push/PR on his yes"
+    },
+    "claude-rustfmt-8bf69c": {
+      "title": "Enforce rustfmt and add static checks",
+      "status": "idle",
+      "started_at": "2026-12-31T16:08:29+00:00",
+      "updated_at": "2026-12-31T16:24:00+00:00",
+      "note": "rustfmt, cargo-shear, shellcheck, actionlint, ruff and four Clippy lints added on claude/rustfmt-static-checks-8bf69c; Rust pin moved to 1.100.1. All pass locally on Linux; not pushed, no CI run yet. Next: agree the merge order with open PRs."
     }
   },
   "activity": [
+    {
+      "at": "2026-12-31T16:24:00+00:00",
+      "session": "claude-rustfmt-8bf69c",
+      "note": "rustfmt, cargo-shear, shellcheck, actionlint, ruff and four Clippy lints added on claude/rustfmt-static-checks-8bf69c; Rust pin moved to 1.100.1. All pass locally on Linux; not pushed, no CI run yet. Next: agree the merge order with open PRs."
+    },
+    {
+      "at": "2026-12-31T16:08:29+00:00",
+      "session": "claude-rustfmt-8bf69c",
+      "note": "Session opened: Enforce rustfmt and add static checks"
+    },
     {
       "at": "2026-11-27T14:44:54+00:00",
       "session": "host-01-handover-s2",
