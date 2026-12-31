@@ -2,7 +2,8 @@
 # Tests run on Windows, where veil-media's Media Foundation and WASAPI code lives. Tests marked
 # `#[ignore]` need a camera, microphone or open ports and are not run here. The `build` job
 # lints and builds the release binaries on Linux and macOS, so release.yml cannot be the first
-# place a non-Windows build breaks.
+# place a non-Windows build breaks. `static-checks` compiles nothing, so it reports first;
+# CONTRIBUTING.md has the same commands for local use.
 # Every action is pinned to a commit SHA (the version is in the comment), as in release.yml.
 name: CI
 
@@ -23,6 +24,49 @@ env:
   RUSTFLAGS: -D warnings
 
 jobs:
+  static-checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The same pin as the `test` job: another rustfmt version may format differently.
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: "1.98.1"
+          components: rustfmt
+      # Each check runs even if an earlier one failed, so one push shows every problem.
+      - name: Rust formatting
+        run: cargo fmt --all -- --check
+      # fuzz/ is a workspace of its own.
+      - name: Rust formatting (fuzz)
+        if: ${{ !cancelled() }}
+        run: cargo fmt --manifest-path fuzz/Cargo.toml -- --check
+      - uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
+        if: ${{ !cancelled() }}
+        with:
+          tool: cargo-shear@1.14.1,shellcheck@0.12.0
+      - name: Unused dependencies
+        if: ${{ !cancelled() }}
+        run: cargo shear --locked
+      - name: Shell scripts
+        if: ${{ !cancelled() }}
+        run: git ls-files -z '*.sh' packaging/linux/AppRun | xargs -0 shellcheck -x
+      # Workflow syntax, expressions and, through shellcheck, the scripts in `run:`. zizmor.yml
+      # looks at the security of the same files. Go checks the download against its checksum log.
+      - name: Workflows
+        if: ${{ !cancelled() }}
+        run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
+      # Rules are in tools/ruff.toml.
+      - name: Python tools
+        if: ${{ !cancelled() }}
+        uses: astral-sh/ruff-action@278981a28ce3188b1e39527901f38254bf3aac89 # v4.1.0
+        with:
+          version: 0.17.8
+          checksum: eb8f0373b712c82e328f85665d1db98ca3442c7e3a7bf6ba64bc9cbaaf94d5d5
+          src: tools
+
   test:
     runs-on: windows-latest
     timeout-minutes: 60
