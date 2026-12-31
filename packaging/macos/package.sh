@@ -29,7 +29,7 @@ warn() {
 
 VERSION="${VEIL_VERSION:-$(cd "$ROOT" && cargo metadata --format-version 1 --no-deps --locked |
   python3 -c 'import json,sys; print(next(p["version"] for p in json.load(sys.stdin)["packages"] if p["name"] == "veil-app"))')}"
-if ! printf '%s' "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
   echo "error: '$VERSION' is not a version like 1.2.3" >&2
   exit 1
 fi

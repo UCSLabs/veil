@@ -13,7 +13,7 @@ import time
 from urllib.request import urlopen
 from urllib.parse import urlsplit, unquote
 
-from roadmap_state import ROOT, STATE, STATUSES, atomic_write, definitions, mutate, now, read_state, set_capability
+from roadmap_state import ROOT, STATUSES, atomic_write, definitions, mutate, now, read_state, set_capability
 
 RUNTIME = ROOT / '.roadmap-runtime.json'
 WORKSPACE = hashlib.sha256(str(ROOT).encode()).hexdigest()[:20]
@@ -209,4 +209,4 @@ if __name__ == '__main__':
     try:
         main()
     except (ValueError, RuntimeError, TimeoutError, subprocess.SubprocessError) as error:
-        raise SystemExit(str(error))
+        raise SystemExit(str(error)) from error

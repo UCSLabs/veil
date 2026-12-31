@@ -196,9 +196,9 @@ def reference_logits(model):
 
 
 def same_onnx_pads(in_hw, k, s):
-    t, l = same_pads(in_hw, k, s)
+    top, left = same_pads(in_hw, k, s)
     pads = [max((-(-n // s) - 1) * s + k - n, 0) for n in in_hw]
-    return [t, l, pads[0] - t, pads[1] - l]
+    return [top, left, pads[0] - top, pads[1] - left]
 
 
 def build_ops(model):
@@ -264,7 +264,9 @@ def build_ops(model):
 
 def allocate(model, ops):
     """Gives each op's input and output an activation slot by liveness; returns slot sizes."""
-    size = lambda sh: int(np.prod(sh))
+    def size(sh):
+        return int(np.prod(sh))
+
     t_in = model.g.Inputs(0)
     last = {}
     for i, d in enumerate(ops):

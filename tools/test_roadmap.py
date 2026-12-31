@@ -52,7 +52,7 @@ class RoadmapStateTests(unittest.TestCase):
     def test_unknown_capability_or_invalid_status_is_rejected(self):
         for cap, status in [('FAKE-01', 'planned'), ('AND-02', 'looks-done')]:
             with self.assertRaises(ValueError):
-                mutate(lambda s: set_capability(s, cap, status, 'note', []), 'bad', path=self.path)
+                mutate(lambda s, cap=cap, status=status: set_capability(s, cap, status, 'note', []), 'bad', path=self.path)
 
 
 if __name__ == '__main__':
