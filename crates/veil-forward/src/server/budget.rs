@@ -108,14 +108,14 @@ pub(super) fn reserve_all(
 /// cannot overshoot the budget together.
 fn reserve(queued: &AtomicUsize, len: usize, budget: usize) -> bool {
     queued
-        .fetch_update(Ordering::AcqRel, Ordering::Acquire, |now| {
+        .try_update(Ordering::AcqRel, Ordering::Acquire, |now| {
             now.checked_add(len).filter(|total| *total <= budget)
         })
         .is_ok()
 }
 
 fn release(queued: &AtomicUsize, len: usize) {
-    let _ = queued.fetch_update(Ordering::AcqRel, Ordering::Acquire, |now| {
+    let _ = queued.try_update(Ordering::AcqRel, Ordering::Acquire, |now| {
         Some(now.saturating_sub(len))
     });
 }

@@ -233,7 +233,9 @@ async fn a_successor_that_does_not_answer_in_time_is_skipped() {
         .position(|m| offered(&mut m.inbox).is_some())
         .unwrap();
     if let Stage::Offering { until, .. } = &mut host.handover.stage {
-        *until = Instant::now() - Duration::from_millis(1);
+        *until = Instant::now()
+            .checked_sub(Duration::from_millis(1))
+            .unwrap();
     }
     host.handover_tick();
     assert!(offered(&mut members[1 - first].inbox).is_some());
@@ -330,7 +332,9 @@ async fn the_old_host_closes_after_the_linger_without_a_removal() {
     host.handover_tick();
     assert_eq!(host.handover.finished(), None);
     if let Stage::Handed { until, .. } = &mut host.handover.stage {
-        *until = Instant::now() - Duration::from_millis(1);
+        *until = Instant::now()
+            .checked_sub(Duration::from_millis(1))
+            .unwrap();
     }
     host.handover_tick();
     assert_eq!(host.handover.finished(), Some(members[0].id.public()));

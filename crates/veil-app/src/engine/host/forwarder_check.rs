@@ -297,9 +297,10 @@ mod tests {
     }
 
     #[test]
+    #[allow(clippy::unwrap_used)]
     fn expired_answers_and_a_replaced_roster_cannot_activate() {
         let now = Instant::now();
-        let mut expired = five(8, now - Duration::from_secs(13));
+        let mut expired = five(8, now.checked_sub(Duration::from_secs(13)).unwrap());
         (1..=5).for_each(|k| expired.report(key(k), 8, true));
         assert!(expired.ready.is_empty());
         assert_eq!(expired.verdict(now), Verdict::Keep);

@@ -361,8 +361,12 @@ mod tests {
         let later = start + SESSION_IDLE;
         let kept = 0;
         assert!(
-            t.route(kept, key(0), later - Duration::from_secs(1))
-                .is_some()
+            t.route(
+                kept,
+                key(0),
+                later.checked_sub(Duration::from_secs(1)).unwrap()
+            )
+            .is_some()
         );
         t.open(([1; 32], key(0)), end(900_000, 1), end(900_001, 1), later)
             .unwrap();

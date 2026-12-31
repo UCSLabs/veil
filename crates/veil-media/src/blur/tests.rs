@@ -296,7 +296,7 @@ fn person_colour_does_not_bleed_into_background() {
 /// How far the mask trails the picture with the real network at camera pace (30 fps):
 /// `cargo test -p veil-media --release blur::tests::mask_lag -- --ignored --nocapture`.
 #[test]
-#[ignore]
+#[ignore = "a measurement in real time, for a release build"]
 fn mask_lag_real_network() {
     let (w, h) = (1280, 720);
     let model_ms = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
@@ -342,7 +342,7 @@ fn mask_lag_real_network() {
 
 /// Release benchmark: `cargo test -p veil-media --release blur::tests::bench -- --ignored --nocapture`.
 #[test]
-#[ignore]
+#[ignore = "a benchmark, for a release build"]
 fn bench_apply_720p() {
     let (w, h) = (1280, 720);
     let mask: Vec<u8> = (0..256 * 144)
@@ -493,7 +493,7 @@ fn moving_outline_is_not_trailed() {
 /// Camera-thread work alone (no worker wait), for the PR's budget figure:
 /// `cargo test -p veil-media --release --lib bench_pipeline -- --ignored --nocapture`.
 #[test]
-#[ignore]
+#[ignore = "a benchmark, for a release build"]
 fn bench_pipeline_720p() {
     let (w, h) = (1280, 720);
     // A soft-edged head and shoulders, so the outline band is as long as a real one.

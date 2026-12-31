@@ -185,7 +185,9 @@ mod tests {
             (true, false),
             "the clock starts"
         );
-        let soon = t0 + ASK_AGAIN - Duration::from_millis(1);
+        let soon = (t0 + ASK_AGAIN)
+            .checked_sub(Duration::from_millis(1))
+            .unwrap();
         assert_eq!(subs.pass_at(&ALICE, Layer::BASE, soon), (true, false));
         let later = t0 + ASK_AGAIN;
         assert_eq!(

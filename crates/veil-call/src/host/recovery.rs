@@ -337,8 +337,13 @@ mod tests {
         let mut host = actor();
         let alice = Identity::generate();
         let group = add(&mut host, &alice);
-        host.recovering
-            .insert(alice.public(), (1, Instant::now() - Duration::from_secs(1)));
+        host.recovering.insert(
+            alice.public(),
+            (
+                1,
+                Instant::now().checked_sub(Duration::from_secs(1)).unwrap(),
+            ),
+        );
         let (out, mut input) = mpsc::channel(OUTBOX);
         host.resume(alice.public(), 2, out, [51; 16], group.epoch());
         assert_eq!(
