@@ -42,14 +42,14 @@ records the short hardware checks and their scope.
 both your own preview and the camera video others receive, keeps screen shares in their
 normal orientation, and remembers the choice across app restarts.
 
-Install JDK 17, Rust 1.98.1, and these exact Android SDK components. The pins live in
+Install JDK 17, Rust 1.100.1, and these exact Android SDK components. The pins live in
 [`android/toolchain.json`](android/toolchain.json); AGP remains pinned to 8.11.0 in
 `android/build.gradle`. This matches the [AGP compatibility requirements](https://developer.android.com/build/releases/agp-8-11-0-release-notes).
 Run from this repository in PowerShell with Java 17 on `PATH` and `JAVA_HOME`:
 
 ```powershell
-rustup toolchain install 1.98.1 --profile minimal --component clippy
-rustup target add --toolchain 1.98.1 aarch64-linux-android
+rustup toolchain install 1.100.1 --profile minimal --component clippy
+rustup target add --toolchain 1.100.1 aarch64-linux-android
 sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;27.0.12077973"
 .\mobile\android\build.ps1 -Check
 # Optional, with an authorised phone connected:
@@ -92,7 +92,7 @@ Phones are ARM64. For the x86_64 Android emulator, build a native x86_64 APK ins
 emulator does not translate ARM code (its Vulkan driver crashes under translation):
 
 ```powershell
-rustup target add --toolchain 1.98.1 x86_64-linux-android
+rustup target add --toolchain 1.100.1 x86_64-linux-android
 sdkmanager "emulator" "system-images;android-36;google_apis;x86_64"
 .\mobile\android\build.ps1 -Emulator -Install
 ```

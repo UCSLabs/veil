@@ -26,7 +26,7 @@ precedence over old next-step lists. User setup is in
 
 ## Build and test
 
-Veil builds on Windows, Linux and macOS with Rust 1.98.1 (the version CI uses). Media uses
+Veil builds on Windows, Linux and macOS with Rust 1.100.1 (the version CI uses). Media uses
 Media Foundation and WASAPI on Windows, Video4Linux2 and ALSA on Linux, and AVFoundation and
 Core Audio on macOS. Linux also needs the development packages listed in
 `.github/workflows/ci.yml`; released Linux binaries need glibc 2.39 or later.
@@ -87,9 +87,9 @@ request, and each check fails on any finding:
 
 | What | Command | Version in CI |
 |---|---|---|
-| Rust formatting, default style | `cargo fmt --all -- --check` | Rust 1.98.1 |
-| The same for the fuzz targets | `cargo fmt --manifest-path fuzz/Cargo.toml -- --check` | Rust 1.98.1 |
-| Rust lints (`[workspace.lints]` in `Cargo.toml`) | `cargo clippy --workspace --all-targets --locked -- -D warnings` | Rust 1.98.1 |
+| Rust formatting, default style | `cargo fmt --all -- --check` | Rust 1.100.1 |
+| The same for the fuzz targets | `cargo fmt --manifest-path fuzz/Cargo.toml -- --check` | Rust 1.100.1 |
+| Rust lints (`[workspace.lints]` in `Cargo.toml`) | `cargo clippy --workspace --all-targets --locked -- -D warnings` | Rust 1.100.1 |
 | Unused dependencies | `cargo shear --locked` | cargo-shear 1.14.1 |
 | Python in `tools/` (rules in `tools/ruff.toml`) | `ruff check tools` | ruff 0.17.8 |
 | Shell scripts | `shellcheck -x $(git ls-files '*.sh') packaging/linux/AppRun` | shellcheck 0.12.0 |

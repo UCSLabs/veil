@@ -34,7 +34,7 @@ jobs:
       # The same pin as the `test` job: another rustfmt version may format differently.
       - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
         with:
-          toolchain: "1.98.1"
+          toolchain: "1.100.1"
           components: rustfmt
       # Each check runs even if an earlier one failed, so one push shows every problem.
       - name: Rust formatting
@@ -78,7 +78,7 @@ jobs:
       # fail the build with fresh deprecations. Raise it together with the local toolchain.
       - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
         with:
-          toolchain: "1.98.1"
+          toolchain: "1.100.1"
           components: clippy
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - name: Clippy
@@ -107,7 +107,7 @@ jobs:
           persist-credentials: false
       - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
         with:
-          toolchain: "1.98.1"
+          toolchain: "1.100.1"
           components: clippy
       # Headers for eframe's X11 and Wayland back ends, ALSA for cpal, libclang for the v4l
       # bindings, and nasm for OpenH264's assembly. Keep in step with release.yml.
