@@ -26,7 +26,7 @@
 #![allow(unsafe_code)]
 
 use std::ffi::{c_int, c_void};
-use std::ptr::{null_mut, NonNull};
+use std::ptr::{NonNull, null_mut};
 
 use openh264_sys2::source::APILoader;
 use openh264_sys2::{
@@ -71,7 +71,9 @@ impl OpenH264Rung {
     fn open(rung: &Rung, fps: u32) -> Result<Self, MediaError> {
         let levels = rung.top_temporal.saturating_add(1);
         if levels > MAX_TEMPORAL_LEVELS {
-            return Err(MediaError::BadConfig("too many temporal layers for OpenH264"));
+            return Err(MediaError::BadConfig(
+                "too many temporal layers for OpenH264",
+            ));
         }
         let mut raw: *mut ISVCEncoder = null_mut();
         // SAFETY: `raw` is a valid out pointer for the call.
@@ -134,7 +136,12 @@ fn int(value: u32, what: &'static str) -> Result<c_int, MediaError> {
 }
 
 /// Low latency, constant bitrate, one spatial layer at the rung's size.
-fn configure(params: &mut SEncParamExt, rung: &Rung, fps: u32, levels: u8) -> Result<(), MediaError> {
+fn configure(
+    params: &mut SEncParamExt,
+    rung: &Rung,
+    fps: u32,
+    levels: u8,
+) -> Result<(), MediaError> {
     let (width, height) = (c_int::from(rung.width), c_int::from(rung.height));
     let bitrate = int(rung.bitrate_bps, "bitrate")?;
     let rate = fps.max(1) as f32;
@@ -172,7 +179,12 @@ fn configure(params: &mut SEncParamExt, rung: &Rung, fps: u32, levels: u8) -> Re
 }
 
 impl RungEncoder for OpenH264Rung {
-    fn encode(&mut self, nv12: &[u8], timestamp_us: u64, keyframe: bool) -> Result<Vec<u8>, MediaError> {
+    fn encode(
+        &mut self,
+        nv12: &[u8],
+        timestamp_us: u64,
+        keyframe: bool,
+    ) -> Result<Vec<u8>, MediaError> {
         let (w, h) = (usize::from(self.rung.width), usize::from(self.rung.height));
         nv12_to_i420(nv12, self.rung.width, self.rung.height, &mut self.i420)?;
         let vt = self.vtable()?;
@@ -220,7 +232,9 @@ impl RungEncoder for OpenH264Rung {
             let lengths = unsafe { std::slice::from_raw_parts(layer.pNalLengthInByte, count) };
             let total = lengths
                 .iter()
-                .try_fold(0usize, |sum, len| sum.checked_add(usize::try_from(*len).ok()?))
+                .try_fold(0usize, |sum, len| {
+                    sum.checked_add(usize::try_from(*len).ok()?)
+                })
                 .ok_or(MediaError::Encoder("unit length"))?;
             // SAFETY: the layer's units lie back to back in `pBsBuf`, `total` bytes in all,
             // valid until the next encode call; they are copied out at once.
@@ -304,7 +318,11 @@ impl OpenH264Decoder {
 }
 
 impl VideoDecoder for OpenH264Decoder {
-    fn decode(&mut self, bitstream: &[u8], timestamp_us: u64) -> Result<Option<RawPicture<'_>>, MediaError> {
+    fn decode(
+        &mut self,
+        bitstream: &[u8],
+        timestamp_us: u64,
+    ) -> Result<Option<RawPicture<'_>>, MediaError> {
         if bitstream.is_empty() {
             return Err(MediaError::Malformed("empty access unit"));
         }
@@ -332,10 +350,13 @@ impl VideoDecoder for OpenH264Decoder {
         }
         // SAFETY: with iBufferStatus 1 the union holds the system buffer description.
         let layout = unsafe { info.UsrData.sSystemBuffer };
-        let width = u32::try_from(layout.iWidth).map_err(|_| MediaError::Decoder("picture size"))?;
-        let height = u32::try_from(layout.iHeight).map_err(|_| MediaError::Decoder("picture size"))?;
+        let width =
+            u32::try_from(layout.iWidth).map_err(|_| MediaError::Decoder("picture size"))?;
+        let height =
+            u32::try_from(layout.iHeight).map_err(|_| MediaError::Decoder("picture size"))?;
         let (w, h) = check_size(width, height)?;
-        let pitch = |i: usize| usize::try_from(layout.iStride[i]).map_err(|_| MediaError::Decoder("pitch"));
+        let pitch =
+            |i: usize| usize::try_from(layout.iStride[i]).map_err(|_| MediaError::Decoder("pitch"));
         let (y_pitch, c_pitch) = (pitch(0)?, pitch(1)?);
         let (rows, c_rows) = (usize::from(h), usize::from(h) / 2);
         // SAFETY: OpenH264 hands back a luma plane of `height` rows at `iStride[0]` and two
@@ -349,9 +370,18 @@ impl VideoDecoder for OpenH264Decoder {
             )
         };
         i420_to_nv12(
-            Plane { data: y, pitch: y_pitch },
-            Plane { data: u, pitch: c_pitch },
-            Plane { data: v, pitch: c_pitch },
+            Plane {
+                data: y,
+                pitch: y_pitch,
+            },
+            Plane {
+                data: u,
+                pitch: c_pitch,
+            },
+            Plane {
+                data: v,
+                pitch: c_pitch,
+            },
             w,
             h,
             &mut self.picture,
@@ -416,15 +446,19 @@ mod tests {
         let ladder = small_ladder();
         let top = ladder.rungs().last().copied().unwrap();
         let mut encoder = openh264(&ladder).unwrap();
-        let mut decoders: Vec<OpenH264Decoder> =
-            ladder.rungs().iter().map(|_| OpenH264Decoder::open().unwrap()).collect();
+        let mut decoders: Vec<OpenH264Decoder> = ladder
+            .rungs()
+            .iter()
+            .map(|_| OpenH264Decoder::open().unwrap())
+            .collect();
         let mut schedule = Schedule::new(ladder.clone());
         let mut decoded = 0;
         for frame in 0..12 {
             let data = picture(top.width, top.height, frame);
             let plan = schedule.next(Instant::now());
             let ts = frame as u64 * 33_333;
-            let raw = RawPicture::new(top.width, top.height, usize::from(top.width), ts, &data).unwrap();
+            let raw =
+                RawPicture::new(top.width, top.height, usize::from(top.width), ts, &data).unwrap();
             for layer in encoder.encode(&raw, &plan).unwrap() {
                 let decoder = &mut decoders[usize::from(layer.layer.spatial)];
                 if let Some(out) = decoder.decode(&layer.bitstream, ts).unwrap() {

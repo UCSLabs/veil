@@ -42,7 +42,13 @@ impl Session {
     }
 
     /// An ask or answer from `device`, signed by it.
-    pub(super) fn on_verify(&mut self, device: PublicId, to: [u8; 32], step: VerifyStep, number: &str) {
+    pub(super) fn on_verify(
+        &mut self,
+        device: PublicId,
+        to: [u8; 32],
+        step: VerifyStep,
+        number: &str,
+    ) {
         if to != self.me.0 {
             return;
         }

@@ -272,7 +272,11 @@ fn header(ui: &mut Ui, epoch: u64, demo: bool, verified: usize, total: usize) {
 fn row(ui: &mut Ui, person: &Participant, open: bool) -> Response {
     let status = Status::of(person.verified, &person.safety);
     let can_open = status != Status::Connecting;
-    let sense = if can_open { Sense::click() } else { Sense::hover() };
+    let sense = if can_open {
+        Sense::click()
+    } else {
+        Sense::hover()
+    };
     let (rect, response) = ui.allocate_exact_size(vec2(ui.available_width(), ROW_H), sense);
     let label = format!("{}: {}", person.name, status.label());
     response.widget_info(|| WidgetInfo::labeled(Role::Button, can_open, &label));
@@ -292,7 +296,12 @@ fn row(ui: &mut Ui, person: &Participant, open: bool) -> Response {
         painter.rect_stroke(rect, corners, Stroke::new(2.0, ACCENT), StrokeKind::Inside);
     }
     let y = rect.center().y;
-    widgets::avatar(painter, pos2(rect.left() + 6.0 + AVATAR_R, y), AVATAR_R, &person.name);
+    widgets::avatar(
+        painter,
+        pos2(rect.left() + 6.0 + AVATAR_R, y),
+        AVATAR_R,
+        &person.name,
+    );
 
     let mut right = rect.right() - 8.0;
     if can_open {
@@ -377,8 +386,10 @@ fn details(
 /// The message "Copy my code" copies: who it is from and for, then the code. The names only
 /// help people keep track; Veil checks the code alone.
 fn share_message(me: &str, them: &str, code: &str) -> String {
-    format!("Veil code from {me} for {them}. Paste it into Veil to check.
-{code}")
+    format!(
+        "Veil code from {me} for {them}. Paste it into Veil to check.
+{code}"
+    )
 }
 
 /// The usual way: swap messages through another app, and Veil compares the codes in them.
@@ -402,7 +413,8 @@ fn by_paste(
     let width = ui.available_width();
     if wide(ui, Some(Icon::Copy), "Copy my code", Tone::Quiet).clicked() {
         let code = share_code(&person.safety, person.side);
-        ui.ctx().copy_text(share_message(first_name(me), name, &code));
+        ui.ctx()
+            .copy_text(share_message(first_name(me), name, &code));
         step = Some(Step::Copied);
     }
     ui.add_sized(
@@ -450,7 +462,11 @@ fn by_hand(ui: &mut Ui, person: &Participant, state: &mut Verifying) -> Option<S
     );
     let groups: Vec<&str> = person.safety.split(' ').collect();
     for line in groups.chunks(4) {
-        ui.label(RichText::new(line.join("  ")).monospace().size(if PHONE { 16.0 } else { 13.0 }));
+        ui.label(
+            RichText::new(line.join("  "))
+                .monospace()
+                .size(if PHONE { 16.0 } else { 13.0 }),
+        );
     }
     ui.add_space(2.0);
     let matched = wide(ui, None, "They match", Tone::Quiet)
@@ -524,7 +540,11 @@ mod tests {
     #[test]
     fn every_failed_paste_says_why() {
         assert!(paste_message(CodeCheck::Match).is_none());
-        for check in [CodeCheck::OwnCode, CodeCheck::Different, CodeCheck::NotACode] {
+        for check in [
+            CodeCheck::OwnCode,
+            CodeCheck::Different,
+            CodeCheck::NotACode,
+        ] {
             assert!(paste_message(check).is_some());
         }
     }

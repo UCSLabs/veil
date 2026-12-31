@@ -104,7 +104,9 @@ mod tests {
             room_tag: [5; 32],
             host: host.public(),
             epoch: 3,
-            members: (0..members).map(|i| PublicId([u8::try_from(i % 256).unwrap(); 32])).collect(),
+            members: (0..members)
+                .map(|i| PublicId([u8::try_from(i % 256).unwrap(); 32]))
+                .collect(),
         }
     }
 
@@ -121,20 +123,32 @@ mod tests {
     fn forged_tampered_or_short_tickets_are_refused() {
         let host = Identity::generate();
         let other = Identity::generate();
-        assert_eq!(ticket(&host, 1).seal(&other), Err(TicketError::BadSignature));
+        assert_eq!(
+            ticket(&host, 1).seal(&other),
+            Err(TicketError::BadSignature)
+        );
 
         let sealed = ticket(&host, 2).seal(&host).unwrap();
         let mut tampered = sealed.clone();
         tampered[1] ^= 1;
         assert!(RosterTicket::open(&tampered).is_err());
-        assert_eq!(RosterTicket::open(&sealed[..20]), Err(TicketError::Malformed));
+        assert_eq!(
+            RosterTicket::open(&sealed[..20]),
+            Err(TicketError::Malformed)
+        );
         assert_eq!(RosterTicket::open(&[]), Err(TicketError::Malformed));
-        assert_eq!(RosterTicket::open(&vec![0; MAX_TICKET_LEN + 1]), Err(TicketError::TooLarge));
+        assert_eq!(
+            RosterTicket::open(&vec![0; MAX_TICKET_LEN + 1]),
+            Err(TicketError::TooLarge)
+        );
     }
 
     #[test]
     fn an_oversized_roster_is_refused() {
         let host = Identity::generate();
-        assert_eq!(ticket(&host, MAX_ROSTER + 1).seal(&host), Err(TicketError::TooLarge));
+        assert_eq!(
+            ticket(&host, MAX_ROSTER + 1).seal(&host),
+            Err(TicketError::TooLarge)
+        );
     }
 }

@@ -14,7 +14,9 @@ fn length_prefix(n: usize) -> Vec<u8> {
     } else if n < 1 << 14 {
         (0x4000 | u16::try_from(n).unwrap()).to_be_bytes().to_vec()
     } else {
-        (0x8000_0000 | u32::try_from(n).unwrap()).to_be_bytes().to_vec()
+        (0x8000_0000 | u32::try_from(n).unwrap())
+            .to_be_bytes()
+            .to_vec()
     }
 }
 
@@ -166,7 +168,9 @@ fn the_editor_makes_packages_the_host_accepts() {
 fn an_oversized_key_package_is_refused_and_the_epoch_stays() {
     let (_, mut group) = host();
     let member = Identity::generate();
-    group.add(&honest_package(&member), &member.public()).unwrap();
+    group
+        .add(&honest_package(&member), &member.public())
+        .unwrap();
     let epoch = group.epoch();
 
     let attacker = Identity::generate();
@@ -188,7 +192,9 @@ fn an_oversized_key_package_is_refused_and_the_epoch_stays() {
 fn assert_refused_without_harm(edit: impl Fn(&mut Forged)) {
     let (_, mut group) = host();
     let member = Identity::generate();
-    group.add(&honest_package(&member), &member.public()).unwrap();
+    group
+        .add(&honest_package(&member), &member.public())
+        .unwrap();
     let epoch = group.epoch();
 
     let attacker = Identity::generate();

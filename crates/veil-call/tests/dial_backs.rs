@@ -30,7 +30,10 @@ fn now() -> u64 {
 
 async fn invite_from(host: &HostHandle, addr: SocketAddr, relay: Option<NodeAddr>) -> Invite {
     let relay = relay.map(|r| r.to_string());
-    let link = host.invite(vec![addr.to_string()], relay, now() + 600).await.unwrap();
+    let link = host
+        .invite(vec![addr.to_string()], relay, now() + 600)
+        .await
+        .unwrap();
     Invite::from_link(&link, now()).unwrap()
 }
 
@@ -48,7 +51,10 @@ async fn datagrams_at(sink: &UdpSocket) -> usize {
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn repeated_introductions_never_dial_an_unverified_claimed_address() {
     let server = RendezvousServer::new(Node::bind(&Identity::generate(), localhost()).unwrap());
-    let rendezvous = NodeAddr { key: server.id(), addr: server.local_addr().unwrap() };
+    let rendezvous = NodeAddr {
+        key: server.id(),
+        addr: server.local_addr().unwrap(),
+    };
     tokio::spawn(server.run());
 
     let identity = Identity::generate();
@@ -69,7 +75,10 @@ async fn repeated_introductions_never_dial_an_unverified_claimed_address() {
     let mut registered = false;
     for _ in 0..100 {
         let tag = room_tag(&invite.room_id);
-        match client.register(tag, invite.host, Some(pass), locals.clone()).await {
+        match client
+            .register(tag, invite.host, Some(pass), locals.clone())
+            .await
+        {
             Ok(_) => {
                 registered = true;
                 break;
@@ -93,7 +102,10 @@ async fn a_punch_nobody_agreed_to_sends_nothing() {
     // A rendezvous that tells every participant to dial, unasked.
     let rendezvous_id = Identity::generate();
     let rendezvous = Node::bind(&rendezvous_id, localhost()).unwrap();
-    let address = NodeAddr { key: rendezvous_id.public(), addr: rendezvous.local_addr().unwrap() };
+    let address = NodeAddr {
+        key: rendezvous_id.public(),
+        addr: rendezvous.local_addr().unwrap(),
+    };
     let sink = UdpSocket::bind(localhost()).await.unwrap();
     let target = sink.local_addr().unwrap();
     let hostile = tokio::spawn(async move {
@@ -102,7 +114,11 @@ async fn a_punch_nobody_agreed_to_sends_nothing() {
         let ClientMsg::Register { .. } = input.recv::<ClientMsg>().await.unwrap() else {
             panic!("expected a registration");
         };
-        out.send(&ServerMsg::Registered { observed: link.remote_addr() }).await.unwrap();
+        out.send(&ServerMsg::Registered {
+            observed: link.remote_addr(),
+        })
+        .await
+        .unwrap();
         for n in 0..5 {
             let punch = ServerMsg::Punch {
                 peer: PublicId([n; 32]),
@@ -133,7 +149,10 @@ async fn an_agreed_introduction_dials_back_once() {
     // notice for the same peer, to another address, is not obeyed.
     let rendezvous_id = Identity::generate();
     let rendezvous = Node::bind(&rendezvous_id, localhost()).unwrap();
-    let address = NodeAddr { key: rendezvous_id.public(), addr: rendezvous.local_addr().unwrap() };
+    let address = NodeAddr {
+        key: rendezvous_id.public(),
+        addr: rendezvous.local_addr().unwrap(),
+    };
     let first = UdpSocket::bind(localhost()).await.unwrap();
     let second = UdpSocket::bind(localhost()).await.unwrap();
     let targets = [first.local_addr().unwrap(), second.local_addr().unwrap()];
@@ -141,27 +160,58 @@ async fn an_agreed_introduction_dials_back_once() {
     let hostile = tokio::spawn(async move {
         let link = rendezvous.accept().await.unwrap().unwrap();
         let (mut out, mut input) = link.accept_control().await.unwrap().split();
-        assert!(matches!(input.recv::<ClientMsg>().await.unwrap(), ClientMsg::Register { .. }));
-        out.send(&ServerMsg::Registered { observed: link.remote_addr() }).await.unwrap();
-        assert!(matches!(input.recv::<ClientMsg>().await.unwrap(), ClientMsg::Allow { .. }));
+        assert!(matches!(
+            input.recv::<ClientMsg>().await.unwrap(),
+            ClientMsg::Register { .. }
+        ));
+        out.send(&ServerMsg::Registered {
+            observed: link.remote_addr(),
+        })
+        .await
+        .unwrap();
+        assert!(matches!(
+            input.recv::<ClientMsg>().await.unwrap(),
+            ClientMsg::Allow { .. }
+        ));
         out.send(&ServerMsg::Allowed).await.unwrap();
-        out.send(&ServerMsg::Request { from: knocker, kind: veil_rendezvous::Ask::Introduce }).await.unwrap();
+        out.send(&ServerMsg::Request {
+            from: knocker,
+            kind: veil_rendezvous::Ask::Introduce,
+        })
+        .await
+        .unwrap();
         loop {
             match input.recv::<ClientMsg>().await.unwrap() {
-                ClientMsg::Accept { from, kind: veil_rendezvous::Ask::Introduce } if from == knocker => break,
+                ClientMsg::Accept {
+                    from,
+                    kind: veil_rendezvous::Ask::Introduce,
+                } if from == knocker => break,
                 ClientMsg::Allow { .. } => out.send(&ServerMsg::Allowed).await.unwrap(),
                 _ => {}
             }
         }
         for target in targets {
-            out.send(&ServerMsg::Punch { peer: knocker, addrs: vec![target], delay_ms: 0 }).await.unwrap();
+            out.send(&ServerMsg::Punch {
+                peer: knocker,
+                addrs: vec![target],
+                delay_ms: 0,
+            })
+            .await
+            .unwrap();
         }
         std::future::pending::<()>().await;
         drop((link, rendezvous));
     });
     let identity = Identity::generate();
     let (host, _events) = HostHandle::start(&identity, ROOM).unwrap();
-    let _call = CallNode::start(&identity, Node::bind(&identity, localhost()).unwrap(), ROOM, Some(address), host).await;
+    let _call = CallNode::start(
+        &identity,
+        Node::bind(&identity, localhost()).unwrap(),
+        ROOM,
+        Some(address),
+        host,
+    )
+    .await;
     let (once, again) = tokio::join!(datagrams_at(&first), datagrams_at(&second));
     assert!(once > 0, "an agreed introduction opens this side's router");
     assert_eq!(again, 0, "one dial-back per agreement");
@@ -174,28 +224,54 @@ async fn a_joiner_punches_to_a_host_it_has_never_met() {
     // reached, so a host behind a router could only be reached through the relay.
     let rendezvous_id = Identity::generate();
     let rendezvous = Node::bind(&rendezvous_id, localhost()).unwrap();
-    let address = NodeAddr { key: rendezvous_id.public(), addr: rendezvous.local_addr().unwrap() };
+    let address = NodeAddr {
+        key: rendezvous_id.public(),
+        addr: rendezvous.local_addr().unwrap(),
+    };
     let sink = UdpSocket::bind(localhost()).await.unwrap();
     let target = sink.local_addr().unwrap();
     let host_key = Identity::generate().public();
     let helper = tokio::spawn(async move {
         let link = rendezvous.accept().await.unwrap().unwrap();
         let (mut out, mut input) = link.accept_control().await.unwrap().split();
-        assert!(matches!(input.recv::<ClientMsg>().await.unwrap(), ClientMsg::Register { .. }));
-        out.send(&ServerMsg::Registered { observed: link.remote_addr() }).await.unwrap();
+        assert!(matches!(
+            input.recv::<ClientMsg>().await.unwrap(),
+            ClientMsg::Register { .. }
+        ));
+        out.send(&ServerMsg::Registered {
+            observed: link.remote_addr(),
+        })
+        .await
+        .unwrap();
         loop {
             match input.recv::<ClientMsg>().await.unwrap() {
                 ClientMsg::Introduce { peer } => {
                     assert_eq!(peer, host_key);
-                    out.send(&ServerMsg::Punch { peer, addrs: vec![target], delay_ms: 0 }).await.unwrap();
+                    out.send(&ServerMsg::Punch {
+                        peer,
+                        addrs: vec![target],
+                        delay_ms: 0,
+                    })
+                    .await
+                    .unwrap();
                 }
-                ClientMsg::OpenRelay { .. } => out.send(&ServerMsg::Refused(veil_rendezvous::Refusal::RelayDisabled)).await.unwrap(),
+                ClientMsg::OpenRelay { .. } => out
+                    .send(&ServerMsg::Refused(veil_rendezvous::Refusal::RelayDisabled))
+                    .await
+                    .unwrap(),
                 _ => {}
             }
         }
     });
-    let invite = Invite { version: 1, room_id: ROOM, host: host_key, addrs: Vec::new(),
-        relay: Some(address.to_string()), expires_unix: now() + 60, join_token: [2; 16] };
+    let invite = Invite {
+        version: 1,
+        room_id: ROOM,
+        host: host_key,
+        addrs: Vec::new(),
+        relay: Some(address.to_string()),
+        expires_unix: now() + 60,
+        join_token: [2; 16],
+    };
     let identity = Identity::generate();
     let node = Node::bind(&identity, localhost()).unwrap();
     let call = CallNode::for_invite(&identity, node, &invite).await;

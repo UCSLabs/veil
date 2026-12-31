@@ -28,12 +28,10 @@ pub fn load_or_create(path: &Path) -> Result<Identity, NodeError> {
                 .take(KEY_LEN as u64 + 1)
                 .read_to_end(&mut bytes)
                 .map_err(|e| NodeError::Io(path.into(), e))?;
-            let secret: Zeroizing<[u8; KEY_LEN]> = Zeroizing::new(
-                bytes
-                    .as_slice()
-                    .try_into()
-                    .map_err(|_| NodeError::Config(format!("{} is not a 32-byte key", path.display())))?,
-            );
+            let secret: Zeroizing<[u8; KEY_LEN]> =
+                Zeroizing::new(bytes.as_slice().try_into().map_err(|_| {
+                    NodeError::Config(format!("{} is not a 32-byte key", path.display()))
+                })?);
             Ok(Identity::from_secret(&secret))
         }
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => create(path),
@@ -50,7 +48,9 @@ fn create(path: &Path) -> Result<Identity, NodeError> {
         use std::os::unix::fs::OpenOptionsExt as _;
         options.mode(0o600);
     }
-    let mut file = options.open(path).map_err(|e| NodeError::Io(path.into(), e))?;
+    let mut file = options
+        .open(path)
+        .map_err(|e| NodeError::Io(path.into(), e))?;
     file.write_all(identity.secret_bytes().as_ref())
         .and_then(|()| file.sync_all())
         .map_err(|e| NodeError::Io(path.into(), e))?;
@@ -63,7 +63,8 @@ mod tests {
     use super::*;
 
     fn temp(name: &str) -> std::path::PathBuf {
-        let dir = std::env::temp_dir().join(format!("veil-node-test-{}-{name}", std::process::id()));
+        let dir =
+            std::env::temp_dir().join(format!("veil-node-test-{}-{name}", std::process::id()));
         let _ = std::fs::remove_file(&dir);
         dir
     }

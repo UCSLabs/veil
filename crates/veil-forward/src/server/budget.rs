@@ -96,7 +96,12 @@ pub(super) fn reserve_all(
         release(queued, len);
         return None;
     }
-    Some(Reservation { len, budgets: budgets.clone(), queued: queued.clone(), source })
+    Some(Reservation {
+        len,
+        budgets: budgets.clone(),
+        queued: queued.clone(),
+        source,
+    })
 }
 
 /// Reserves `len` bytes of one atomic budget. Atomic, so concurrent senders in one room
@@ -110,7 +115,9 @@ fn reserve(queued: &AtomicUsize, len: usize, budget: usize) -> bool {
 }
 
 fn release(queued: &AtomicUsize, len: usize) {
-    let _ = queued.fetch_update(Ordering::AcqRel, Ordering::Acquire, |now| Some(now.saturating_sub(len)));
+    let _ = queued.fetch_update(Ordering::AcqRel, Ordering::Acquire, |now| {
+        Some(now.saturating_sub(len))
+    });
 }
 
 #[cfg(test)]
@@ -138,7 +145,12 @@ mod tests {
         let b = Arc::new(AtomicUsize::new(0));
         let ip: IpAddr = [10, 0, 0, 1].into();
         let other: IpAddr = [10, 0, 0, 2].into();
-        let limits = Limits { queue_bytes: 100, node_queue_bytes: 150, source_queue_bytes: 120, ..Limits::default() };
+        let limits = Limits {
+            queue_bytes: 100,
+            node_queue_bytes: 150,
+            source_queue_bytes: 120,
+            ..Limits::default()
+        };
 
         let r1 = reserve_all(&budgets, &a, ip, 100, &limits).unwrap();
         // The node budget (150) refuses; the receiver and source counts roll back.
@@ -153,6 +165,9 @@ mod tests {
         drop(r1);
         assert_eq!(a.load(Ordering::Acquire), 0);
         assert_eq!(budgets.node.load(Ordering::Acquire), 0);
-        assert!(budgets.sources.lock().unwrap().is_empty(), "entries vanish at zero");
+        assert!(
+            budgets.sources.lock().unwrap().is_empty(),
+            "entries vanish at zero"
+        );
     }
 }

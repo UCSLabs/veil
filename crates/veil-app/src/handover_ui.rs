@@ -77,7 +77,11 @@ pub fn show(view: &mut CallView, ctx: &egui::Context) {
     }
 }
 
-fn leave_dialog(view: &mut CallView, ctx: &egui::Context, mut state: LeaveDialog) -> Option<LeaveDialog> {
+fn leave_dialog(
+    view: &mut CallView,
+    ctx: &egui::Context,
+    mut state: LeaveDialog,
+) -> Option<LeaveDialog> {
     let width = dialog::width(ctx.content_rect().width(), 380.0);
     let handover = view.call.handover.clone();
     let mut close = false;

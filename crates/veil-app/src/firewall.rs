@@ -293,8 +293,7 @@ mod sys {
     use std::process::{Command, Stdio};
 
     use super::{
-        Ports, Profile, State, allow_script, check_script, netsh_args, parse_check,
-        system_program,
+        Ports, Profile, State, allow_script, check_script, netsh_args, parse_check, system_program,
     };
 
     /// No console window flashes up for PowerShell.
@@ -313,7 +312,14 @@ mod sys {
 
     fn powershell(script: &str) -> Result<std::process::Output, String> {
         let mut child = Command::new(system(r"WindowsPowerShell\v1.0\powershell.exe"))
-            .args(["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", "-"])
+            .args([
+                "-NoProfile",
+                "-NonInteractive",
+                "-ExecutionPolicy",
+                "Bypass",
+                "-Command",
+                "-",
+            ])
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
@@ -391,22 +397,34 @@ mod tests {
         for part in ["dir=in", "action=allow", "protocol=udp", "profile=private "] {
             assert!(args.contains(part), "{part}");
         }
-        assert!(!args.contains("public"), "a Private rule never covers Public networks");
+        assert!(
+            !args.contains("public"),
+            "a Private rule never covers Public networks"
+        );
         let public = netsh_args(EXE, Profile::Public).unwrap_or_default();
         assert!(public.contains("profile=public ") && !public.contains("private"));
         assert_eq!(netsh_args("C:\\a\"b.exe", Profile::Private), None);
         let script = allow_script(r"C:\Windows\System32\netsh.exe", &args);
         assert!(script.contains("-Verb RunAs"));
         assert!(script.contains(r"-FilePath 'C:\Windows\System32\netsh.exe'"));
-        assert!(script.contains("Jo O''Neil"), "the argument string is quoted once more");
+        assert!(
+            script.contains("Jo O''Neil"),
+            "the argument string is quoted once more"
+        );
     }
 
     #[test]
     fn system_programs_are_named_by_full_path() {
         let netsh = system_program(Some(r"D:\WINDOWS\"), "netsh.exe");
         assert_eq!(netsh, r"D:\WINDOWS\System32\netsh.exe");
-        assert_eq!(system_program(None, "netsh.exe"), r"C:\Windows\System32\netsh.exe");
-        assert_eq!(system_program(Some(""), "netsh.exe"), r"C:\Windows\System32\netsh.exe");
+        assert_eq!(
+            system_program(None, "netsh.exe"),
+            r"C:\Windows\System32\netsh.exe"
+        );
+        assert_eq!(
+            system_program(Some(""), "netsh.exe"),
+            r"C:\Windows\System32\netsh.exe"
+        );
     }
 
     /// Reads this machine's firewall (read only): `cargo test -j 8 -p veil-app firewall --
@@ -418,7 +436,10 @@ mod tests {
         let state = sys::check(Ports::default());
         println!("firewall: {state:?}");
         assert!(
-            matches!(state, State::Allowed | State::Blocked(_) | State::Closed(..)),
+            matches!(
+                state,
+                State::Allowed | State::Blocked(_) | State::Closed(..)
+            ),
             "{state:?}"
         );
     }
@@ -426,7 +447,10 @@ mod tests {
     #[test]
     fn the_check_is_the_last_profile_and_count_printed() {
         assert_eq!(parse_check("private 2\r\n"), Some((Profile::Private, 2)));
-        assert_eq!(parse_check("warning\npublic 0\n"), Some((Profile::Public, 0)));
+        assert_eq!(
+            parse_check("warning\npublic 0\n"),
+            Some((Profile::Public, 0))
+        );
         assert_eq!(parse_check("domain 1"), Some((Profile::Domain, 1)));
         assert_eq!(parse_check("0\n"), None);
         assert_eq!(parse_check("everywhere 1"), None);
@@ -437,8 +461,14 @@ mod tests {
     fn a_failure_keeps_the_last_known_network_kind() {
         let public = Some(Profile::Public);
         assert_eq!(remember(None, &State::Blocked(Profile::Public)), public);
-        assert_eq!(remember(public, &State::Failed(String::from("declined"))), public);
-        assert_eq!(remember(None, &State::Failed(String::from("no PowerShell"))), None);
+        assert_eq!(
+            remember(public, &State::Failed(String::from("declined"))),
+            public
+        );
+        assert_eq!(
+            remember(None, &State::Failed(String::from("no PowerShell"))),
+            None
+        );
         assert_eq!(remember(public, &State::Allowed), None);
     }
 
@@ -452,7 +482,11 @@ mod tests {
         let old = fw.start(State::Checking, false).unwrap_or_default();
         let new = fw.start(State::Checking, false).unwrap_or_default();
         fw.finish(old, closed(7710), &ctx);
-        assert_eq!(fw.state(), State::Checking, "the check for the old port is dropped");
+        assert_eq!(
+            fw.state(),
+            State::Checking,
+            "the check for the old port is dropped"
+        );
         fw.finish(new, closed(8810), &ctx);
         assert_eq!(fw.state(), closed(8810));
         let late = fw.start(State::Checking, false).unwrap_or_default();
@@ -461,7 +495,11 @@ mod tests {
         assert_eq!(fw.state(), State::Unknown, "nothing publishes after forget");
         let asking = fw.start(State::Asking, true);
         assert!(asking.is_some());
-        assert_eq!(fw.start(State::Checking, false), None, "Windows' prompt is open");
+        assert_eq!(
+            fw.start(State::Checking, false),
+            None,
+            "Windows' prompt is open"
+        );
     }
 
     #[test]

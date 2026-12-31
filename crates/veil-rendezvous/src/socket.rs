@@ -21,7 +21,8 @@ use tokio::sync::{Semaphore, mpsc};
 use crate::protocol::{session_packet, stream_header};
 
 /// The address the relayed peer appears at. TEST-NET-1, never routed.
-pub const RELAY_PEER: SocketAddr = SocketAddr::V4(SocketAddrV4::new(Ipv4Addr::new(192, 0, 2, 1), 1));
+pub const RELAY_PEER: SocketAddr =
+    SocketAddr::V4(SocketAddrV4::new(Ipv4Addr::new(192, 0, 2, 1), 1));
 const RELAY_LOCAL: SocketAddr = SocketAddr::V4(SocketAddrV4::new(Ipv4Addr::new(192, 0, 2, 2), 1));
 
 #[derive(Debug)]
@@ -33,7 +34,11 @@ pub struct RelaySocket {
 }
 
 impl RelaySocket {
-    pub(crate) fn new(outer: quinn::Connection, session: u32, inbox: mpsc::Receiver<Bytes>) -> Self {
+    pub(crate) fn new(
+        outer: quinn::Connection,
+        session: u32,
+        inbox: mpsc::Receiver<Bytes>,
+    ) -> Self {
         Self {
             outer,
             session,

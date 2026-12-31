@@ -28,7 +28,9 @@ const CONSENT_WAIT: Duration = Duration::from_secs(300);
 static HOLDS: Mutex<Holds> = Mutex::new(Holds::new());
 
 fn holds() -> std::sync::MutexGuard<'static, Holds> {
-    HOLDS.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
+    HOLDS
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
 }
 
 /// Adds a holder to the projection in use. Its generation, if there is one.

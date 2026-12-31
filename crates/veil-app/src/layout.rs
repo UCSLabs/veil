@@ -207,7 +207,13 @@ pub fn focus(aspects: &[f32], featured: usize, area: Rect, gap: f32) -> Vec<Rect
         }
     });
     (0..count)
-        .filter_map(|i| if i == featured { Some(hero) } else { others.next() })
+        .filter_map(|i| {
+            if i == featured {
+                Some(hero)
+            } else {
+                others.next()
+            }
+        })
         .collect()
 }
 
@@ -219,7 +225,12 @@ pub fn focus(aspects: &[f32], featured: usize, area: Rect, gap: f32) -> Vec<Rect
 /// the list would take the whole stage and crush everyone else into a thin row.
 pub fn justified(aspects: &[f32], area: Rect, gap: f32) -> Option<Vec<Rect>> {
     let count = aspects.len();
-    if count == 0 || count > JUSTIFY_MAX || !area.is_finite() || area.width() <= 0.0 || area.height() <= 0.0 {
+    if count == 0
+        || count > JUSTIFY_MAX
+        || !area.is_finite()
+        || area.width() <= 0.0
+        || area.height() <= 0.0
+    {
         return None;
     }
     let aspects: Vec<f32> = aspects.iter().map(|a| a.clamp(0.25, 4.0)).collect();
@@ -228,7 +239,10 @@ pub fn justified(aspects: &[f32], area: Rect, gap: f32) -> Option<Vec<Rect>> {
     for mask in 0u32..(1 << (count - 1)) {
         let rows = row_lengths(mask, count);
         let (scale, area_shown) = fit(&aspects, &rows, area, gap);
-        if best.as_ref().is_none_or(|(shown, _, _)| area_shown > *shown) {
+        if best
+            .as_ref()
+            .is_none_or(|(shown, _, _)| area_shown > *shown)
+        {
             best = Some((area_shown, rows, scale));
         }
     }

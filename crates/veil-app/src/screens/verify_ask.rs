@@ -98,7 +98,9 @@ fn waiting(view: &mut CallView, ctx: &egui::Context, name: &str) {
             widgets::card().show(ui, |ui| {
                 ui.set_width(width - 40.0);
                 ui.spacing_mut().item_spacing.y = theme::GAP;
-                ui.label(RichText::new(format!("Waiting for {} to accept", first(name))).color(MUTED));
+                ui.label(
+                    RichText::new(format!("Waiting for {} to accept", first(name))).color(MUTED),
+                );
                 cancel = widgets::pill(ui, None, "Cancel", Tone::Quiet, width - 40.0).clicked();
             });
         });

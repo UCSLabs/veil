@@ -103,7 +103,12 @@ pub fn show(view: &mut CallView, app: &mut VeilApp, ui: &mut egui::Ui) -> bool {
 }
 
 /// Moves the share sheet on by one frame. `None` once it is closed.
-fn step(sheet: Sheet, view: &mut CallView, app: &mut VeilApp, ctx: &egui::Context) -> Option<Sheet> {
+fn step(
+    sheet: Sheet,
+    view: &mut CallView,
+    app: &mut VeilApp,
+    ctx: &egui::Context,
+) -> Option<Sheet> {
     match sheet {
         Sheet::Waiting { with_sound } => match app.share.take_chosen() {
             Some(Ok(Some(source))) => {
@@ -132,7 +137,8 @@ fn step(sheet: Sheet, view: &mut CallView, app: &mut VeilApp, ctx: &egui::Contex
             let open = super::sheet::show(ctx, "share-sheet", "Share screen", |ui| {
                 // Android's own prompt asks what to share; its limits stay in the tooltip.
                 ui.add_enabled_ui(why.is_none(), |ui| {
-                    let detail = why.unwrap_or("Send what other apps play. Call sound is left out.");
+                    let detail =
+                        why.unwrap_or("Send what other apps play. Call sound is left out.");
                     setting(ui, &mut with_sound, "Include phone sound", detail);
                 })
                 .response
@@ -161,7 +167,11 @@ fn sound_unavailable(support: Option<&SoundSupport>) -> Option<&'static str> {
 /// The share's sound: says it is going out, with the level and mute everyone hears.
 fn sound_strip(ui: &mut egui::Ui, sound: &SoundState) {
     let muted = sound.muted();
-    let text = if muted { "Phone sound muted" } else { "Sending phone sound" };
+    let text = if muted {
+        "Phone sound muted"
+    } else {
+        "Sending phone sound"
+    };
     w::label(ui, text, 13.0, false, theme::MUTED);
     ui.horizontal(|ui| {
         let button = if muted { "Unmute" } else { "Mute" };
@@ -184,7 +194,14 @@ mod tests {
     fn phone_sound_is_offered_only_when_it_can_work() {
         assert_eq!(sound_unavailable(Some(&SoundSupport::Ready)), None);
         let why = SoundSupport::Unavailable("Needs microphone permission");
-        assert_eq!(sound_unavailable(Some(&why)), Some("Needs microphone permission"));
-        assert_eq!(sound_unavailable(None), Some("Checking…"), "not offered until known");
+        assert_eq!(
+            sound_unavailable(Some(&why)),
+            Some("Needs microphone permission")
+        );
+        assert_eq!(
+            sound_unavailable(None),
+            Some("Checking…"),
+            "not offered until known"
+        );
     }
 }

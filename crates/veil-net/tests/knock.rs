@@ -26,7 +26,10 @@ async fn stranger_without_the_key_learns_nothing() {
     let result = tokio::time::timeout(Duration::from_secs(5), scanner.connect_unverified(&[addr]))
         .await
         .expect("a refused handshake ends promptly");
-    assert!(result.is_err(), "a closed node completed a handshake with a stranger");
+    assert!(
+        result.is_err(),
+        "a closed node completed a handshake with a stranger"
+    );
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

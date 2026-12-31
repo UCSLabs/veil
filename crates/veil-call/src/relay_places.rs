@@ -89,7 +89,11 @@ mod tests {
 
         places.start(key(1), waiter(50, tx.clone()));
         assert_eq!(ended.recv().await, Some(0));
-        assert_eq!(places.waiting.len(), MAX_PER_PEER + 1, "the other peer keeps its place");
+        assert_eq!(
+            places.waiting.len(),
+            MAX_PER_PEER + 1,
+            "the other peer keeps its place"
+        );
     }
 
     #[tokio::test]

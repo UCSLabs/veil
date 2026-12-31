@@ -113,11 +113,11 @@ async fn a_persistent_call_survives_its_host_leaving() {
     }
     .seal(&ana.identity)
     .unwrap();
-    ana.member.handover_ready(request, Some(contact)).await.unwrap();
-    assert_eq!(
-        within(leaving).await.unwrap(),
-        Ok(ana.identity.public())
-    );
+    ana.member
+        .handover_ready(request, Some(contact))
+        .await
+        .unwrap();
+    assert_eq!(within(leaving).await.unwrap(), Ok(ana.identity.public()));
 
     // Ana takes over with her own key and group state.
     let MemberEvent::Promoted(promotion) = next(&mut ana.member).await else {

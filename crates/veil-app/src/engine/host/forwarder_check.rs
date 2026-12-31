@@ -41,11 +41,7 @@ enum Verdict {
 }
 
 impl PlanChecks {
-    fn new(
-        request: u64,
-        members: impl IntoIterator<Item = PublicId>,
-        now: Instant,
-    ) -> Self {
+    fn new(request: u64, members: impl IntoIterator<Item = PublicId>, now: Instant) -> Self {
         Self {
             request,
             required: members.into_iter().collect(),
@@ -208,7 +204,7 @@ pub(super) async fn finish_checked_plan(
             pending.take();
             return;
         }
-        Verdict::Activate => {},
+        Verdict::Activate => {}
     }
     let Some(candidate) = pending.take() else {
         return;
@@ -280,11 +276,11 @@ mod tests {
         let now = Instant::now();
         let mut checks = five(5, now);
         (1..=4).for_each(|k| checks.report(key(k), 5, true));
-        assert_eq!(checks.verdict(now + Duration::from_secs(11)), Verdict::Waiting);
         assert_eq!(
-            checks.verdict(now + Duration::from_secs(12)),
-            Verdict::Keep
+            checks.verdict(now + Duration::from_secs(11)),
+            Verdict::Waiting
         );
+        assert_eq!(checks.verdict(now + Duration::from_secs(12)), Verdict::Keep);
     }
 
     #[test]
@@ -310,9 +306,16 @@ mod tests {
 
         let mut replacement = PlanChecks::new(9, [key(1), key(2), key(3), key(4), key(6)], now);
         (1..=5).for_each(|k| replacement.report(key(k), 8, true));
-        assert!(replacement.ready.is_empty(), "answers from the removed roster do not carry over");
+        assert!(
+            replacement.ready.is_empty(),
+            "answers from the removed roster do not carry over"
+        );
         (1..=5).for_each(|k| replacement.report(key(k), 9, true));
-        assert_eq!(replacement.verdict(now), Verdict::Waiting, "the newcomer has not checked");
+        assert_eq!(
+            replacement.verdict(now),
+            Verdict::Waiting,
+            "the newcomer has not checked"
+        );
         replacement.report(key(6), 9, true);
         assert_eq!(replacement.verdict(now), Verdict::Activate);
     }

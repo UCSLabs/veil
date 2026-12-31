@@ -119,7 +119,9 @@ impl Config {
 
     /// Reads and parses a file. A relative `identity_file` is resolved next to the config file.
     pub fn load(path: &Path) -> Result<Self, NodeError> {
-        let size = std::fs::metadata(path).map_err(|e| NodeError::Io(path.into(), e))?.len();
+        let size = std::fs::metadata(path)
+            .map_err(|e| NodeError::Io(path.into(), e))?
+            .len();
         if size > MAX_CONFIG_LEN as u64 {
             return Err(NodeError::Config("file is larger than 64 KiB".into()));
         }
@@ -193,7 +195,9 @@ impl Config {
                 return bad("forwarder.source_queue_mib must not exceed node_queue_mib");
             }
             if limits.node_queue_bytes < limits.queue_bytes {
-                return bad("forwarder.node_queue_mib must be at least the per-receiver queue (32 MiB)");
+                return bad(
+                    "forwarder.node_queue_mib must be at least the per-receiver queue (32 MiB)",
+                );
             }
         }
         Ok(())
@@ -224,21 +228,38 @@ max_members_per_room = 8
         let limits = config.forwarder.unwrap().limits();
         assert_eq!(limits.max_members_per_room, 8);
         assert_eq!(limits.max_rooms, Limits::default().max_rooms);
-        assert_eq!(limits.max_rooms_per_block, Limits::default().max_rooms_per_block);
+        assert_eq!(
+            limits.max_rooms_per_block,
+            Limits::default().max_rooms_per_block
+        );
         let set = forwarder("max_rooms_per_block = 3\n");
-        assert_eq!(Config::parse(&set).unwrap().forwarder.unwrap().limits().max_rooms_per_block, 3);
+        assert_eq!(
+            Config::parse(&set)
+                .unwrap()
+                .forwarder
+                .unwrap()
+                .limits()
+                .max_rooms_per_block,
+            3
+        );
     }
 
     fn forwarder(extra: &str) -> String {
-        format!("identity_file = \"k\"
+        format!(
+            "identity_file = \"k\"
 [forwarder]
 listen = \"0.0.0.0:5\"
-{extra}")
+{extra}"
+        )
     }
 
     #[test]
     fn queue_budgets_default_to_forwarder_defaults() {
-        let limits = Config::parse(&forwarder("")).unwrap().forwarder.unwrap().limits();
+        let limits = Config::parse(&forwarder(""))
+            .unwrap()
+            .forwarder
+            .unwrap()
+            .limits();
         let d = Limits::default();
         assert_eq!(limits.node_queue_bytes, d.node_queue_bytes);
         assert_eq!(limits.source_queue_bytes, d.source_queue_bytes);
@@ -248,15 +269,19 @@ listen = \"0.0.0.0:5\"
 
     #[test]
     fn queue_budgets_parse_in_mib() {
-        let text = forwarder("node_queue_mib = 512
+        let text = forwarder(
+            "node_queue_mib = 512
 source_queue_mib = 64
-");
+",
+        );
         let limits = Config::parse(&text).unwrap().forwarder.unwrap().limits();
         assert_eq!(limits.node_queue_bytes, 512 * 1024 * 1024);
         assert_eq!(limits.source_queue_bytes, 64 * 1024 * 1024);
-        let equal = forwarder("node_queue_mib = 64
+        let equal = forwarder(
+            "node_queue_mib = 64
 source_queue_mib = 64
-");
+",
+        );
         assert!(Config::parse(&equal).is_ok());
     }
 
@@ -289,9 +314,11 @@ source_queue_mib = 8
 
     #[test]
     fn huge_queue_budget_does_not_overflow() {
-        let text = forwarder("node_queue_mib = 18446744073709551615
+        let text = forwarder(
+            "node_queue_mib = 18446744073709551615
 source_queue_mib = 1
-");
+",
+        );
         let limits = Config::parse(&text).unwrap().forwarder.unwrap().limits();
         assert_eq!(limits.node_queue_bytes, usize::MAX);
     }
@@ -299,8 +326,16 @@ source_queue_mib = 1
     #[test]
     fn hosts_are_optional_and_checked() {
         let key = veil_net::node_addr::key_text(&PublicId([7; 32]));
-        let with = |hosts: &str| format!("identity_file = \"k\"\nhosts = {hosts}\n[rendezvous]\nlisten = \"0.0.0.0:1\"\n");
-        assert_eq!(Config::parse(FULL).unwrap().host_keys().unwrap(), None, "anyone by default");
+        let with = |hosts: &str| {
+            format!(
+                "identity_file = \"k\"\nhosts = {hosts}\n[rendezvous]\nlisten = \"0.0.0.0:1\"\n"
+            )
+        };
+        assert_eq!(
+            Config::parse(FULL).unwrap().host_keys().unwrap(),
+            None,
+            "anyone by default"
+        );
         let one = Config::parse(&with(&format!("[\"{key}\"]"))).unwrap();
         assert_eq!(one.host_keys().unwrap(), Some(vec![PublicId([7; 32])]));
         for bad in ["[]", "[\"not-a-key\"]", "\"one\"", &format!("[\"{key}x\"]")] {

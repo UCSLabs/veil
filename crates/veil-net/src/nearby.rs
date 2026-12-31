@@ -114,16 +114,23 @@ impl Scanner {
         let mut interfaces = local::ipv4_interfaces();
         Ok(Self::listen(socket, move || {
             let now_interfaces = local::ipv4_interfaces();
-            if now_interfaces != interfaces && let Ok(replacement) = multicast_socket() {
+            if now_interfaces != interfaces
+                && let Ok(replacement) = multicast_socket()
+            {
                 interfaces = now_interfaces;
                 Some(replacement)
-            } else { None }
+            } else {
+                None
+            }
         }))
     }
 
     // The same packet loop can be exercised on isolated unicast sockets without emitting
     // a discovery multicast or depending on the machine's physical interface inventory.
-    fn listen(mut socket: UdpSocket, mut refresh: impl FnMut() -> Option<UdpSocket> + Send + 'static) -> Self {
+    fn listen(
+        mut socket: UdpSocket,
+        mut refresh: impl FnMut() -> Option<UdpSocket> + Send + 'static,
+    ) -> Self {
         let (tx, found) = mpsc::channel(32);
         let task = tokio::spawn(async move {
             let mut bytes = [0; 256];
@@ -207,7 +214,10 @@ impl Code {
     pub fn parse(text: &str) -> Option<Self> {
         let digits: Vec<u8> = text.bytes().filter(|b| *b != b' ').collect();
         let digits: [u8; 6] = digits.try_into().ok()?;
-        digits.iter().all(u8::is_ascii_digit).then_some(Self(digits))
+        digits
+            .iter()
+            .all(u8::is_ascii_digit)
+            .then_some(Self(digits))
     }
 
     /// Equal without an early exit, so timing does not reveal how many digits match.
@@ -409,17 +419,30 @@ mod tests {
 
     fn signed_invite(now: u64) -> String {
         let host = Identity::generate();
-        Invite { version: 1, room_id: [11; 16], host: host.public(),
-            addrs: vec!["127.0.0.1:7000".into()], relay: None,
-            expires_unix: now + 60, join_token: [12; 16] }.to_link(&host).unwrap()
+        Invite {
+            version: 1,
+            room_id: [11; 16],
+            host: host.public(),
+            addrs: vec!["127.0.0.1:7000".into()],
+            relay: None,
+            expires_unix: now + 60,
+            join_token: [12; 16],
+        }
+        .to_link(&host)
+        .unwrap()
     }
 
     async fn serve_reply(reply: String, code: Code) -> (Found, JoinHandle<()>) {
         let service = Identity::generate();
         let node = Node::bind_local(&service, 0).unwrap();
-        let found = Found { key: service.public(),
-            addr: SocketAddr::from((Ipv4Addr::LOCALHOST, node.local_addr().unwrap().port())) };
-        (found, serve(node, Arc::new(move || Some(reply.clone())), code))
+        let found = Found {
+            key: service.public(),
+            addr: SocketAddr::from((Ipv4Addr::LOCALHOST, node.local_addr().unwrap().port())),
+        };
+        (
+            found,
+            serve(node, Arc::new(move || Some(reply.clone())), code),
+        )
     }
 
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -429,7 +452,11 @@ mod tests {
         let mut forged = signed_invite(now).into_bytes();
         let at = forged.len() - 20;
         forged[at] = if forged[at] == b'A' { b'B' } else { b'A' };
-        for reply in [String::from_utf8(forged).unwrap(), signed_invite(now - 120), "x".repeat(MAX_LINK_LEN + 1)] {
+        for reply in [
+            String::from_utf8(forged).unwrap(),
+            signed_invite(now - 120),
+            "x".repeat(MAX_LINK_LEN + 1),
+        ] {
             let (found, serving) = serve_reply(reply, code).await;
             assert!(fetch(&found, code, now).await.is_err());
             serving.abort();
@@ -442,7 +469,10 @@ mod tests {
         let code = Code::parse("123456").unwrap();
         let (mut found, serving) = serve_reply(signed_invite(now), code).await;
         found.key = Identity::generate().public();
-        assert!(fetch(&found, code, now).await.is_err(), "the selected beacon key stays pinned");
+        assert!(
+            fetch(&found, code, now).await.is_err(),
+            "the selected beacon key stays pinned"
+        );
         serving.abort();
     }
 
@@ -457,19 +487,35 @@ mod tests {
         for n in 0u16..512 {
             let mut key = [0u8; 32];
             key[..2].copy_from_slice(&n.to_be_bytes());
-            sender.send_to(&beacon(PublicId(key), target.local_addr().unwrap().port()), listen).await.unwrap();
-            if n % 16 == 0 { tokio::task::yield_now().await; }
+            sender
+                .send_to(
+                    &beacon(PublicId(key), target.local_addr().unwrap().port()),
+                    listen,
+                )
+                .await
+                .unwrap();
+            if n % 16 == 0 {
+                tokio::task::yield_now().await;
+            }
         }
         sender.send_to(&[0u8; 256], listen).await.unwrap();
         tokio::time::sleep(Duration::from_millis(1100)).await;
         assert!(!scanner.found.is_empty() && scanner.found.len() <= 32);
         let mut bytes = [0u8; 2048];
-        assert!(tokio::time::timeout(Duration::from_millis(100), target.recv_from(&mut bytes)).await.is_err());
+        assert!(
+            tokio::time::timeout(Duration::from_millis(100), target.recv_from(&mut bytes))
+                .await
+                .is_err()
+        );
         let stopped = scanner.task.abort_handle();
         drop(scanner);
         tokio::time::timeout(Duration::from_secs(1), async {
-            while !stopped.is_finished() { tokio::task::yield_now().await; }
-        }).await.unwrap();
+            while !stopped.is_finished() {
+                tokio::task::yield_now().await;
+            }
+        })
+        .await
+        .unwrap();
     }
     #[test]
     fn announcement_is_fixed_size_and_contains_no_invitation() {
@@ -510,13 +556,22 @@ mod tests {
         let a: std::net::IpAddr = "192.168.1.5".parse().unwrap();
         let b: std::net::IpAddr = "192.168.1.6".parse().unwrap();
         assert!(admit_source(&mut sources, &mut served, a, now));
-        assert!(!admit_source(&mut sources, &mut served, a, now), "same source waits");
+        assert!(
+            !admit_source(&mut sources, &mut served, a, now),
+            "same source waits"
+        );
         assert!(admit_source(&mut sources, &mut served, b, now));
         let later = now + PER_SOURCE_GAP;
-        assert!(admit_source(&mut sources, &mut served, a, later), "the window passes");
+        assert!(
+            admit_source(&mut sources, &mut served, a, later),
+            "the window passes"
+        );
         served = MAX_FETCHES;
         let c: std::net::IpAddr = "192.168.1.7".parse().unwrap();
-        assert!(!admit_source(&mut sources, &mut served, c, later), "lifetime cap");
+        assert!(
+            !admit_source(&mut sources, &mut served, c, later),
+            "lifetime cap"
+        );
     }
 
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -542,7 +597,10 @@ mod tests {
         let code = Code::parse("123 456").unwrap();
         let serving = serve(node, Arc::new(move || Some(full.clone())), code);
         let wrong = Code::parse("123457").unwrap();
-        assert!(fetch(&found, wrong, now).await.is_err(), "a wrong code gets nothing");
+        assert!(
+            fetch(&found, wrong, now).await.is_err(),
+            "a wrong code gets nothing"
+        );
         // One attempt per source per window, so the right code now has to wait as well.
         assert!(fetch(&found, code, now).await.is_err());
         serving.abort();

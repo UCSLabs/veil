@@ -45,7 +45,9 @@ pub fn find_font(files: &[&str]) -> Option<Vec<u8>> {
     }
     let var = |name| std::env::var_os(name).filter(|value| !value.is_empty());
     let roots = font_roots(var("XDG_DATA_DIRS"), var("XDG_DATA_HOME"), var("HOME"));
-    candidates(&roots, files).iter().find_map(|path| read_font(path))
+    candidates(&roots, files)
+        .iter()
+        .find_map(|path| read_font(path))
 }
 
 /// System font folders first, then this user's.
@@ -91,7 +93,9 @@ fn walk(
     left: &mut usize,
     found: &mut Vec<(usize, PathBuf)>,
 ) {
-    let Ok(entries) = fs::read_dir(dir) else { return };
+    let Ok(entries) = fs::read_dir(dir) else {
+        return;
+    };
     for entry in entries.flatten() {
         if *left == 0 {
             return;
@@ -147,7 +151,10 @@ mod tests {
         put(&noto, FONT);
         put(&dejavu, FONT);
         put(&dir.join("other").join("Unknown.ttf"), FONT);
-        assert_eq!(candidates(std::slice::from_ref(&dir), UI_FONT_FILES), vec![dejavu, noto]);
+        assert_eq!(
+            candidates(std::slice::from_ref(&dir), UI_FONT_FILES),
+            vec![dejavu, noto]
+        );
         let _ = fs::remove_dir_all(&dir);
     }
 
@@ -179,7 +186,11 @@ mod tests {
     #[test]
     fn roots_put_the_system_first_and_ignore_relative_paths() {
         let dirs = std::env::join_paths(["/opt/share", "relative", "/usr/share"]).unwrap();
-        let roots = font_roots(Some(dirs), Some("also-relative".into()), Some("/home/a".into()));
+        let roots = font_roots(
+            Some(dirs),
+            Some("also-relative".into()),
+            Some("/home/a".into()),
+        );
         let expected: Vec<PathBuf> = [
             Path::new("/opt/share/fonts").to_path_buf(),
             Path::new("/usr/share/fonts").to_path_buf(),
@@ -190,7 +201,10 @@ mod tests {
         .into_iter()
         .map(|path| path.components().collect())
         .collect();
-        let roots: Vec<PathBuf> = roots.iter().map(|path| path.components().collect()).collect();
+        let roots: Vec<PathBuf> = roots
+            .iter()
+            .map(|path| path.components().collect())
+            .collect();
         assert_eq!(roots, expected);
     }
 }

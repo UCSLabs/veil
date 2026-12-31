@@ -20,8 +20,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use windows::Foundation::TypedEventHandler;
 use windows::Graphics::Capture::{
-    Direct3D11CaptureFrame, Direct3D11CaptureFramePool, GraphicsCaptureItem,
-    GraphicsCaptureSession,
+    Direct3D11CaptureFrame, Direct3D11CaptureFramePool, GraphicsCaptureItem, GraphicsCaptureSession,
 };
 use windows::Graphics::DirectX::Direct3D11::IDirect3DDevice;
 use windows::Graphics::DirectX::DirectXPixelFormat;
@@ -81,12 +80,12 @@ impl ScreenStream {
         let closed = Arc::new(AtomicBool::new(false));
         let flag = closed.clone();
         let closed_token = item
-            .Closed(&TypedEventHandler::<GraphicsCaptureItem, IInspectable>::new(
-                move |_, _| {
+            .Closed(
+                &TypedEventHandler::<GraphicsCaptureItem, IInspectable>::new(move |_, _| {
                     flag.store(true, Ordering::Release);
                     Ok(())
-                },
-            ))
+                }),
+            )
             .map_err(failed)?;
         let size = item.Size().map_err(failed)?;
         let pool =
@@ -174,8 +173,11 @@ impl ScreenStream {
         let mut mapped = D3D11_MAPPED_SUBRESOURCE::default();
         // SAFETY: `target` is a staging texture made for CPU reads, and `mapped` is a valid
         // out pointer.
-        unsafe { self.context.Map(&target, 0, D3D11_MAP_READ, 0, Some(&mut mapped)) }
-            .map_err(failed)?;
+        unsafe {
+            self.context
+                .Map(&target, 0, D3D11_MAP_READ, 0, Some(&mut mapped))
+        }
+        .map_err(failed)?;
         let (w, h, pitch) = (width as usize, height as usize, mapped.RowPitch as usize);
         let mut rgba = Vec::with_capacity(w * h * 4);
         if pitch >= w * 4 {

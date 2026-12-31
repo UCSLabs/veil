@@ -82,7 +82,9 @@ pub enum Ask {
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
 pub enum ServerMsg {
     /// The address this node's packets arrive from, as the server sees it.
-    Registered { observed: SocketAddr },
+    Registered {
+        observed: SocketAddr,
+    },
     /// Dial `peer` at `addrs` after `delay_ms`. Both members receive one.
     Punch {
         peer: PublicId,
@@ -90,10 +92,16 @@ pub enum ServerMsg {
         delay_ms: u32,
     },
     /// A relay session with `peer` is open. Both members receive one.
-    RelayReady { session: u32, peer: PublicId },
+    RelayReady {
+        session: u32,
+        peer: PublicId,
+    },
     /// `from` asks for an introduction or a relay session. Answer with
     /// [`ClientMsg::Accept`], or not at all to refuse.
-    Request { from: PublicId, kind: Ask },
+    Request {
+        from: PublicId,
+        kind: Ask,
+    },
     Refused(Refusal),
     /// The host's `Allow` took effect.
     Allowed,
@@ -106,7 +114,9 @@ pub enum ServerMsg {
     /// The host's `PutInvite` took effect.
     InviteStored,
     /// The answer to [`ClientMsg::GetInvite`]; `None` if nothing is stored under that id.
-    SealedInvite { sealed: Option<Vec<u8>> },
+    SealedInvite {
+        sealed: Option<Vec<u8>>,
+    },
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
@@ -175,8 +185,14 @@ mod tests {
     // sha2 version each was built with.
     #[test]
     fn room_tag_bytes_are_fixed() {
-        let hex: String = room_tag(&[3u8; 16]).iter().map(|b| format!("{b:02x}")).collect();
-        assert_eq!(hex, "8820bad367e1d4a13088aa8e4acb60fde4eb43413e63adf97e0015cae80d8bf8");
+        let hex: String = room_tag(&[3u8; 16])
+            .iter()
+            .map(|b| format!("{b:02x}"))
+            .collect();
+        assert_eq!(
+            hex,
+            "8820bad367e1d4a13088aa8e4acb60fde4eb43413e63adf97e0015cae80d8bf8"
+        );
     }
 
     #[test]

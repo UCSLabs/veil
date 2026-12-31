@@ -21,7 +21,12 @@ pub(super) struct Opened {
     pub(super) _via: Option<Arc<Node>>,
 }
 
-pub(super) async fn run_link(link: Link, opened: Option<Opened>, id: u64, actor: mpsc::Sender<Internal>) {
+pub(super) async fn run_link(
+    link: Link,
+    opened: Option<Opened>,
+    id: u64,
+    actor: mpsc::Sender<Internal>,
+) {
     let device = link.peer();
     let (mut out, mut input, first, _via) = match opened {
         Some(o) => (o.out, o.input, Some(o.first), o._via),

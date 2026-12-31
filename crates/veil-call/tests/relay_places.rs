@@ -39,7 +39,10 @@ struct Host {
 
 async fn start_host() -> Host {
     let server = RendezvousServer::new(Node::bind(&Identity::generate(), localhost()).unwrap());
-    let rendezvous = NodeAddr { key: server.id(), addr: server.local_addr().unwrap() };
+    let rendezvous = NodeAddr {
+        key: server.id(),
+        addr: server.local_addr().unwrap(),
+    };
     tokio::spawn(server.run());
 
     let identity = Identity::generate();
@@ -48,13 +51,24 @@ async fn start_host() -> Host {
     let (handle, events) = HostHandle::start(&identity, ROOM).unwrap();
     let node = CallNode::start(&identity, node, ROOM, Some(rendezvous), handle.clone()).await;
     assert!(node.has_rendezvous());
-    Host { _node: node, handle, events, key: identity.public(), addr, rendezvous }
+    Host {
+        _node: node,
+        handle,
+        events,
+        key: identity.public(),
+        addr,
+        rendezvous,
+    }
 }
 
 impl Host {
     async fn invite(&self) -> Invite {
         let relay = Some(self.rendezvous.to_string());
-        let link = self.handle.invite(vec![self.addr.to_string()], relay, now() + 600).await.unwrap();
+        let link = self
+            .handle
+            .invite(vec![self.addr.to_string()], relay, now() + 600)
+            .await
+            .unwrap();
         Invite::from_link(&link, now()).unwrap()
     }
 
@@ -82,7 +96,9 @@ impl Host {
                 }
             }
         };
-        tokio::time::timeout(Duration::from_secs(30), run).await.expect("timed out")
+        tokio::time::timeout(Duration::from_secs(30), run)
+            .await
+            .expect("timed out")
     }
 }
 
@@ -91,11 +107,15 @@ impl Host {
 async fn register(host: &Host, identity: &Identity, invite: &Invite) -> (Node, RendezvousClient) {
     for _ in 0..100 {
         let node = Node::bind(identity, localhost()).unwrap();
-        let mut client = RendezvousClient::connect(&node, &[host.rendezvous.addr], host.rendezvous.key)
-            .await
-            .unwrap();
+        let mut client =
+            RendezvousClient::connect(&node, &[host.rendezvous.addr], host.rendezvous.key)
+                .await
+                .unwrap();
         let pass = Some(lobby_pass(&invite.join_token));
-        match client.register(room_tag(&invite.room_id), invite.host, pass, Vec::new()).await {
+        match client
+            .register(room_tag(&invite.room_id), invite.host, pass, Vec::new())
+            .await
+        {
             Ok(_) => return (node, client),
             Err(RendezvousError::Refused(_)) => {
                 drop(client);
@@ -111,7 +131,10 @@ async fn register(host: &Host, identity: &Identity, invite: &Invite) -> (Node, R
 /// Opens as many sessions with the host as one rendezvous link may hold, and uses none.
 async fn fill_link(host: &Host, client: &mut RendezvousClient) {
     for i in 0..FULL_LINK {
-        client.open_relay(host.key).await.unwrap_or_else(|e| panic!("request {i}: {e:?}"));
+        client
+            .open_relay(host.key)
+            .await
+            .unwrap_or_else(|e| panic!("request {i}: {e:?}"));
     }
 }
 

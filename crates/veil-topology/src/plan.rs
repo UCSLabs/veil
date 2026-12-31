@@ -29,7 +29,9 @@ impl Ctx<'_> {
             .filter(|((rx, _), _)| *rx == r)
             .map(|(_, l)| l.kbps())
             .sum();
-        AUDIO_KBPS.saturating_mul(self.others()).saturating_add(video)
+        AUDIO_KBPS
+            .saturating_mul(self.others())
+            .saturating_add(video)
     }
 
     /// What `s` uploads in a mesh: one copy per receiver.
@@ -39,7 +41,9 @@ impl Ctx<'_> {
             .filter(|((_, tx), _)| *tx == s)
             .map(|(_, l)| l.kbps())
             .sum();
-        AUDIO_KBPS.saturating_mul(self.others()).saturating_add(video)
+        AUDIO_KBPS
+            .saturating_mul(self.others())
+            .saturating_add(video)
     }
 
     /// What `s` uploads to a forwarder: each requested layer once (layer pausing drops the rest).
@@ -64,9 +68,10 @@ impl Ctx<'_> {
 
     fn mesh_fits(&self, subs: &Subs) -> bool {
         self.participants.len() <= self.policy.mesh_max
-            && self.participants.iter().all(|p| {
-                self.fits(*p, self.mesh_upload(subs, *p), self.receive_load(subs, *p))
-            })
+            && self
+                .participants
+                .iter()
+                .all(|p| self.fits(*p, self.mesh_upload(subs, *p), self.receive_load(subs, *p)))
     }
 
     fn candidates(&self) -> Vec<NodeId> {
@@ -142,7 +147,11 @@ impl Ctx<'_> {
         forwarders: &[NodeId],
         home: &BTreeMap<NodeId, NodeId>,
     ) -> bool {
-        let total: u64 = self.participants.iter().map(|p| self.published(subs, *p)).sum();
+        let total: u64 = self
+            .participants
+            .iter()
+            .map(|p| self.published(subs, *p))
+            .sum();
         let peers = forwarders.len().saturating_sub(1) as u64;
         forwarders.iter().all(|f| {
             let local: Vec<NodeId> = home
@@ -151,7 +160,11 @@ impl Ctx<'_> {
                 .map(|(p, _)| *p)
                 .collect();
             let local_published: u64 = local.iter().map(|p| self.published(subs, *p)).sum();
-            let own = if local.contains(f) { self.published(subs, *f) } else { 0 };
+            let own = if local.contains(f) {
+                self.published(subs, *f)
+            } else {
+                0
+            };
             let to_receivers: u64 = local
                 .iter()
                 .filter(|p| *p != f)
@@ -193,7 +206,11 @@ fn to_vec(subs: &Subs) -> Vec<Subscription> {
 }
 
 /// Chooses a layout. See the crate docs.
-pub fn plan(nodes: &[Node], subscriptions: &[Subscription], policy: &Policy) -> Result<Plan, PlanError> {
+pub fn plan(
+    nodes: &[Node],
+    subscriptions: &[Subscription],
+    policy: &Policy,
+) -> Result<Plan, PlanError> {
     if nodes.len() > MAX_NODES || subscriptions.len() > MAX_NODES.saturating_mul(MAX_NODES) {
         return Err(PlanError::TooManyNodes);
     }
@@ -203,7 +220,11 @@ pub fn plan(nodes: &[Node], subscriptions: &[Subscription], policy: &Policy) -> 
             return Err(PlanError::DuplicateNode(n.id));
         }
     }
-    let participants: Vec<NodeId> = nodes.iter().filter(|n| n.participant).map(|n| n.id).collect();
+    let participants: Vec<NodeId> = nodes
+        .iter()
+        .filter(|n| n.participant)
+        .map(|n| n.id)
+        .collect();
     let ctx = Ctx {
         nodes: map,
         participants,

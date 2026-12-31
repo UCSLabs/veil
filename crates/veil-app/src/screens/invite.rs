@@ -270,7 +270,10 @@ mod tests {
             lifetime_text(&call(9_999_999, true), 1_000),
             "One person per link, until the call ends."
         );
-        assert_eq!(lifetime_text(&call(0, false), 1_000), "One person per link.");
+        assert_eq!(
+            lifetime_text(&call(0, false), 1_000),
+            "One person per link."
+        );
     }
 
     #[test]

@@ -28,7 +28,14 @@ fn own_server(host: &Identity) -> NodeAddr {
     addr
 }
 
-async fn hosting(identity: &Identity, rendezvous: Option<NodeAddr>) -> (HostHandle, CallNode, tokio::sync::mpsc::Receiver<veil_call::HostEvent>) {
+async fn hosting(
+    identity: &Identity,
+    rendezvous: Option<NodeAddr>,
+) -> (
+    HostHandle,
+    CallNode,
+    tokio::sync::mpsc::Receiver<veil_call::HostEvent>,
+) {
     let (host, events) = HostHandle::start(identity, ROOM).unwrap();
     let node = Node::bind(identity, localhost()).unwrap();
     let call = CallNode::start(identity, node, ROOM, rendezvous, host.clone()).await;
@@ -42,13 +49,24 @@ async fn a_guest_gets_the_hosts_invite_from_the_short_link() {
     let (host, call, _events) = hosting(&identity, Some(server)).await;
     let relay = RelayAddrs::from(server);
     let full = host
-        .invite(vec!["127.0.0.1:1".into()], Some(relay.to_string()), NOW + 60)
+        .invite(
+            vec!["127.0.0.1:1".into()],
+            Some(relay.to_string()),
+            NOW + 60,
+        )
         .await
         .unwrap();
 
     let link = call.shorten_invite(&relay, &full).await.unwrap();
-    assert!(link.len() < full.len() / 3, "{} from {}", link.len(), full.len());
-    let invite = fetch_invite(&ShortInvite::from_link(&link).unwrap(), NOW).await.unwrap();
+    assert!(
+        link.len() < full.len() / 3,
+        "{} from {}",
+        link.len(),
+        full.len()
+    );
+    let invite = fetch_invite(&ShortInvite::from_link(&link).unwrap(), NOW)
+        .await
+        .unwrap();
     assert_eq!(invite.host, identity.public());
     assert_eq!(invite.room_id, ROOM);
     assert_eq!(invite.relay, Some(relay.to_string()));

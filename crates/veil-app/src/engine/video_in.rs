@@ -154,7 +154,9 @@ fn run(
 /// A full feedback queue must neither block decoding nor permanently consume the gate's
 /// one request for this break. Resetting it lets the next undecodable base frame retry.
 fn request_keyframe(requests: &mpsc::Sender<u32>, id: u32, gate: &mut Gate) {
-    if requests.try_send(id).is_err() { *gate = Gate::default(); }
+    if requests.try_send(id).is_err() {
+        *gate = Gate::default();
+    }
 }
 
 /// A decoded picture for the screen, and the size it was decoded at (before any halving).
@@ -178,7 +180,10 @@ fn decode(
     let size = (picture.width, picture.height);
     let (w, h) = (usize::from(picture.width), usize::from(picture.height));
     let halve = halves(picture.width, header.screen, tile);
-    Ok(crate::convert::nv12_to_rgba(picture.data, w, h, picture.stride, halve).map(|rgba| (rgba, size)))
+    Ok(
+        crate::convert::nv12_to_rgba(picture.data, w, h, picture.stride, halve)
+            .map(|rgba| (rgba, size)),
+    )
 }
 
 /// Whether to convert a decoded picture `width` wide at half size, which costs a quarter of
@@ -192,7 +197,11 @@ fn halves(width: u16, screen: bool, tile: Option<f32>) -> bool {
 fn forget_quiet(sources: &mut HashMap<StreamId, Source>, shared: &Shared) {
     let now = Instant::now();
     sources.retain(|stream, source| {
-        let limit = if stream.1 { SCREEN_FORGET_AFTER } else { FORGET_AFTER };
+        let limit = if stream.1 {
+            SCREEN_FORGET_AFTER
+        } else {
+            FORGET_AFTER
+        };
         let keep = now.saturating_duration_since(source.last) < limit;
         if !keep {
             shared.forget_picture(picture_key(*stream));
@@ -216,9 +225,16 @@ mod tests {
         requests.try_send(1).unwrap();
         let mut gate = Gate::default();
         let layer = veil_security::Layer::new(0, 0, false).unwrap();
-        let header = VideoHeader { codec: veil_media::payload::Codec::H264,
-            picture: 2, reference: Some(1), needs_lower: false, screen: false,
-            timestamp_us: 0, width: 16, height: 16 };
+        let header = VideoHeader {
+            codec: veil_media::payload::Codec::H264,
+            picture: 2,
+            reference: Some(1),
+            needs_lower: false,
+            screen: false,
+            timestamp_us: 0,
+            width: 16,
+            height: 16,
+        };
         for _ in 0..1000 {
             assert_eq!(gate.admit(layer, &header), Verdict::DropAndRequestKeyframe);
             request_keyframe(&requests, 2, &mut gate);
@@ -228,17 +244,27 @@ mod tests {
         assert_eq!(gate.admit(layer, &header), Verdict::DropAndRequestKeyframe);
         request_keyframe(&requests, 2, &mut gate);
         assert_eq!(received.try_recv().unwrap(), 2);
-        assert_eq!(gate.admit(layer, &header), Verdict::Drop, "a delivered request stays coalesced");
+        assert_eq!(
+            gate.admit(layer, &header),
+            Verdict::Drop,
+            "a delivered request stays coalesced"
+        );
     }
 
     #[test]
     fn a_camera_is_halved_only_for_a_small_tile() {
-        assert!(!halves(1_920, false, Some(1_400.0)), "large tile keeps 1080p");
+        assert!(
+            !halves(1_920, false, Some(1_400.0)),
+            "large tile keeps 1080p"
+        );
         assert!(!halves(1_280, false, Some(700.0)), "720p in a 700 px tile");
         assert!(halves(1_920, false, Some(960.0)));
         assert!(halves(1_920, false, None), "not on screen");
         assert!(!halves(1_920, true, None), "a screen keeps its size");
-        assert!(!halves(960, false, Some(100.0)), "small pictures are never halved");
+        assert!(
+            !halves(960, false, Some(100.0)),
+            "small pictures are never halved"
+        );
     }
 
     #[test]

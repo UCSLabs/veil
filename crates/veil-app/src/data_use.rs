@@ -207,7 +207,11 @@ mod tests {
         assert_eq!(cell.effective(), DataUse::Saver);
         assert!(cell.auto_saving());
         cell.set(DataUse::AudioOnly);
-        assert_eq!(cell.effective(), DataUse::AudioOnly, "fixed choices stay fixed");
+        assert_eq!(
+            cell.effective(),
+            DataUse::AudioOnly,
+            "fixed choices stay fixed"
+        );
         assert!(!cell.auto_saving());
         cell.set(DataUse::Auto);
         cell.set_auto_saving(false);
@@ -220,7 +224,10 @@ mod tests {
         assert!(!DataUse::AudioOnly.sends_camera());
         for low in [DataUse::Saver, DataUse::AudioOnly] {
             assert!(low.opus_bitrate() < DataUse::Auto.opus_bitrate());
-            assert!(low.opus_bitrate() >= 6_000, "Opus refuses less than 6 kbit/s");
+            assert!(
+                low.opus_bitrate() >= 6_000,
+                "Opus refuses less than 6 kbit/s"
+            );
             assert!(low.share_sound_bitrate() < DataUse::Auto.share_sound_bitrate());
         }
         assert_eq!(DataUse::AudioOnly.wanted_cap(), Some(Wanted::THUMB));
@@ -230,6 +237,9 @@ mod tests {
     fn saved_names_are_stable() {
         let text = serde_json::to_string(&DataUse::AudioOnly).unwrap();
         assert_eq!(text, "\"audio_only\"");
-        assert_eq!(serde_json::from_str::<DataUse>("\"saver\"").unwrap(), DataUse::Saver);
+        assert_eq!(
+            serde_json::from_str::<DataUse>("\"saver\"").unwrap(),
+            DataUse::Saver
+        );
     }
 }

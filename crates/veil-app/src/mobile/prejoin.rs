@@ -41,7 +41,11 @@ pub fn prejoin(app: &mut VeilApp, ui: &mut egui::Ui, host: bool) {
         app.media.set_mic(app.want_mic && mic);
     }
     egui::Panel::bottom("mobile-join-action")
-        .frame(egui::Frame::new().fill(theme::PAGE).inner_margin(margin(8, 16)))
+        .frame(
+            egui::Frame::new()
+                .fill(theme::PAGE)
+                .inner_margin(margin(8, 16)),
+        )
         .show_separator_line(false)
         .show(ui, |ui| {
             if let Some(why) = app.connection.config().conflict() {
@@ -58,11 +62,19 @@ pub fn prejoin(app: &mut VeilApp, ui: &mut egui::Ui, host: bool) {
     // The controls sit in their own panel above the action, so the preview takes only the
     // space left over.
     egui::Panel::bottom("mobile-prejoin-controls")
-        .frame(egui::Frame::new().fill(theme::PAGE).inner_margin(margin(16, 8)))
+        .frame(
+            egui::Frame::new()
+                .fill(theme::PAGE)
+                .inner_margin(margin(16, 8)),
+        )
         .show_separator_line(false)
         .show(ui, |ui| controls_row(app, ui));
     egui::CentralPanel::default()
-        .frame(egui::Frame::new().fill(theme::PAGE).inner_margin(margin(8, 0)))
+        .frame(
+            egui::Frame::new()
+                .fill(theme::PAGE)
+                .inner_margin(margin(8, 0)),
+        )
         .show(ui, |ui| {
             let tile = Tile {
                 name: &app.name,
@@ -73,9 +85,10 @@ pub fn prejoin(app: &mut VeilApp, ui: &mut egui::Ui, host: bool) {
                 is_you: true,
             };
             let rect = preview_card(ui, &tile);
-            let mut overlay = ui.new_child(UiBuilder::new().id_salt("mobile-camera-flip").max_rect(
-                Rect::from_min_size(rect.right_top() + vec2(-56.0, 8.0), vec2(48.0, 48.0)),
-            ));
+            let mut overlay =
+                ui.new_child(UiBuilder::new().id_salt("mobile-camera-flip").max_rect(
+                    Rect::from_min_size(rect.right_top() + vec2(-56.0, 8.0), vec2(48.0, 48.0)),
+                ));
             if w::icon(&mut overlay, Icon::Refresh, "Switch camera", true).clicked() {
                 flip(app);
             }

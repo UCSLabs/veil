@@ -12,8 +12,8 @@ use veil_net::Link;
 use veil_security::{Identity, PublicId};
 use veil_topology::Plan;
 
-use super::hints::checked_candidates;
 use super::handover::{Choice, Handover, HandoverFailure};
+use super::hints::checked_candidates;
 use super::{Actor, Allowed, COMMANDS, Command, HostEvent, HostHandle, Internal};
 use crate::events::EventSender;
 use crate::inbound::Inbound;

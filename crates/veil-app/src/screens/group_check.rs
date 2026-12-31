@@ -112,7 +112,8 @@ fn outcome(checks: &[GroupCheck], members: &[Member]) -> Outcome {
     }
     matched.dedup();
     if !matched.is_empty() {
-        out.lines.push((format!("Matches {}.", names(&matched)), theme::SPEAKING));
+        out.lines
+            .push((format!("Matches {}.", names(&matched)), theme::SPEAKING));
     }
     if !different.is_empty() {
         out.lines.push((
@@ -137,7 +138,8 @@ fn outcome(checks: &[GroupCheck], members: &[Member]) -> Outcome {
         ));
     }
     if checks.is_empty() {
-        out.lines.push((String::from("No Veil group code found."), MUTED));
+        out.lines
+            .push((String::from("No Veil group code found."), MUTED));
     }
     out
 }
@@ -178,9 +180,21 @@ pub fn show<'a>(
             let width = ui.available_width();
             // The phone uses its 48-point action; desktop keeps the pill.
             let copy = if cfg!(target_os = "android") {
-                crate::mobile::widgets::action(ui, Some(Icon::Copy), "Copy my group code", Tone::Quiet, width)
+                crate::mobile::widgets::action(
+                    ui,
+                    Some(Icon::Copy),
+                    "Copy my group code",
+                    Tone::Quiet,
+                    width,
+                )
             } else {
-                pill(ui, Some(Icon::Copy), "Copy my group code", Tone::Quiet, width)
+                pill(
+                    ui,
+                    Some(Icon::Copy),
+                    "Copy my group code",
+                    Tone::Quiet,
+                    width,
+                )
             };
             if copy.clicked() {
                 ui.ctx().copy_text(format!(
@@ -189,7 +203,14 @@ pub fn show<'a>(
                 ));
             }
             ui.add_sized(
-                [width, if cfg!(target_os = "android") { 48.0 } else { 20.0 }],
+                [
+                    width,
+                    if cfg!(target_os = "android") {
+                        48.0
+                    } else {
+                        20.0
+                    },
+                ],
                 TextEdit::singleline(&mut pasted)
                     .hint_text("Paste the codes from the group chat")
                     .align(egui::Align2::LEFT_CENTER)
@@ -257,7 +278,10 @@ mod tests {
 
     #[test]
     fn someone_already_verified_is_not_verified_again() {
-        let checks = [GroupCheck::Match("22222".into()), GroupCheck::Match("33333".into())];
+        let checks = [
+            GroupCheck::Match("22222".into()),
+            GroupCheck::Match("33333".into()),
+        ];
         let out = outcome(&checks, &group());
         assert_eq!(out.verify, vec![3]);
         assert_eq!(out.lines[0].0, "Matches Martin and Sam.");
@@ -295,10 +319,17 @@ mod tests {
             member(2, "Sam", "11111", false),
             member(3, "Ana", "33333", false),
         ];
-        let checks = [GroupCheck::Match("11111".into()), GroupCheck::Match("33333".into())];
+        let checks = [
+            GroupCheck::Match("11111".into()),
+            GroupCheck::Match("33333".into()),
+        ];
         let out = outcome(&checks, &members);
         assert_eq!(out.verify, [3]);
-        assert!(out.lines.iter().any(|(line, _)| line.contains("pair codes instead")));
+        assert!(
+            out.lines
+                .iter()
+                .any(|(line, _)| line.contains("pair codes instead"))
+        );
     }
 
     #[test]

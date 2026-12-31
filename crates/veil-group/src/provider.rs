@@ -13,11 +13,11 @@
 
 use std::sync::Mutex;
 
-use chacha20poly1305::{ChaCha20Poly1305, Nonce};
 use chacha20poly1305::aead::{Aead, KeyInit, Payload};
+use chacha20poly1305::{ChaCha20Poly1305, Nonce};
 use ed25519_dalek::{Signer as _, SigningKey, VerifyingKey};
-use hkdf::Hkdf;
 use getrandom::SysRng;
+use hkdf::Hkdf;
 use hmac::{Hmac, Mac};
 use hpke::aead::ChaCha20Poly1305 as HpkeChaCha;
 use hpke::kdf::HkdfSha256;
@@ -38,7 +38,8 @@ use tls_codec::SecretVLBytes;
 use zeroize::Zeroizing;
 
 /// The one ciphersuite Veil groups use.
-pub const CIPHERSUITE: Ciphersuite = Ciphersuite::MLS_128_DHKEMX25519_CHACHA20POLY1305_SHA256_Ed25519;
+pub const CIPHERSUITE: Ciphersuite =
+    Ciphersuite::MLS_128_DHKEMX25519_CHACHA20POLY1305_SHA256_Ed25519;
 
 const SUITE_HPKE: HpkeConfig = HpkeConfig(
     HpkeKemType::DhKem25519,
@@ -75,7 +76,10 @@ impl VeilCrypto {
     }
 
     fn with_rng<T>(&self, f: impl FnOnce(&mut ChaCha20Rng) -> T) -> Result<T, CryptoError> {
-        let mut rng = self.rng.lock().map_err(|_| CryptoError::InsufficientRandomness)?;
+        let mut rng = self
+            .rng
+            .lock()
+            .map_err(|_| CryptoError::InsufficientRandomness)?;
         Ok(f(&mut rng))
     }
 }
@@ -96,7 +100,11 @@ fn check_hash(hash: HashType) -> Result<(), CryptoError> {
     }
 }
 
-fn chacha(alg: AeadType, key: &[u8], nonce: &[u8]) -> Result<(ChaCha20Poly1305, Nonce), CryptoError> {
+fn chacha(
+    alg: AeadType,
+    key: &[u8],
+    nonce: &[u8],
+) -> Result<(ChaCha20Poly1305, Nonce), CryptoError> {
     if alg != AeadType::ChaCha20Poly1305 {
         return Err(CryptoError::UnsupportedAeadAlgorithm);
     }
@@ -113,7 +121,9 @@ fn hpke_private(bytes: &[u8]) -> Result<<X25519HkdfSha256 as hpke::Kem>::Private
     Deserializable::from_bytes(bytes).map_err(|_| CryptoError::CryptoLibraryError)
 }
 
-fn hpke_encapped(bytes: &[u8]) -> Result<<X25519HkdfSha256 as hpke::Kem>::EncappedKey, CryptoError> {
+fn hpke_encapped(
+    bytes: &[u8],
+) -> Result<<X25519HkdfSha256 as hpke::Kem>::EncappedKey, CryptoError> {
     Deserializable::from_bytes(bytes).map_err(|_| CryptoError::InvalidLength)
 }
 
@@ -130,16 +140,26 @@ impl OpenMlsCrypto for VeilCrypto {
         vec![CIPHERSUITE]
     }
 
-    fn hkdf_extract(&self, hash: HashType, salt: &[u8], ikm: &[u8]) -> Result<SecretVLBytes, CryptoError> {
+    fn hkdf_extract(
+        &self,
+        hash: HashType,
+        salt: &[u8],
+        ikm: &[u8],
+    ) -> Result<SecretVLBytes, CryptoError> {
         check_hash(hash)?;
         let (prk, _) = Hkdf::<Sha256>::extract(Some(salt), ikm);
         Ok(prk.as_slice().into())
     }
 
-    fn hmac(&self, hash: HashType, key: &[u8], message: &[u8]) -> Result<SecretVLBytes, CryptoError> {
+    fn hmac(
+        &self,
+        hash: HashType,
+        key: &[u8],
+        message: &[u8],
+    ) -> Result<SecretVLBytes, CryptoError> {
         check_hash(hash)?;
-        let mut mac =
-            <Hmac<Sha256> as KeyInit>::new_from_slice(key).map_err(|_| CryptoError::InvalidLength)?;
+        let mut mac = <Hmac<Sha256> as KeyInit>::new_from_slice(key)
+            .map_err(|_| CryptoError::InvalidLength)?;
         mac.update(message);
         Ok(mac.finalize().into_bytes().as_slice().into())
     }
@@ -213,8 +233,8 @@ impl OpenMlsCrypto for VeilCrypto {
             return Err(CryptoError::UnsupportedSignatureScheme);
         }
         let key = VerifyingKey::try_from(pk).map_err(|_| CryptoError::InvalidPublicKey)?;
-        let signature =
-            ed25519_dalek::Signature::from_slice(signature).map_err(|_| CryptoError::InvalidSignature)?;
+        let signature = ed25519_dalek::Signature::from_slice(signature)
+            .map_err(|_| CryptoError::InvalidSignature)?;
         key.verify_strict(data, &signature)
             .map_err(|_| CryptoError::InvalidSignature)
     }
@@ -225,7 +245,10 @@ impl OpenMlsCrypto for VeilCrypto {
         }
         let secret: Zeroizing<[u8; 32]> =
             Zeroizing::new(key.try_into().map_err(|_| CryptoError::InvalidLength)?);
-        Ok(SigningKey::from_bytes(&secret).sign(data).to_bytes().to_vec())
+        Ok(SigningKey::from_bytes(&secret)
+            .sign(data)
+            .to_bytes()
+            .to_vec())
     }
 
     fn hpke_seal(
@@ -238,17 +261,18 @@ impl OpenMlsCrypto for VeilCrypto {
     ) -> Result<HpkeCiphertext, CryptoError> {
         check_hpke(&config)?;
         let pk = hpke_public(pk_r)?;
-        let (enc, ciphertext) = self.with_rng(|rng| {
-            hpke::single_shot_seal_with_rng::<HpkeChaCha, HkdfSha256, X25519HkdfSha256>(
-                &OpModeS::Base,
-                &pk,
-                info,
-                ptxt,
-                aad,
-                rng,
-            )
-        })?
-        .map_err(|_| CryptoError::CryptoLibraryError)?;
+        let (enc, ciphertext) = self
+            .with_rng(|rng| {
+                hpke::single_shot_seal_with_rng::<HpkeChaCha, HkdfSha256, X25519HkdfSha256>(
+                    &OpModeS::Base,
+                    &pk,
+                    info,
+                    ptxt,
+                    aad,
+                    rng,
+                )
+            })?
+            .map_err(|_| CryptoError::CryptoLibraryError)?;
         Ok(HpkeCiphertext {
             kem_output: enc.to_bytes().to_vec().into(),
             ciphertext: ciphertext.into(),
@@ -330,7 +354,11 @@ impl OpenMlsCrypto for VeilCrypto {
         Ok(out.as_slice().to_vec().into())
     }
 
-    fn derive_hpke_keypair(&self, config: HpkeConfig, ikm: &[u8]) -> Result<HpkeKeyPair, CryptoError> {
+    fn derive_hpke_keypair(
+        &self,
+        config: HpkeConfig,
+        ikm: &[u8],
+    ) -> Result<HpkeKeyPair, CryptoError> {
         check_hpke(&config)?;
         let (private, public) = X25519HkdfSha256::derive_keypair(ikm);
         let private = Zeroizing::new(private.to_bytes().to_vec());
@@ -411,9 +439,11 @@ mod tests {
             .hpke_open(SUITE_HPKE, &sealed, &pair.private, b"info", b"aad")
             .unwrap();
         assert_eq!(opened, b"hello");
-        assert!(crypto
-            .hpke_open(SUITE_HPKE, &sealed, &pair.private, b"info", b"other")
-            .is_err());
+        assert!(
+            crypto
+                .hpke_open(SUITE_HPKE, &sealed, &pair.private, b"info", b"other")
+                .is_err()
+        );
 
         let (enc, sent) = crypto
             .hpke_setup_sender_and_export(SUITE_HPKE, &pair.public, b"i", b"ctx", 32)
@@ -425,7 +455,10 @@ mod tests {
         let sealed_again = crypto
             .hpke_seal(SUITE_HPKE, &pair.public, b"info", b"aad", b"hello")
             .unwrap();
-        assert_ne!(sealed.kem_output, sealed_again.kem_output, "ephemeral keys must differ");
+        assert_ne!(
+            sealed.kem_output, sealed_again.kem_output,
+            "ephemeral keys must differ"
+        );
     }
 
     #[test]
@@ -433,22 +466,36 @@ mod tests {
         let crypto = VeilCrypto::new().unwrap();
         let (sk, pk) = crypto.signature_key_gen(SignatureScheme::ED25519).unwrap();
         let sig = crypto.sign(SignatureScheme::ED25519, b"data", &sk).unwrap();
-        assert!(crypto.verify_signature(SignatureScheme::ED25519, b"data", &pk, &sig).is_ok());
-        assert!(crypto.verify_signature(SignatureScheme::ED25519, b"dat4", &pk, &sig).is_err());
+        assert!(
+            crypto
+                .verify_signature(SignatureScheme::ED25519, b"data", &pk, &sig)
+                .is_ok()
+        );
+        assert!(
+            crypto
+                .verify_signature(SignatureScheme::ED25519, b"dat4", &pk, &sig)
+                .is_err()
+        );
     }
 
     #[test]
     fn other_algorithms_are_refused() {
         let crypto = VeilCrypto::new().unwrap();
-        assert!(crypto
-            .supports(Ciphersuite::MLS_128_DHKEMX25519_AES128GCM_SHA256_Ed25519)
-            .is_err());
+        assert!(
+            crypto
+                .supports(Ciphersuite::MLS_128_DHKEMX25519_AES128GCM_SHA256_Ed25519)
+                .is_err()
+        );
         assert!(crypto.hash(HashType::Sha2_512, b"x").is_err());
-        assert!(crypto
-            .aead_encrypt(AeadType::Aes128Gcm, &[0; 16], b"x", &[0; 12], b"")
-            .is_err());
-        assert!(crypto
-            .signature_key_gen(SignatureScheme::ECDSA_SECP256R1_SHA256)
-            .is_err());
+        assert!(
+            crypto
+                .aead_encrypt(AeadType::Aes128Gcm, &[0; 16], b"x", &[0; 12], b"")
+                .is_err()
+        );
+        assert!(
+            crypto
+                .signature_key_gen(SignatureScheme::ECDSA_SECP256R1_SHA256)
+                .is_err()
+        );
     }
 }

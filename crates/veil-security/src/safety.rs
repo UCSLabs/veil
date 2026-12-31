@@ -148,7 +148,11 @@ pub(crate) fn find_codes(pasted: &str, len: usize) -> Vec<(char, String)> {
         let Some((&letter, tail)) = after.split_first() else {
             break;
         };
-        let digits: String = tail.iter().take_while(|c| c.is_ascii_digit()).take(len).collect();
+        let digits: String = tail
+            .iter()
+            .take_while(|c| c.is_ascii_digit())
+            .take(len)
+            .collect();
         if digits.len() == len {
             found.push((letter, digits));
             i += 5 + len;
@@ -228,7 +232,9 @@ mod tests {
 
     #[test]
     fn a_messaging_app_can_reformat_a_code() {
-        let code = share_code(&number(), Side::B).to_lowercase().replace(' ', "\n");
+        let code = share_code(&number(), Side::B)
+            .to_lowercase()
+            .replace(' ', "\n");
         assert_eq!(check_code(&number(), Side::A, &code), CodeCheck::Match);
     }
 
@@ -296,7 +302,10 @@ mod tests {
             share_code(&other, Side::B),
             share_code(&number(), Side::A)
         );
-        assert_eq!(check_code(&number(), Side::A, &without_theirs), CodeCheck::OwnCode);
+        assert_eq!(
+            check_code(&number(), Side::A, &without_theirs),
+            CodeCheck::OwnCode
+        );
     }
 
     #[test]

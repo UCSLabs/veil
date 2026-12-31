@@ -194,7 +194,10 @@ mod tests {
     #[test]
     fn the_rest_follows_the_cost_of_a_pass_within_limits() {
         assert_eq!(rest_after(Duration::from_millis(1)), MIN_REST);
-        assert_eq!(rest_after(Duration::from_millis(100)), Duration::from_millis(300));
+        assert_eq!(
+            rest_after(Duration::from_millis(100)),
+            Duration::from_millis(300)
+        );
         assert_eq!(rest_after(Duration::from_secs(5)), MAX_REST);
     }
 

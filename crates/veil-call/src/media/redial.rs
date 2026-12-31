@@ -55,7 +55,10 @@ pub(super) enum Plan {
     None,
     /// The members this side dials, by key.
     Mesh(HashMap<PublicId, Peer>),
-    Forwarder { addr: NodeAddr, ticket: Vec<u8> },
+    Forwarder {
+        addr: NodeAddr,
+        ticket: Vec<u8>,
+    },
 }
 
 /// One peer's redial state.
@@ -83,9 +86,13 @@ impl Target {
     fn is_current(&self, plan: &Plan) -> bool {
         match (self, plan) {
             (Self::Member(peer), Plan::Mesh(peers)) => peers.get(&peer.device) == Some(peer),
-            (Self::Forwarder { addr, ticket }, Plan::Forwarder { addr: now, ticket: newest }) => {
-                addr == now && ticket == newest
-            }
+            (
+                Self::Forwarder { addr, ticket },
+                Plan::Forwarder {
+                    addr: now,
+                    ticket: newest,
+                },
+            ) => addr == now && ticket == newest,
             _ => false,
         }
     }
@@ -96,18 +103,29 @@ pub(super) fn start(ctx: &Ctx, dialer: &Dialer) {
     let now = Instant::now();
     let due: Vec<(PublicId, Target)> = {
         let Some(mut state) = ctx.lock() else { return };
-        let State { wanted, links, plan, retry, .. } = &mut *state;
+        let State {
+            wanted,
+            links,
+            plan,
+            retry,
+            ..
+        } = &mut *state;
         let mut due = Vec::new();
         for peer in wanted.iter().filter(|p| !links.contains_key(*p)) {
             let target = match plan {
                 Plan::Mesh(peers) => peers.get(peer).cloned().map(Target::Member),
-                Plan::Forwarder { addr, ticket } if addr.key == *peer => {
-                    Some(Target::Forwarder { addr: *addr, ticket: ticket.clone() })
-                }
+                Plan::Forwarder { addr, ticket } if addr.key == *peer => Some(Target::Forwarder {
+                    addr: *addr,
+                    ticket: ticket.clone(),
+                }),
                 _ => None,
             };
             let Some(target) = target else { continue };
-            let entry = retry.entry(*peer).or_insert(Retry { busy: false, next: now, gap: FIRST_GAP });
+            let entry = retry.entry(*peer).or_insert(Retry {
+                busy: false,
+                next: now,
+                gap: FIRST_GAP,
+            });
             if entry.busy || entry.next > now {
                 continue;
             }
@@ -122,15 +140,20 @@ pub(super) fn start(ctx: &Ctx, dialer: &Dialer) {
         let (relay_only, room_id) = (dialer.relay_only, dialer.room_id);
         tokio::spawn(async move {
             let result = match &target {
-                Target::Member(p) => open_media(&node, presence.as_ref(), p, relay_only, room_id).await,
-                Target::Forwarder { .. } if relay_only => {
-                    Err(CallError::Plan("this forwarding path cannot preserve Hide my address"))
+                Target::Member(p) => {
+                    open_media(&node, presence.as_ref(), p, relay_only, room_id).await
                 }
+                Target::Forwarder { .. } if relay_only => Err(CallError::Plan(
+                    "this forwarding path cannot preserve Hide my address",
+                )),
                 Target::Forwarder { addr, ticket } => {
                     ForwarderClient::join(&node, &[addr.addr], addr.key, ticket)
                         .await
                         .map(|client| {
-                            let extra = Extra { input: None, via: None };
+                            let extra = Extra {
+                                input: None,
+                                via: None,
+                            };
                             (Carrier::Forwarder(client), Path::Forwarder, extra)
                         })
                         .map_err(CallError::Forward)
@@ -142,7 +165,12 @@ pub(super) fn start(ctx: &Ctx, dialer: &Dialer) {
 }
 
 /// Adopts a redial's link, or schedules the next try.
-fn finish(ctx: &Ctx, peer: PublicId, target: &Target, result: Result<(Carrier, Path, Extra), CallError>) {
+fn finish(
+    ctx: &Ctx,
+    peer: PublicId,
+    target: &Target,
+    result: Result<(Carrier, Path, Extra), CallError>,
+) {
     let Some(mut state) = ctx.lock() else { return };
     if !state.wanted.contains(&peer) || !target.is_current(&state.plan) {
         state.retry.remove(&peer);
@@ -162,7 +190,9 @@ fn finish(ctx: &Ctx, peer: PublicId, target: &Target, result: Result<(Carrier, P
             }
         }
         Err(e) => {
-            let Some(retry) = state.retry.get_mut(&peer) else { return };
+            let Some(retry) = state.retry.get_mut(&peer) else {
+                return;
+            };
             let first = retry.gap == FIRST_GAP;
             retry.busy = false;
             retry.next = Instant::now() + retry.gap;
@@ -195,7 +225,10 @@ pub(super) fn dropped(state: &mut State, peer: PublicId) {
 /// Records a link to `peer` coming up; tells it only if the peer had dropped.
 pub(super) fn linked(state: &mut State, peer: PublicId) {
     if let Some(at) = state.lost.remove(&peer) {
-        state.events.push(LinkEvent::Back { peer, after: at.elapsed() });
+        state.events.push(LinkEvent::Back {
+            peer,
+            after: at.elapsed(),
+        });
     }
 }
 
@@ -223,27 +256,57 @@ mod tests {
         assert!(state.events.is_empty(), "a first link is not news");
         dropped(&mut state, peer);
         linked(&mut state, peer);
-        assert!(matches!(state.events[..], [LinkEvent::Dropped(_), LinkEvent::Back { .. }]));
+        assert!(matches!(
+            state.events[..],
+            [LinkEvent::Dropped(_), LinkEvent::Back { .. }]
+        ));
         assert!(state.lost.is_empty());
     }
 
     #[test]
     fn a_redial_needs_the_current_forwarder_ticket_and_address() {
-        let addr = NodeAddr { key: PublicId([1; 32]), addr: "127.0.0.1:4433".parse().unwrap() };
-        let target = Target::Forwarder { addr, ticket: vec![1] };
-        assert!(target.is_current(&Plan::Forwarder { addr, ticket: vec![1] }));
-        assert!(!target.is_current(&Plan::Forwarder { addr, ticket: vec![2] }));
-        let moved = NodeAddr { addr: "127.0.0.1:4434".parse().unwrap(), ..addr };
-        assert!(!target.is_current(&Plan::Forwarder { addr: moved, ticket: vec![1] }));
-        assert!(!target.is_current(&Plan::None), "a dropped session accepts no late redial");
+        let addr = NodeAddr {
+            key: PublicId([1; 32]),
+            addr: "127.0.0.1:4433".parse().unwrap(),
+        };
+        let target = Target::Forwarder {
+            addr,
+            ticket: vec![1],
+        };
+        assert!(target.is_current(&Plan::Forwarder {
+            addr,
+            ticket: vec![1]
+        }));
+        assert!(!target.is_current(&Plan::Forwarder {
+            addr,
+            ticket: vec![2]
+        }));
+        let moved = NodeAddr {
+            addr: "127.0.0.1:4434".parse().unwrap(),
+            ..addr
+        };
+        assert!(!target.is_current(&Plan::Forwarder {
+            addr: moved,
+            ticket: vec![1]
+        }));
+        assert!(
+            !target.is_current(&Plan::None),
+            "a dropped session accepts no late redial"
+        );
     }
 
     #[test]
     fn a_mesh_redial_is_discarded_when_the_peer_moves_or_dial_direction_changes() {
-        let peer = Peer { device: PublicId([1; 32]), addrs: vec!["127.0.0.1:4433".parse().unwrap()] };
+        let peer = Peer {
+            device: PublicId([1; 32]),
+            addrs: vec!["127.0.0.1:4433".parse().unwrap()],
+        };
         let target = Target::Member(peer.clone());
         assert!(target.is_current(&Plan::Mesh(HashMap::from([(peer.device, peer.clone())]))));
-        let moved = Peer { addrs: vec!["127.0.0.1:4434".parse().unwrap()], ..peer };
+        let moved = Peer {
+            addrs: vec!["127.0.0.1:4434".parse().unwrap()],
+            ..peer
+        };
         assert!(!target.is_current(&Plan::Mesh(HashMap::from([(moved.device, moved)]))));
         assert!(!target.is_current(&Plan::Mesh(HashMap::new())));
     }

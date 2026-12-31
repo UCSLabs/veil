@@ -58,11 +58,18 @@ pub fn opened(mut app: VeilApp) -> VeilApp {
     }
     if start == Start::Report {
         use crate::diagnostics::{Problem, Report, Snapshot, State, Step};
-        let mut report = Report { started: true, ended: true, ..Default::default() };
+        let mut report = Report {
+            started: true,
+            ended: true,
+            ..Default::default()
+        };
         report.set(Step::Socket, State::Passed);
         report.set(Step::Invitation, State::Passed);
         report.set(Step::Helper, State::Failed(Problem::NoUdpReply));
-        app.diagnostics.call = Some(Snapshot { report, ..Default::default() });
+        app.diagnostics.call = Some(Snapshot {
+            report,
+            ..Default::default()
+        });
         app.diagnostics.previewing = true;
         app.diagnostics.open();
     }

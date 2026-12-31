@@ -27,9 +27,9 @@ pub const QUICK_REACTIONS: [&str; 6] = ["👍", "❤", "😂", "😮", "😢", "
 /// Offered by the emoji button beside the message box. Single characters only: egui draws a
 /// character at a time, so a joined emoji (skin tones, families) would show in pieces.
 pub const PICKER: [&str; 40] = [
-    "😀", "😃", "😄", "😁", "😆", "😅", "😂", "🙂", "😉", "😊", "😍", "😘", "😎", "🤔", "😐",
-    "😮", "😢", "😭", "😡", "🙄", "😴", "🤯", "🥳", "🤝", "👍", "👎", "👏", "🙌", "🙏", "👋",
-    "💪", "👀", "❤", "🔥", "🎉", "✨", "💯", "✅", "❌", "☕",
+    "😀", "😃", "😄", "😁", "😆", "😅", "😂", "🙂", "😉", "😊", "😍", "😘", "😎", "🤔", "😐", "😮",
+    "😢", "😭", "😡", "🙄", "😴", "🤯", "🥳", "🤝", "👍", "👎", "👏", "🙌", "🙏", "👋", "💪", "👀",
+    "❤", "🔥", "🎉", "✨", "💯", "✅", "❌", "☕",
 ];
 
 /// Who reacted.
@@ -281,7 +281,10 @@ mod tests {
     #[test]
     fn offered_emoji_are_valid_reactions() {
         for emoji in PICKER.iter().chain(QUICK_REACTIONS.iter()) {
-            assert!(veil_call::AppMessage::react(1, emoji, true).is_ok(), "{emoji}");
+            assert!(
+                veil_call::AppMessage::react(1, emoji, true).is_ok(),
+                "{emoji}"
+            );
             assert_eq!(emoji.chars().count(), 1, "{emoji} is one character");
         }
     }

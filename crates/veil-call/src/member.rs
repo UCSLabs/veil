@@ -128,7 +128,8 @@ impl MemberHandle {
         request: u64,
         contact: Option<Vec<u8>>,
     ) -> Result<(), CallError> {
-        self.command(MemberCommand::Ready { request, contact }).await
+        self.command(MemberCommand::Ready { request, contact })
+            .await
     }
 
     /// After [`MemberEvent::HostChanging`] and [`crate::CallNode::follow_host`]: dial the new
@@ -210,7 +211,11 @@ pub async fn join_with(
     let mut group = joiner.join(&welcome, &invite.host)?;
     let (mut host, room_id, me) = (invite.host, invite.room_id, call.identity().public());
     let (mut node, mut presence, mut relay_only) = call.redial_context();
-    let mut relay_key = invite.relay.as_deref().and_then(RelayAddrs::parse).map(|r| r.key);
+    let mut relay_key = invite
+        .relay
+        .as_deref()
+        .and_then(RelayAddrs::parse)
+        .map(|r| r.key);
     let (commands_tx, mut commands) = mpsc::channel(4);
     let persistent = group.is_persistent();
     let mut candidates = own_hints(&node, relay_only);
@@ -315,11 +320,22 @@ pub async fn join_with(
             let authority = group.host() == Some(host);
             match message {
                 Control::Ended if authority => break MemberEvent::Closed,
-                Control::HandoverOffer { request, epoch } if authority && epoch == group.epoch() => {
-                    if !events.emit(MemberEvent::HandoverOffer { request, epoch }) { break MemberEvent::Overloaded; }
+                Control::HandoverOffer { request, epoch }
+                    if authority && epoch == group.epoch() =>
+                {
+                    if !events.emit(MemberEvent::HandoverOffer { request, epoch }) {
+                        break MemberEvent::Overloaded;
+                    }
                 }
                 handed @ Control::HandedOver { .. } if handed.within_bounds() => {
-                    let Control::HandedOver { epoch, contact, removed } = handed else { continue };
+                    let Control::HandedOver {
+                        epoch,
+                        contact,
+                        removed,
+                    } = handed
+                    else {
+                        continue;
+                    };
                     match decide(&group, host, room_id, me, epoch, &contact, relay_only) {
                         Next::Ignore => {}
                         Next::Lost => break MemberEvent::LostInHandover,
@@ -330,9 +346,15 @@ pub async fn join_with(
                             };
                             // The old host waits for this commit, then closes its side. Closing
                             // ours at once could drop the commit unsent, so give it a moment.
-                            if send_control(&mut out, &Control::Commit(removal.clone())).await.is_ok() {
+                            if send_control(&mut out, &Control::Commit(removal.clone()))
+                                .await
+                                .is_ok()
+                            {
                                 let until = tokio::time::Instant::now() + OLD_HOST_CLOSE;
-                                while let Ok(Some(_)) = tokio::time::timeout_at(until, inbox.recv()).await {}
+                                while let Ok(Some(_)) =
+                                    tokio::time::timeout_at(until, inbox.recv()).await
+                                {
+                                }
                             }
                             break MemberEvent::Promoted(Box::new(Promotion {
                                 journal: vec![(group.epoch(), removal)],
@@ -345,7 +367,11 @@ pub async fn join_with(
                         Next::Follow(new, contact) => {
                             let relay = contact.relay_addrs();
                             let ask = relay_only && relay.as_ref().map(|r| r.key) != relay_key;
-                            if !events.emit(MemberEvent::HostChanging { host: new, relay: relay.clone(), ask }) {
+                            if !events.emit(MemberEvent::HostChanging {
+                                host: new,
+                                relay: relay.clone(),
+                                ask,
+                            }) {
                                 break MemberEvent::Overloaded;
                             }
                             let Some(next) = wait_to_follow(&mut commands).await else {
@@ -354,7 +380,11 @@ pub async fn join_with(
                             (node, presence, relay_only) = next;
                             host = new;
                             relay_key = relay.map(|r| r.key);
-                            addrs = if relay_only { Vec::new() } else { contact.addrs };
+                            addrs = if relay_only {
+                                Vec::new()
+                            } else {
+                                contact.addrs
+                            };
                             changing = Some(new);
                             // Close the old host's link. The empty inbox makes the loop's
                             // reconnect path dial the new host with `Resume`.
@@ -366,7 +396,8 @@ pub async fn join_with(
                         }
                     }
                 }
-                Control::ProbePlan { .. } | Control::Plan(_) | Control::Addresses(_) if !authority => {}
+                Control::ProbePlan { .. } | Control::Plan(_) | Control::Addresses(_)
+                    if !authority => {}
                 Control::ProbePlan { request, sealed } => {
                     // A host-signed plan binds the target to this room and current epoch.
                     // Probe asynchronously so a dead forwarder cannot delay removal commits.
@@ -400,7 +431,9 @@ pub async fn join_with(
                 Control::Commit(commit) => match group.apply(&commit) {
                     Ok(Applied::NewEpoch(_)) => match EpochKeys::from_group(&group) {
                         Ok(keys) => {
-                            if !events.emit(MemberEvent::Keys(keys)) { break MemberEvent::Overloaded; }
+                            if !events.emit(MemberEvent::Keys(keys)) {
+                                break MemberEvent::Overloaded;
+                            }
                         }
                         Err(e) => break MemberEvent::Failed(e),
                     },
@@ -417,7 +450,9 @@ pub async fn join_with(
                     {
                         addrs = peer.addrs.clone();
                     }
-                    if !events.emit(event) { break MemberEvent::Overloaded; }
+                    if !events.emit(event) {
+                        break MemberEvent::Overloaded;
+                    }
                 }
                 Control::Addresses(next) => {
                     // This stream is pinned to the host. Never learn addresses from any

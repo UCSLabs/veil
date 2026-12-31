@@ -184,7 +184,11 @@ mod tests {
     fn a_flood_cannot_starve_a_light_sender_or_waste_the_rest() {
         let given = run(&[100, 1]);
         assert_eq!(given[1], 100 * PACKET, "every light packet passes");
-        assert!(given[0] >= 700_000, "the flood keeps what is spare: {}", given[0]);
+        assert!(
+            given[0] >= 700_000,
+            "the flood keeps what is spare: {}",
+            given[0]
+        );
     }
 
     #[test]
@@ -219,18 +223,27 @@ mod tests {
         let start = Instant::now();
         let mut bucket = Bucket::new(start);
         let packet = 1_000;
-        let burst = (0..2_000).take_while(|_| bucket.take(packet, start)).count();
+        let burst = (0..2_000)
+            .take_while(|_| bucket.take(packet, start))
+            .count();
         assert_eq!(burst, 1_000, "the burst is BURST bytes");
-        assert!(!bucket.take(packet, start), "then nothing until time passes");
+        assert!(
+            !bucket.take(packet, start),
+            "then nothing until time passes"
+        );
 
         // A tenth of a second refills a tenth of RATE.
         let later = start + Duration::from_millis(100);
-        let refilled = (0..2_000).take_while(|_| bucket.take(packet, later)).count();
+        let refilled = (0..2_000)
+            .take_while(|_| bucket.take(packet, later))
+            .count();
         assert_eq!(refilled, 200);
 
         // A long pause refills to BURST, no further.
         let much_later = later + Duration::from_secs(60);
-        let capped = (0..5_000).take_while(|_| bucket.take(packet, much_later)).count();
+        let capped = (0..5_000)
+            .take_while(|_| bucket.take(packet, much_later))
+            .count();
         assert_eq!(capped, 1_000);
     }
 }

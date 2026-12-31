@@ -32,11 +32,17 @@ use std::ops::RangeInclusive;
 
 /// Linux's default range for a port the system picks (`ip_local_port_range`), used when the
 /// call port is not fixed.
-#[cfg_attr(not(any(target_os = "linux", test)), allow(dead_code, reason = "Linux only"))]
+#[cfg_attr(
+    not(any(target_os = "linux", test)),
+    allow(dead_code, reason = "Linux only")
+)]
 const ANY_PORT: RangeInclusive<u16> = 32768..=60999;
 
 /// What may stop guests, by firewall.
-#[allow(dead_code, reason = "each system builds only its own firewall's variants")]
+#[allow(
+    dead_code,
+    reason = "each system builds only its own firewall's variants"
+)]
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Blocker {
     /// ufw is on and drops unasked inbound traffic. `sure`: its rules were read and no allow
@@ -92,13 +98,19 @@ pub fn fixed(ports: Ports) -> Option<RangeInclusive<u16>> {
 }
 
 /// The UDP ports a host uses: [`fixed`], or the system's own range.
-#[cfg_attr(not(any(target_os = "linux", test)), allow(dead_code, reason = "Linux only"))]
+#[cfg_attr(
+    not(any(target_os = "linux", test)),
+    allow(dead_code, reason = "Linux only")
+)]
 pub fn needed(ports: Ports) -> RangeInclusive<u16> {
     fixed(ports).unwrap_or(ANY_PORT)
 }
 
 /// Whether `entries` together allow every port in `needed`.
-fn covers(entries: impl IntoIterator<Item = RangeInclusive<u16>>, needed: &RangeInclusive<u16>) -> bool {
+fn covers(
+    entries: impl IntoIterator<Item = RangeInclusive<u16>>,
+    needed: &RangeInclusive<u16>,
+) -> bool {
     let mut entries: Vec<_> = entries.into_iter().filter(|r| !r.is_empty()).collect();
     entries.sort_by_key(|r| *r.start());
     // The first port not yet known to be allowed.
@@ -173,7 +185,9 @@ pub fn ufw_rules(rules: &str, needed: &RangeInclusive<u16>) -> UfwRules {
         let Some(tuple) = line.strip_prefix("### tuple ###") else {
             continue;
         };
-        let tuple = tuple.split_once(" comment=").map_or(tuple, |(rule, _)| rule);
+        let tuple = tuple
+            .split_once(" comment=")
+            .map_or(tuple, |(rule, _)| rule);
         let f: Vec<&str> = tuple.split_whitespace().collect();
         let (Some(action), Some(proto), Some(dport), Some(dst), Some(sport), Some(src), Some(dir)) = (
             f.first(),
@@ -191,7 +205,11 @@ pub fn ufw_rules(rules: &str, needed: &RangeInclusive<u16>) -> UfwRules {
             continue;
         }
         let unrestricted = any(src) && *sport == "any" && any(dst) && *dir == "in";
-        let list = if unrestricted { &mut everywhere } else { &mut scoped };
+        let list = if unrestricted {
+            &mut everywhere
+        } else {
+            &mut scoped
+        };
         list.extend(ports(dport));
     }
     let mentions = |r: &RangeInclusive<u16>| r.start() <= needed.end() && needed.start() <= r.end();
@@ -216,7 +234,12 @@ pub fn firewalld_allows(list_all: &str, needed: &RangeInclusive<u16>) -> (String
     let field = |name: &str| {
         list_all
             .lines()
-            .find_map(|l| l.trim().strip_prefix(name)?.strip_prefix(':').map(str::trim))
+            .find_map(|l| {
+                l.trim()
+                    .strip_prefix(name)?
+                    .strip_prefix(':')
+                    .map(str::trim)
+            })
             .unwrap_or("")
     };
     if field("target").eq_ignore_ascii_case("ACCEPT") {

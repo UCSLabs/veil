@@ -143,7 +143,13 @@ fn parse_route_print(text: &str, local: Ipv4Addr) -> Option<Found> {
             Some((interface != local, metric, gateway))
         })
         .min_by_key(|(other, metric, _)| (*other, *metric))
-        .map(|(other, _, ip)| if other { Found::OffRoute } else { Found::Gateway(ip) })
+        .map(|(other, _, ip)| {
+            if other {
+                Found::OffRoute
+            } else {
+                Found::Gateway(ip)
+            }
+        })
 }
 
 /// macOS `route -n get default`: the `gateway:` line, or off-route when the `interface:` line
@@ -154,8 +160,12 @@ fn parse_route_print(text: &str, local: Ipv4Addr) -> Option<Found> {
 )]
 fn parse_route_get(text: &str) -> Option<Found> {
     let field = |name: &str| {
-        text.lines()
-            .find_map(|l| l.trim().strip_prefix(name)?.strip_prefix(':').map(str::trim))
+        text.lines().find_map(|l| {
+            l.trim()
+                .strip_prefix(name)?
+                .strip_prefix(':')
+                .map(str::trim)
+        })
     };
     let tunnel = field("interface").is_some_and(|i| {
         ["utun", "ipsec", "ppp", "tun", "tap"]
@@ -196,7 +206,10 @@ mod tests {
                     wlan0\t00000000\t0101A8C0\t0003\t0\t0\t600\t00000000\t0\t0\t0\n\
                     wlan0\t0001A8C0\t00000000\t0001\t0\t0\t600\t00FFFFFF\t0\t0\t0\n\
                     wg0\t0000080A\t00000000\t0001\t0\t0\t0\t00FFFFFF\t0\t0\t0\n";
-        assert_eq!(parse_proc_route(text, Ipv4Addr::new(10, 8, 0, 2)), Some(Found::OffRoute));
+        assert_eq!(
+            parse_proc_route(text, Ipv4Addr::new(10, 8, 0, 2)),
+            Some(Found::OffRoute)
+        );
         assert_eq!(
             parse_proc_route(text, LOCAL),
             Some(Found::Gateway(Ipv4Addr::new(192, 168, 1, 1)))
@@ -204,7 +217,10 @@ mod tests {
         // No subnet route on the default interface (point to point): no evidence, no warning.
         let ppp = "Iface\tDestination\tGateway \tFlags\tRefCnt\tUse\tMetric\tMask\t\tMTU\tWindow\tIRTT\n\
                    ppp0\t00000000\t0100000A\t0003\t0\t0\t0\t00000000\t0\t0\t0\n";
-        assert!(matches!(parse_proc_route(ppp, LOCAL), Some(Found::Gateway(_))));
+        assert!(matches!(
+            parse_proc_route(ppp, LOCAL),
+            Some(Found::Gateway(_))
+        ));
     }
 
     #[test]

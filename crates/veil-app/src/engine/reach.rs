@@ -88,7 +88,12 @@ impl Reachability {
     ) {
         let family = usize::from(expected.is_ipv6());
         self.shown[family] = Reachable::Checking;
-        if expected.is_ipv6() { &mut self.v6 } else { &mut self.v4 }.start(expected, check);
+        if expected.is_ipv6() {
+            &mut self.v6
+        } else {
+            &mut self.v4
+        }
+        .start(expected, check);
     }
 
     /// What People shows now.
@@ -119,9 +124,11 @@ pub fn combine(v4: &Reachable, v6: &Reachable) -> Reachable {
                 Reachable::Unknown | Reachable::Checking => None,
             })
             .collect::<Vec<_>>()
-            .join("
+            .join(
+                "
 
-")
+",
+            )
     };
     let any = |want: fn(&Reachable) -> bool| want(v4) || want(v6);
     if any(|r| matches!(r, Reachable::Checking)) {
@@ -235,12 +242,24 @@ mod tests {
     fn either_family_reachable_is_reachable_with_both_answers() {
         let yes = Reachable::Yes("v6 yes".into());
         let no = Reachable::No("v4 no".into());
-        assert_eq!(combine(&no, &yes), Reachable::Yes("v4 no
+        assert_eq!(
+            combine(&no, &yes),
+            Reachable::Yes(
+                "v4 no
 
-v6 yes".into()));
-        assert_eq!(combine(&no, &Reachable::Unknown), Reachable::No("v4 no".into()));
+v6 yes"
+                    .into()
+            )
+        );
+        assert_eq!(
+            combine(&no, &Reachable::Unknown),
+            Reachable::No("v4 no".into())
+        );
         assert_eq!(combine(&Reachable::Checking, &yes), Reachable::Checking);
-        assert_eq!(combine(&Reachable::Unknown, &Reachable::Unknown), Reachable::Unknown);
+        assert_eq!(
+            combine(&Reachable::Unknown, &Reachable::Unknown),
+            Reachable::Unknown
+        );
     }
 
     #[test]
@@ -248,9 +267,27 @@ v6 yes".into()));
         let ip = |last| std::net::Ipv6Addr::new(0x2a00, 0x23c5, 0, 0, 0, 0, 0, last);
         let at = SocketAddr::from((ip(1), 7710));
         let seen = SocketAddr::from((ip(2), 7710));
-        assert_eq!(verdict(at, Ok(Reach { addr: seen, open: true })), Reachable::Unknown);
-        let v = verdict(at, Ok(Reach { addr: at, open: true }));
-        assert!(matches!(&v, Reachable::Yes(t) if t.contains("[2a00:23c5::1]:7710")), "{v:?}");
+        assert_eq!(
+            verdict(
+                at,
+                Ok(Reach {
+                    addr: seen,
+                    open: true
+                })
+            ),
+            Reachable::Unknown
+        );
+        let v = verdict(
+            at,
+            Ok(Reach {
+                addr: at,
+                open: true,
+            }),
+        );
+        assert!(
+            matches!(&v, Reachable::Yes(t) if t.contains("[2a00:23c5::1]:7710")),
+            "{v:?}"
+        );
     }
 
     #[test]

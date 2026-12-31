@@ -191,13 +191,21 @@ fn voice_packets_are_all_one_size() -> Result<(), MediaError> {
     let mut encoder = OpusEncoder::new(&settings)?;
     let mut frames = tone(&settings, 10);
     frames.extend(std::iter::repeat_n(vec![0.0; 960], 10));
-    frames.extend(tone(&settings, 10).into_iter().map(|f| f.iter().map(|s| s * 0.05).collect()));
+    frames.extend(
+        tone(&settings, 10)
+            .into_iter()
+            .map(|f| f.iter().map(|s| s * 0.05).collect()),
+    );
     let sizes: std::collections::BTreeSet<usize> = frames
         .iter()
         .map(|frame| encoder.encode(frame).map(|p| p.len()))
         .collect::<Result<_, _>>()?;
     // 32 kbit/s for 20 ms is 80 bytes.
-    assert_eq!(sizes.into_iter().collect::<Vec<_>>(), vec![80], "sizes vary");
+    assert_eq!(
+        sizes.into_iter().collect::<Vec<_>>(),
+        vec![80],
+        "sizes vary"
+    );
 
     let mut vbr = OpusEncoder::new(&AudioSettings {
         constant_bitrate: false,

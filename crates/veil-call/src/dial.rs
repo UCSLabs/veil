@@ -96,7 +96,11 @@ pub(crate) async fn dial(
 ) -> Result<Dialled, CallError> {
     let direct = async {
         let link = node.connect(addrs, peer).await?;
-        Ok(Dialled { link, via: None, path: Path::Direct })
+        Ok(Dialled {
+            link,
+            via: None,
+            path: Path::Direct,
+        })
     };
     let Some(presence) = presence else {
         return match relay_only {
@@ -107,16 +111,26 @@ pub(crate) async fn dial(
     let relayed = async {
         let inner = presence.relay(peer).await?;
         let link = inner.connect(&[RELAY_PEER], peer).await?;
-        Ok(Dialled { link, via: Some(inner), path: Path::Relayed })
+        Ok(Dialled {
+            link,
+            via: Some(inner),
+            path: Path::Relayed,
+        })
     };
     if relay_only {
         return relayed.await;
     }
     let punched = async {
         let plan = presence.introduce(peer).await?;
-        if plan.addrs.is_empty() { return Err(NetError::NoAddresses.into()); }
+        if plan.addrs.is_empty() {
+            return Err(NetError::NoAddresses.into());
+        }
         let link = punch(node, &plan).await?;
-        Ok(Dialled { link, via: None, path: Path::Punched })
+        Ok(Dialled {
+            link,
+            via: None,
+            path: Path::Punched,
+        })
     };
     first_path(direct, punched, relayed)
         .await

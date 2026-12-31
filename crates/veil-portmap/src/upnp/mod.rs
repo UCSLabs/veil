@@ -104,7 +104,9 @@ fn destinations(gateway: Option<Ipv4Addr>) -> Vec<SocketAddrV4> {
 /// left out of a search sent straight to one device, as UPnP 1.1 says.
 fn search(host: SocketAddrV4, target: &str) -> String {
     let mx = if host == SSDP { "MX: 1\r\n" } else { "" };
-    format!("M-SEARCH * HTTP/1.1\r\nHOST: {host}\r\nMAN: \"ssdp:discover\"\r\n{mx}ST: {target}\r\n\r\n")
+    format!(
+        "M-SEARCH * HTTP/1.1\r\nHOST: {host}\r\nMAN: \"ssdp:discover\"\r\n{mx}ST: {target}\r\n\r\n"
+    )
 }
 
 /// The description URL in an SSDP answer from `from`, if Veil may trust it.

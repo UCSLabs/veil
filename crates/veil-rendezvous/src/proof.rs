@@ -32,10 +32,10 @@ use std::time::{Duration, Instant};
 use veil_net::{NetError, Node};
 use veil_security::PublicId;
 
+use crate::RendezvousError;
 use crate::protocol::{ClientMsg, Refusal, ServerMsg};
 use crate::room::RoomKey;
 use crate::server::State;
-use crate::RendezvousError;
 
 /// How long the server may take to answer a proof once its link is up.
 const ANSWER_WAIT: Duration = Duration::from_secs(5);
@@ -106,7 +106,8 @@ pub async fn prove_endpoint(
     let link = node.connect(addrs, server).await?;
     let answer = tokio::time::timeout(ANSWER_WAIT, async {
         let (mut out, mut input) = link.open_control().await?.split();
-        out.send(&ClientMsg::ProveEndpoint { room_tag, host }).await?;
+        out.send(&ClientMsg::ProveEndpoint { room_tag, host })
+            .await?;
         input.recv::<ServerMsg>().await
     })
     .await;

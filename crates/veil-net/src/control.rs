@@ -83,10 +83,16 @@ pub enum Control {
     /// Available member to host only: a coarse report of this device's own connection.
     Availability(Availability),
     /// Host to the chosen successor: start host roles for the call at `epoch`.
-    HandoverOffer { request: u64, epoch: u64 },
+    HandoverOffer {
+        request: u64,
+        epoch: u64,
+    },
     /// Successor to host: `contact` is the successor's signed address set, as an invite would
     /// carry it. `None` declines or reports that host roles could not start.
-    HandoverReady { request: u64, contact: Option<Vec<u8>> },
+    HandoverReady {
+        request: u64,
+        contact: Option<Vec<u8>>,
+    },
     /// Host to members, after the handover commit for `epoch`: dial the new host at `contact`.
     /// `removed` holds device keys removed or declined earlier in this call, at most
     /// [`MAX_HANDOVER_REMOVED`], so the new host's lobby can flag them.

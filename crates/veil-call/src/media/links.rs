@@ -19,8 +19,8 @@ use veil_security::PublicId;
 use super::write::SEND_DEADLINE;
 use super::{Carrier, Ctx, EARLY_WAIT, Extra, MAX_EARLY, MAX_EARLY_UNKNOWN, State};
 use crate::CallError;
-use crate::inbound::Inbound;
 use crate::dial::dial;
+use crate::inbound::Inbound;
 use crate::node::Path;
 use crate::presence::Presence;
 use crate::routes::Peer;
@@ -59,7 +59,9 @@ pub(super) async fn open_media(
 /// Moves early links whose peer is now expected into the link set; drops stale ones.
 pub(super) fn adopt_early(ctx: &Ctx, state: &mut State) {
     let now = Instant::now();
-    state.early.retain(|_, (_, at)| now.duration_since(*at) < EARLY_WAIT);
+    state
+        .early
+        .retain(|_, (_, at)| now.duration_since(*at) < EARLY_WAIT);
     let ready: Vec<PublicId> = state
         .early
         .keys()
@@ -75,12 +77,22 @@ pub(super) fn adopt_early(ctx: &Ctx, state: &mut State) {
 
 fn accept(ctx: &Ctx, state: &mut State, inbound: Inbound) {
     let peer = inbound.link.peer();
-    let path = if inbound.via.is_some() { Path::Relayed } else { Path::Direct };
+    let path = if inbound.via.is_some() {
+        Path::Relayed
+    } else {
+        Path::Direct
+    };
     let extra = Extra {
         input: Some(inbound.input),
         via: inbound.via,
     };
-    ctx.adopt(state, peer, Carrier::member(inbound.link, inbound.out), path, extra);
+    ctx.adopt(
+        state,
+        peer,
+        Carrier::member(inbound.link, inbound.out),
+        path,
+        extra,
+    );
 }
 
 pub(super) async fn run_inbox(
@@ -156,8 +168,14 @@ mod tests {
         let me = key(200);
         let members: HashSet<PublicId> = [key(1), key(2)].into();
         let strangers: Vec<PublicId> = (10..10 + MAX_EARLY_UNKNOWN as u8).map(key).collect();
-        assert!(!may_wait(me, &members, strangers.iter(), key(99)), "stranger pool full");
-        assert!(may_wait(me, &members, strangers.iter(), key(1)), "a member still waits");
+        assert!(
+            !may_wait(me, &members, strangers.iter(), key(99)),
+            "stranger pool full"
+        );
+        assert!(
+            may_wait(me, &members, strangers.iter(), key(1)),
+            "a member still waits"
+        );
         assert!(may_wait(me, &members, strangers[1..].iter(), key(99)));
     }
 
@@ -166,8 +184,14 @@ mod tests {
         // A guest may dial a reachable host whatever the keys.
         let members: HashSet<PublicId> = [key(9)].into();
         assert!(may_wait(key(5), &members, std::iter::empty(), key(9)));
-        assert!(!may_wait(key(5), &members, std::iter::empty(), key(8)), "a stranger");
-        assert!(!may_wait(key(5), &members, std::iter::empty(), key(5)), "itself");
+        assert!(
+            !may_wait(key(5), &members, std::iter::empty(), key(8)),
+            "a stranger"
+        );
+        assert!(
+            !may_wait(key(5), &members, std::iter::empty(), key(5)),
+            "itself"
+        );
     }
 
     #[test]
@@ -175,7 +199,15 @@ mod tests {
         let me = key(250);
         let members: HashSet<PublicId> = (0..=MAX_EARLY as u8).map(key).collect();
         let waiting: Vec<PublicId> = (0..MAX_EARLY as u8).map(key).collect();
-        assert!(!may_wait(me, &members, waiting.iter(), key(MAX_EARLY as u8)));
-        assert!(may_wait(me, &members, waiting.iter(), key(0)), "a key already waiting is replaced");
+        assert!(!may_wait(
+            me,
+            &members,
+            waiting.iter(),
+            key(MAX_EARLY as u8)
+        ));
+        assert!(
+            may_wait(me, &members, waiting.iter(), key(0)),
+            "a key already waiting is replaced"
+        );
     }
 }

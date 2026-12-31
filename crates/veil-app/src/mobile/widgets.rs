@@ -145,20 +145,14 @@ pub fn go(ui: &mut egui::Ui) -> Response {
 
 /// A quiet text button for a secondary choice. It keeps a 48 point touch height.
 pub fn link(ui: &mut egui::Ui, icon: Option<Icon>, text: &str) -> Response {
-    let galley = ui.painter().layout_no_wrap(
-        text.to_owned(),
-        font(ui, 16.0, false),
-        LINK,
-    );
+    let galley = ui
+        .painter()
+        .layout_no_wrap(text.to_owned(), font(ui, 16.0, false), LINK);
     let icon_space = if icon.is_some() { 26.0 } else { 0.0 };
     let width = (galley.size().x + icon_space + 24.0).min(ui.available_width());
     let (rect, response) = ui.allocate_exact_size(vec2(width, TARGET), Sense::click());
     response.widget_info(|| WidgetInfo::labeled(Role::Button, ui.is_enabled(), text));
-    let ink = if ui.is_enabled() {
-        LINK
-    } else {
-        theme::MUTED
-    };
+    let ink = if ui.is_enabled() { LINK } else { theme::MUTED };
     if response.hovered() {
         ui.painter().rect_filled(rect, 24, theme::RAISED);
     }
@@ -299,8 +293,11 @@ pub fn chip(ui: &mut egui::Ui, icon: Icon, text: &str, hint: &str) -> Response {
     icon.paint(ui.painter(), pos2(x + 10.0, y), 18.0, LINK);
     x += 28.0;
     let text_height = galley.size().y;
-    ui.painter()
-        .galley_with_override_text_color(pos2(x, y - text_height * 0.5), galley, theme::TEXT);
+    ui.painter().galley_with_override_text_color(
+        pos2(x, y - text_height * 0.5),
+        galley,
+        theme::TEXT,
+    );
     let c = pos2(pill.right() - 21.0, y);
     let stroke = Stroke::new(1.5, theme::MUTED);
     ui.painter()
@@ -400,7 +397,12 @@ fn menu_row(ui: &mut egui::Ui, icon: Option<Icon>, text: &str, selected: bool) -
     focus(ui, &response, rect, 12);
     let mut left = rect.left() + 12.0;
     if let Some(icon) = icon {
-        icon.paint(ui.painter(), pos2(left + 10.0, rect.center().y), 20.0, theme::TEXT);
+        icon.paint(
+            ui.painter(),
+            pos2(left + 10.0, rect.center().y),
+            20.0,
+            theme::TEXT,
+        );
         left += 32.0;
     }
     ui.painter().text(
@@ -424,7 +426,10 @@ pub fn level_ring(ui: &egui::Ui, control: &Response, level: f32) {
     ui.painter().circle_stroke(
         center,
         TARGET * 0.5 + 3.0,
-        Stroke::new(2.0 + level, theme::SPEAKING.gamma_multiply(0.35 + 0.65 * level)),
+        Stroke::new(
+            2.0 + level,
+            theme::SPEAKING.gamma_multiply(0.35 + 0.65 * level),
+        ),
     );
 }
 

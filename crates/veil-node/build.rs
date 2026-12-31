@@ -15,9 +15,15 @@ fn windows_resources() {
     }
     let mut res = winresource::WindowsResource::new();
     res.set("ProductName", "Veil")
-        .set("FileDescription", "Veil node: rendezvous, relay and forwarder")
+        .set(
+            "FileDescription",
+            "Veil node: rendezvous, relay and forwarder",
+        )
         .set("CompanyName", "Veil")
-        .set("LegalCopyright", "Copyright (c) the Veil authors. MIT OR Apache-2.0.")
+        .set(
+            "LegalCopyright",
+            "Copyright (c) the Veil authors. MIT OR Apache-2.0.",
+        )
         .set("OriginalFilename", "veil-node.exe")
         .set("InternalName", "veil-node");
     if let Err(e) = res.compile() {

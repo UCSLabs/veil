@@ -203,10 +203,7 @@ mod tests {
             seen,
         )
         .unwrap();
-        assert_eq!(
-            hints,
-            vec![seen]
-        );
+        assert_eq!(hints, vec![seen]);
         let many = vec!["192.168.1.9:5000".parse().unwrap(); MAX_HINTS + 1];
         assert!(member_hints(many, seen).is_none());
         // A member on a privileged port gets no local hints, only its observed address.
@@ -249,12 +246,42 @@ mod tests {
         host.events = events;
         let asked = PublicId([3; 32]);
         host.checking = Some((9, std::collections::HashSet::from([asked])));
-        host.message(PublicId([4; 32]), Control::PlanChecked { request: 9, ok: true });
-        host.message(asked, Control::PlanChecked { request: 8, ok: true });
-        assert!(rx.try_recv().is_err(), "strangers and old requests are dropped");
-        host.message(asked, Control::PlanChecked { request: 9, ok: true });
-        host.message(asked, Control::PlanChecked { request: 9, ok: false });
-        assert!(matches!(rx.try_recv(), Ok(HostEvent::PlanChecked { ok: true, .. })));
+        host.message(
+            PublicId([4; 32]),
+            Control::PlanChecked {
+                request: 9,
+                ok: true,
+            },
+        );
+        host.message(
+            asked,
+            Control::PlanChecked {
+                request: 8,
+                ok: true,
+            },
+        );
+        assert!(
+            rx.try_recv().is_err(),
+            "strangers and old requests are dropped"
+        );
+        host.message(
+            asked,
+            Control::PlanChecked {
+                request: 9,
+                ok: true,
+            },
+        );
+        host.message(
+            asked,
+            Control::PlanChecked {
+                request: 9,
+                ok: false,
+            },
+        );
+        assert!(matches!(
+            rx.try_recv(),
+            Ok(HostEvent::PlanChecked { ok: true, .. })
+        ));
         assert!(rx.try_recv().is_err(), "a second answer is dropped");
     }
 
@@ -339,8 +366,14 @@ mod tests {
         ] {
             let (out, mut input) = mpsc::channel(OUTBOX);
             host.resume(device, 2, out, room, epoch);
-            assert_eq!(input.recv().await.unwrap(), Control::Refused(RefuseReason::DeclinedByHost));
-            assert!(input.recv().await.is_none(), "refusals disclose no replay or plan");
+            assert_eq!(
+                input.recv().await.unwrap(),
+                Control::Refused(RefuseReason::DeclinedByHost)
+            );
+            assert!(
+                input.recv().await.is_none(),
+                "refusals disclose no replay or plan"
+            );
         }
     }
 
@@ -356,7 +389,10 @@ mod tests {
         host.history.retain(|(epoch, _)| *epoch > group.epoch() + 1);
         let (out, mut input) = mpsc::channel(OUTBOX);
         host.resume(alice.public(), 2, out, [51; 16], group.epoch());
-        assert_eq!(input.recv().await.unwrap(), Control::Refused(RefuseReason::DeclinedByHost));
+        assert_eq!(
+            input.recv().await.unwrap(),
+            Control::Refused(RefuseReason::DeclinedByHost)
+        );
         assert!(input.recv().await.is_none());
     }
 }

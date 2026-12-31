@@ -43,12 +43,18 @@ struct Host {
 async fn open_room(server: NodeAddr) -> Host {
     let identity = Identity::generate();
     let node = Node::bind(&identity, localhost()).unwrap();
-    let mut client = RendezvousClient::connect(&node, &[server.addr], server.key).await.unwrap();
+    let mut client = RendezvousClient::connect(&node, &[server.addr], server.key)
+        .await
+        .unwrap();
     client
         .register(room_tag(&ROOM), identity.public(), None, Vec::new())
         .await
         .unwrap();
-    Host { identity, node, client }
+    Host {
+        identity,
+        node,
+        client,
+    }
 }
 
 fn invite(host: &Identity, expires: u64) -> (Invite, String) {
@@ -69,7 +75,14 @@ fn short(link: &str, servers: &[SocketAddr]) -> (ShortInvite, SealedInvite) {
 }
 
 async fn store(host: &Host, server: NodeAddr, sealed: SealedInvite) -> Result<(), RendezvousError> {
-    store_invite(&host.node, &[server.addr], server.key, room_tag(&ROOM), sealed).await
+    store_invite(
+        &host.node,
+        &[server.addr],
+        server.key,
+        room_tag(&ROOM),
+        sealed,
+    )
+    .await
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
@@ -92,8 +105,14 @@ async fn only_the_host_of_an_open_room_can_store() {
 
     let stranger = Node::bind(&Identity::generate(), localhost()).unwrap();
     let (_, sealed) = short(&full, &[server.addr]);
-    let result =
-        store_invite(&stranger, &[server.addr], server.key, room_tag(&ROOM), sealed).await;
+    let result = store_invite(
+        &stranger,
+        &[server.addr],
+        server.key,
+        room_tag(&ROOM),
+        sealed,
+    )
+    .await;
     assert!(
         matches!(result, Err(RendezvousError::Refused(Refusal::NotAllowed))),
         "{result:?}"
@@ -151,10 +170,14 @@ async fn storing_an_invite_leaves_the_hosts_place_and_requests_alone() {
     let server = start_server();
     let mut host = open_room(server).await;
     let guest_id = Identity::generate();
-    host.client.allow(vec![guest_id.public()], Vec::new()).await.unwrap();
+    host.client
+        .allow(vec![guest_id.public()], Vec::new())
+        .await
+        .unwrap();
     let guest_node = Node::bind(&guest_id, localhost()).unwrap();
-    let mut guest =
-        RendezvousClient::connect(&guest_node, &[server.addr], server.key).await.unwrap();
+    let mut guest = RendezvousClient::connect(&guest_node, &[server.addr], server.key)
+        .await
+        .unwrap();
     guest
         .register(room_tag(&ROOM), host.identity.public(), None, Vec::new())
         .await
@@ -167,12 +190,23 @@ async fn storing_an_invite_leaves_the_hosts_place_and_requests_alone() {
         (guest, session)
     });
     let request = host.client.next_event().await.unwrap();
-    assert_eq!(request, ServerMsg::Request { from: guest_id.public(), kind: Ask::Relay });
+    assert_eq!(
+        request,
+        ServerMsg::Request {
+            from: guest_id.public(),
+            kind: Ask::Relay
+        }
+    );
     let (_, full) = invite(&host.identity, NOW + 60);
-    store(&host, server, short(&full, &[server.addr]).1).await.unwrap();
+    store(&host, server, short(&full, &[server.addr]).1)
+        .await
+        .unwrap();
     tokio::time::sleep(std::time::Duration::from_millis(200)).await;
 
-    host.client.accept(guest_id.public(), Ask::Relay).await.unwrap();
+    host.client
+        .accept(guest_id.public(), Ask::Relay)
+        .await
+        .unwrap();
     let (_guest, session) = asking.await.unwrap();
     assert!(session.is_ok(), "{session:?}");
 }

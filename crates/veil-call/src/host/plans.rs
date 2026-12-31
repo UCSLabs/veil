@@ -11,7 +11,11 @@ use crate::routes::{Directory, Routes};
 use crate::{CallError, CallPlan};
 
 impl Actor {
-    pub(super) fn publish(&mut self, plan: &Plan, directory: &Directory) -> Result<Routes, CallError> {
+    pub(super) fn publish(
+        &mut self,
+        plan: &Plan,
+        directory: &Directory,
+    ) -> Result<Routes, CallError> {
         if !self.group.is_host() {
             return Err(CallError::Group(GroupError::NotHost));
         }

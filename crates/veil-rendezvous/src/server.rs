@@ -327,13 +327,18 @@ async fn serve(link: Link, state: Shared, checks: Arc<Semaphore>, unregistered_w
     {
         // A revoked link can finish after a replacement registered with the same key.
         // Only the exact registration owns this place and its scoped cleanup.
-        let current = s.rooms.get(&key).and_then(|r| r.members.get(&me))
+        let current = s
+            .rooms
+            .get(&key)
+            .and_then(|r| r.members.get(&me))
             .is_some_and(|member| member.conn.stable_id() == link.quic().stable_id());
         if current {
             if key.1 == me {
                 s.stop_room(key);
             } else {
-                if let Some(r) = s.rooms.get_mut(&key) { r.members.remove(&me); }
+                if let Some(r) = s.rooms.get_mut(&key) {
+                    r.members.remove(&me);
+                }
                 s.forget(key, me);
             }
         }
@@ -360,10 +365,17 @@ fn handle(
 
     // A revoked reader may still finish a buffered message after a replacement arrives.
     // Registration-bound commands must belong to this exact connection, as packets do.
-    if matches!(&message, ClientMsg::Allow { .. } | ClientMsg::Introduce { .. }
-        | ClientMsg::OpenRelay { .. } | ClientMsg::Accept { .. })
-        && let Some(key) = *room
-        && !s.rooms.get(&key).and_then(|r| r.members.get(&me))
+    if matches!(
+        &message,
+        ClientMsg::Allow { .. }
+            | ClientMsg::Introduce { .. }
+            | ClientMsg::OpenRelay { .. }
+            | ClientMsg::Accept { .. }
+    ) && let Some(key) = *room
+        && !s
+            .rooms
+            .get(&key)
+            .and_then(|r| r.members.get(&me))
             .is_some_and(|member| member.conn.stable_id() == link.quic().stable_id())
     {
         return refuse(Refusal::NotRegistered);
@@ -522,10 +534,7 @@ fn ask(
     let Some(key) = *room else {
         return refuse(Refusal::NotRegistered);
     };
-    let Some(r) = s.rooms
-        .get(&key)
-        .filter(|r| r.members.contains_key(&me))
-    else {
+    let Some(r) = s.rooms.get(&key).filter(|r| r.members.contains_key(&me)) else {
         return refuse(Refusal::NotRegistered);
     };
     if peer == me {
@@ -537,7 +546,11 @@ fn ask(
     let now = Instant::now();
     s.requests
         .retain(|_, at| now.duration_since(*at) < REQUEST_TTL);
-    let mine = s.requests.keys().filter(|(_, from, ..)| *from == me).count();
+    let mine = s
+        .requests
+        .keys()
+        .filter(|(_, from, ..)| *from == me)
+        .count();
     if mine >= MAX_REQUESTS_PER_MEMBER {
         return refuse(Refusal::Full);
     }
@@ -613,9 +626,9 @@ fn accept(
                 block: block(to.remote_address().ip()),
                 to,
             };
-            let opened = s
-                .sessions
-                .open(key, end(from, asker_conn), end(me, my_conn), Instant::now());
+            let opened =
+                s.sessions
+                    .open(key, end(from, asker_conn), end(me, my_conn), Instant::now());
             let Some(id) = opened else {
                 return vec![(asker_box, ServerMsg::Refused(Refusal::Full))];
             };
@@ -639,9 +652,18 @@ fn accept(
     }
 }
 
-fn route(state: &Shared, session: u32, from: PublicId, conn: &quinn::Connection) -> Option<quinn::Connection> {
+fn route(
+    state: &Shared,
+    session: u32,
+    from: PublicId,
+    conn: &quinn::Connection,
+) -> Option<quinn::Connection> {
     let mut s = lock(state)?;
-    s.sessions.route_from(session, from, Instant::now(), |registered| registered.stable_id() == conn.stable_id()).cloned()
+    s.sessions
+        .route_from(session, from, Instant::now(), |registered| {
+            registered.stable_id() == conn.stable_id()
+        })
+        .cloned()
 }
 
 /// Whether the server's total relay budget has room for `bytes` from `conn`'s address block.
@@ -704,7 +726,9 @@ async fn forward_streams(conn: quinn::Connection, me: PublicId, state: Shared, b
                 return;
             }
             // Reading the payload is an await: revocation may have happened meanwhile.
-            let Some(target) = route(&state, session, me, &conn) else { return; };
+            let Some(target) = route(&state, session, me, &conn) else {
+                return;
+            };
             let Ok(mut out) = target.open_uni().await else {
                 return;
             };

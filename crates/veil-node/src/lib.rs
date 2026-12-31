@@ -76,10 +76,20 @@ impl Drop for Running {
     }
 }
 
-fn bind(identity: &Identity, role: &'static str, listen: SocketAddr) -> Result<(Node, NodeAddr), NodeError> {
+fn bind(
+    identity: &Identity,
+    role: &'static str,
+    listen: SocketAddr,
+) -> Result<(Node, NodeAddr), NodeError> {
     let node = Node::bind(identity, listen).map_err(|e| NodeError::Bind(role, e))?;
     let addr = node.local_addr().map_err(|e| NodeError::Bind(role, e))?;
-    Ok((node, NodeAddr { key: identity.public(), addr }))
+    Ok((
+        node,
+        NodeAddr {
+            key: identity.public(),
+            addr,
+        },
+    ))
 }
 
 /// Starts every role the configuration turns on. Must be called inside a Tokio runtime.

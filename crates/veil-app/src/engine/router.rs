@@ -133,7 +133,11 @@ enum Side {
 
 impl Side {
     fn start(router: Option<&Router>) -> Self {
-        if router.is_some() { Self::Opening } else { Self::NotAsked }
+        if router.is_some() {
+            Self::Opening
+        } else {
+            Self::NotAsked
+        }
     }
 
     fn after(event: Event) -> Self {

@@ -141,11 +141,26 @@ mod tests {
 
     #[test]
     fn bars() {
-        assert_eq!(bar(&candidate(1, report(Reachable::Good, 2, 8, 1))), Some(Bar::Good));
-        assert_eq!(bar(&candidate(1, report(Reachable::Maybe, 2, 8, 1))), Some(Bar::Ok));
-        assert_eq!(bar(&candidate(1, report(Reachable::Good, 2, 20, 1))), Some(Bar::Ok));
-        assert_eq!(bar(&candidate(1, report(Reachable::Good, 2, 30, 1))), Some(Bar::Poor));
-        assert_eq!(bar(&candidate(1, report(Reachable::Good, 0, 1, 1))), Some(Bar::Poor));
+        assert_eq!(
+            bar(&candidate(1, report(Reachable::Good, 2, 8, 1))),
+            Some(Bar::Good)
+        );
+        assert_eq!(
+            bar(&candidate(1, report(Reachable::Maybe, 2, 8, 1))),
+            Some(Bar::Ok)
+        );
+        assert_eq!(
+            bar(&candidate(1, report(Reachable::Good, 2, 20, 1))),
+            Some(Bar::Ok)
+        );
+        assert_eq!(
+            bar(&candidate(1, report(Reachable::Good, 2, 30, 1))),
+            Some(Bar::Poor)
+        );
+        assert_eq!(
+            bar(&candidate(1, report(Reachable::Good, 0, 1, 1))),
+            Some(Bar::Poor)
+        );
     }
 
     #[test]

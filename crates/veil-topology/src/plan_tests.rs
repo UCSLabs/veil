@@ -32,7 +32,11 @@ fn grid(n: u32, speaker: u32) -> Vec<Subscription> {
     let mut subs = Vec::new();
     for r in 0..n {
         for s in (0..n).filter(|s| *s != r) {
-            let layer = if s == speaker { Layer::Uhd } else { Layer::Thumb };
+            let layer = if s == speaker {
+                Layer::Uhd
+            } else {
+                Layer::Thumb
+            };
             subs.push(Subscription {
                 receiver: NodeId(r),
                 sender: NodeId(s),
@@ -55,7 +59,13 @@ fn everyone_at(n: u32, layer: Layer) -> Vec<Subscription> {
 fn two_people_on_fibre_get_4k_mesh() {
     let nodes = [peer(0, 100, 100, true), peer(1, 100, 100, true)];
     let plan = plan(&nodes, &everyone_at(2, Layer::Uhd), &Policy::default()).unwrap();
-    assert!(matches!(plan, Plan::Mesh { degraded: false, .. }));
+    assert!(matches!(
+        plan,
+        Plan::Mesh {
+            degraded: false,
+            ..
+        }
+    ));
 }
 
 #[test]
@@ -78,7 +88,10 @@ fn slow_uploads_degrade_instead_of_failing() {
     ];
     let plan = plan(&nodes, &everyone_at(3, Layer::Uhd), &Policy::default()).unwrap();
     match plan {
-        Plan::Mesh { subscriptions, degraded } => {
+        Plan::Mesh {
+            subscriptions,
+            degraded,
+        } => {
             assert!(degraded);
             assert!(subscriptions.iter().all(|s| s.layer == Layer::Hd));
         }
@@ -92,7 +105,12 @@ fn sixteen_people_use_one_enterprise_forwarder() {
     nodes.push(server(100, NodeKind::Enterprise, 10_000));
     let plan = plan(&nodes, &grid(16, 0), &Policy::default()).unwrap();
     match plan {
-        Plan::Forwarded { forwarders, home, degraded, .. } => {
+        Plan::Forwarded {
+            forwarders,
+            home,
+            degraded,
+            ..
+        } => {
             assert_eq!(forwarders, vec![NodeId(100)]);
             assert_eq!(home.len(), 16);
             assert!(!degraded);
@@ -106,7 +124,12 @@ fn a_fibre_participant_can_host_sixteen_people() {
     let nodes: Vec<Node> = (0..16).map(|i| peer(i, 1_000, 1_000, true)).collect();
     let plan = plan(&nodes, &grid(16, 0), &Policy::default()).unwrap();
     match plan {
-        Plan::Forwarded { forwarders, home, degraded, .. } => {
+        Plan::Forwarded {
+            forwarders,
+            home,
+            degraded,
+            ..
+        } => {
             assert_eq!(forwarders.len(), 1);
             assert_eq!(home.get(&forwarders[0]), Some(&forwarders[0]));
             assert!(!degraded);
@@ -123,7 +146,11 @@ fn small_servers_cascade() {
     }
     let plan = plan(&nodes, &grid(16, 0), &Policy::default()).unwrap();
     match plan {
-        Plan::Forwarded { forwarders, degraded, .. } => {
+        Plan::Forwarded {
+            forwarders,
+            degraded,
+            ..
+        } => {
             assert!(forwarders.len() >= 2, "got {forwarders:?}");
             assert!(!degraded);
         }
@@ -149,23 +176,41 @@ fn our_servers_only_policy_never_uses_a_peer() {
         forwarder_preference: vec![NodeKind::Enterprise],
         ..Policy::default()
     };
-    assert_eq!(plan(&nodes, &grid(8, 0), &policy), Err(PlanError::Infeasible));
+    assert_eq!(
+        plan(&nodes, &grid(8, 0), &policy),
+        Err(PlanError::Infeasible)
+    );
 }
 
 #[test]
 fn invalid_input_is_refused() {
-    let nodes = [peer(0, 100, 100, true), server(9, NodeKind::Enterprise, 100)];
-    let me = Subscription { receiver: NodeId(0), sender: NodeId(0), layer: Layer::Hd };
+    let nodes = [
+        peer(0, 100, 100, true),
+        server(9, NodeKind::Enterprise, 100),
+    ];
+    let me = Subscription {
+        receiver: NodeId(0),
+        sender: NodeId(0),
+        layer: Layer::Hd,
+    };
     assert_eq!(
         plan(&nodes, &[me], &Policy::default()),
         Err(PlanError::SelfSubscription(NodeId(0)))
     );
-    let ghost = Subscription { receiver: NodeId(0), sender: NodeId(5), layer: Layer::Hd };
+    let ghost = Subscription {
+        receiver: NodeId(0),
+        sender: NodeId(5),
+        layer: Layer::Hd,
+    };
     assert_eq!(
         plan(&nodes, &[ghost], &Policy::default()),
         Err(PlanError::UnknownNode(NodeId(5)))
     );
-    let to_server = Subscription { receiver: NodeId(0), sender: NodeId(9), layer: Layer::Hd };
+    let to_server = Subscription {
+        receiver: NodeId(0),
+        sender: NodeId(9),
+        layer: Layer::Hd,
+    };
     assert_eq!(
         plan(&nodes, &[to_server], &Policy::default()),
         Err(PlanError::NotParticipant(NodeId(9)))

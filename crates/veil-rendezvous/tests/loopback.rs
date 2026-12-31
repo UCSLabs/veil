@@ -44,7 +44,9 @@ async fn register(
     pass: Option<[u8; 32]>,
 ) -> Result<Member, RendezvousError> {
     let node = Node::bind(&identity, localhost()).unwrap();
-    let mut client = RendezvousClient::connect(&node, &[server.0], server.1).await.unwrap();
+    let mut client = RendezvousClient::connect(&node, &[server.0], server.1)
+        .await
+        .unwrap();
     let local = node.local_addr().unwrap();
     let observed = client.register(room, host, pass, vec![local]).await?;
     assert_eq!(observed, local, "server reflects the address it sees");
@@ -67,8 +69,13 @@ async fn host(server: (SocketAddr, PublicId), room: [u8; 32]) -> Member {
 async fn guest(server: (SocketAddr, PublicId), room: [u8; 32], host: &mut Member) -> Member {
     let identity = Identity::generate();
     host.allowed.push(identity.public());
-    host.client.allow(host.allowed.clone(), Vec::new()).await.unwrap();
-    register(server, identity, room, host.identity.public(), None).await.unwrap()
+    host.client
+        .allow(host.allowed.clone(), Vec::new())
+        .await
+        .unwrap();
+    register(server, identity, room, host.identity.public(), None)
+        .await
+        .unwrap()
 }
 
 /// `m` waits for `from`'s request of `kind` and accepts it.
@@ -158,11 +165,17 @@ async fn members_of_another_room_are_not_introduced() {
     // No answer at all, the same as a member that declines: the server does not say
     // whether the key is online.
     let result = with_timeout(a.client.introduce(stranger.identity.public())).await;
-    assert!(matches!(result, Err(RendezvousError::Timeout)), "{result:?}");
+    assert!(
+        matches!(result, Err(RendezvousError::Timeout)),
+        "{result:?}"
+    );
     let relay = with_timeout(a.client.open_relay(stranger.identity.public())).await;
     assert!(matches!(relay, Err(RendezvousError::Timeout)), "{relay:?}");
     let me = with_timeout(a.client.introduce(a.identity.public())).await;
-    assert!(matches!(me, Err(RendezvousError::Refused(Refusal::PeerNotInRoom))), "{me:?}");
+    assert!(
+        matches!(me, Err(RendezvousError::Refused(Refusal::PeerNotInRoom))),
+        "{me:?}"
+    );
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
@@ -179,8 +192,10 @@ async fn relay_carries_a_pinned_end_to_end_link() {
         consent(&mut b, a_key, Ask::Relay)
     );
     let session = session.unwrap();
-    let ServerMsg::RelayReady { session: b_session, peer } =
-        with_timeout(b.client.next_event()).await.unwrap()
+    let ServerMsg::RelayReady {
+        session: b_session,
+        peer,
+    } = with_timeout(b.client.next_event()).await.unwrap()
     else {
         panic!("b should be told about the relay");
     };
@@ -200,7 +215,11 @@ async fn relay_carries_a_pinned_end_to_end_link() {
         let mut ctl = link.accept_control().await.unwrap();
         assert_eq!(
             ctl.recv().await.unwrap(),
-            Control::Hello { room_id: [7; 16], join_token: [8; 16], name: String::new() }
+            Control::Hello {
+                room_id: [7; 16],
+                join_token: [8; 16],
+                name: String::new()
+            }
         );
         ctl.send(&Control::Admitted).await.unwrap();
         let (_, sealed) = link.recv_frame().await.unwrap();
@@ -208,14 +227,23 @@ async fn relay_carries_a_pinned_end_to_end_link() {
         keys.decrypt(&sealed).unwrap().1
     });
 
-    let link = with_timeout(a_inner.connect(&[RELAY_PEER], b_key)).await.unwrap();
-    assert_eq!(link.peer(), b_key);
-    let mut ctl = link.open_control().await.unwrap();
-    ctl.send(&Control::Hello { room_id: [7; 16], join_token: [8; 16], name: String::new() })
+    let link = with_timeout(a_inner.connect(&[RELAY_PEER], b_key))
         .await
         .unwrap();
+    assert_eq!(link.peer(), b_key);
+    let mut ctl = link.open_control().await.unwrap();
+    ctl.send(&Control::Hello {
+        room_id: [7; 16],
+        join_token: [8; 16],
+        name: String::new(),
+    })
+    .await
+    .unwrap();
     assert_eq!(with_timeout(ctl.recv()).await.unwrap(), Control::Admitted);
-    let sealed = FrameSender::new(&epoch_secret, 0, 1).unwrap().encrypt(&frame).unwrap();
+    let sealed = FrameSender::new(&epoch_secret, 0, 1)
+        .unwrap()
+        .encrypt(&frame)
+        .unwrap();
     with_timeout(link.send_frame(0, &sealed)).await.unwrap();
 
     let got = with_timeout(callee).await.unwrap();
@@ -279,9 +307,18 @@ async fn an_unanswered_request_reveals_nothing() {
 
     // The target is asked but does not accept: the asker gets no address, only a timeout.
     let result = with_timeout(asker.client.introduce(target_key)).await;
-    assert!(matches!(result, Err(RendezvousError::Timeout)), "{result:?}");
+    assert!(
+        matches!(result, Err(RendezvousError::Timeout)),
+        "{result:?}"
+    );
     let event = with_timeout(target.client.next_event()).await.unwrap();
-    assert_eq!(event, ServerMsg::Request { from: asker_key, kind: Ask::Introduce });
+    assert_eq!(
+        event,
+        ServerMsg::Request {
+            from: asker_key,
+            kind: Ask::Introduce
+        }
+    );
 
     // An accept for a request that was never made does nothing for the "asker".
     target.client.accept(asker_key, Ask::Relay).await.unwrap();
@@ -297,23 +334,37 @@ async fn only_keys_the_host_allows_may_register() {
     let owner_key = owner.identity.public();
 
     let stranger = register(server, Identity::generate(), room, owner_key, None).await;
-    assert!(matches!(stranger, Err(RendezvousError::Refused(Refusal::NotAllowed))));
+    assert!(matches!(
+        stranger,
+        Err(RendezvousError::Refused(Refusal::NotAllowed))
+    ));
     let unhosted = register(server, Identity::generate(), room, PublicId([7; 32]), None).await;
-    assert!(matches!(unhosted, Err(RendezvousError::Refused(Refusal::UnknownRoom))));
+    assert!(matches!(
+        unhosted,
+        Err(RendezvousError::Refused(Refusal::UnknownRoom))
+    ));
 
     // A lobby pass lets one key in at a time.
     let pass = [4; 32];
     owner.client.allow(Vec::new(), vec![pass]).await.unwrap();
-    let joiner = register(server, Identity::generate(), room, owner_key, Some(pass)).await.unwrap();
+    let joiner = register(server, Identity::generate(), room, owner_key, Some(pass))
+        .await
+        .unwrap();
     let second = register(server, Identity::generate(), room, owner_key, Some(pass)).await;
-    assert!(matches!(second, Err(RendezvousError::Refused(Refusal::NotAllowed))));
+    assert!(matches!(
+        second,
+        Err(RendezvousError::Refused(Refusal::NotAllowed))
+    ));
 
     // The host closes the pass (it declined the joiner): the joiner is dropped from the room.
     owner.client.allow(Vec::new(), Vec::new()).await.unwrap();
     let gone = with_timeout(owner.client.introduce(joiner.identity.public())).await;
     assert!(matches!(gone, Err(RendezvousError::Timeout)), "{gone:?}");
     let back = register(server, Identity::generate(), room, owner_key, Some(pass)).await;
-    assert!(matches!(back, Err(RendezvousError::Refused(Refusal::NotAllowed))));
+    assert!(matches!(
+        back,
+        Err(RendezvousError::Refused(Refusal::NotAllowed))
+    ));
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
@@ -328,11 +379,17 @@ async fn a_server_for_one_call_refuses_other_rooms() {
     let other = Identity::generate();
     let other_key = other.public();
     let refused = register(addr, other, room_tag(&[4; 16]), other_key, None).await;
-    assert!(matches!(refused, Err(RendezvousError::Refused(Refusal::UnknownRoom))));
+    assert!(matches!(
+        refused,
+        Err(RendezvousError::Refused(Refusal::UnknownRoom))
+    ));
     let squatter = Identity::generate();
     let squatter_key = squatter.public();
     let refused = register(addr, squatter, room, squatter_key, None).await;
-    assert!(matches!(refused, Err(RendezvousError::Refused(Refusal::UnknownRoom))));
+    assert!(matches!(
+        refused,
+        Err(RendezvousError::Refused(Refusal::UnknownRoom))
+    ));
     let owner_key = owner.public();
     assert!(register(addr, owner, room, owner_key, None).await.is_ok());
 }
@@ -351,14 +408,25 @@ async fn a_node_for_chosen_hosts_refuses_strangers_but_not_their_guests() {
     let stranger_key = stranger.public();
     let room = room_tag(&[5; 16]);
     let refused = register(addr, stranger, room, stranger_key, None).await;
-    assert!(matches!(refused, Err(RendezvousError::Refused(Refusal::NotAllowed))));
+    assert!(matches!(
+        refused,
+        Err(RendezvousError::Refused(Refusal::NotAllowed))
+    ));
     let prober = Node::bind(&Identity::generate(), localhost()).unwrap();
-    let node_addr = veil_net::NodeAddr { key: addr.1, addr: addr.0 };
+    let node_addr = veil_net::NodeAddr {
+        key: addr.1,
+        addr: addr.0,
+    };
     let check = with_timeout(veil_rendezvous::check_reach(&prober, &node_addr, 9)).await;
-    assert!(matches!(check, Err(RendezvousError::Refused(Refusal::NotAllowed))), "{check:?}");
+    assert!(
+        matches!(check, Err(RendezvousError::Refused(Refusal::NotAllowed))),
+        "{check:?}"
+    );
 
     // The chosen host opens its room, and a guest it allows joins and gets a relay session.
-    let mut owner = register(addr, friend, room, friend_key, None).await.unwrap();
+    let mut owner = register(addr, friend, room, friend_key, None)
+        .await
+        .unwrap();
     let mut visitor = guest(addr, room, &mut owner).await;
     let visitor_key = visitor.identity.public();
     let (asked, ()) = tokio::join!(

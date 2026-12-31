@@ -44,7 +44,9 @@ pub struct AudioDevice {
     pub id: String,
 }
 
-fn list(devices: Result<impl Iterator<Item = Device>, cpal::Error>) -> Result<Vec<AudioDevice>, MediaError> {
+fn list(
+    devices: Result<impl Iterator<Item = Device>, cpal::Error>,
+) -> Result<Vec<AudioDevice>, MediaError> {
     let devices = devices.map_err(|_| MediaError::Unavailable("audio devices"))?;
     Ok(devices
         .filter_map(|device| {
@@ -72,14 +74,15 @@ pub fn speakers() -> Result<Vec<AudioDevice>, MediaError> {
 fn find(id: Option<&str>, input: bool) -> Result<Device, MediaError> {
     let host = cpal::default_host();
     let device = match id {
-        Some(id) => id
-            .parse()
-            .ok()
-            .and_then(|id| host.device_by_id(&id)),
+        Some(id) => id.parse().ok().and_then(|id| host.device_by_id(&id)),
         None if input => host.default_input_device(),
         None => host.default_output_device(),
     };
-    device.ok_or(MediaError::Unavailable(if input { "microphone" } else { "speaker" }))
+    device.ok_or(MediaError::Unavailable(if input {
+        "microphone"
+    } else {
+        "speaker"
+    }))
 }
 
 /// A 48 kHz configuration in f32 or i16 (f32 preferred), with the fewest channels that still
@@ -97,7 +100,11 @@ fn pick(
             let covers = channels >= wanted;
             (
                 !covers,
-                if covers { channels } else { usize::MAX - channels },
+                if covers {
+                    channels
+                } else {
+                    usize::MAX - channels
+                },
                 c.sample_format() != SampleFormat::F32,
             )
         })
@@ -115,7 +122,9 @@ fn is_fatal(error: &cpal::Error) -> bool {
 }
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
-    mutex.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
+    mutex
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
 }
 
 /// An open microphone.
@@ -164,8 +173,12 @@ impl CpalCapture {
             let left = deadline.saturating_duration_since(Instant::now());
             match self.samples.recv_timeout(left) {
                 Ok(chunk) => self.pending.extend_from_slice(&chunk),
-                Err(RecvTimeoutError::Timeout) => return Err(MediaError::Capture("microphone stalled")),
-                Err(RecvTimeoutError::Disconnected) => return Err(MediaError::Capture("device lost")),
+                Err(RecvTimeoutError::Timeout) => {
+                    return Err(MediaError::Capture("microphone stalled"));
+                }
+                Err(RecvTimeoutError::Disconnected) => {
+                    return Err(MediaError::Capture("device lost"));
+                }
             }
         }
         self.frame.clear();
@@ -260,7 +273,9 @@ impl CpalPlayback {
         }
         lock(&self.queue).samples.extend(pcm.iter().copied());
         if !self.playing {
-            self.stream.play().map_err(|_| MediaError::Playback("start"))?;
+            self.stream
+                .play()
+                .map_err(|_| MediaError::Playback("start"))?;
             self.playing = true;
             lock(&self.queue).last_pull = Some(Instant::now());
         }
@@ -318,7 +333,10 @@ where
                 call.resize(wanted, 0.0);
                 device_samples.clear();
                 remix(&call, channels, to, &mut device_samples);
-                for (out, sample) in data.iter_mut().zip(device_samples.iter().chain(std::iter::repeat(&0.0))) {
+                for (out, sample) in data
+                    .iter_mut()
+                    .zip(device_samples.iter().chain(std::iter::repeat(&0.0)))
+                {
                     *out = T::from_sample(*sample);
                 }
             },
@@ -335,7 +353,11 @@ mod tests {
 
     #[test]
     fn glitches_and_reroutes_are_not_fatal() {
-        for kind in [ErrorKind::Xrun, ErrorKind::DeviceChanged, ErrorKind::RealtimeDenied] {
+        for kind in [
+            ErrorKind::Xrun,
+            ErrorKind::DeviceChanged,
+            ErrorKind::RealtimeDenied,
+        ] {
             assert!(!is_fatal(&cpal::Error::new(kind)), "{kind:?}");
         }
     }

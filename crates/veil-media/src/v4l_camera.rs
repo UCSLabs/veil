@@ -68,7 +68,10 @@ fn is_camera(device: &Device) -> bool {
     let captures = device
         .query_caps()
         .is_ok_and(|caps| caps.capabilities.contains(Flags::VIDEO_CAPTURE));
-    captures && device.enum_formats().is_ok_and(|formats| !formats.is_empty())
+    captures
+        && device
+            .enum_formats()
+            .is_ok_and(|formats| !formats.is_empty())
 }
 
 /// Every video capture device, in device number order.
@@ -110,7 +113,8 @@ fn native_modes(device: &Device) -> Vec<NativeMode> {
             let (Ok(w), Ok(h)) = (u16::try_from(width), u16::try_from(height)) else {
                 continue;
             };
-            let Ok(intervals) = device.enum_frameintervals(description.fourcc, width, height) else {
+            let Ok(intervals) = device.enum_frameintervals(description.fourcc, width, height)
+            else {
                 continue;
             };
             for interval in intervals {
@@ -184,15 +188,19 @@ impl V4lCamera {
             .map(|i| offered[i])
             .find(|mode| try_mode(&device, mode))
             .ok_or(MediaError::Unavailable("camera mode"))?;
-        let format = device.format().map_err(|_| MediaError::Capture("camera format"))?;
-        let stride = usize::try_from(format.stride).map_err(|_| MediaError::Capture("camera format"))?;
-        let mut stream = Stream::with_buffers(&device, Type::VideoCapture, BUFFERS).map_err(|e| {
-            if e.kind() == ErrorKind::PermissionDenied {
-                MediaError::Unavailable("camera permission")
-            } else {
-                MediaError::Capture("camera buffers")
-            }
-        })?;
+        let format = device
+            .format()
+            .map_err(|_| MediaError::Capture("camera format"))?;
+        let stride =
+            usize::try_from(format.stride).map_err(|_| MediaError::Capture("camera format"))?;
+        let mut stream =
+            Stream::with_buffers(&device, Type::VideoCapture, BUFFERS).map_err(|e| {
+                if e.kind() == ErrorKind::PermissionDenied {
+                    MediaError::Unavailable("camera permission")
+                } else {
+                    MediaError::Capture("camera buffers")
+                }
+            })?;
         stream.set_timeout(STALL);
         Ok(Self {
             stream,
@@ -226,7 +234,9 @@ impl V4lCamera {
             }
             Err(_) => return Err(MediaError::Capture("camera read")),
         };
-        let used = usize::try_from(meta.bytesused).unwrap_or(usize::MAX).min(buffer.len());
+        let used = usize::try_from(meta.bytesused)
+            .unwrap_or(usize::MAX)
+            .min(buffer.len());
         let data = &buffer[..used];
         if data.is_empty() {
             return Ok(None);
@@ -239,8 +249,14 @@ impl V4lCamera {
                 let split = self.stride * usize::from(h);
                 let (luma, chroma) = data.split_at(split.min(data.len()));
                 planes_to_nv12(
-                    Plane { data: luma, pitch: self.stride },
-                    Plane { data: chroma, pitch: self.stride },
+                    Plane {
+                        data: luma,
+                        pitch: self.stride,
+                    },
+                    Plane {
+                        data: chroma,
+                        pitch: self.stride,
+                    },
                     w,
                     h,
                     &mut self.picture,

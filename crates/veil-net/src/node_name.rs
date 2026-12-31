@@ -89,9 +89,7 @@ impl NodeName {
     /// host's reachability check of its own IPv6 address).
     pub async fn resolve_ipv6(&self) -> Option<NodeAddr> {
         let addr = self.lookup().await.ok()?.into_iter().find(|a| match a {
-            SocketAddr::V6(v6) => {
-                crate::family::is_global_v6(*v6.ip()) && a.port() != 0
-            }
+            SocketAddr::V6(v6) => crate::family::is_global_v6(*v6.ip()) && a.port() != 0,
             SocketAddr::V4(_) => false,
         })?;
         Some(NodeAddr {
@@ -298,7 +296,12 @@ mod tests {
             public.resolve_ipv6().await.unwrap().addr,
             "[2a02:c7f::9]:4433".parse().unwrap()
         );
-        for addr in ["203.0.113.7:4433", "[::]:4433", "[fe80::1]:4433", "[2a02:c7f::9]:0"] {
+        for addr in [
+            "203.0.113.7:4433",
+            "[::]:4433",
+            "[fe80::1]:4433",
+            "[2a02:c7f::9]:0",
+        ] {
             assert!(named(addr).resolve_ipv6().await.is_none(), "{addr}");
         }
     }
