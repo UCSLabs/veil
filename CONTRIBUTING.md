@@ -69,7 +69,8 @@ Normal CI does not run the ignored hardware or real-network tests.
 - **Tests with the code.** This is required: new functionality and bug fixes must add tests
   to the automated suite in the same pull request, above all for pure functions and anything
   security relevant. A pull request without them needs a reason in its description.
-- **Clippy clean.** CI builds with `-D warnings`.
+- **Formatted and Clippy clean.** Run the commands under [Coding standards](#coding-standards)
+  first. CI builds with `-D warnings`.
 - **Docs kept true.** If your change alters what Veil protects, what it depends on, or what other
   parties can see, update [docs/TRANSPARENCY.md](docs/TRANSPARENCY.md) in the same pull request.
 - **No new `unsafe`** outside `veil-media`'s documented FFI modules and the Android launcher's
@@ -80,9 +81,36 @@ Normal CI does not run the ignored hardware or real-network tests.
 ## Coding standards
 
 Rust code follows the [Rust API Guidelines](https://rust-lang.github.io/api-guidelines/) and
-the [Rust style guide](https://doc.rust-lang.org/style-guide/), formatted with `rustfmt` (not
-yet enforced in CI, see #140). Clippy enforces the rest: CI runs it on all targets with
-`-D warnings`. Python tools follow [PEP 8](https://peps.python.org/pep-0008/) (not checked).
+the [Rust style guide](https://doc.rust-lang.org/style-guide/). Python tools follow
+[PEP 8](https://peps.python.org/pep-0008/), except its line length. CI checks this on every pull
+request, and each check fails on any finding:
+
+| What | Command | Version in CI |
+|---|---|---|
+| Rust formatting, default style | `cargo fmt --all -- --check` | Rust 1.98.1 |
+| The same for the fuzz targets | `cargo fmt --manifest-path fuzz/Cargo.toml -- --check` | Rust 1.98.1 |
+| Rust lints (`[workspace.lints]` in `Cargo.toml`) | `cargo clippy --workspace --all-targets --locked -- -D warnings` | Rust 1.98.1 |
+| Unused dependencies | `cargo shear --locked` | cargo-shear 1.14.1 |
+| Python in `tools/` (rules in `tools/ruff.toml`) | `ruff check tools` | ruff 0.17.8 |
+| Shell scripts | `shellcheck -x $(git ls-files '*.sh') packaging/linux/AppRun` | shellcheck 0.12.0 |
+| GitHub workflows | `go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12` | actionlint 1.7.12 |
+| Workflow security, when `.github/` changes | `zizmor .github` | zizmor 1.31.0 |
+
+`cargo fmt --all` fixes the formatting. For the other tools:
+
+```bash
+cargo install --locked cargo-shear@1.14.1
+pip install ruff==0.17.8 shellcheck-py==0.12.0.1 zizmor==1.31.0
+```
+
+actionlint also checks the scripts inside workflows when shellcheck is installed.
+
+- If a lint is wrong about a line, allow it on that line with a `reason`. If cargo-shear is wrong
+  about a dependency, add it to `ignored` in that crate's `Cargo.toml` and say why.
+- `veil-media` and `veil-android` keep their own copy of the lint table, because they allow some
+  `unsafe`. Change all three together.
+- Commits that only reformat go in `.git-blame-ignore-revs`. GitHub's blame view reads it. For
+  local use, run `git config blame.ignoreRevsFile .git-blame-ignore-revs` once.
 
 ## Writing style
 
