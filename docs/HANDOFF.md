@@ -535,8 +535,8 @@ Every test runs on localhost. Hole punching across real home routers is not yet 
 ## Releases (from 16/11/2026)
 
 `.github/workflows/release.yml`. A tag `vX.Y.Z` builds `veil-app`, `veil-node` and
-`veil-probe` with Rust 1.98.1 and no cache, and packages them (from 17/11/2026, the same
-approach as ArtCraft's packaging):
+`veil-probe` with the Rust version in its `RUST_TOOLCHAIN` and no cache, and packages them
+(from 17/11/2026, the same approach as ArtCraft's packaging):
 
 | Platform | Files | Script |
 |---|---|---|

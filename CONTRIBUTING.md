@@ -92,7 +92,7 @@ request, and each check fails on any finding:
 | Rust lints (`[workspace.lints]` in `Cargo.toml`) | `cargo clippy --workspace --all-targets --locked -- -D warnings` | Rust 1.100.1 |
 | Unused dependencies | `cargo shear --locked` | cargo-shear 1.14.1 |
 | Python in `tools/` (rules in `tools/ruff.toml`) | `ruff check tools` | ruff 0.17.8 |
-| Shell scripts | `shellcheck -x $(git ls-files '*.sh') packaging/linux/AppRun` | shellcheck 0.12.0 |
+| Shell scripts | `git ls-files -z '*.sh' packaging/linux/AppRun \| xargs -0 shellcheck -x` | shellcheck 0.12.0 |
 | GitHub workflows | `go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12` | actionlint 1.7.12 |
 | Workflow security, when `.github/` changes | `zizmor .github` | zizmor 1.31.0 |
 
@@ -105,8 +105,10 @@ pip install ruff==0.17.8 shellcheck-py==0.12.0.1 zizmor==1.31.0
 
 actionlint also checks the scripts inside workflows when shellcheck is installed.
 
-- If a lint is wrong about a line, allow it on that line with a `reason`. If cargo-shear is wrong
-  about a dependency, add it to `ignored` in that crate's `Cargo.toml` and say why.
+- If a lint is wrong about a line, allow it on that line with a `reason`. Test modules may allow
+  `unwrap_used`, `expect_used` and `panic` without one. Some older allows have no reason yet.
+- If cargo-shear is wrong about a dependency, add it to `ignored` in that crate's `Cargo.toml`
+  and say why.
 - `veil-media` and `veil-android` keep their own copy of the lint table, because they allow some
   `unsafe`. Change all three together.
 - Commits that only reformat go in `.git-blame-ignore-revs`. GitHub's blame view reads it. For

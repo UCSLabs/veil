@@ -297,7 +297,10 @@ mod tests {
     }
 
     #[test]
-    #[allow(clippy::unwrap_used)]
+    #[allow(
+        clippy::unwrap_used,
+        reason = "a clock too young to go back 13 seconds should fail the test"
+    )]
     fn expired_answers_and_a_replaced_roster_cannot_activate() {
         let now = Instant::now();
         let mut expired = five(8, now.checked_sub(Duration::from_secs(13)).unwrap());
