@@ -1130,7 +1130,6 @@ version = "0.1.20"
 dependencies = [
  "base64",
  "bytes",
- "ed25519-dalek",
  "getrandom 0.4.3",
  "if-addrs",
  "postcard",

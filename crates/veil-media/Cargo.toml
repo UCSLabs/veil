@@ -150,6 +150,10 @@ objc2-user-notifications = { version = "0.3.2", default-features = false, featur
     "UNUserNotificationCenter",
 ] }
 
+# Named only by code that the `implement` macro writes (windows-core, above).
+[package.metadata.cargo-shear]
+ignored = ["windows-core"]
+
 # The workspace forbids `unsafe`; this crate only denies it, so the one `ffi` module per OS can
 # allow it (docs/TRANSPARENCY.md section 5). Keep the rest in step with the workspace table.
 [lints.rust]
