@@ -8,11 +8,12 @@
 //!   plugged in during the call shows up.
 //! - A menu never opens a pop-up of its own (see `call_menus`).
 
-use eframe::egui::{self, CornerRadius, Sense, Stroke, pos2, vec2};
+use eframe::egui::{self, CornerRadius, Sense, Stroke, Ui, pos2, vec2};
 
 use crate::app::VeilApp;
 use crate::icons::Icon;
-use crate::screens::call_menus;
+use crate::parts::row::Row;
+use crate::screens::{call_menus, effects};
 use crate::theme::{self, RAISED, RAISED_HOVER};
 use crate::volume::{MIC_MAX, SPEAKER_MAX};
 use crate::widgets::{ControlState, chevron, control, device_error, level_meter};
@@ -52,6 +53,18 @@ pub fn video(app: &mut VeilApp, ui: &mut egui::Ui) {
     let video = menu_button(ui, "Video settings", "Choose a camera");
     reload_on_open(app, &video);
     menu(&video, |ui| video_menu(app, ui));
+}
+
+/// The Effects button, and what the Effects panel holds in a menu.
+pub fn effects(app: &mut VeilApp, ui: &mut egui::Ui) {
+    let button = control(
+        ui,
+        Icon::Effects,
+        "Effects",
+        "Filters, background blur and mirror",
+        ControlState::default(),
+    );
+    menu(&button, |ui| effects::panel(app, ui));
 }
 
 /// The bar's last menu button: Data use today.
@@ -220,4 +233,13 @@ fn menu_button(ui: &mut egui::Ui, label: &str, hint: &str) -> egui::Response {
         chevron(painter, rect.center(), true, theme::MUTED);
     }
     response
+}
+
+/// The switch that mirrors your camera, in the Video panel and the phone's More sheet.
+pub(crate) fn mirror(app: &mut VeilApp, ui: &mut Ui) {
+    let mut mirrored = app.media.mirror();
+    let row = Row::new("Mirror my camera").hint(effects::MIRROR_HINT);
+    if row.switch(ui, &mut mirrored).changed() {
+        app.media.set_mirror(mirrored);
+    }
 }

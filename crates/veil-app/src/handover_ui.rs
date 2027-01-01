@@ -300,6 +300,25 @@ pub fn removed_tag(ui: &mut egui::Ui) {
 /// What Admit asks for before it lets back in someone removed earlier.
 pub const ADMIT_AGAIN: &str = "Removed earlier in this call. Click Admit again to let them in.";
 
+/// Whether someone waiting was removed or declined earlier in this call.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Removed {
+    No,
+    Yes,
+    /// Yes, and Admit was clicked once.
+    Asking,
+}
+
+impl Removed {
+    pub fn of(view: &CallView, id: u32) -> Self {
+        match view.call.handover.removed_earlier.contains(&id) {
+            false => Self::No,
+            true if view.confirm_admit == Some(id) => Self::Asking,
+            true => Self::Yes,
+        }
+    }
+}
+
 /// Admit was clicked for `id`. Someone removed earlier needs a second click.
 pub fn admit_clicked(view: &mut CallView, id: u32) -> bool {
     if !view.call.handover.removed_earlier.contains(&id) || view.confirm_admit == Some(id) {

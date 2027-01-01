@@ -1,5 +1,5 @@
 //! The host's Lobby switch, and the warning before it goes off. The phone draws the same
-//! switch and warning as a sheet (`mobile/people.rs`) and acts through [`moved`] and [`answer`].
+//! rows and gets the warning as a sheet.
 //!
 //! Purpose: with the lobby on (the default) the host admits each guest. Turning it off lets
 //! anyone with a valid invite link come straight in, so the host confirms first in a dialog
@@ -15,10 +15,13 @@
 
 use eframe::egui;
 
+use crate::parts::button::{Button, pair};
+use crate::parts::layout::{Form, form};
+use crate::parts::overlay::{self, overlay};
+use crate::parts::row::Row;
+use crate::parts::text;
 use crate::screens::call::CallView;
-use crate::screens::call_menus::switch_row;
-use crate::screens::dialog::{self, Choice};
-use crate::widgets::Tone;
+use crate::theme::{MUTED, S2, Type};
 
 /// What a click on the Lobby switch does.
 #[derive(Debug, PartialEq, Eq)]
@@ -40,21 +43,32 @@ pub fn flip(on: bool, wanted: bool) -> Flip {
     }
 }
 
-/// The host's Lobby switch, for the People panel. Not in a demo, which has no real guests.
-pub fn row(view: &mut CallView, ui: &mut egui::Ui) {
-    if !view.call.is_host || view.call.demo {
-        return;
-    }
+/// The host's Lobby switch and, on the desktop, its alerts, as rows of a group in the People
+/// panel. Not for a demo, which has no real guests.
+pub fn rows(view: &mut CallView, ui: &mut egui::Ui) {
     let mut wanted = view.call.lobby_on;
-    switch_row(ui, &mut wanted, "Lobby").on_hover_text(
-        "On: guests wait until you admit them. Off: anyone with a valid invite link joins \
-         straight away. Each link still works once, and you can still remove people.",
-    );
+    Row::new("Lobby")
+        .hint(
+            "On: guests wait until you admit them. Off: anyone with a valid invite link joins \
+                 straight away. Each link still works once, and you can still remove people.",
+        )
+        .switch(ui, &mut wanted);
     moved(view, wanted);
+    if form(ui.ctx()) == Form::Desktop {
+        let on = view.call.lobby_on;
+        Row::new("Alerts")
+            .enabled(on)
+            .hint(if on {
+                "When someone starts waiting, your system shows a notification with their name and plays its sound, and Veil's taskbar button flashes."
+            } else {
+                "Alerts are for the lobby, which is off."
+            })
+            .switch(ui, &mut view.lobby_alerts);
+    }
 }
 
 /// Acts on the host moving the Lobby switch to `wanted`, on desktop or phone.
-pub fn moved(view: &mut CallView, wanted: bool) {
+fn moved(view: &mut CallView, wanted: bool) {
     match flip(view.call.lobby_on, wanted) {
         Flip::Apply(on) => {
             view.call.set_lobby(on);
@@ -66,7 +80,7 @@ pub fn moved(view: &mut CallView, wanted: bool) {
 }
 
 /// Whether the warning should be drawn this frame. Closes it once it no longer applies.
-pub fn warning_open(view: &mut CallView) -> bool {
+fn warning_open(view: &mut CallView) -> bool {
     if view.lobby_warning && (!view.call.is_host || !view.call.lobby_on) {
         view.lobby_warning = false;
     }
@@ -74,7 +88,7 @@ pub fn warning_open(view: &mut CallView) -> bool {
 }
 
 /// The host's answer in the warning: Turn off (`true`), or Cancel or closing it (`false`).
-pub fn answer(view: &mut CallView, turn_off: bool) {
+fn answer(view: &mut CallView, turn_off: bool) {
     if turn_off {
         view.call.set_lobby(false);
         view.notify("Lobby off. Guests with an invite link join straight away.");
@@ -82,34 +96,42 @@ pub fn answer(view: &mut CallView, turn_off: bool) {
     view.lobby_warning = false;
 }
 
-/// The warning's line and its detail, shared by the desktop dialog and the phone sheet.
-pub const WARNING: &str = "Guests with an invite link will join without waiting.";
-pub const WARNING_DETAIL: &str = "Anyone holding a valid link can join, so share links only \
+/// The warning's line and its detail.
+const WARNING: &str = "Guests with a valid link join straight away, without you admitting them.";
+const WARNING_DETAIL: &str = "Anyone holding a valid link can join, so share links only \
     with people you trust. Each link still works once, the call still has a size limit, and \
     you can still remove people. Anyone already waiting still needs you to admit them.";
 
-/// The warning before the lobby goes off, while the host has it open.
+/// The warning before the lobby goes off, while the host has it open: a dialog, or a sheet on
+/// the phone. Closing it keeps the lobby on.
 pub fn show(view: &mut CallView, ctx: &egui::Context) {
     if !warning_open(view) {
         return;
     }
-    let width = dialog::width(ctx.content_rect().width(), 360.0);
-    let mut confirmed = false;
-    let mut cancelled = false;
-    let open = dialog::show(ctx, "lobby-off", "Turn off the lobby?", width, |ui| {
-        ui.label(WARNING).on_hover_text(WARNING_DETAIL);
-        let (cancel, off) = dialog::pair(
+    let ui = crate::screens::panels::over(ctx, "lobby-off");
+    let close = match form(ctx) {
+        Form::Desktop => "Close (Esc)",
+        Form::Phone => "Close",
+    };
+    let mut chosen = None;
+    let title = "Turn off the lobby?";
+    let open = overlay(&ui, "lobby-off", title, close, overlay::DIALOG, |ui| {
+        let line = text::centred(ui, WARNING, Type::Secondary, MUTED);
+        line.on_hover_text(WARNING_DETAIL);
+        ui.add_space(S2);
+        let (cancel, off) = pair(
             ui,
-            width,
-            Choice::new(None, "Cancel", Tone::Quiet).hint("Keeps the lobby on."),
-            Choice::new(None, "Turn off", Tone::Primary)
-                .hint("Lets guests with a valid link join straight away."),
+            Button::secondary("Cancel").hint("Keeps the lobby on."),
+            Button::primary("Turn off").hint("Lets guests with a valid link join straight away."),
         );
-        confirmed = off.clicked();
-        cancelled = cancel.clicked();
+        if off.clicked() {
+            chosen = Some(true);
+        } else if cancel.clicked() {
+            chosen = Some(false);
+        }
     });
-    if confirmed || cancelled || !open {
-        answer(view, confirmed);
+    if let Some(turn_off) = chosen.or((!open).then_some(false)) {
+        answer(view, turn_off);
     }
 }
 

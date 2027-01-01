@@ -1,41 +1,66 @@
-//! The look grid in the Effects menu: one round swatch per built-in Filter and per imported
-//! LUT, five to a row, the short name under each.
+//! The thumbnails of the effects: what each background blur, built-in Filter and imported
+//! LUT does, with its short name under it.
 //!
-//! Purpose: a LUT reads at a glance like the built-in filters. Its swatch is its tone ramp
+//! Purpose: a LUT reads at a glance like the built-in filters. Its thumbnail is its tone ramp
 //! (`luts::Ramp`): what it does to greys from shadow (bottom) to highlight (top), so split
 //! toning, lifted blacks and black and white each look different.
 //!
 //! Invariants:
 //! - Nothing here opens a pop-up (see `call_menus.rs`).
-//! - Each swatch reports its full name and whether it is chosen to screen readers. A LUT's
-//!   favourite star (top left) and remove button (top right) are labelled buttons, reachable
-//!   by keyboard; they show while the pointer is over the cell or one of them has focus, and a
-//!   favourite's star always shows.
+//! - Each thumbnail reports its full name and whether it is chosen to screen readers. A LUT's
+//!   favourite star (top, at the start) and remove button (top, at the end) are labelled
+//!   buttons, reachable by keyboard; they show while the pointer is over the cell or one of
+//!   them has focus, and a favourite's star always shows.
 //! - Long names are cut to one line with an ellipsis; the full name is in the tooltip.
-//! - [`ROWS`] rows show; more scroll inside the menu.
+//! - The colours in here are pictures of a look, not the interface's, so they are not tokens.
 
 use eframe::egui::{
-    self, Align2, Color32, CornerRadius, FontId, Mesh, Pos2, Rect, Response, Role, Sense, Shape,
-    Stroke, Ui, WidgetInfo, epaint::Vertex, pos2, text::LayoutJob, vec2,
+    self, Color32, CornerRadius, Mesh, Pos2, Rect, Response, Role, Sense, Shape, Stroke,
+    StrokeKind, Ui, WidgetInfo, epaint::Vertex, pos2, vec2,
 };
-use veil_media::Filter;
+use veil_media::{Blur, Filter};
 
 use crate::icons::Icon;
 use crate::luts::Ramp;
 use crate::media::LocalMedia;
-use crate::theme::{self, LINE, MUTED, RAISED, RAISED_HOVER, TEXT};
+use crate::parts::layout::{Lane, focus_ring};
+use crate::parts::text::{self, Place};
+use crate::theme::{
+    self, LINE, MUTED, OVERLAY_LABEL, R_SM, RAISED, RAISED_HOVER, S1, S2, TEXT, Type,
+};
 
-const COLUMNS: usize = 5;
-/// Rows shown before the grid scrolls.
-pub const ROWS: usize = 5;
-const CELL_H: f32 = 62.0;
-const RADIUS: f32 = 14.0;
-/// The star and remove buttons in a LUT cell's top corners.
-const CORNER: f32 = 16.0;
+/// How many thumbnails stand side by side, and how tall each is.
+#[derive(Clone, Copy)]
+pub struct Tiles {
+    columns: usize,
+    height: f32,
+}
 
-/// What a swatch shows.
+/// Three, for the background, large where there is room.
+pub fn backgrounds(width: f32) -> Tiles {
+    Tiles {
+        columns: 3,
+        height: if width > 3.0 * LOOK_W { 64.0 } else { 40.0 },
+    }
+}
+/// For `count` looks: five to a row, which the built-in filters fill, and more where there is
+/// room.
+pub fn looks(width: f32, count: usize) -> Tiles {
+    let fit = ((width + S2) / (LOOK_W + S2)).floor();
+    Tiles {
+        columns: (fit as usize).min(count).max(5),
+        height: if width > 5.0 * LOOK_W { 64.0 } else { 40.0 },
+    }
+}
+/// The least width of a look, once there is room for more than five.
+const LOOK_W: f32 = 84.0;
+/// The star and remove buttons in a LUT's top corners.
+const CORNER: f32 = 24.0;
+
+/// What a thumbnail shows.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Paint {
+    Blur(Blur),
     Filter(Filter),
     Ramp(Ramp),
     /// A LUT whose file no longer loads.
@@ -81,117 +106,121 @@ pub fn filters(media: &LocalMedia) -> Vec<Swatch> {
         .collect()
 }
 
-/// The grid, scrolling past [`ROWS`] rows. Returns what was clicked, by index into `cells`.
-pub fn grid(ui: &mut Ui, cells: &[Swatch]) -> Option<Action> {
-    egui::ScrollArea::vertical()
-        .id_salt("look-swatches")
-        .max_height(ROWS as f32 * CELL_H)
-        .auto_shrink([false, true])
-        .show(ui, |ui| cells_grid(ui, cells))
-        .inner
+/// The thumbnails in rows of `tiles.columns`. Returns what was pressed, by index into `cells`.
+pub fn grid(ui: &mut Ui, tiles: Tiles, cells: &[Swatch]) -> Option<Action> {
+    grid_with(ui, tiles, cells, "")
 }
 
-fn cells_grid(ui: &mut Ui, cells: &[Swatch]) -> Option<Action> {
-    let rows = cells.len().div_ceil(COLUMNS);
-    let size = vec2(ui.available_width(), rows as f32 * CELL_H);
-    let (rect, _) = ui.allocate_exact_size(size, Sense::hover());
-    let w = rect.width() / COLUMNS as f32;
+/// [`grid`], with `more` to say in every tooltip.
+pub fn grid_with(ui: &mut Ui, tiles: Tiles, cells: &[Swatch], more: &str) -> Option<Action> {
+    let label = text::line(ui, "Ag", Type::Small, f32::INFINITY).size().y;
+    let columns = tiles.columns as f32;
+    let width = (ui.available_width() - S2 * (columns - 1.0)) / columns;
+    let size = vec2(width, tiles.height + S1 + label);
     let mut action = None;
-    for (i, cell) in cells.iter().enumerate() {
-        let at = pos2(
-            rect.left() + (i % COLUMNS) as f32 * w,
-            rect.top() + (i / COLUMNS) as f32 * CELL_H,
-        );
-        let area = Rect::from_min_size(at, vec2(w, CELL_H));
-        if let Some(a) = one(ui, area, i, cell) {
-            action = Some(a);
+    for (row, line) in cells.chunks(tiles.columns).enumerate() {
+        let whole = vec2(ui.available_width(), size.y);
+        let (rect, _) = ui.allocate_exact_size(whole, Sense::hover());
+        let mut lane = Lane::new(ui, rect, 0.0);
+        for (column, cell) in line.iter().enumerate() {
+            let area = lane.start(size.x);
+            lane.start(S2);
+            let index = row * tiles.columns + column;
+            action = one(ui, area, tiles.height, index, cell, more).or(action);
         }
     }
     action
 }
 
-fn one(ui: &mut Ui, area: Rect, i: usize, cell: &Swatch) -> Option<Action> {
+fn one(
+    ui: &mut Ui,
+    area: Rect,
+    height: f32,
+    i: usize,
+    cell: &Swatch,
+    more: &str,
+) -> Option<Action> {
     let id = ui.scope_id().with(("swatch", i));
-    let response = ui
-        .interact(area, id, Sense::click())
-        .on_hover_text(&cell.full);
+    let response = ui.interact(area, id, Sense::click());
     response.widget_info(|| WidgetInfo::selected(Role::RadioButton, true, cell.chosen, &cell.full));
+    let tip = if more.is_empty() {
+        cell.full.clone()
+    } else {
+        format!("{}\n{more}", cell.full)
+    };
+    let response = response.on_hover_text(&tip);
     let over = ui.rect_contains_pointer(area);
+    let thumb = Rect::from_min_size(area.min, vec2(area.width(), height));
     let painter = ui.painter();
-    if over || response.has_focus() {
-        painter.rect_filled(area.shrink(2.0), CornerRadius::same(8), RAISED_HOVER);
-    }
-    let centre = pos2(area.center().x, area.top() + 22.0);
     match cell.paint {
-        Paint::Filter(filter) => filter_swatch(painter, centre, RADIUS, filter),
-        Paint::Ramp(ramp) => ramp_swatch(painter, centre, RADIUS, &ramp),
+        Paint::Blur(blur) => blur_thumb(ui, thumb, blur),
+        Paint::Filter(filter) => filter_thumb(painter, thumb, filter),
+        Paint::Ramp(ramp) => {
+            painter.add(Shape::mesh(ramp_mesh(thumb, &ramp)));
+        }
         Paint::Unreadable => {
-            painter.circle_stroke(centre, RADIUS, Stroke::new(1.0, LINE));
-            painter.text(
-                centre,
-                Align2::CENTER_CENTER,
-                "?",
-                FontId::proportional(13.0),
-                MUTED,
-            );
+            painter.rect_filled(thumb, R_SM, RAISED);
+            let unknown = text::line(ui, "?", Type::Button, thumb.width());
+            text::paint(ui, thumb, unknown, Place::Middle, MUTED);
         }
     }
     if cell.chosen {
-        painter.circle_stroke(centre, RADIUS + 3.5, Stroke::new(2.0, theme::LINK));
+        let ring = Stroke::new(2.0, theme::LINK);
+        painter.rect_stroke(thumb, R_SM, ring, StrokeKind::Inside);
+    } else if over {
+        let ring = Stroke::new(1.0, MUTED);
+        painter.rect_stroke(thumb, R_SM, ring, StrokeKind::Inside);
     }
+    focus_ring(ui, &response, thumb, R_SM);
+    let under = Rect::from_min_max(pos2(area.left(), thumb.bottom() + S1), area.max);
+    let name = text::line(ui, &cell.short, Type::Small, area.width());
     let colour = if cell.chosen { TEXT } else { MUTED };
-    let label = painter.layout_job(one_line(&cell.short, area.width() - 6.0, colour));
-    let label_at = pos2(area.center().x, area.bottom() - 11.0) - label.size() / 2.0;
-    painter.galley(label_at, label, colour);
-    let mut action = (response.clicked() && !cell.chosen).then_some(Action::Choose(i));
-    if !cell.lut {
-        return action;
-    }
-    let shown = over || response.has_focus();
-    let star_rect = Rect::from_min_size(area.left_top() + vec2(2.0, 2.0), vec2(CORNER, CORNER));
-    let label = if cell.favourite {
-        format!("Unstar {}", cell.full)
+    text::paint(ui, under, name, Place::Middle, colour);
+    let action = (response.clicked() && !cell.chosen).then_some(Action::Choose(i));
+    if cell.lut {
+        corners(ui, thumb, id, i, cell, over || response.has_focus()).or(action)
     } else {
-        format!("Star {}", cell.full)
+        action
+    }
+}
+
+/// A LUT's star and remove button, in the top corners of its thumbnail.
+fn corners(
+    ui: &mut Ui,
+    thumb: Rect,
+    id: egui::Id,
+    i: usize,
+    cell: &Swatch,
+    shown: bool,
+) -> Option<Action> {
+    let top = Rect::from_min_size(thumb.min, vec2(thumb.width(), CORNER));
+    let mut lane = Lane::new(ui, top, 0.0);
+    let (star_at, cross_at) = (lane.start(CORNER), lane.end(CORNER));
+    let label = if cell.favourite {
+        format!("Unstar {name}", name = cell.full)
+    } else {
+        format!("Star {name}", name = cell.full)
     };
-    let star_hint = if cell.favourite {
+    let hint = if cell.favourite {
         "Remove from favourites"
     } else {
         "Add to favourites: favourites come first"
     };
-    let star_button = corner_button(ui, star_rect, id.with("star"), &label, star_hint);
-    if cell.favourite || shown || star_button.has_focus() {
-        let colour = if cell.favourite {
-            theme::WARN
-        } else if star_button.hovered() {
-            TEXT
-        } else {
-            MUTED
-        };
-        star(
-            ui.painter(),
-            star_rect.center(),
-            6.0,
-            colour,
-            cell.favourite,
-        );
+    let mut action = None;
+    let button = corner_button(ui, star_at, id.with("star"), &label, hint);
+    if cell.favourite || shown || button.has_focus() {
+        let colour = if cell.favourite { theme::WARN } else { TEXT };
+        backed(ui, star_at);
+        star(ui.painter(), star_at.center(), 6.0, colour, cell.favourite);
     }
-    if star_button.clicked() {
+    if button.clicked() {
         action = Some(Action::Favourite(i));
     }
-    let x = Rect::from_min_size(
-        pos2(area.right() - CORNER - 2.0, area.top() + 2.0),
-        vec2(CORNER, CORNER),
-    );
-    let name = format!("Remove {}", cell.full);
-    let remove = corner_button(ui, x, id.with("remove"), &name, &name);
+    let name = format!("Remove {name}", name = cell.full);
+    let remove = corner_button(ui, cross_at, id.with("remove"), &name, &name);
     if shown || remove.has_focus() {
-        let colour = if remove.hovered() || remove.has_focus() {
-            TEXT
-        } else {
-            MUTED
-        };
-        Icon::Close.paint(ui.painter(), x.center(), 10.0, colour);
+        backed(ui, cross_at);
+        Icon::Close.paint(ui.painter(), cross_at.center(), 10.0, TEXT);
     }
     if remove.clicked() {
         action = Some(Action::Remove(i));
@@ -199,13 +228,22 @@ fn one(ui: &mut Ui, area: Rect, i: usize, cell: &Swatch) -> Option<Action> {
     action
 }
 
+/// A dark disc behind a corner's mark, so it can be seen on any look.
+fn backed(ui: &Ui, at: Rect) {
+    ui.painter().circle_filled(at.center(), 9.0, OVERLAY_LABEL);
+}
+
 /// A small labelled button over a cell's corner; the caller paints it.
 fn corner_button(ui: &mut Ui, rect: Rect, id: egui::Id, label: &str, hint: &str) -> Response {
     let response = ui.interact(rect, id, Sense::click()).on_hover_text(hint);
     response.widget_info(|| WidgetInfo::labeled(Role::Button, true, label));
     if response.has_focus() {
-        ui.painter()
-            .rect_stroke(rect, 4, Stroke::new(1.5, theme::LINK), egui::StrokeKind::Inside);
+        ui.painter().rect_stroke(
+            rect,
+            4,
+            Stroke::new(1.5, theme::LINK),
+            egui::StrokeKind::Inside,
+        );
     }
     response
 }
@@ -241,95 +279,104 @@ fn star_points(c: Pos2, r: f32) -> Vec<Pos2> {
         .collect()
 }
 
-/// `text` on one line at most `width` wide, cut with an ellipsis.
-fn one_line(text: &str, width: f32, colour: Color32) -> LayoutJob {
-    let mut job = LayoutJob::simple_singleline(text.into(), FontId::proportional(11.5), colour);
-    job.wrap.max_width = width;
-    job.wrap.max_rows = 1;
-    job.wrap.break_anywhere = true;
-    job.halign = egui::Align::LEFT;
-    job
-}
-
 /// A short name for the swatch and the full one for tooltips and screen readers.
 fn filter_label(filter: Filter) -> (&'static str, &'static str) {
-    match filter {
+    let (short, full) = match filter {
         Filter::None => ("None", "No filter"),
         Filter::Warm => ("Warm", "Warm"),
         Filter::Cool => ("Cool", "Cool"),
         Filter::BlackWhite => ("B&W", "Black & white"),
         Filter::Bright => ("Bright", "Bright"),
+    };
+    (short, full)
+}
+
+/// A head and shoulders before a background that blur softens: nothing, some or most of it.
+fn blur_thumb(ui: &Ui, thumb: Rect, blur: Blur) {
+    let painter = ui.painter().with_clip_rect(thumb.intersect(ui.clip_rect()));
+    painter.rect_filled(thumb, R_SM, RAISED);
+    // A window and a lamp: sharp, then as wider and fainter rings.
+    let rings: u8 = match blur {
+        Blur::Off => 1,
+        Blur::Light => 4,
+        Blur::Strong => 9,
+    };
+    let spread = f32::from(rings - 1);
+    for (x, radius) in [(0.2, 7.0), (0.82, 10.0)] {
+        let at = pos2(
+            thumb.left() + thumb.width() * x,
+            thumb.top() + thumb.height() * 0.32,
+        );
+        for ring in 0..rings {
+            let colour = RAISED_HOVER.gamma_multiply(1.0 / f32::from(rings).sqrt());
+            painter.circle_filled(at, radius + spread * 1.4 - f32::from(ring) * 1.4, colour);
+        }
     }
+    let middle = thumb.center_bottom();
+    let head = pos2(middle.x, thumb.top() + thumb.height() * 0.46);
+    painter.circle_filled(head, thumb.height() * 0.17, MUTED);
+    let shoulders = pos2(middle.x, middle.y + thumb.height() * 0.16);
+    painter.circle_filled(shoulders, thumb.height() * 0.42, MUTED);
 }
 
 /// A small picture of what a built-in filter does to colour.
-fn filter_swatch(painter: &egui::Painter, c: Pos2, r: f32, filter: Filter) {
+fn filter_thumb(painter: &egui::Painter, thumb: Rect, filter: Filter) {
+    let flat = |colour| {
+        painter.rect_filled(thumb, R_SM, colour);
+    };
     match filter {
         Filter::None => {
-            painter.circle_filled(c, r, RAISED);
-            painter.circle_stroke(c, r, Stroke::new(1.0, LINE));
-            let d = r * 0.6;
+            flat(RAISED);
+            painter.rect_stroke(thumb, R_SM, Stroke::new(1.0, LINE), StrokeKind::Inside);
+            let (c, d) = (thumb.center(), 8.0);
             painter.line_segment(
                 [pos2(c.x - d, c.y + d), pos2(c.x + d, c.y - d)],
                 Stroke::new(1.5, MUTED),
             );
         }
         Filter::BlackWhite => {
-            painter.circle_filled(c, r, Color32::from_gray(235));
-            // The left half dark: a half circle as a fan of points.
-            let half: Vec<_> = (0..=16)
-                .map(|i| {
-                    let a = std::f32::consts::FRAC_PI_2 + i as f32 / 16.0 * std::f32::consts::PI;
-                    pos2(c.x + r * a.cos(), c.y - r * a.sin())
-                })
-                .collect();
-            painter.add(Shape::convex_polygon(
-                half,
-                Color32::from_gray(40),
-                Stroke::NONE,
-            ));
+            flat(Color32::from_gray(200));
+            let left = Rect::from_min_max(thumb.min, pos2(thumb.center().x, thumb.max.y));
+            let corners = CornerRadius {
+                nw: R_SM,
+                sw: R_SM,
+                ne: 0,
+                se: 0,
+            };
+            painter.rect_filled(left, corners, Color32::from_gray(40));
         }
-        Filter::Warm => {
-            painter.circle_filled(c, r, Color32::from_rgb(0xE8, 0x9A, 0x52));
-        }
-        Filter::Cool => {
-            painter.circle_filled(c, r, Color32::from_rgb(0x57, 0x9C, 0xE6));
-        }
-        Filter::Bright => {
-            painter.circle_filled(c, r, Color32::from_rgb(0xF5, 0xE6, 0xB4));
-        }
+        Filter::Warm => flat(Color32::from_rgb(0xE8, 0x9A, 0x52)),
+        Filter::Cool => flat(Color32::from_rgb(0x57, 0x9C, 0xE6)),
+        Filter::Bright => flat(Color32::from_rgb(0xF5, 0xE6, 0xB4)),
     }
 }
 
-/// A LUT's swatch: its ramp as a gradient, shadows at the bottom, highlights at the top.
-fn ramp_swatch(painter: &egui::Painter, c: Pos2, r: f32, ramp: &Ramp) {
-    painter.add(Shape::mesh(ramp_mesh(c, r, ramp)));
-    painter.circle_stroke(c, r, Stroke::new(1.0, Color32::from_white_alpha(28)));
-}
+/// Slices from the top of a ramp's thumbnail to its bottom.
+const SLICES: u32 = 32;
 
-/// Points around the rim of a ramp swatch.
-const RIM: usize = 48;
-
-/// A disc as a fan from its centre, each point coloured by its height in the ramp.
-fn ramp_mesh(c: Pos2, r: f32, ramp: &Ramp) -> Mesh {
-    let colour = |p: Pos2| ramp_colour(ramp, 0.5 - (p.y - c.y) / (2.0 * r));
+/// A rounded rectangle in slices, each coloured by its height in the ramp: shadows at the
+/// bottom, highlights at the top.
+fn ramp_mesh(thumb: Rect, ramp: &Ramp) -> Mesh {
+    let radius = f32::from(R_SM).min(thumb.height() / 2.0);
     let mut mesh = Mesh::default();
-    mesh.vertices.push(Vertex {
-        pos: c,
-        uv: egui::epaint::WHITE_UV,
-        color: colour(c),
-    });
-    for i in 0..RIM {
-        let a = i as f32 / RIM as f32 * std::f32::consts::TAU;
-        let p = c + vec2(a.cos(), a.sin()) * r;
-        mesh.vertices.push(Vertex {
-            pos: p,
-            uv: egui::epaint::WHITE_UV,
-            color: colour(p),
-        });
-    }
-    for i in 0..RIM as u32 {
-        mesh.add_triangle(0, 1 + i, 1 + (i + 1) % RIM as u32);
+    for slice in 0..=SLICES {
+        let share = slice as f32 / SLICES as f32;
+        let y = thumb.top() + thumb.height() * share;
+        // How far into a rounded corner this slice is, and so how much narrower.
+        let into = (radius - (y - thumb.top()).min(thumb.bottom() - y)).max(0.0);
+        let inset = radius - (radius * radius - into * into).max(0.0).sqrt();
+        for x in [thumb.left() + inset, thumb.right() - inset] {
+            mesh.vertices.push(Vertex {
+                pos: pos2(x, y),
+                uv: egui::epaint::WHITE_UV,
+                color: ramp_colour(ramp, 1.0 - share),
+            });
+        }
+        if slice < SLICES {
+            let at = slice * 2;
+            mesh.add_triangle(at, at + 1, at + 2);
+            mesh.add_triangle(at + 1, at + 2, at + 3);
+        }
     }
     mesh
 }
@@ -362,23 +409,16 @@ mod tests {
 
     #[test]
     fn a_swatch_is_dark_at_the_bottom_and_light_at_the_top() {
-        let c = pos2(50.0, 50.0);
-        let mesh = ramp_mesh(c, 10.0, &GREYS);
-        let top = mesh
-            .vertices
-            .iter()
-            .min_by(|a, b| a.pos.y.total_cmp(&b.pos.y));
-        let bottom = mesh
-            .vertices
-            .iter()
-            .max_by(|a, b| a.pos.y.total_cmp(&b.pos.y));
-        assert_eq!(top.map(|v| v.color), Some(Color32::from_gray(230)));
-        assert_eq!(bottom.map(|v| v.color), Some(Color32::from_gray(26)));
-        assert_eq!(mesh.indices.len(), RIM * 3);
+        let thumb = Rect::from_min_size(pos2(50.0, 50.0), vec2(60.0, 46.0));
+        let mesh = ramp_mesh(thumb, &GREYS);
+        let colour = |i: usize| mesh.vertices[i].color;
+        assert_eq!(colour(0), Color32::from_gray(230));
+        assert_eq!(colour(mesh.vertices.len() - 1), Color32::from_gray(26));
+        assert_eq!(mesh.indices.len(), SLICES as usize * 6);
         assert!(
             mesh.vertices
                 .iter()
-                .all(|v| (v.pos - c).length() <= 10.0 + 1e-3)
+                .all(|v| thumb.expand(1e-3).contains(v.pos))
         );
     }
 

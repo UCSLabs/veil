@@ -1,5 +1,5 @@
-//! The effects controls shared by the call bar's Effects menu, the pre-join screen and the
-//! phone layout: the colour look (built-in Filters and imported LUTs), importing and removing
+//! The effects controls shared by the call's Effects panel, the pre-join screen and the phone
+//! layout: the colour look (built-in Filters and imported LUTs), importing and removing
 //! a LUT, and a Strength slider for the look and for Background blur.
 //!
 //! Purpose: one place decides how a LUT is imported ([`start_import`], [`take_imports`]) and
@@ -8,26 +8,27 @@
 //! Invariants:
 //! - Importing never blocks the window: the system chooser runs on its own thread (or, on
 //!   macOS, as a panel queued on the main thread) and [`take_imports`] collects the result.
-//! - A refused file leaves the current look as it was and shows the reason in the menu.
-//! - Nothing here opens a pop-up inside the call menu (see `call_menus.rs`).
+//! - A refused file leaves the current look as it was and shows the reason beside it.
+//! - Nothing here opens a pop-up, and nothing here covers the picture it changes.
+//! - Blur always says, on hover, that it is not a privacy guarantee.
 
-use eframe::egui::{
-    self, Align2, Color32, CornerRadius, FontId, Rect, Role, Sense, Stroke, StrokeKind, Ui,
-    WidgetInfo, pos2, vec2,
-};
+use eframe::egui::{self, Rect, Sense, Ui, UiBuilder, vec2};
 use veil_media::effects::FULL;
 use veil_media::lut::MAX_FILE;
 use veil_media::pick::{self, Outcome};
 use veil_media::{Blur, Filter};
 
 use crate::app::VeilApp;
-use crate::icons::Icon;
 use crate::luts::Library;
 use crate::media::LocalMedia;
-use crate::screens::{bar_menus, call_menus};
+use crate::parts::button::link;
+use crate::parts::layout::{Lane, across, form, rtl};
+use crate::parts::row::{Row, inset_group};
+use crate::parts::text::{self, Place};
+use crate::parts::{notice as notices, switch};
+use crate::screens::bar_menus;
 use crate::screens::swatches::{self, Action, Paint, Swatch};
-use crate::theme::{self, ACCENT, MUTED, RAISED, RAISED_HOVER, TEXT};
-use crate::widgets::{ControlState, control};
+use crate::theme::{MUTED, S2, S3, Type};
 
 /// Tooltip for the look's strength.
 pub const LOOK_STRENGTH_HINT: &str =
@@ -46,36 +47,46 @@ pub const MIRROR_HINT: &str =
 pub const FRAMING_HINT: &str = "Keeps faces in view when a tile crops a picture to fill it. \
      Faces are found on this device and nothing is sent. Off keeps every crop centred.";
 
-/// The bar's Effects button and the menu it opens.
-pub fn button(app: &mut VeilApp, ui: &mut Ui) {
-    let effects = control(
-        ui,
-        Icon::Effects,
-        "Effects",
-        "Filters, background blur and mirror",
-        ControlState::default(),
-    );
-    bar_menus::menu(&effects, |ui| effects_menu(app, ui));
+/// The call's Effects panel.
+pub fn panel(app: &mut VeilApp, ui: &mut Ui) {
+    looks(app, ui);
+    ui.add_space(S2);
+    inset_group(ui, |ui| {
+        bar_menus::mirror(app, ui);
+        framing(app, ui);
+    });
 }
 
-fn effects_menu(app: &mut VeilApp, ui: &mut Ui) {
-    call_menus::section(ui, Icon::Effects, "Background blur");
+/// Blur, then the look, in one column.
+pub fn looks(app: &VeilApp, ui: &mut Ui) {
+    ui.spacing_mut().item_spacing.y = S2;
+    text::section(ui, "Background blur");
     blur_menu(app, ui);
-    call_menus::divider(ui);
-    call_menus::section(ui, Icon::Effects, "Filter");
+    ui.add_space(S2);
+    look_section(app, ui);
+}
+
+/// The switch that keeps faces in view.
+pub fn framing(app: &mut VeilApp, ui: &mut Ui) {
+    let mut framing = app.framing.enabled();
+    let row = Row::new("Face framing").hint(FRAMING_HINT);
+    if row.switch(ui, &mut framing).changed() {
+        app.framing.set_enabled(framing);
+    }
+}
+
+/// The look, with Import at the end of its heading.
+fn look_section(app: &VeilApp, ui: &mut Ui) {
+    let heading = text::section(ui, "Filter").rect;
+    let size = vec2(heading.width(), form(ui.ctx()).target());
+    let place = Rect::from_center_size(heading.center(), size);
+    let build = UiBuilder::new().max_rect(place).layout(across(!rtl(ui)));
+    let import = link(&mut ui.new_child(build), "Import LUT…");
+    if import.on_hover_text(IMPORT_HINT).clicked() {
+        start_import(&app.luts);
+    }
     look_menu(app, ui);
-    call_menus::divider(ui);
-    let mirrored = app.media.mirror();
-    let mirror = call_menus::toggle_button(ui, Icon::Mirror, "Mirror my camera", mirrored);
-    if mirror.on_hover_text(MIRROR_HINT).clicked() {
-        app.media.set_mirror(!mirrored);
-    }
-    ui.add_space(4.0);
-    let framing = app.framing.enabled();
-    let button = call_menus::toggle_button(ui, Icon::People, "Face framing", framing);
-    if button.on_hover_text(FRAMING_HINT).clicked() {
-        app.framing.set_enabled(!framing);
-    }
+    notice(ui, &app.luts);
 }
 
 /// Opens the system's file chooser for a `.cube` file. Does nothing if one is open.
@@ -160,41 +171,35 @@ pub fn blur_label(blur: Blur) -> &'static str {
 /// A Strength row: the word, a 0 to 100% slider and the value. Returns the new percent when
 /// it moved.
 pub fn strength(ui: &mut Ui, id: &str, percent: u8, hint: &str) -> Option<u8> {
-    let mut changed = None;
     ui.push_id(id, |ui| {
-        ui.horizontal(|ui| {
-            ui.spacing_mut().item_spacing.x = 8.0;
-            let (label, _) = ui.allocate_exact_size(vec2(58.0, 24.0), Sense::hover());
-            ui.painter().text(
-                label.left_center(),
-                Align2::LEFT_CENTER,
-                "Strength",
-                FontId::proportional(12.5),
-                MUTED,
-            );
-            let mut value = f32::from(percent) / 100.0;
-            let width = (ui.available_width() - 44.0).max(40.0);
-            let moved = call_menus::slider(ui, &mut value, 1.0, width, "Strength")
-                .on_hover_text(hint)
-                .changed();
-            if moved {
-                changed = Some((value * 100.0).round().clamp(0.0, f32::from(FULL)) as u8);
-            }
-            let (text, _) = ui.allocate_exact_size(vec2(36.0, 24.0), Sense::hover());
-            ui.painter().text(
-                text.right_center(),
-                Align2::RIGHT_CENTER,
-                format!("{}%", changed.unwrap_or(percent)),
-                FontId::proportional(12.5),
-                MUTED,
-            );
-        });
-    });
-    changed
+        let width = ui.available_width();
+        let word = text::line(ui, "Strength", Type::Small, width / 3.0);
+        let widest = text::line(ui, "100%", Type::Small, width).size().x;
+        let height = form(ui.ctx()).target().max(word.size().y);
+        let (rect, _) = ui.allocate_exact_size(vec2(width, height), Sense::hover());
+        let mut lane = Lane::new(ui, rect, 0.0);
+        let at = lane.start(word.size().x);
+        text::paint(ui, at, word, Place::Start, MUTED);
+        lane.start(S3);
+        let value_at = lane.end(widest);
+        lane.end(S3);
+        let mut value = f32::from(percent) / 100.0;
+        let mut inside = ui.new_child(UiBuilder::new().max_rect(lane.rest()));
+        let level = switch::level(&mut inside, "Strength", &mut value, 1.0);
+        let changed = level
+            .on_hover_text(hint)
+            .changed()
+            .then(|| (value * 100.0).round().clamp(0.0, f32::from(FULL)) as u8);
+        let shown = format!("{}%", changed.unwrap_or(percent));
+        let shown = text::line(ui, &shown, Type::Small, widest + 1.0);
+        text::paint(ui, value_at, shown, Place::End, MUTED);
+        changed
+    })
+    .inner
 }
 
-/// The Effects menu's look section: one grid of swatches for the built-in Filters and the
-/// imported LUTs (`swatches.rs`), Import, and the look's strength.
+/// The look: one grid of swatches for the built-in Filters and the
+/// imported LUTs (`swatches.rs`), and the look's strength.
 pub fn look_menu(app: &VeilApp, ui: &mut Ui) {
     let chosen = app.media.lut().map(|look| look.name);
     // Favourites first, then the rest, each in name order.
@@ -210,7 +215,11 @@ pub fn look_menu(app: &VeilApp, ui: &mut Ui) {
         lut: true,
         favourite: app.luts.is_favourite(name),
     }));
-    match swatches::grid(ui, &cells) {
+    match swatches::grid(
+        ui,
+        swatches::looks(ui.available_width(), cells.len()),
+        &cells,
+    ) {
         Some(Action::Choose(i)) if i < first_lut => app.media.set_filter(Filter::ALL[i]),
         Some(Action::Choose(i)) => choose_lut(app, &names[i - first_lut]),
         Some(Action::Remove(i)) if i >= first_lut => {
@@ -225,12 +234,6 @@ pub fn look_menu(app: &VeilApp, ui: &mut Ui) {
         }
         Some(Action::Remove(_) | Action::Favourite(_)) | None => {}
     }
-    ui.add_space(4.0);
-    let import = call_menus::toggle_button(ui, Icon::Folder, "Import LUT…", false);
-    if import.on_hover_text(IMPORT_HINT).clicked() {
-        start_import(&app.luts);
-    }
-    notice(ui, &app.luts);
     if let Some(p) = strength(
         ui,
         "look strength",
@@ -241,9 +244,9 @@ pub fn look_menu(app: &VeilApp, ui: &mut Ui) {
     }
 }
 
-/// The Effects menu's blur section: Off, Light and Strong, then its strength.
+/// Blur: Off, Light and Strong, then its strength.
 pub fn blur_menu(app: &VeilApp, ui: &mut Ui) {
-    blur_switch(ui, &app.media);
+    blur_choice(ui, &app.media);
     if app.media.blur() != Blur::Off
         && let Some(p) = strength(
             ui,
@@ -256,100 +259,50 @@ pub fn blur_menu(app: &VeilApp, ui: &mut Ui) {
     }
 }
 
-/// Why the last import or removal failed, in small red text, until the next try.
+/// Why the last import or removal failed, until the next try.
 pub fn notice(ui: &mut Ui, luts: &Library) {
     if let Some(why) = luts.notice() {
-        ui.label(egui::RichText::new(why).small().color(theme::DANGER_TEXT));
+        notices::error(ui, &why);
     }
 }
 
-/// Off, Light and Strong side by side; the chosen one filled. Sets blur when another is
-/// clicked, and shows the notice if blur turned itself off.
-pub fn blur_switch(ui: &mut Ui, media: &LocalMedia) {
+/// Off, Light and Strong as pictures of what others see. Sets blur when another is pressed,
+/// and says why if blur turned itself off.
+fn blur_choice(ui: &mut Ui, media: &LocalMedia) {
     let current = media.blur();
-    let (rect, frame) = ui.allocate_exact_size(vec2(ui.available_width(), 34.0), Sense::hover());
-    frame.on_hover_text(
-        "Blur is not a privacy guarantee: edges and hair can show what is behind you.",
-    );
-    ui.painter()
-        .rect_filled(rect, CornerRadius::same(8), RAISED);
-    let w = (rect.width() - 6.0) / Blur::ALL.len() as f32;
-    for (i, blur) in Blur::ALL.into_iter().enumerate() {
-        let part = Rect::from_min_size(
-            pos2(rect.left() + 3.0 + i as f32 * w, rect.top() + 3.0),
-            vec2(w, rect.height() - 6.0),
-        );
-        let label = blur_label(blur);
-        let chosen = blur == current;
-        let response = ui.interact(part, ui.scope_id().with(("blur", i)), Sense::click());
-        response.widget_info(|| WidgetInfo::selected(Role::RadioButton, true, chosen, label));
-        let painter = ui.painter();
-        let fill = if chosen {
-            ACCENT
-        } else if response.hovered() {
-            RAISED_HOVER
-        } else {
-            Color32::TRANSPARENT
-        };
-        painter.rect_filled(part, CornerRadius::same(6), fill);
-        if chosen {
-            call_menus::chosen_edge(painter, part, 6);
-        }
-        if response.has_focus() {
-            painter.rect_stroke(part, 6, Stroke::new(2.0, TEXT), StrokeKind::Inside);
-        }
-        painter.text(
-            part.center(),
-            Align2::CENTER_CENTER,
-            label,
-            FontId::proportional(13.0),
-            if chosen { Color32::WHITE } else { TEXT },
-        );
-        if response.clicked() && !chosen {
-            media.set_blur(blur);
-        }
-    }
-    if let Some(notice) = media.blur_notice() {
-        ui.add_space(4.0);
-        ui.label(
-            egui::RichText::new(notice)
-                .small()
-                .color(theme::DANGER_TEXT),
+    let cells: Vec<Swatch> = Blur::ALL
+        .into_iter()
+        .map(|blur| {
+            let name = blur_label(blur).to_owned();
+            Swatch {
+                short: name.clone(),
+                full: name,
+                chosen: blur == current,
+                paint: Paint::Blur(blur),
+                lut: false,
+                favourite: false,
+            }
+        })
+        .collect();
+    let chosen = ui.push_id("blur", |ui| {
+        swatches::grid_with(
+            ui,
+            swatches::backgrounds(ui.available_width()),
+            &cells,
+            "Blur is not a privacy guarantee: edges and hair can show what is behind you.",
         )
-        .on_hover_text("Turn the camera on again when fewer apps are running, or turn blur off.");
+    });
+    if let Some(Action::Choose(i)) = chosen.inner {
+        media.set_blur(Blur::ALL[i]);
     }
+    blur_notice(ui, media);
 }
 
-#[cfg(all(test, windows))]
-mod tests {
-    use super::*;
-    use crate::parts::layout::Form;
-    use crate::parts::testing::{Bench, painted};
-
-    /// The edges in the mark colour, which show what is chosen without relying on the fill.
-    fn edges(output: &egui::FullOutput) -> Vec<Rect> {
-        let edge = |shape: &egui::epaint::ClippedShape| match &shape.shape {
-            egui::Shape::Rect(rect) if rect.stroke.color == theme::LINK => Some(rect.rect),
-            _ => None,
-        };
-        output.shapes.iter().filter_map(edge).collect()
-    }
-
-    #[test]
-    fn only_what_is_chosen_has_an_edge() {
-        let mut bench = Bench::new(Form::Desktop, false);
-        let media = LocalMedia::new(bench.ctx.clone());
-        media.set_blur(Blur::Strong);
-        let output = bench.frame(|ui| blur_switch(ui, &media));
-        let words = painted(&output, blur_label(Blur::Strong));
-        let found = edges(&output);
-        assert_eq!(found.len(), 1, "{found:?}");
-        assert!(words.is_some_and(|words| found[0].contains_rect(words)));
-        for on in [false, true] {
-            let output = bench.frame(|ui| {
-                call_menus::toggle_button(ui, Icon::Mirror, "Mirror my camera", on);
-            });
-            assert_eq!(edges(&output).len(), usize::from(on));
-        }
+/// Why blur turned itself off, if it did.
+pub fn blur_notice(ui: &mut Ui, media: &LocalMedia) {
+    if let Some(why) = media.blur_notice() {
+        notices::error(ui, &why).on_hover_text(
+            "Turn the camera on again when fewer apps are running, or turn blur off.",
+        );
     }
 }

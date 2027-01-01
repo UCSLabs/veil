@@ -266,7 +266,7 @@ impl CallView {
         let stay = control_bar(self, app, ui) && verify_stay;
         self.lobby_alerts = app.lobby_alerts;
         if let Some(panel) = self.panel {
-            panels::show(self, &app.media.playback(), ui, panel, now);
+            panels::show(self, app, ui, panel, now);
         }
         app.lobby_alerts = self.lobby_alerts;
         crate::lobby_reminder::show(self, ui.ctx(), now);
