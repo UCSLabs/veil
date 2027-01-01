@@ -1,11 +1,12 @@
-//! The phone's Invite sheet for a host: the QR code, how long links work, whether guests can
-//! reach the call, and Copy link in reach of a thumb.
+//! The phone's Invite sheet for a host: the QR code, the full link for a guest the short one cannot
+//! reach, how long links work, whether guests can reach the call, and Copy link in reach of a
+//! thumb.
 //!
 //! Invariant: Copy link never scrolls away. On a small screen what is above it scrolls.
 
 use super::waiting;
 use crate::icons::Icon;
-use crate::parts::button::Button;
+use crate::parts::button::{Button, centred_link};
 use crate::parts::layout::{column, rtl};
 use crate::parts::row::inset_group;
 use crate::parts::text;
@@ -38,6 +39,12 @@ pub fn invitation(view: &mut CallView, ui: &mut egui::Ui) {
                 ui.with_layout(layout, |ui| {
                     let side = SIDE.min(screen * 0.36);
                     crate::invite_qr::code(ui, &view.call.invite_full, side);
+                    if view.call.invite != view.call.invite_full {
+                        let full = centred_link(ui, "Copy full link");
+                        if full.on_hover_text(invite::FULL_HINT).clicked() {
+                            view.copy_full_invite(ui.ctx());
+                        }
+                    }
                     inset_group(ui, |ui| invite::until_end(view, ui, ""));
                     let life = invite::lifetime_text(&view.call, invite::now_unix());
                     text::centred(ui, &life, Type::Small, MUTED);
@@ -47,7 +54,7 @@ pub fn invitation(view: &mut CallView, ui: &mut egui::Ui) {
             });
         let copy = Button::primary("Copy link")
             .icon(Icon::Copy)
-            .hint(waiting::COPY_HINT)
+            .hint(invite::COPY_HINT)
             .wide()
             .show(ui);
         if copy.clicked() {

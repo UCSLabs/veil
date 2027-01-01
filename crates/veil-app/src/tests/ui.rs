@@ -56,7 +56,11 @@ pub struct Page {
     size: Vec2,
     time: f64,
     nodes: Vec<Node>,
+    ids: Vec<NodeId>,
+    focus: Option<NodeId>,
     painted: Vec<String>,
+    /// Where the last frame drew shapes that are not text, and the fill of each box.
+    drawn: Vec<(egui::Rect, egui::Color32)>,
     commands: Vec<OutputCommand>,
 }
 
@@ -96,7 +100,10 @@ impl Page {
             size,
             time: 0.0,
             nodes: Vec::new(),
+            ids: Vec::new(),
+            focus: None,
             painted: Vec::new(),
+            drawn: Vec::new(),
             commands: Vec::new(),
         };
         page.settle();
@@ -124,15 +131,20 @@ impl Page {
         let mut output = self.ctx.run_ui(input, |ui| draw(app, ui));
         output.textures_delta.clear();
         self.painted.clear();
+        self.drawn.clear();
         for shape in &output.shapes {
+            let fill = match &shape.shape {
+                egui::Shape::Rect(rect) => rect.fill,
+                _ => egui::Color32::TRANSPARENT,
+            };
+            self.drawn.push((shape.shape.visual_bounding_rect(), fill));
             collect_text(&shape.shape, &mut self.painted);
         }
         self.commands.append(&mut output.platform_output.commands);
-        self.nodes = output
-            .platform_output
-            .accesskit_update
-            .map(in_reading_order)
-            .unwrap_or_default();
+        let update = output.platform_output.accesskit_update;
+        self.focus = update.as_ref().map(|update| update.focus);
+        let ordered = update.map(in_reading_order).unwrap_or_default();
+        (self.ids, self.nodes) = ordered.into_iter().unzip();
     }
 
     pub fn settle(&mut self) {
@@ -151,6 +163,13 @@ impl Page {
     /// Whether `text` is on the page: a control's whole name, or part of any painted text.
     pub fn shows(&self, text: &str) -> bool {
         self.node(text).is_some() || self.painted.iter().any(|line| line.contains(text))
+    }
+
+    /// What has the keyboard.
+    pub fn focused(&self) -> Option<String> {
+        let id = self.focus?;
+        let (_, node) = self.ids.iter().zip(&self.nodes).find(|(one, _)| **one == id)?;
+        name_of(node).map(str::to_owned)
     }
 
     #[track_caller]
@@ -209,6 +228,18 @@ impl Page {
         places
     }
 
+    /// Whether an icon or other shape is drawn inside `rect`.
+    pub fn draws_in(&self, rect: egui::Rect) -> bool {
+        let inside = |drawn: egui::Rect| drawn.is_positive() && rect.contains_rect(drawn);
+        self.drawn.iter().any(|(drawn, _)| inside(*drawn))
+    }
+
+    /// How many accent buttons are on the page.
+    pub fn accents(&self) -> usize {
+        let accent = |fill: egui::Color32| fill == crate::theme::ACCENT;
+        self.drawn.iter().filter(|(_, fill)| accent(*fill)).count()
+    }
+
     /// Whether a switch, tick or choice is on.
     #[track_caller]
     pub fn is_on(&self, name: &str) -> bool {
@@ -245,6 +276,21 @@ impl Page {
             self.frame(vec![Event::PointerButton {
                 pos: at,
                 button,
+                pressed,
+                modifiers: Modifiers::NONE,
+            }]);
+        }
+        self.settle();
+    }
+
+    /// Presses at `from` and lets go at `to`.
+    pub fn drag(&mut self, from: Pos2, to: Pos2) {
+        self.frame(vec![Event::PointerMoved(from)]);
+        for (pos, pressed) in [(from, true), (to, false)] {
+            self.frame(vec![Event::PointerMoved(pos)]);
+            self.frame(vec![Event::PointerButton {
+                pos,
+                button: PointerButton::Primary,
                 pressed,
                 modifiers: Modifiers::NONE,
             }]);
@@ -362,14 +408,16 @@ fn draw_phone(app: &mut VeilApp, ui: &mut egui::Ui) {
 }
 
 /// The nodes as a screen reader walks them, so tests do not depend on a hash map's order.
-fn in_reading_order(update: TreeUpdate) -> Vec<Node> {
+fn in_reading_order(update: TreeUpdate) -> Vec<(NodeId, Node)> {
     let mut nodes: HashMap<NodeId, Node> = update.nodes.into_iter().collect();
     let mut next: Vec<NodeId> = update.tree.map(|tree| tree.root).into_iter().collect();
     let mut ordered = Vec::with_capacity(nodes.len());
-    while let Some(node) = next.pop().map(|id| nodes.remove(&id)) {
-        let Some(node) = node else { continue };
+    while let Some(id) = next.pop() {
+        let Some(node) = nodes.remove(&id) else {
+            continue;
+        };
         next.extend(node.children().iter().rev());
-        ordered.push(node);
+        ordered.push((id, node));
     }
     ordered
 }

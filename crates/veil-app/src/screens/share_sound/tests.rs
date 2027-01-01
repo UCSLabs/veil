@@ -32,15 +32,23 @@ fn your_share_always_says_whether_sound_goes_with_it() {
         ..NORMAL
     };
     for (shown, says) in [
-        (Shown::Silent, "Sound off"),
+        (Shown::Silent(AGAIN), "Sound off"),
         (Shown::Yours(NORMAL), "Sending sound"),
         (Shown::Yours(muted), "Sound muted"),
     ] {
         let mut bench = Bench::new(Form::Desktop, false);
         let found = drawn(&mut bench, picture(800.0, 450.0), shown);
         named(&found, says);
-        assert_eq!(has(&found, "Computer sound"), shown != Shown::Silent);
+        assert_eq!(has(&found, "Computer sound"), says != "Sound off");
     }
+}
+
+#[test]
+fn sound_that_cannot_be_sent_gives_the_reason_not_a_way_to_include_it() {
+    let why = SoundSupport::Unavailable("Not on this computer");
+    assert_eq!(why_silent(Some(why), AGAIN), "Not on this computer");
+    assert_eq!(why_silent(Some(SoundSupport::Ready), AGAIN), AGAIN);
+    assert!(!AGAIN.contains("Change"), "the call window has no Change");
 }
 
 #[test]

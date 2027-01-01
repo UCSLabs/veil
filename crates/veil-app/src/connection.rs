@@ -464,7 +464,7 @@ impl Store {
             && (settings.has_servers() || !name.eq_ignore_ascii_case(DEFAULT_NAME))
         {
             return Err(SaveError::Setup(String::from(
-                "Default keeps blank servers. Give these settings a new setup name, then save.",
+                "Default keeps blank servers. Use New setup from Default to save these settings.",
             )));
         }
         if self

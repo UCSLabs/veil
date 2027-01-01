@@ -43,11 +43,11 @@ pub fn show(view: &mut CallView, ctx: &egui::Context) -> bool {
     };
     match ask.stage {
         Stage::Asked => {
-            waiting(view, ctx, &ask.name);
+            waiting(view, ctx, ask.id, &ask.name);
             true
         }
         Stage::Incoming { .. } => {
-            notice(view, ctx, &ask.name);
+            notice(view, ctx, ask.id, &ask.name);
             true
         }
         Stage::Comparing { same } => compare(view, ctx, ask.id, &ask.name, same),
@@ -59,7 +59,7 @@ pub fn show(view: &mut CallView, ctx: &egui::Context) -> bool {
 fn card<R>(
     ctx: &egui::Context,
     key: &str,
-    name: &str,
+    (id, name): (u32, &str),
     (title, detail): (&str, &str),
     buttons: impl FnOnce(&mut Ui) -> R,
 ) -> R {
@@ -77,7 +77,7 @@ fn card<R>(
                     ui.set_width(width - 2.0 * S4);
                     ui.spacing_mut().item_spacing = vec2(S3, S4);
                     ui.horizontal(|ui| {
-                        avatar(ui, 40.0, name, name.as_bytes());
+                        avatar(ui, 40.0, name, &id.to_le_bytes());
                         ui.with_layout(column(rtl(ui)), |ui| {
                             ui.spacing_mut().item_spacing.y = S1;
                             let line = text::label(ui, title, Type::Bar);
@@ -96,10 +96,10 @@ fn card<R>(
         .inner
 }
 
-fn notice(view: &mut CallView, ctx: &egui::Context, name: &str) {
+fn notice(view: &mut CallView, ctx: &egui::Context, id: u32, name: &str) {
     let title = format!("{name} wants to verify you", name = short_name(name));
     let detail = "You'll read one number aloud to each other.";
-    let (later, accept) = card(ctx, "notice", name, (&title, detail), |ui| {
+    let (later, accept) = card(ctx, "notice", (id, name), (&title, detail), |ui| {
         pair(
             ui,
             Button::secondary("Not now").size(Size::Dialog),
@@ -114,9 +114,9 @@ fn notice(view: &mut CallView, ctx: &egui::Context, name: &str) {
 }
 
 /// Your ask, still waiting for them, with a way to stop waiting.
-fn waiting(view: &mut CallView, ctx: &egui::Context, name: &str) {
+fn waiting(view: &mut CallView, ctx: &egui::Context, id: u32, name: &str) {
     let title = format!("Waiting for {name} to accept", name = short_name(name));
-    let cancel = card(ctx, "waiting", name, (&title, ""), |ui| {
+    let cancel = card(ctx, "waiting", (id, name), (&title, ""), |ui| {
         Button::secondary("Cancel")
             .size(Size::Dialog)
             .wide()

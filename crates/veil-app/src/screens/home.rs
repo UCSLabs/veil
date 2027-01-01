@@ -8,15 +8,18 @@
 //! - An invite is checked here (signature, expiry) before any device or network starts, so a
 //!   bad link is reported where it was pasted. A short link is checked for its form only: the
 //!   invite it stands for is fetched and verified when the call starts.
+//! - What is in the corners has a strip of its own, so nothing scrolls under it.
+//! - While you change your name on the phone, its input is with the actions, which stay above the
+//!   keyboard.
 //! - Every problem kept in `VeilApp::home_error` is on screen: under the name or the link when it
 //!   is about them, otherwise on a line of its own.
 
-use eframe::egui::{self, Id, Layout, Rect, Ui, UiBuilder, vec2};
+use eframe::egui::{self, Frame, Id, Layout, Panel, Rect, Ui, UiBuilder, vec2};
 
 use super::home_setup;
 use crate::app::{Screen, VeilApp};
 use crate::icons::Icon;
-use crate::parts::button::{Button, Size};
+use crate::parts::button::{Button, Size, centred_link};
 use crate::parts::field::Field;
 use crate::parts::layout::{Form, Lane, across, form, rtl};
 use crate::parts::page::{self, Part};
@@ -36,6 +39,8 @@ const LOGO: f32 = 96.0;
 const CORNER: f32 = 40.0;
 const NO_NAME: &str = "Enter your name first.";
 const NEW_CALL: &str = "Check your camera and microphone, then start the call and share an invite link. People you invite wait in the lobby until you admit them.";
+
+const JOIN: &str = "Veil checks the link before it opens your camera or connects. You can check your camera and microphone before you ask to join.";
 
 /// How your name is shown.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -164,18 +169,19 @@ fn first_run(app: &mut VeilApp, ui: &mut Ui, state: &mut State) {
 }
 
 fn home(app: &mut VeilApp, ui: &mut Ui, state: &mut State, update: Option<&update::Update>) {
-    let area = ui.available_rect_before_wrap();
+    corners(app, ui, state, update);
     if form(ui.ctx()) == Form::Desktop {
-        return desktop(app, ui, state, update, area);
+        return desktop(app, ui, state);
     }
+    // Read once: the actions are drawn first and may end the editing.
+    let editing = state.naming == Naming::Editing;
     page::start(ui, "home", page::COLUMN, |ui, part| match part {
-        Part::Body => {
-            corners(app, ui, state, update, area);
-            let chips = if update.is_some() { 2.0 } else { 1.0 };
-            ui.add_space(chips * (Form::Phone.target() + S2));
-            you(app, ui, state);
-        }
+        Part::Body if editing => logo(ui),
+        Part::Body => you(app, ui, state),
         Part::Actions => {
+            if editing {
+                your_name(app, ui, state);
+            }
             nearby(app, ui);
             invite_field(app, ui, state);
             let keys = crate::media::lock(&app.keys).problem.clone();
@@ -187,21 +193,12 @@ fn home(app: &mut VeilApp, ui: &mut Ui, state: &mut State, update: Option<&updat
     });
 }
 
-/// Your name, starting and joining, and nearby calls, in one column with the corners over it.
-fn desktop(
-    app: &mut VeilApp,
-    ui: &mut Ui,
-    state: &mut State,
-    update: Option<&update::Update>,
-    area: Rect,
-) {
+/// Your name, starting and joining, and nearby calls, in one column.
+fn desktop(app: &mut VeilApp, ui: &mut Ui, state: &mut State) {
     page::start(ui, "home", page::COLUMN, |ui, part| {
         if part == Part::Actions {
             return;
         }
-        corners(app, ui, state, update, area);
-        // The corners' own line, so that a low window has nothing under them.
-        ui.add_space(CORNER + S2);
         you(app, ui, state);
         new_call(app, ui);
         invite_field(app, ui, state);
@@ -216,18 +213,24 @@ fn you(app: &mut VeilApp, ui: &mut Ui, state: &mut State) {
     your_name(app, ui, state);
 }
 
-/// Settings, a newer Veil and the connection setup in the top corners. `area` is
-/// the page. They stay in place when a small window scrolls.
-fn corners(
-    app: &mut VeilApp,
-    ui: &mut Ui,
-    state: &mut State,
-    update: Option<&update::Update>,
-    area: Rect,
-) {
+/// Settings, a newer Veil and the connection setup in the top corners, in a strip over the page.
+fn corners(app: &mut VeilApp, ui: &mut Ui, state: &mut State, update: Option<&update::Update>) {
     let (form, mirrored) = (form(ui.ctx()), rtl(ui));
     let edge = vec2(form.pick(S6, S4), form.pick(S6, S2));
     let height = form.pick(CORNER, 44.0);
+    // The phone has the update under the other two.
+    let rows = if form == Form::Phone && update.is_some() {
+        2.0
+    } else {
+        1.0
+    };
+    let area = Panel::top("home-corners")
+        .show_separator_line(false)
+        .resizable(false)
+        .exact_size(edge.y + rows * height + (rows - 1.0) * S2)
+        .frame(Frame::new().fill(theme::PAGE))
+        .show(ui, |ui| ui.max_rect())
+        .inner;
     let strip = Rect::from_min_size(
         area.min + edge,
         vec2((area.width() - 2.0 * edge.x).max(1.0), height),
@@ -334,7 +337,8 @@ fn new_call(app: &mut VeilApp, ui: &mut Ui) {
 
 /// The invite link, with Join inside it, and what is wrong with the last one. While the phone's
 /// field has nothing to join with, its button pastes: when it is empty, and when its link was just
-/// refused. Pasting takes the refusal away, so the same link can be tried again.
+/// refused. Pasting takes the refusal away, so the same link can be tried again. With a link to
+/// join, pasting another is a choice under it: the link of the last call is still there.
 fn invite_field(app: &mut VeilApp, ui: &mut Ui, state: &mut State) {
     let form = form(ui.ctx());
     let error = app.home_error.clone().filter(|e| e != NO_NAME);
@@ -354,10 +358,13 @@ fn invite_field(app: &mut VeilApp, ui: &mut Ui, state: &mut State) {
     field = if pastes {
         field.submit("Paste", true)
     } else {
-        field.submit("Join", true)
+        field.submit("Join", true).submit_hint(JOIN)
     };
-    if field.show(ui).submitted {
-        if pastes {
+    let submitted = field.show(ui).submitted;
+    let another =
+        form == Form::Phone && !pastes && centred_link(ui, "Paste another link").clicked();
+    if submitted || another {
+        if pastes || another {
             if refusal.is_some() {
                 state.refused = None;
                 app.home_error = None;

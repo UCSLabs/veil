@@ -20,11 +20,14 @@ use crate::parts::layout::{Form, Lane, across, form, rtl};
 use crate::parts::{switch, text};
 use crate::screens::call_menus::percent;
 use crate::screens::share::dock::slot;
-use crate::share::SoundState;
+use crate::share::{SoundState, SoundSupport};
 use crate::theme::{ON_FILL, OVERLAY_LABEL, R_SM, S1, S2, S3, Type};
 use crate::volume::{SPEAKER_MAX, ShareLevel};
 
 const LEVEL_W: f32 = 100.0;
+/// The call window has no Change button: that is on the floating bar, which may be hidden.
+const AGAIN: &str =
+    "Your computer's sound is not shared. To include it, stop and share again.";
 
 /// Whose share a stage shows.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -40,8 +43,8 @@ pub enum Owner {
 /// What the strip shows.
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Shown {
-    /// Your share, without your computer's sound.
-    Silent,
+    /// Your share, without your computer's sound, and how to include it or why it cannot be.
+    Silent(&'static str),
     Yours(ShareLevel),
     Theirs(ShareLevel),
 }
@@ -52,7 +55,7 @@ pub fn overlay(ui: &mut Ui, rect: Rect, app: &VeilApp, owner: Owner) {
     let playback = app.media.playback();
     let shown = match owner {
         Owner::You if form(ui.ctx()) == Form::Phone => return,
-        Owner::You => yours(&state),
+        Owner::You => yours(&state, why_silent(app.share.sound.known_support(), AGAIN)),
         Owner::Them {
             sounding: false, ..
         } => return,
@@ -70,14 +73,26 @@ pub fn overlay(ui: &mut Ui, rect: Rect, app: &VeilApp, owner: Owner) {
     }
 }
 
-fn yours(state: &SoundState) -> Shown {
+/// Why no sound goes out: the reason this computer cannot send it, or else `include`, which
+/// says how to.
+pub(crate) fn why_silent(
+    support: Option<SoundSupport>,
+    include: &'static str,
+) -> &'static str {
+    match support {
+        Some(SoundSupport::Unavailable(why)) => why,
+        Some(SoundSupport::Ready) | None => include,
+    }
+}
+
+fn yours(state: &SoundState, silent: &'static str) -> Shown {
     if state.is_on() {
         Shown::Yours(ShareLevel {
             volume: state.level(),
             muted: state.muted(),
         })
     } else {
-        Shown::Silent
+        Shown::Silent(silent)
     }
 }
 
@@ -85,19 +100,20 @@ fn yours(state: &SoundState) -> Shown {
 fn strip(ui: &mut Ui, rect: Rect, shown: Shown) -> Option<ShareLevel> {
     let target = form(ui.ctx()).target();
     let says = match shown {
-        Shown::Silent => "Sound off",
+        Shown::Silent(_) => "Sound off",
         Shown::Yours(level) if level.muted => "Sound muted",
         Shown::Yours(_) => "Sending sound",
         Shown::Theirs(_) => "",
     };
     let words = text::line(ui, says, Type::Small, f32::INFINITY);
+    let silent = matches!(shown, Shown::Silent(_));
     let words_w = if says.is_empty() {
         0.0
     } else {
-        S3 + words.size().x.ceil() + if shown == Shown::Silent { S3 } else { S2 }
+        S3 + words.size().x.ceil() + if silent { S3 } else { S2 }
     };
-    let button_w = if shown == Shown::Silent { 0.0 } else { target };
-    let level_w = if shown == Shown::Silent {
+    let button_w = if silent { 0.0 } else { target };
+    let level_w = if silent {
         0.0
     } else {
         S1 + LEVEL_W + S2
@@ -140,10 +156,9 @@ fn said(ui: &mut Ui, says: &str, words: std::sync::Arc<egui::Galley>, shown: Sho
     let (rect, response) = ui.allocate_exact_size(size, egui::Sense::hover());
     response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, true, says));
     text::paint(ui, rect, words, text::Place::Start, ON_FILL);
-    let hint = if shown == Shown::Silent {
-        "Your computer's sound is not shared. Press Change to include it."
-    } else {
-        "Your computer's sound goes out with your share. Call sound is left out."
+    let hint = match shown {
+        Shown::Silent(why) => why,
+        _ => "Your computer's sound goes out with your share. Call sound is left out.",
     };
     response.on_hover_text(hint);
 }

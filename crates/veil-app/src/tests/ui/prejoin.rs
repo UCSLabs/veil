@@ -24,11 +24,7 @@ fn pre_join(host: bool) -> Page {
 const MIC: &str = "Microphone off, System default";
 
 fn devices(camera: Device, mic: Device) -> Devices {
-    Devices {
-        camera,
-        mic,
-        ask: false,
-    }
+    Devices { camera, mic }
 }
 
 fn failed() -> Device {
@@ -146,8 +142,8 @@ fn devices_that_do_not_work_look_off_and_you_can_still_join() {
     page.expect("Veil can't use your camera or microphone");
     page.expect("Veil can't use your microphone");
     page.expect("Camera unavailable");
-    page.hover("Veil can't use your camera or microphone");
-    page.expect("capture failed: open");
+    let reasons = page.painted.iter().filter(|t| t.contains("capture failed: open"));
+    assert_eq!(reasons.count(), 2, "on the preview and under the microphone");
     // The demo, so that no engine starts.
     page.app.demo = true;
     (page.app.want_camera, page.app.want_mic) = (true, true);
@@ -345,6 +341,15 @@ fn the_calls_settings_are_on_the_page() {
     page.click("Data use, Audio");
     assert_eq!(page.app.data_use.get(), DataUse::AudioOnly);
     assert!(page.is_on("Data use, Audio"));
+}
+
+#[test]
+fn data_use_says_while_auto_is_saving() {
+    let mut page = tall();
+    page.expect_none("Auto: saving data");
+    page.app.data_use.set_auto_saving(true);
+    page.settle();
+    page.expect("Auto: saving data");
 }
 
 #[test]

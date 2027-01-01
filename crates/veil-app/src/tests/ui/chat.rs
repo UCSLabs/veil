@@ -2,7 +2,7 @@
 
 use std::time::Instant;
 
-use eframe::egui::{Key, Modifiers};
+use eframe::egui::{Event, Key, Modifiers, vec2};
 
 use super::{Page, live};
 use crate::model::Action;
@@ -11,7 +11,7 @@ use crate::screens::panels::Panel;
 fn chatting() -> Page {
     let mut page = Page::desktop();
     let mut call = live(false, &["Ana"]);
-    call.receive("Ana".into(), Some(7), "Good morning".into(), Instant::now());
+    call.receive(1, "Ana".into(), Some(7), "Good morning".into(), Instant::now());
     page.show_call(call);
     page.click("Chat");
     page
@@ -21,7 +21,7 @@ fn chatting() -> Page {
 fn opening_chat_shows_the_message_and_clears_unread() {
     let mut page = Page::desktop();
     let mut call = live(false, &["Ana"]);
-    call.receive("Ana".into(), Some(7), "Good morning".into(), Instant::now());
+    call.receive(1, "Ana".into(), Some(7), "Good morning".into(), Instant::now());
     page.show_call(call);
     assert_eq!(page.view().call.unread, 1);
     page.click("Chat");
@@ -110,9 +110,28 @@ fn a_long_word_stays_inside_the_panel() {
     let mut page = Page::desktop();
     let mut call = live(false, &["Ana"]);
     let long = "a".repeat(400);
-    call.receive("Ana".into(), Some(7), long.clone(), Instant::now());
+    call.receive(1, "Ana".into(), Some(7), long.clone(), Instant::now());
     call.send(&long, Instant::now());
     page.show_call(call);
     page.click("Chat");
     page.fits();
+}
+
+#[test]
+fn a_message_can_be_selected_and_copied_without_reacting() {
+    for id in [Some(7), None] {
+        let mut page = Page::desktop();
+        let mut call = live(false, &["Ana"]);
+        call.receive(1, "Ana".into(), id, "Good morning".into(), Instant::now());
+        page.show_call(call);
+        page.click("Chat");
+        let words = page.rect("Good morning");
+        page.drag(
+            words.left_center() + vec2(1.0, 0.0),
+            words.right_center() - vec2(1.0, 0.0),
+        );
+        page.frame(vec![Event::Copy]);
+        assert_eq!(page.copied(), Some("Good morning"));
+        page.expect_none("🎉");
+    }
 }

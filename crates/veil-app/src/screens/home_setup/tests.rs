@@ -56,7 +56,7 @@ fn trouble_is_said_in_words_and_explained() {
     let mut store = Store::open(None);
     store.problem = Some(String::from("Nothing was saved."));
     let found = summary(&store);
-    assert_eq!(found.label, "Default · Internet + local · Check settings");
+    assert_eq!(found.label, "Check settings · Default · Internet + local");
     assert_eq!(found.meaning, Meaning::Warn);
     assert_eq!(found.hint, "Nothing was saved.");
 }

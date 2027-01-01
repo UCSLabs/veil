@@ -24,6 +24,7 @@ All notable changes to Veil. Dates are dd/mm/yyyy.
 - **An invite that has expired or is broken says so where you pasted it.**
 - **People, Chat and Security are redrawn.** Each has its main button at the foot, in reach of a
   thumb on the phone. Invite, the lobby and everyone in the call are short lists.
+- **Click anywhere on a LUT to use it.** Its star and remove buttons show once it is in use.
 - **The sharing bar says what you share** and whether your computer's sound goes with it.
 - **While you wait to get in, your own picture is the stage**, with one line that says where joining
   stands. The QR code shows its Copy button without scrolling.
@@ -44,8 +45,8 @@ All notable changes to Veil. Dates are dd/mm/yyyy.
 
 - **Someone removed earlier in a call is let back in only after a second Admit** on the phone too.
   One tap was enough there.
-- **The invite card shows less of the link.** It showed the start of a short link's secret, which
-  someone could read in a shared screen. It was never enough to join with.
+- **The invite link no longer shows in a tooltip.** Resting the pointer on Copy invite link showed
+  all of it, which someone could read in a shared screen. The card shows only its start.
 - **A guest who stops waiting, or whom a moderator declines, leaves the lobby.** The row used
   to stay on the host's screen. Their name is forgotten too.
 - **A member whose address changed is still reached directly.** A helper kept telling others

@@ -50,6 +50,8 @@ pub fn still_speaking(loud_at: Option<Instant>, now: Instant) -> bool {
 pub enum Said {
     /// A message; `id` is None from 0.1.11 and earlier.
     Chat {
+        /// The sender's id in this call.
+        person: u32,
         id: Option<u64>,
         text: String,
     },
