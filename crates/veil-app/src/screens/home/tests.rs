@@ -1,6 +1,6 @@
 use super::update::{Pressed, Update, dialog};
 use super::*;
-use crate::parts::testing::{Bench, named};
+use crate::parts::testing::{Bench, named, painted};
 use crate::update::Version;
 
 fn out(install: Install, can_install: bool) -> Update {
@@ -94,6 +94,35 @@ fn the_update_says_what_it_is_and_only_installs_when_asked() {
 }
 
 #[test]
+fn a_chip_at_the_end_of_the_line_keeps_its_dot_before_its_words() {
+    let update = out(Install::Idle, true);
+    for form in [Form::Desktop, Form::Phone] {
+        for mirrored in [false, true] {
+            let mut bench = Bench::new(form, mirrored);
+            let mut place = Rect::NOTHING;
+            let output = bench.frame(|ui| {
+                place = Rect::from_min_size(ui.max_rect().min, vec2(300.0, 44.0));
+                let mirrored = rtl(ui);
+                let chip = update::chip(&mut at_end(ui, place), mirrored, &update).rect;
+                let (edge, end) = if mirrored {
+                    (chip.left(), place.left())
+                } else {
+                    (chip.right(), place.right())
+                };
+                assert!((edge - end).abs() < 0.5, "{chip:?} in {place:?}");
+            });
+            let words = painted(&output, "Veil 0.2.0 is out").map(|rect| rect.center().x);
+            let dot = output.shapes.iter().find_map(|shape| match &shape.shape {
+                egui::Shape::Circle(dot) => Some(dot.center.x),
+                _ => None,
+            });
+            assert!(words.is_some() && dot.is_some(), "{words:?} {dot:?}");
+            assert_eq!(dot < words, !mirrored, "{dot:?} {words:?}");
+        }
+    }
+}
+
+#[test]
 fn an_install_under_way_offers_no_second_one() {
     let update = out(Install::Working(String::from("Downloading 40%")), true);
     let mut bench = Bench::new(Form::Desktop, false);
@@ -101,6 +130,7 @@ fn an_install_under_way_offers_no_second_one() {
         dialog(ui, &update);
     });
     named(&found, "Downloading 40%");
+    named(&found, "Close");
     assert!(!found.iter().any(|node| node.name == "Install and restart"));
 }
 

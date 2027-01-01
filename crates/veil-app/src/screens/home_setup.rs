@@ -108,10 +108,10 @@ fn summary(store: &Store) -> Summary {
     }
 }
 
-/// The chip that names the setup in use.
-pub(super) fn chip(ui: &mut Ui, store: &Store) -> Response {
+/// The chip that names the setup in use. `mirrored` is the screen's direction.
+pub(super) fn chip(ui: &mut Ui, mirrored: bool, store: &Store) -> Response {
     let summary = summary(store);
-    chip::status(ui, &summary.label, summary.meaning, &summary.hint)
+    chip::status(ui, mirrored, &summary.label, summary.meaning, &summary.hint)
 }
 
 /// The desktop's menu of saved setups, opened by the chip.
