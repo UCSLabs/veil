@@ -171,7 +171,8 @@ pub fn mirror(rects: &mut [Rect], area: Rect) {
 }
 
 /// Focus view: the featured cell fills the stage and everyone else sits small in one strip,
-/// along the bottom on a tall area and down the right on a wide one. Input order is kept.
+/// along the bottom on a tall area and down the right on a wide one. Input order is kept. The
+/// strip starts level with the featured cell, at its top or its left, also when it is not full.
 pub fn focus(aspects: &[f32], featured: usize, area: Rect, gap: f32) -> Vec<Rect> {
     let count = aspects.len();
     if count == 0 || !area.is_finite() || area.width() <= 0.0 || area.height() <= 0.0 {
@@ -376,6 +377,19 @@ mod tests {
         );
         assert!((cells[4].bottom() - stage.bottom()).abs() < 2.0);
         assert!((cells[0].width() - 248.0).abs() < 1.0);
+    }
+
+    #[test]
+    fn a_strip_that_is_not_full_starts_level_with_the_speaker() {
+        for size in [vec2(1240.0, 632.0), vec2(600.0, 900.0)] {
+            let stage = Rect::from_min_size(pos2(28.0, 72.0), size);
+            let cells = focus(&[ASPECT; 2], 0, stage, 12.0);
+            if size.x > size.y {
+                assert_eq!(cells[1].top(), cells[0].top());
+            } else {
+                assert_eq!(cells[1].left(), cells[0].left());
+            }
+        }
     }
 
     #[test]

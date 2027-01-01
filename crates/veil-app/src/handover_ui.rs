@@ -329,5 +329,13 @@ pub fn admit_clicked(view: &mut CallView, id: u32) -> bool {
     false
 }
 
+/// Someone who left the lobby between two clicks is asked about afresh if they come back.
+pub fn forget_who_left(view: &mut CallView) {
+    let lobby = &view.call.lobby;
+    view.confirm_admit = view
+        .confirm_admit
+        .filter(|id| lobby.iter().any(|waiting| waiting.id == *id));
+}
+
 #[cfg(all(test, windows))]
 mod tests;

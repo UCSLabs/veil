@@ -4,8 +4,8 @@
 //! Invariants:
 //! - The card rule below is the same on every screen, so nobody's card looks different from
 //!   place to place.
-//! - Cards are drawn at video rate. Everything here is painted from cached text, and a label is
-//!   only copied when "(You)" is added to it.
+//! - Cards are drawn at video rate, so what is drawn here stays cheap: egui keeps the laid-out
+//!   text from frame to frame, and only the short label itself is copied.
 
 use std::borrow::Cow;
 
@@ -59,7 +59,8 @@ pub fn tile_card(ui: &Ui, rect: Rect, tile: &Tile<'_>) -> Rect {
 
 impl Tile<'_> {
     /// The avatar in the middle of a card with no picture, in one of the sizes avatars come in.
-    /// `id` picks the colour: the person's ID, or their name where there is none yet.
+    /// `id` picks the colour: the person's ID, or their name before the call, where there is none
+    /// yet.
     pub fn paint_avatar(&self, ui: &Ui, card: Rect, id: &[u8]) {
         person::paint_avatar(ui, card.center(), avatar_size(card), self.name, id);
     }

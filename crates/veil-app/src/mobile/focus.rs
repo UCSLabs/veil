@@ -131,7 +131,8 @@ pub fn show(view: &mut CallView, app: &VeilApp, ui: &mut egui::Ui, area: Rect) {
         ui.set_opacity(opacity * placement.opacity);
         cover::tile(ui, app, placement.rect, person, look);
         let id = egui::Id::unique(("focus-tile", placement.key));
-        cover::describe(&ui.interact(placement.rect, id, Sense::hover()), person);
+        let tile = ui.interact(placement.rect, id, Sense::hover());
+        cover::describe(&tile, person, false);
     }
     ui.set_opacity(opacity);
     ui.set_clip_rect(clip);

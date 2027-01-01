@@ -102,8 +102,9 @@ pub fn tile(ui: &egui::Ui, app: &VeilApp, rect: Rect, person: &Participant, look
     widgets::card_marks(ui, rect, &tile, person.speaking, look.name);
 }
 
-/// Tells a screen reader who a tile is, with what its marks show.
-pub fn describe(response: &egui::Response, person: &Participant) {
+/// Tells a screen reader who a tile is, with what its marks show, and that it is a button if it
+/// `opens` their menu.
+pub fn describe(response: &egui::Response, person: &Participant, opens: bool) {
     response.widget_info(|| {
         let mut said = if person.is_you {
             format!("{name} (You)", name = person.name)
@@ -115,12 +116,7 @@ pub fn describe(response: &egui::Response, person: &Participant) {
                 said = format!("{said}, {words}");
             }
         }
-        // Your own tile opens nothing.
-        let role = if person.is_you {
-            Role::Image
-        } else {
-            Role::Button
-        };
+        let role = if opens { Role::Button } else { Role::Image };
         WidgetInfo::labeled(role, true, said)
     });
 }
