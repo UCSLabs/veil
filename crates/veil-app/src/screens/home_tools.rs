@@ -3,7 +3,7 @@
 //!
 //! Invariants:
 //! - "New device key" asks once before it replaces the key: the first click says what a new key
-//!   means and arms it, the second replaces it. Opening Settings disarms it.
+//!   means and arms it, the second replaces it. Opening or leaving Settings disarms it.
 //! - The phone shows only what works there: the key and the version. Its Start a call does not
 //!   leave the demo again, so it has no Demo call row.
 
@@ -76,15 +76,16 @@ pub(super) fn replace_key(app: &mut VeilApp, ui: &mut Ui) {
         "This device is {short}. A new key means people who verified you see a new device. Use it if you think your key was copied."
     );
     let armed = app.confirm_new_key;
-    if armed {
-        text::centred(ui, &what, Type::Small, MUTED);
-    }
     let label = if armed {
         "Confirm new key"
     } else {
         "New device key"
     };
+    // The link comes first, so that it keeps the keyboard for the second press.
     let link = danger_link(ui, label).on_hover_text(&what);
+    if armed {
+        text::centred(ui, &what, Type::Small, MUTED);
+    }
     if link.clicked() {
         if armed {
             crate::media::lock(&app.keys).renew();
