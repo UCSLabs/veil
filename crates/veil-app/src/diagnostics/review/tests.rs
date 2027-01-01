@@ -32,6 +32,22 @@ fn review_is_frozen_and_reopening_resets_sensitive_choices() {
 }
 
 #[test]
+fn the_text_is_open_each_time_the_report_opens() {
+    let mut review = Review {
+        call: Some(crate::diagnostics::tests::example()),
+        ..Default::default()
+    };
+    review.open();
+    assert!(review.preview_open);
+    review.preview_open = false;
+    // Refresh keeps the choice; opening it again does not.
+    review.capture();
+    assert!(!review.preview_open);
+    review.open();
+    assert!(review.preview_open);
+}
+
+#[test]
 fn copied_text_is_exactly_the_frozen_preview() {
     let mut review = Review {
         call: Some(crate::diagnostics::tests::example()),

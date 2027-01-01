@@ -1,8 +1,9 @@
 //! The first screen, on desktop and phone: your name, start a call, or join one with an invite
-//! link. With no name yet it is the first run (`home/welcome.rs`).
+//! link. Until you have confirmed a name it is the first run (`home/welcome.rs`).
 //!
-//! Purpose: the ways into a call, in one column. Settings, a newer Veil and the connection setup, a
-//! chip that opens the saved ones (`home_setup.rs`), are in the corners.
+//! Purpose: the ways into a call, in one column. Settings and a newer Veil are in the corners. The
+//! connection setup, a chip that opens the saved ones (`home_setup.rs`), ends the desktop's column
+//! (LAY-01) and has a corner of its own on the phone.
 //!
 //! Invariants:
 //! - An invite is checked here (signature, expiry) before any device or network starts, so a
@@ -24,7 +25,7 @@ use crate::parts::field::Field;
 use crate::parts::layout::{Form, Lane, across, form, rtl};
 use crate::parts::page::{self, Part};
 use crate::parts::{notice, text};
-use crate::theme::{self, S2, S3, S4, S5, S6, Type};
+use crate::theme::{self, S2, S3, S4, S5, S6, S8, Type};
 use crate::update::{self as updater, Install};
 
 mod invite_link;
@@ -45,7 +46,7 @@ const JOIN: &str = "Veil checks the link before it opens your camera or connects
 /// How your name is shown.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 enum Naming {
-    /// A name with a pencil, or the first run if there is none.
+    /// A name with a pencil, or the first run if none is confirmed.
     #[default]
     Shown,
     /// The first run, until Continue.
@@ -90,8 +91,8 @@ impl State {
     }
 
     /// Whether this is the first run. Typing the name there does not end it; Continue does.
-    fn first_run(&mut self, name: &str, form: Form) -> bool {
-        if self.naming == Naming::Shown && name.trim().is_empty() {
+    fn first_run(&mut self, name: &str, named: bool, form: Form) -> bool {
+        if self.naming == Naming::Shown && (!named || name.trim().is_empty()) {
             self.naming = Naming::Welcome;
             // The phone would open its keyboard over the words.
             self.focus_name = form == Form::Desktop;
@@ -119,7 +120,7 @@ pub fn show(app: &mut VeilApp, ui: &mut Ui) {
     {
         ctx.send_viewport_cmd(egui::ViewportCommand::Close);
     }
-    if state.first_run(&app.name, form(&ctx)) {
+    if state.first_run(&app.name, app.named, form(&ctx)) {
         first_run(app, ui, &mut state);
     } else {
         home(app, ui, &mut state, update.as_ref());
@@ -160,10 +161,13 @@ fn first_run(app: &mut VeilApp, ui: &mut Ui, state: &mut State) {
             state.focus_name = true;
         } else {
             app.home_error = None;
+            app.named = true;
             state.naming = Naming::Shown;
         }
     }
+    // The demo started, and took the name with it.
     if !matches!(app.screen, Screen::Home) {
+        app.named = true;
         state.naming = Naming::Shown;
     }
 }
@@ -193,7 +197,7 @@ fn home(app: &mut VeilApp, ui: &mut Ui, state: &mut State, update: Option<&updat
     });
 }
 
-/// Your name, starting and joining, and nearby calls, in one column.
+/// Your name, starting and joining, nearby calls and the connection setup, in one column.
 fn desktop(app: &mut VeilApp, ui: &mut Ui, state: &mut State) {
     page::start(ui, "home", page::COLUMN, |ui, part| {
         if part == Part::Actions {
@@ -203,7 +207,20 @@ fn desktop(app: &mut VeilApp, ui: &mut Ui, state: &mut State) {
         new_call(app, ui, state);
         invite_field(app, ui, state);
         nearby(app, ui, state);
+        ui.add_space(S8 - S3);
+        setup(app, ui);
     });
+}
+
+/// The connection setup at the end of the column, and the menu it opens.
+fn setup(app: &mut VeilApp, ui: &mut Ui) {
+    let mirrored = rtl(ui);
+    let chip = ui
+        .vertical_centered(|ui| home_setup::chip(ui, mirrored, &app.connection))
+        .inner;
+    if let Some(action) = home_setup::menu(ui, &chip, &app.connection) {
+        home_setup::apply(app, action);
+    }
 }
 
 /// Veil's mark and your name.
@@ -213,7 +230,8 @@ fn you(app: &mut VeilApp, ui: &mut Ui, state: &mut State) {
     your_name(app, ui, state);
 }
 
-/// Settings, a newer Veil and the connection setup in the top corners, in a strip over the page.
+/// Settings, a newer Veil and, on the phone, the connection setup in the top corners, in a strip
+/// over the page.
 fn corners(app: &mut VeilApp, ui: &mut Ui, state: &mut State, update: Option<&update::Update>) {
     let (form, mirrored) = (form(ui.ctx()), rtl(ui));
     let edge = vec2(form.pick(S6, S4), form.pick(S6, S2));
@@ -239,12 +257,6 @@ fn corners(app: &mut VeilApp, ui: &mut Ui, state: &mut State, update: Option<&up
     let mut lane = Lane::new(ui, strip, 0.0);
     match form {
         Form::Desktop => {
-            let start = lane.start(260.0_f32.min(strip.width() * 0.4));
-            let place = UiBuilder::new().max_rect(start).layout(across(mirrored));
-            let chip = home_setup::chip(&mut ui.new_child(place), mirrored, &app.connection);
-            if let Some(action) = home_setup::menu(ui, &chip, &app.connection) {
-                home_setup::apply(app, action);
-            }
             lane.end(height + S3);
             // Narrow enough to stay clear of the mark in a small window.
             let mut place = at_end(ui, lane.end(200.0));
