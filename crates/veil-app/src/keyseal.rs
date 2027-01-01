@@ -194,15 +194,17 @@ pub(crate) mod os {
 
     fn read(entry: &Entry) -> Result<Key, Error> {
         let bytes = Zeroizing::new(entry.get_secret()?);
-        let mut key = Zeroizing::new([0u8; 32]);
+        // Filled in place: moving a filled key into the `Arc` would leave a copy on the stack.
+        let mut key: Key = Arc::new(Zeroizing::new([0u8; 32]));
         if bytes.len() != key.len() {
             return Err(Error::Invalid(
                 String::from("secret"),
                 String::from("the keychain entry for Veil has the wrong length"),
             ));
         }
-        key.copy_from_slice(&bytes);
-        Ok(Arc::new(key))
+        // Nothing else holds this `Arc` yet, so `make_mut` does not clone.
+        Arc::make_mut(&mut key).copy_from_slice(&bytes);
+        Ok(key)
     }
 
     fn unavailable(e: &Error) -> String {
