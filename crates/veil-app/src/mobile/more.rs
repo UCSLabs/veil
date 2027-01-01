@@ -1,5 +1,4 @@
-//! The phone call's More: the button in the header and the sheet it opens. The Data use choice
-//! on its own is also the pre-join screen's menu.
+//! The phone call's More: the button in the bar and the sheet it opens.
 //!
 //! Invariant: the sheet covers the call, so a row that shows something else, and a new layout,
 //! close it. A switch and the data use choice leave it open.
@@ -19,7 +18,10 @@ use crate::screens::{bar_menus, effects, panels::Panel};
 pub fn button(view: &mut CallView, app: &mut VeilApp, ui: &mut Ui) -> bool {
     let more = IconButton::new(Icon::More, "Call options").place(Place::Bar);
     let id = Id::unique("phone-more-sheet");
-    let mut open = ui.ctx().data(|data| data.get_temp(id)).unwrap_or(false);
+    // Only a sheet drawn in the last pass is still open, so it never opens over the next call.
+    let pass = ui.ctx().cumulative_pass_nr();
+    let last = ui.ctx().data(|data| data.get_temp::<u64>(id));
+    let mut open = last.is_some_and(|last| pass.saturating_sub(last) <= 1);
     open |= more.show(ui).clicked();
     let mut share = false;
     if open {
@@ -27,7 +29,13 @@ pub fn button(view: &mut CallView, app: &mut VeilApp, ui: &mut Ui) -> bool {
             share = sheet(view, app, ui);
         });
     }
-    ui.ctx().data_mut(|data| data.insert_temp(id, open));
+    ui.ctx().data_mut(|data| {
+        if open {
+            data.insert_temp(id, pass);
+        } else {
+            data.remove::<u64>(id);
+        }
+    });
     share
 }
 
@@ -70,11 +78,7 @@ fn sheet(view: &mut CallView, app: &mut VeilApp, ui: &mut Ui) -> bool {
     });
     inset_group(ui, |ui| {
         bar_menus::mirror(app, ui);
-        let mut framing = app.framing.enabled();
-        let row = Row::new("Face framing").hint(effects::FRAMING_HINT);
-        if row.switch(ui, &mut framing).changed() {
-            app.framing.set_enabled(framing);
-        }
+        effects::framing(app, ui);
     });
     bar_menus::follow_keyboard(ui);
     share

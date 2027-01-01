@@ -248,7 +248,7 @@ fn everyone(view: &CallView, playback: &Playback, ui: &mut Ui) -> Option<Asked> 
         if remove {
             asked = Some(Asked::Remove(person.id));
         }
-        if let Some(pick) = person_menu::attach(&row, &view.call, playback, person) {
+        if let Some(pick) = person_menu::attach(ui, &row, &view.call, playback, person) {
             asked = Some(Asked::Menu(pick));
         }
     }

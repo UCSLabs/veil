@@ -1,4 +1,6 @@
 //! A local QR of the complete signed invitation. No shortening or internet fetch required.
+//! The dialog is the desktop's. The phone draws the same [`code`] in its Invite sheet
+//! (`mobile/invite.rs`).
 //!
 //! Invariants:
 //! - A code is kept only while it is on screen: egui drops it on the first frame that does not
@@ -9,12 +11,11 @@
 use std::sync::Arc;
 
 use eframe::egui::cache::{ComputerMut, FrameCache};
-use eframe::egui::{self, Color32, Rect, Role, Sense, Ui, UiBuilder, WidgetInfo, pos2, vec2};
+use eframe::egui::{self, Color32, Rect, Role, Sense, Ui, WidgetInfo, pos2, vec2};
 use qrcodegen::{QrCode, QrCodeEcc};
 
 use crate::icons::Icon;
 use crate::parts::button::{Button, Size};
-use crate::parts::layout::{Form, form};
 use crate::parts::{overlay, text};
 use crate::theme::{MUTED, R_MD, S3, Type};
 
@@ -72,28 +73,24 @@ const QUIET: i32 = 4;
 const DIALOG: f32 = 400.0;
 /// The QR's widest side in the dialog.
 const SIDE: f32 = 360.0;
+/// The least it is drawn at, however low the window.
+const LEAST: f32 = 120.0;
+/// What the dialog needs besides the code: its margins, its title, the line and the button.
+const AROUND: f32 = 280.0;
 const SCAN_HINT: &str = "Holds the whole invitation, so no server is needed to read it. \
                          Scan it with a phone, then paste the text into Veil.";
 const COPY_HINT: &str = "Anyone who sees this code can ask to join. You still decide who gets in.";
 
 /// The dialog with the code of `text`, while it is open.
-pub fn show(ctx: &egui::Context, text: &str) {
+pub fn show(ui: &Ui, text: &str) {
+    let ctx = ui.ctx();
     if !ctx.data(|data| data.get_temp(open_id()).unwrap_or(false)) {
         return;
     }
-    // The overlay only takes its context from this: the caller has no `Ui` to give.
-    let ui = Ui::new(
-        ctx.clone(),
-        egui::Id::unique("invite-qr-root"),
-        UiBuilder::new(),
-    );
-    let close = match form(ctx) {
-        Form::Desktop => "Close (Esc)",
-        Form::Phone => "Done",
-    };
-    let stays = overlay::overlay(&ui, "invite-qr", "Invite", close, DIALOG, |ui| {
-        // Half the window at most, so the button below is in view without scrolling.
-        code(ui, text, SIDE.min(ctx.content_rect().height() * 0.5));
+    let stays = overlay::overlay(ui, "invite-qr", "Invite", "Close (Esc)", DIALOG, |ui| {
+        // The code gives up its room first, so the button below is in view without scrolling.
+        let room = ctx.content_rect().height() - AROUND;
+        code(ui, text, room.clamp(LEAST, SIDE));
         let copy = Button::secondary("Copy link")
             .icon(Icon::Copy)
             .hint(COPY_HINT)

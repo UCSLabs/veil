@@ -207,7 +207,7 @@ pub(crate) fn show(
                 cover::describe(&tile, person);
                 focus_ring(&child, &tile, placement.rect, widgets::CARD_RADIUS);
                 if let Some(chosen) =
-                    super::person_menu::attach(&tile, &view.call, &playback, person)
+                    super::person_menu::attach(&child, &tile, &view.call, &playback, person)
                 {
                     pick = Some(chosen);
                 }

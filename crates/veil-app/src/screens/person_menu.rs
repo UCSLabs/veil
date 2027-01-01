@@ -15,7 +15,8 @@
 //! - The menu only returns a [`Pick`]; the caller applies it to the call after drawing, so a
 //!   person list being drawn is never changed under it.
 
-use eframe::egui::{Context, Id, Key, PointerButton, Popup, Pos2, Rect, Response, Role};
+use eframe::egui::accesskit::{self, HasPopup};
+use eframe::egui::{Context, Id, Key, PointerButton, Popup, Pos2, Rect, Response};
 use eframe::egui::{Sense, Ui, UiBuilder, Vec2};
 
 use crate::icons::Icon;
@@ -81,8 +82,10 @@ impl Open {
 }
 
 /// Opens the menu on a right-click, a long press or Enter on `response`. Returns the
-/// moderation choice made, if any.
+/// moderation choice made, if any. The menu reads in the direction of `ui`, which the person
+/// is drawn in. The caller names the response.
 pub fn attach(
+    ui: &Ui,
     response: &Response,
     call: &Call,
     playback: &Playback,
@@ -92,7 +95,7 @@ pub fn attach(
         return None;
     }
     let ctx = &response.ctx;
-    name_owner(response, person);
+    say_it_opens(response);
     let by_pointer = response.secondary_clicked();
     let by_keyboard = response.clicked() && !response.clicked_by(PointerButton::Primary);
     let opening = by_pointer || by_keyboard;
@@ -110,13 +113,14 @@ pub fn attach(
     if open.is_none() && !response.has_focus() {
         return None;
     }
-    // The caller has only the response, and the parts draw in a `Ui`.
+    // Over the whole of the person, in their reading direction, and not cut off by their list.
     let ui = Ui::new(
         ctx.clone(),
         response.id.with("person-menu"),
         UiBuilder::new()
             .layer_id(response.layer_id)
-            .max_rect(response.rect),
+            .max_rect(response.rect)
+            .layout(*ui.layout()),
     );
     focus_ring_inside(&ui, response, response.rect, R_MD);
     let mut open = open?;
@@ -144,18 +148,12 @@ pub fn attach(
     pick
 }
 
-/// Says what the tile or row opens, unless it has already said something itself.
-fn name_owner(response: &Response, person: &Participant) {
-    if !response.ctx.has_accesskit_node(response.id) {
-        return;
+/// Tells a screen reader that the tile or row opens a menu. Its name stays the person's.
+fn say_it_opens(response: &Response) {
+    if response.ctx.has_accesskit_node(response.id) {
+        let menu = |node: &mut _| accesskit::Node::set_has_popup(node, HasPopup::Menu);
+        response.ctx.accesskit_node_builder(response.id, menu);
     }
-    let name = options_for(person);
-    response.ctx.accesskit_node_builder(response.id, |node| {
-        if node.label().is_none() {
-            node.set_role(Role::Button);
-            node.set_label(name);
-        }
-    });
 }
 
 fn options_for(person: &Participant) -> String {
@@ -277,3 +275,6 @@ pub fn apply(view: &mut crate::screens::call::CallView, pick: Pick) {
         Pick::Moderator(id, on) => view.call.set_moderator(id, on),
     }
 }
+
+#[cfg(all(test, windows))]
+mod tests;

@@ -2,8 +2,9 @@
 
 For Local only calls in 0.1.13, enable **Local only** in **Connection**, save, then
 restart Veil before an offline session. Saved internet server fields and router mappings
-are ignored in this mode. Use **Full link** or **Show full invite QR**; decoding a QR currently
-requires another QR reader and pasting the resulting link. Nearby scanning is explicit;
+are ignored in this mode. Use **Copy invite link** (**Copy link** on the phone) or **QR code**;
+decoding a QR currently requires another QR reader and pasting the resulting link. Nearby
+scanning is explicit;
 hosts must opt into making their calls discoverable, and a guest types the nearby code
 shown on the host's screen to get the invite. Nearby discovery currently uses IPv4
 multicast. Full invitations remain available if multicast is blocked. Wi-Fi client

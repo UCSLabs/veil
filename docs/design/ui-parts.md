@@ -228,7 +228,7 @@ Keep the signature of a function another flow calls. These are the meeting point
 | `person_menu` | #180 | tiles (#178), People (#179) |
 | `more::button` | #180 | `mobile/call_bar.rs` (#178) |
 | `call::flip` | #178 | `mobile/prejoin.rs` (#176) |
-| `effects::MIRROR_HINT`, `effects::FRAMING_HINT` | #179 | `mobile/prejoin.rs` (#176), `mobile/more.rs` (#180) |
+| `effects::MIRROR_HINT`, `effects::framing` | #179 | `screens/prejoin/options.rs` (#176), `screens/bar_menus.rs`, `mobile/more.rs` (#180) |
 | `share::current`, `remember`, `strip` in `mobile/share.rs` | #181 | `mobile/call_bar.rs` (#178) |
 | `joining::line` | #177 | `call.rs` (#178) |
 | `host_status::host_status`, `invite::lifetime` | #177 | `panels.rs`, `mobile/people.rs` (#179) |
