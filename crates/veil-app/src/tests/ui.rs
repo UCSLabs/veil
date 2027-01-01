@@ -13,6 +13,8 @@
 #![allow(dead_code)]
 
 mod connection;
+mod home;
+mod phone_home;
 mod settings;
 
 use std::collections::HashMap;

@@ -17,6 +17,10 @@ All notable changes to Veil. Dates are dd/mm/yyyy.
   text on the purple and red buttons, red error text and links are now easier to read. Text on
   the desktop is slightly larger. The screen after a call shows the logo, why the call ended and
   one button, and on the phone that button is within reach of your thumb.
+- **Home is one column with one main button**, New call, on desktop and phone. The first time, it
+  asks for your name and offers a demo call. The chip in the corner names your connection setup and
+  switches to another. A newer Veil shows in the other corner.
+- **An invite that has expired or is broken says so where you pasted it.**
 - **Settings has its own page.** The gear in the corner of Home opens it, on desktop and phone.
   The tools that were under the form on Home are there now, with the sound switches and the lobby
   alert. Settings and Connection use two columns in a wide window and one in a narrow window.

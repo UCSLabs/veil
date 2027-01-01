@@ -1,427 +1,417 @@
-//! The first screen: your name, start a call, join one with an invite link, or try the demo.
+//! The first screen, on desktop and phone: your name, start a call, or join one with an invite
+//! link. With no name yet it is the first run (`home/welcome.rs`).
+//!
+//! Purpose: the ways into a call, in one column. Settings, a newer Veil and the connection setup, a
+//! chip that opens the saved ones (`home_setup.rs`), are in the corners.
 //!
 //! Invariants:
 //! - An invite is checked here (signature, expiry) before any device or network starts, so a
 //!   bad link is reported where it was pasted. A short link is checked for its form only: the
 //!   invite it stands for is fetched and verified when the call starts.
+//! - Every problem kept in `VeilApp::home_error` is on screen: under the name or the link when it
+//!   is about them, otherwise on a line of its own.
 
-use std::time::{SystemTime, UNIX_EPOCH};
+use eframe::egui::{self, Id, Layout, Rect, Ui, UiBuilder, vec2};
 
-use eframe::egui::{self, Align, Layout, RichText, TextEdit};
-use veil_security::short_invite::InviteLink;
-
-use crate::app::VeilApp;
+use super::home_setup;
+use crate::app::{Screen, VeilApp};
 use crate::icons::Icon;
-use crate::theme::{self, FORM_CONTROL_WIDTH, FORM_WIDTH, HELP_WIDTH, MUTED, PAGE_COLUMN_GAP};
-use crate::widgets::{Tone, card, pill};
+use crate::parts::button::{Button, Size};
+use crate::parts::field::Field;
+use crate::parts::layout::{Form, Lane, across, form, rtl};
+use crate::parts::page::{self, Part};
+use crate::parts::{notice, text};
+use crate::theme::{self, S2, S3, S4, S5, S6, Type};
+use crate::update::{self as updater, Install};
 
-/// Help follows the control in use without changing any call or device state.
+mod invite_link;
+mod name;
+mod update;
+mod welcome;
+
+pub(crate) use invite_link::check_invite;
+
+const LOGO: f32 = 96.0;
+/// The height of what is in the desktop's corners.
+const CORNER: f32 = 40.0;
+const NO_NAME: &str = "Enter your name first.";
+const NEW_CALL: &str = "Check your camera and microphone, then start the call and share an invite link. People you invite wait in the lobby until you admit them.";
+
+/// How your name is shown.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub(super) enum HomeHelp {
+enum Naming {
+    /// A name with a pencil, or the first run if there is none.
     #[default]
+    Shown,
+    /// The first run, until Continue.
     Welcome,
-    Name,
-    NewCall,
-    Join,
-    SetupSelector,
-    SetupCalls(bool),
-    SetupJoining(bool),
-    SetupServers,
-    SetupHosting(bool),
-    SetupManage,
+    /// An input in place of the name.
+    Editing,
 }
 
-impl HomeHelp {
-    pub(super) fn text(self) -> (&'static str, &'static str) {
-        match self {
-            Self::SetupSelector => (
-                "Active setup",
-                "Switch to a saved setup for your next call. Manage connections to add or edit setups.",
-            ),
-            Self::SetupCalls(true) => (
-                "Local calls",
-                "Calls stay on connected local networks. Internet servers and router port opening are disabled.",
-            ),
-            Self::SetupCalls(false) => (
-                "Internet and local calls",
-                "Internet and local calls are enabled. This shows your settings; it does not confirm reachability.",
-            ),
-            Self::SetupJoining(true) => (
-                "Address hidden when joining",
-                "The relay hides your IP from participants when joining. The relay still sees it. Hosting is unaffected.",
-            ),
-            Self::SetupJoining(false) => (
-                "Direct joining",
-                "Direct connections are allowed when joining. Other participants may see your IP address.",
-            ),
-            Self::SetupServers => (
-                "Connection servers",
-                "Built-in helpers start when you host. A server check verifies reachability, not permission to host.",
-            ),
-            Self::SetupHosting(true) => (
-                "Check local hosting",
-                "Local hosting has not been verified. Join from another device on this network to check it.",
-            ),
-            Self::SetupHosting(false) => (
-                "Check hosting",
-                "Hosting has not been verified. Join from a second device to check the incoming path.",
-            ),
-            Self::SetupManage => (
-                "Manage connections",
-                "Add, rename, remove or test saved setups. Saving a setup makes it active for your next call.",
-            ),
-            Self::Welcome => (
-                "Veil",
-                "Video calls, screen sharing and chat, with no accounts or telemetry. Your device creates the keys, and the people in your call hold them.",
-            ),
-            Self::Name => (
-                "Your name",
-                "This is the name other people see in your call. You need a name before starting or joining.",
-            ),
-            Self::NewCall => (
-                "Start a call",
-                "Check your camera and microphone, then start the call and share an invite link. People you invite wait in the lobby until you admit them.",
-            ),
-            Self::Join => (
-                "Join with an invite",
-                "Paste the invite link you were sent. Veil checks it before opening your camera or connecting. You can check your camera and microphone before joining the host's lobby.",
-            ),
+/// What is open over Home.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Over {
+    Update,
+    /// The saved setups on the phone. The desktop has a menu.
+    Setups,
+}
+
+/// A link that was refused, and what was said about it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct Refused {
+    link: String,
+    problem: String,
+}
+
+/// What Home remembers between frames. It is kept with the window, not in the app.
+#[derive(Clone, Debug, Default)]
+struct State {
+    naming: Naming,
+    /// The name's input takes the keyboard on the next frame.
+    focus_name: bool,
+    over: Option<Over>,
+    refused: Option<Refused>,
+}
+
+impl State {
+    fn id() -> Id {
+        Id::unique("veil-home")
+    }
+
+    fn edit_name(&mut self) {
+        self.naming = Naming::Editing;
+        self.focus_name = true;
+    }
+
+    /// Whether this is the first run. Typing the name there does not end it; Continue does.
+    fn first_run(&mut self, name: &str, form: Form) -> bool {
+        if self.naming == Naming::Shown && name.trim().is_empty() {
+            self.naming = Naming::Welcome;
+            // The phone would open its keyboard over the words.
+            self.focus_name = form == Form::Desktop;
+        }
+        self.naming == Naming::Welcome
+    }
+
+    /// Whether `error` is about the link in the field.
+    fn is_about_link(&self, error: &str) -> bool {
+        self.refused.as_ref().is_some_and(|r| r.problem == error)
+    }
+}
+
+pub fn show(app: &mut VeilApp, ui: &mut Ui) {
+    let ctx = ui.ctx().clone();
+    if let Some(Err(problem)) = app.log_opener.poll() {
+        app.home_error = Some(problem.clone());
+    }
+    let mut state: State = ctx.data(|d| d.get_temp(State::id())).unwrap_or_default();
+    forget_old_refusal(app, &mut state);
+    let update = update::Update::of(&app.updates);
+    if update
+        .as_ref()
+        .is_some_and(|u| u.install == Install::Started)
+    {
+        ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+    }
+    if state.first_run(&app.name, form(&ctx)) {
+        first_run(app, ui, &mut state);
+    } else {
+        home(app, ui, &mut state, update.as_ref());
+        over(app, ui, &mut state, update.as_ref());
+    }
+    ctx.data_mut(|d| d.insert_temp(State::id(), state));
+}
+
+/// A new link, pasted here or handed over by Android, takes the refusal of the last one away.
+fn forget_old_refusal(app: &mut VeilApp, state: &mut State) {
+    let Some(refused) = &state.refused else {
+        return;
+    };
+    let still_said = app.home_error.as_ref() == Some(&refused.problem);
+    if still_said && app.invite == refused.link {
+        return;
+    }
+    if still_said {
+        app.home_error = None;
+    }
+    state.refused = None;
+}
+
+fn first_run(app: &mut VeilApp, ui: &mut Ui, state: &mut State) {
+    let focus = std::mem::take(&mut state.focus_name);
+    let error = app.home_error.clone();
+    let done = welcome::draw(ui, &mut app.name, focus, error.as_deref());
+    if done.typed.changed {
+        app.home_error = None;
+    }
+    if done.demo {
+        app.demo = true;
+        start(app, true);
+        state.focus_name = app.home_error.is_some();
+    } else if done.go_on {
+        if app.name.trim().is_empty() {
+            app.home_error = Some(NO_NAME.to_owned());
+            state.focus_name = true;
+        } else {
+            app.home_error = None;
+            state.naming = Naming::Shown;
+        }
+    }
+    if !matches!(app.screen, Screen::Home) {
+        state.naming = Naming::Shown;
+    }
+}
+
+fn home(app: &mut VeilApp, ui: &mut Ui, state: &mut State, update: Option<&update::Update>) {
+    let area = ui.available_rect_before_wrap();
+    if form(ui.ctx()) == Form::Desktop {
+        return desktop(app, ui, state, update, area);
+    }
+    page::start(ui, "home", page::COLUMN, |ui, part| match part {
+        Part::Body => {
+            corners(app, ui, state, update, area);
+            let chips = if update.is_some() { 2.0 } else { 1.0 };
+            ui.add_space(chips * (Form::Phone.target() + S2));
+            you(app, ui, state);
+        }
+        Part::Actions => {
+            nearby(app, ui);
+            invite_field(app, ui, state);
+            let keys = crate::media::lock(&app.keys).problem.clone();
+            if let Some(problem) = keys {
+                text::coloured(ui, &problem, Type::Small, theme::WARN);
+            }
+            new_call(app, ui);
+        }
+    });
+}
+
+/// Your name, starting and joining, and nearby calls, in one column with the corners over it.
+fn desktop(
+    app: &mut VeilApp,
+    ui: &mut Ui,
+    state: &mut State,
+    update: Option<&update::Update>,
+    area: Rect,
+) {
+    page::start(ui, "home", page::COLUMN, |ui, part| {
+        if part == Part::Actions {
+            return;
+        }
+        corners(app, ui, state, update, area);
+        // The corners' own line, so that a low window has nothing under them.
+        ui.add_space(CORNER + S2);
+        you(app, ui, state);
+        new_call(app, ui);
+        invite_field(app, ui, state);
+        nearby(app, ui);
+    });
+}
+
+/// Veil's mark and your name.
+fn you(app: &mut VeilApp, ui: &mut Ui, state: &mut State) {
+    logo(ui);
+    ui.add_space(S5 - S3);
+    your_name(app, ui, state);
+}
+
+/// Settings, a newer Veil and the connection setup in the top corners. `area` is
+/// the page. They stay in place when a small window scrolls.
+fn corners(
+    app: &mut VeilApp,
+    ui: &mut Ui,
+    state: &mut State,
+    update: Option<&update::Update>,
+    area: Rect,
+) {
+    let form = form(ui.ctx());
+    let edge = vec2(form.pick(S6, S4), form.pick(S6, S2));
+    let height = form.pick(CORNER, 44.0);
+    let strip = Rect::from_min_size(
+        area.min + edge,
+        vec2((area.width() - 2.0 * edge.x).max(1.0), height),
+    );
+    super::settings::gear(app, ui, strip);
+    let mut lane = Lane::new(ui, strip, 0.0);
+    match form {
+        Form::Desktop => {
+            let start = lane.start(260.0_f32.min(strip.width() * 0.4));
+            let place = UiBuilder::new().max_rect(start).layout(across(rtl(ui)));
+            let chip = home_setup::chip(&mut ui.new_child(place), &app.connection);
+            if let Some(action) = home_setup::menu(ui, &chip, &app.connection) {
+                home_setup::apply(app, action);
+            }
+            lane.end(height + S3);
+            // Narrow enough to stay clear of the mark in a small window.
+            let mut place = at_end(ui, lane.end(200.0));
+            if update.is_some_and(|u| update::chip(&mut place, u).clicked()) {
+                state.over = Some(Over::Update);
+            }
+        }
+        Form::Phone => {
+            lane.start(height + S2);
+            let mut place = at_end(ui, lane.rest());
+            if home_setup::chip(&mut place, &app.connection).clicked() {
+                state.over = Some(Over::Setups);
+            }
+            if let Some(update) = update {
+                let below = strip.translate(vec2(0.0, height + S2));
+                let middle = Layout::top_down(egui::Align::Center);
+                let mut place = ui.new_child(UiBuilder::new().max_rect(below).layout(middle));
+                if update::chip(&mut place, update).clicked() {
+                    state.over = Some(Over::Update);
+                }
+            }
         }
     }
 }
 
-pub(super) type HomeHelpState = crate::widgets::HelpState<HomeHelp>;
-
-pub(super) fn track_help(response: &egui::Response, help: HomeHelp, state: &mut HomeHelpState) {
-    state.track(response, help);
+/// A place in `rect` whose content stands at the end of the line.
+fn at_end(ui: &mut Ui, rect: Rect) -> Ui {
+    ui.new_child(UiBuilder::new().max_rect(rect).layout(across(!rtl(ui))))
 }
 
-pub fn show(app: &mut VeilApp, ui: &mut egui::Ui) {
-    if let Some(Err(problem)) = app.log_opener.poll() {
-        app.home_error = Some(problem);
+/// What is open over Home: the update, or the saved setups on the phone.
+fn over(app: &mut VeilApp, ui: &Ui, state: &mut State, update: Option<&update::Update>) {
+    match (state.over, update) {
+        (Some(Over::Update), Some(shown)) => match update::dialog(ui, shown) {
+            Some(update::Pressed::Later) => state.over = None,
+            Some(update::Pressed::Install) => app.updates.install(shown.version, ui.ctx()),
+            Some(update::Pressed::Page) => updater::open(shown.version),
+            None => {}
+        },
+        // It was turned off meanwhile.
+        (Some(Over::Update), None) => state.over = None,
+        (Some(Over::Setups), _) => {
+            let (open, action) = home_setup::sheet(ui, &app.connection);
+            if !open || action.is_some() {
+                state.over = None;
+            }
+            if let Some(action) = action {
+                home_setup::apply(app, action);
+            }
+        }
+        (None, _) => {}
     }
-    let mut help_state = HomeHelpState::default();
-    egui::CentralPanel::default()
-        .frame(egui::Frame::new().fill(theme::PAGE).inner_margin(32))
-        .show(ui, |ui| {
-            let corner =
-                egui::Rect::from_min_size(ui.max_rect().min, egui::vec2(ui.available_width(), 40.0));
-            // The update banner takes room from the form, so the page goes compact with it.
-            let compact_height = ui.available_height() < 800.0
-                || matches!(app.updates.status(), crate::update::Status::Available(_));
-            let height_key = ui.make_persistent_id("home-content-height");
-            let last_height: f32 = ui.ctx().data(|d| d.get_temp(height_key)).unwrap_or(0.0);
-            let top = ((ui.available_height() - last_height) * 0.5).max(0.0);
-            egui::ScrollArea::vertical().show(ui, |ui| {
-                ui.add_space(top);
-                let show_help = ui.available_width() >= FORM_WIDTH + PAGE_COLUMN_GAP + HELP_WIDTH;
-                let width = ui.available_width().min(if show_help {
-                    FORM_WIDTH + PAGE_COLUMN_GAP + HELP_WIDTH
-                } else {
-                    FORM_WIDTH
-                });
-                let content = ui.with_layout(Layout::top_down(Align::Center), |ui| {
-                    ui.allocate_ui_with_layout(
-                        egui::vec2(width, 0.0),
-                        Layout::top_down(Align::Center),
-                        |ui| {
-                            ui.with_layout(Layout::top_down(Align::Center), |ui| {
-                                crate::logo::show(
-                                    ui,
-                                    if compact_height { 128.0 } else { 160.0 },
-                                    theme::PAGE,
-                                );
-                            });
-                            ui.add_space(if compact_height { 16.0 } else { 24.0 });
-                            update_banner(app, ui, width - 42.0);
-                            let mut helper_rect = None;
-                            if show_help {
-                                ui.horizontal_top(|ui| {
-                                    ui.spacing_mut().item_spacing.x = PAGE_COLUMN_GAP;
-                                    let form = ui.allocate_ui_with_layout(
-                                        egui::vec2(FORM_WIDTH, 0.0),
-                                        Layout::top_down(Align::Center),
-                                        |ui| {
-                                            ui.spacing_mut().item_spacing.x = theme::GAP;
-                                            home_form(app, ui, FORM_WIDTH, &mut help_state, false)
-                                        },
-                                    );
-                                    helper_rect = Some(
-                                        ui.allocate_exact_size(
-                                            egui::vec2(HELP_WIDTH, form.inner.rect.height()),
-                                            egui::Sense::hover(),
-                                        )
-                                        .0,
-                                    );
-                                });
-                            } else {
-                                home_form(app, ui, width, &mut help_state, true);
-                                ui.add_space(8.0);
-                                egui::CollapsingHeader::new("Your setup").show(ui, |ui| {
-                                    if let Some(action) = super::home_setup::summary(
-                                        ui,
-                                        &app.connection,
-                                        &mut help_state,
-                                        true,
-                                    ) {
-                                        super::home_setup::apply(app, action);
-                                    }
-                                });
-                            }
-                            // Draw help after all controls have reported hover/focus, in
-                            // the space reserved alongside the form. No frame of delay.
-                            if let Some(rect) = helper_rect {
-                                let mut helper = ui.new_child(
-                                    egui::UiBuilder::new()
-                                        .id_salt("home-helper")
-                                        .max_rect(rect)
-                                        .layout(Layout::top_down(Align::Center)),
-                                );
-                                if let Some(action) = super::home_setup::helper_card(
-                                    &mut helper,
-                                    &mut help_state,
-                                    rect.height(),
-                                    &app.connection,
-                                ) {
-                                    super::home_setup::apply(app, action);
-                                }
-                            }
-                        },
-                    );
-                });
-                let height = content.response.rect.height();
-                if (height - last_height).abs() > 0.5 {
-                    ui.ctx().data_mut(|d| d.insert_temp(height_key, height));
-                    ui.ctx().request_repaint();
-                }
-            });
-            super::settings::gear(app, ui, corner);
-        });
 }
 
-pub(super) fn helper_text(ui: &mut egui::Ui, help: HomeHelp) {
-    let (title, detail) = help.text();
-    let welcome = matches!(help, HomeHelp::Welcome);
-    ui.label(RichText::new(title).font(theme::bold(if welcome { 28.0 } else { 20.0 })));
-    ui.add_space(8.0);
-    ui.label(RichText::new(detail).color(MUTED));
+/// Veil's mark, in the middle of the column.
+fn logo(ui: &mut Ui) {
+    ui.vertical_centered(|ui| crate::logo::show(ui, LOGO, theme::PAGE));
 }
 
-fn home_form(
-    app: &mut VeilApp,
-    ui: &mut egui::Ui,
-    width: f32,
-    help: &mut HomeHelpState,
-    show_tooltips: bool,
-) -> egui::Response {
-    card()
-        .show(ui, |ui| {
-            ui.set_width((width - 42.0).max(0.0));
-            let label = ui.label(RichText::new("Your name").color(MUTED));
-            let name = ui
-                .add(
-                    TextEdit::singleline(&mut app.name)
-                        .align(egui::Align2::CENTER_CENTER)
-                        .hint_text("How others see you")
-                        .char_limit(veil_call::app_msg::MAX_NAME_CHARS)
-                        .desired_width(ui.available_width().min(FORM_CONTROL_WIDTH)),
-                )
-                .labelled_by(label.id);
-            track_form_help(&name, HomeHelp::Name, help, show_tooltips);
-            track_form_help(&label, HomeHelp::Name, help, show_tooltips);
-            ui.add_space(12.0);
-            start_section(app, ui, help, show_tooltips);
-            ui.add_space(20.0);
-            ui.separator();
-            ui.add_space(12.0);
-            join_section(app, ui, help, show_tooltips);
-            if let Some(error) = &app.home_error {
-                ui.add_space(8.0);
-                ui.label(RichText::new(error).color(theme::DANGER_TEXT));
-            }
-            let keys = app.keys.clone();
-            let verified = move |key: &veil_security::PublicId| {
-                keys.lock().is_ok_and(|keys| keys.is_verified(key))
-            };
-            if let Some(invite) = app.nearby.ui(ui, verified) {
-                app.joining = Some(invite);
-                app.demo = false;
-                start(app, false);
-            }
-        })
-        .response
+fn your_name(app: &mut VeilApp, ui: &mut Ui, state: &mut State) {
+    if state.naming != Naming::Editing {
+        if name::shown(ui, &app.name) {
+            state.edit_name();
+        }
+        return;
+    }
+    let focus = std::mem::take(&mut state.focus_name);
+    let error = app.home_error.clone().filter(|e| e == NO_NAME);
+    let typed = name::input(ui, &mut app.name, focus, error.as_deref());
+    if typed.changed && error.is_some() {
+        app.home_error = None;
+    }
+    if (typed.left || typed.entered) && !app.name.trim().is_empty() {
+        state.naming = Naming::Shown;
+    }
 }
 
-fn start_section(
-    app: &mut VeilApp,
-    ui: &mut egui::Ui,
-    help: &mut HomeHelpState,
-    show_tooltips: bool,
-) {
-    let button = pill(
-        ui,
-        Some(Icon::Video),
-        "New call",
-        Tone::Primary,
-        ui.available_width().min(FORM_CONTROL_WIDTH),
-    );
-    track_form_help(&button, HomeHelp::NewCall, help, show_tooltips);
-    if button.clicked() {
+fn new_call(app: &mut VeilApp, ui: &mut Ui) {
+    let button = Button::primary("New call")
+        .icon(Icon::Video)
+        .hint(NEW_CALL)
+        .size(Size::Screen)
+        .wide();
+    if button.show(ui).clicked() {
         app.demo = false;
         start(app, true);
     }
 }
 
-fn join_section(
-    app: &mut VeilApp,
-    ui: &mut egui::Ui,
-    help: &mut HomeHelpState,
-    show_tooltips: bool,
-) {
-    let label = ui.label(RichText::new("Join a call").font(theme::bold(18.0)));
-    ui.add_space(4.0);
-    let field = ui
-        .add(
-            TextEdit::singleline(&mut app.invite)
-                .align(egui::Align2::CENTER_CENTER)
-                .hint_text("Paste an invite link (veil:...)")
-                .desired_width(ui.available_width().min(FORM_CONTROL_WIDTH)),
-        )
-        .labelled_by(label.id);
-    track_form_help(&field, HomeHelp::Join, help, show_tooltips);
-    let entered = field.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
-    ui.add_space(8.0);
-    let button = pill(
-        ui,
-        Some(Icon::Link),
-        "Join",
-        Tone::Quiet,
-        ui.available_width().min(FORM_CONTROL_WIDTH),
-    );
-    track_form_help(&button, HomeHelp::Join, help, show_tooltips);
-    if button.clicked() || entered {
-        match check_invite(&app.invite) {
-            Ok(invite) => {
-                app.joining = Some(invite);
-                app.demo = false;
-                start(app, false);
+/// The invite link, with Join inside it, and what is wrong with the last one. While the phone's
+/// field has nothing to join with, its button pastes.
+fn invite_field(app: &mut VeilApp, ui: &mut Ui, state: &mut State) {
+    let form = form(ui.ctx());
+    let error = app.home_error.clone().filter(|e| e != NO_NAME);
+    let (refusal, other) = match error {
+        Some(error) if state.is_about_link(&error) => (Some(error), None),
+        other => (None, other),
+    };
+    let pastes = form == Form::Phone && (app.invite.trim().is_empty() || refusal.is_some());
+    let limit = match form {
+        Form::Desktop => usize::MAX,
+        Form::Phone => veil_security::invite::MAX_LINK_LEN,
+    };
+    let mut field = Field::new(&mut app.invite, "Paste an invite link")
+        .hint("Paste an invite link")
+        .error(refusal.as_deref())
+        .limit(limit);
+    field = if pastes {
+        field.submit("Paste", true)
+    } else {
+        field.submit("Join", true)
+    };
+    if field.show(ui).submitted {
+        if pastes {
+            paste(app);
+        } else {
+            join(app, state);
+        }
+    }
+    if let Some(problem) = other {
+        notice::error(ui, &problem);
+    }
+}
+
+/// Takes the invite from the clipboard. Android's field has no paste of its own.
+#[cfg(target_os = "android")]
+fn paste(app: &mut VeilApp) {
+    match veil_media::ffi::android::paste_text() {
+        Ok(value) => app.invite = value,
+        Err(error) => app.home_error = Some(error.to_string()),
+    }
+}
+
+#[cfg(not(target_os = "android"))]
+fn paste(_: &mut VeilApp) {}
+
+fn join(app: &mut VeilApp, state: &mut State) {
+    match check_invite(&app.invite) {
+        Ok(invite) => {
+            app.joining = Some(invite);
+            app.demo = false;
+            start(app, false);
+        }
+        Err(mut problem) => {
+            if matches!(app.updates.status(), updater::Status::Available(_)) {
+                problem.push(' ');
+                problem.push_str("It may be from a newer Veil: update above, then try again.");
             }
-            Err(mut problem) => {
-                if matches!(app.updates.status(), crate::update::Status::Available(_)) {
-                    problem.push_str(" It may be from a newer Veil: update above, then try again.");
-                }
-                app.home_error = Some(problem);
-            }
+            state.refused = Some(Refused {
+                link: app.invite.clone(),
+                problem: problem.clone(),
+            });
+            app.home_error = Some(problem);
         }
     }
 }
 
-fn track_form_help(
-    response: &egui::Response,
-    topic: HomeHelp,
-    help: &mut HomeHelpState,
-    show_tooltips: bool,
-) {
-    track_help(response, topic, help);
-    if show_tooltips {
-        response.clone().on_hover_text(topic.text().1);
+fn nearby(app: &mut VeilApp, ui: &mut Ui) {
+    let keys = app.keys.clone();
+    let verified = move |key: &veil_security::PublicId| crate::media::lock(&keys).is_verified(key);
+    if let Some(invite) = app.nearby.ui(ui, verified) {
+        app.joining = Some(invite);
+        app.demo = false;
+        start(app, false);
     }
-}
-
-/// A small text button with no frame.
-fn link(ui: &mut egui::Ui, text: &str, colour: egui::Color32) -> egui::Response {
-    ui.add(egui::Button::new(RichText::new(text).small().color(colour)).frame(false))
-}
-
-/// A card above everything else while a newer Veil is out, so it is not missed: older
-/// versions may not open newer invite links. Install where this build can install itself,
-/// otherwise a button to the release page.
-fn update_banner(app: &mut VeilApp, ui: &mut egui::Ui, width: f32) {
-    use crate::update::{self, Install, Status};
-    let Status::Available(version) = app.updates.status() else {
-        return;
-    };
-    let install = app.updates.install_state();
-    // One row, so the form below stays in view without scrolling. Detail is in tooltips.
-    card()
-        .stroke(egui::Stroke::new(1.5, theme::LINK))
-        .inner_margin(egui::Margin::symmetric(16, 8))
-        .show(ui, |ui| {
-            // `width` assumes the card's usual 20 px side margin; this one uses 16.
-            ui.set_width(width + 8.0);
-            ui.horizontal(|ui| {
-                let installed = update::shown_version(update::DEV_BUILD);
-                ui.label(RichText::new(format!("Veil {version} is out")).strong())
-                    .on_hover_text(format!(
-                        "You have {installed}. Update so you can open the newest invite links."
-                    ));
-                ui.label(
-                    RichText::new(format!("You have {installed}"))
-                        .small()
-                        .color(MUTED),
-                );
-                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    if !app.updates.can_install() {
-                        let button = pill(ui, None, "Get the update", Tone::Primary, 150.0)
-                            .on_hover_text("Opens the release page.");
-                        if button.clicked() {
-                            update::open(version);
-                        }
-                        return;
-                    }
-                    match &install {
-                        Install::Idle | Install::Failed(_) => {
-                            let button =
-                                pill(ui, None, "Install and restart", Tone::Primary, 170.0)
-                                    .on_hover_text(
-                                        "Downloads it from GitHub, checks Veil's release \
-                                         signature, then installs it. Veil restarts to finish.",
-                                    );
-                            if button.clicked() {
-                                app.updates.install(version, ui.ctx());
-                            }
-                        }
-                        Install::Working(step) => {
-                            ui.label(RichText::new(step.as_str()).color(MUTED));
-                        }
-                        Install::Started => {
-                            ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
-                        }
-                    }
-                    if link(ui, "What's new", MUTED)
-                        .on_hover_text("Opens the release page.")
-                        .clicked()
-                    {
-                        update::open(version);
-                    }
-                });
-            });
-            if let Install::Failed(why) = &install {
-                ui.label(
-                    RichText::new(format!("Update failed: {why}"))
-                        .small()
-                        .color(theme::WARN),
-                );
-            }
-        });
-    ui.add_space(12.0);
-}
-
-/// Reads an invite link, or says plainly what is wrong with it.
-fn check_invite(text: &str) -> Result<InviteLink, String> {
-    let text = text.trim();
-    if text.is_empty() {
-        return Err(String::from("Paste the invite link you were sent."));
-    }
-    let now = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map_or(0, |d| d.as_secs());
-    InviteLink::parse(text, now).map_err(|e| format!("This invite link does not work: {e}"))
 }
 
 pub(crate) fn start(app: &mut VeilApp, host: bool) {
     if app.name.trim().is_empty() {
-        app.home_error = Some(String::from("Enter your name first."));
+        app.home_error = Some(NO_NAME.to_owned());
         return;
     }
     app.home_error = None;
@@ -429,64 +419,5 @@ pub(crate) fn start(app: &mut VeilApp, host: bool) {
     app.go_pre_join(host);
 }
 
-#[cfg(test)]
-mod tests {
-    use super::{HomeHelp, HomeHelpState, track_help};
-    use eframe::egui;
-
-    fn help_frame(
-        ctx: &egui::Context,
-        pointer: Option<egui::Pos2>,
-        focus_name: bool,
-    ) -> (HomeHelp, [egui::Rect; 2]) {
-        let event = egui::Event::PointerMoved(pointer.unwrap_or(egui::pos2(500.0, 500.0)));
-        let input = egui::RawInput {
-            events: vec![event],
-            ..Default::default()
-        };
-        let mut active = HomeHelp::Welcome;
-        let mut rects = [egui::Rect::NOTHING; 2];
-        let mut output = ctx.run_ui(input, |ui| {
-            let mut help = HomeHelpState::default();
-            for (index, topic) in [HomeHelp::Name, HomeHelp::Join].into_iter().enumerate() {
-                let (rect, response) =
-                    ui.allocate_exact_size(egui::vec2(200.0, 40.0), egui::Sense::click());
-                rects[index] = rect;
-                if index == 0 && focus_name {
-                    response.request_focus();
-                }
-                track_help(&response, topic, &mut help);
-            }
-            active = help.active();
-        });
-        output.textures_delta.clear();
-        (active, rects)
-    }
-
-    #[test]
-    fn hover_help_follows_pointer_and_returns_to_about() {
-        let ctx = egui::Context::default();
-        let (_, rects) = help_frame(&ctx, None, false);
-        assert_eq!(
-            help_frame(&ctx, Some(rects[0].center()), false).0,
-            HomeHelp::Name
-        );
-        assert_eq!(
-            help_frame(&ctx, Some(rects[1].center()), false).0,
-            HomeHelp::Join
-        );
-        assert_eq!(help_frame(&ctx, None, false).0, HomeHelp::Welcome);
-    }
-
-    #[test]
-    fn hover_help_overrides_focus_then_restores_focused_help() {
-        let ctx = egui::Context::default();
-        let (_, rects) = help_frame(&ctx, None, true);
-        assert_eq!(help_frame(&ctx, None, true).0, HomeHelp::Name);
-        assert_eq!(
-            help_frame(&ctx, Some(rects[1].center()), true).0,
-            HomeHelp::Join
-        );
-        assert_eq!(help_frame(&ctx, None, true).0, HomeHelp::Name);
-    }
-}
+#[cfg(all(test, windows))]
+mod tests;
