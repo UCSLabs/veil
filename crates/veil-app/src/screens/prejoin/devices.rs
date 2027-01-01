@@ -4,7 +4,7 @@
 //!
 //! Invariants:
 //! - A device that is off or does not work says so in words over its name, not only by its
-//!   crossed icon (VEIL-01).
+//!   crossed icon (VEIL-01), and the reason a device failed is on the page and in its list.
 //! - No menu opens from inside another.
 
 use eframe::egui::{Color32, Frame, Margin, Response, Role, Sense, Ui, WidgetInfo, vec2};
@@ -40,6 +40,7 @@ fn microphone(app: &mut VeilApp, ui: &mut Ui, devices: &Devices) {
         Device::On => ("Microphone", MUTED, None),
         Device::Off => ("Microphone off", MUTED, None),
         Device::Failed(why) => (preview::NO_MIC, DANGER_TEXT, Some(why.as_str())),
+        Device::Denied => (preview::NO_MIC, DANGER_TEXT, None),
     };
     let choice = app.media.choice().mic.clone();
     let name =
@@ -52,10 +53,15 @@ fn microphone(app: &mut VeilApp, ui: &mut Ui, devices: &Devices) {
     bar_menus::reload_on_open(app, &picker);
     bar_menus::open(ui, &picker, "Microphone", picker.rect.width() - 2.0, |ui| {
         settings::microphones(app, ui);
+        settings::problem(ui, why.map(str::to_owned));
         menu::separator(ui);
         settings::mic_switches(app, ui);
     });
     under(ui, |ui| {
+        // The preview says why the camera failed.
+        if let Some(why) = why {
+            text::muted(ui, why, Type::Small);
+        }
         settings::mic_volume(app, ui, None);
         if !app.media.mic_on() {
             ui.add_space(METER);
@@ -91,6 +97,7 @@ fn camera(app: &mut VeilApp, ui: &mut Ui, devices: &Devices) {
         Device::On => ("Camera", MUTED, None),
         Device::Off => ("Camera off", MUTED, None),
         Device::Failed(why) => ("Camera unavailable", DANGER_TEXT, Some(why.as_str())),
+        Device::Denied => ("Camera unavailable", DANGER_TEXT, None),
     };
     let choice = app.media.choice().camera.clone();
     let cameras = &app.devices.cameras;
@@ -106,6 +113,7 @@ fn camera(app: &mut VeilApp, ui: &mut Ui, devices: &Devices) {
     bar_menus::reload_on_open(app, &picker);
     bar_menus::open(ui, &picker, "Camera", picker.rect.width() - 2.0, |ui| {
         settings::cameras(app, ui);
+        settings::problem(ui, why.map(str::to_owned));
     });
 }
 

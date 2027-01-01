@@ -50,7 +50,12 @@ fn blur_says_it_is_not_a_privacy_guarantee() {
 
 #[test]
 fn every_effect_can_be_reached_in_a_short_window() {
-    let mut page = in_call();
+    let folder = Folder::new("many-luts");
+    let mut page = Page::desktop_in(&folder);
+    for number in 0..25 {
+        import(&page, &format!("Look {number}.cube"));
+    }
+    page.show_call(live(false, &["Ana Silva", "Bo"]));
     page.size = vec2(880.0, 600.0);
     page.settle();
     page.click("Effects");
@@ -66,15 +71,19 @@ fn every_effect_can_be_reached_in_a_short_window() {
 /// A call with one imported LUT, Teal, and the Effects menu open.
 fn with_lut(folder: &Folder) -> Page {
     let mut page = Page::desktop_in(folder);
-    let cube = "LUT_3D_SIZE 2\n0 0 0\n1 0 0\n0 1 0\n1 1 0\n0 0 1\n1 0 1\n0 1 1\n1 1 1\n";
-    let picked = Picked {
-        name: String::from("Teal.cube"),
-        bytes: cube.as_bytes().to_vec(),
-    };
-    page.app.luts.import(&picked).expect("a valid LUT");
+    import(&page, "Teal.cube");
     page.show_call(live(false, &["Ana Silva"]));
     page.click("Effects");
     page
+}
+
+fn import(page: &Page, file: &str) {
+    let cube = "LUT_3D_SIZE 2\n0 0 0\n1 0 0\n0 1 0\n1 1 0\n0 0 1\n1 0 1\n0 1 1\n1 1 1\n";
+    let picked = Picked {
+        name: file.to_owned(),
+        bytes: cube.as_bytes().to_vec(),
+    };
+    page.app.luts.import(&picked).expect("a valid LUT");
 }
 
 #[test]
