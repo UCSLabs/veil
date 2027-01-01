@@ -24,6 +24,7 @@ const HEADER: f32 = 52.0;
 pub fn show(view: &mut CallView, app: &mut VeilApp, ui: &mut egui::Ui) -> bool {
     let now = Instant::now();
     let mut stay = !super::leave::confirmed_for(ui, &view.call);
+    crate::handover_ui::show(view, ui);
     egui::Panel::top("mobile-call-bar")
         .show_separator_line(false)
         .frame(Frame::new().fill(PAGE).inner_margin(Margin {

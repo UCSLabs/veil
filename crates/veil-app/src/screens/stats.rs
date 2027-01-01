@@ -12,6 +12,8 @@
 //! - Off by default; Call stats under More or Ctrl+Shift+D (⇧⌘D on macOS) turns
 //!   it on and off.
 //! - It only reads. Nothing shown here is sent anywhere.
+//! - On the phone the table fits the screen: the paths are short and the names give way. Only text
+//!   too large for that makes it scroll sideways.
 //! - A number not measured yet shows as "-", never as zero.
 //! - A level at or below the meter's floor (-60 dBFS) shows as "quiet", not as a number.
 
@@ -22,7 +24,7 @@ use eframe::egui::{self, Color32, Frame, Margin, Rect, Stroke, pos2, vec2};
 
 use crate::engine::screen_key;
 use crate::engine::stats::{LinkRow, Stats, VideoRow};
-use crate::model::Call;
+use crate::model::{Call, LinkPath};
 use crate::parts::layout::column;
 use crate::parts::overlay::{DIALOG, overlay as over};
 use crate::parts::text;
@@ -70,7 +72,9 @@ pub fn overlay(ui: &egui::Ui, area: Rect, shown: &Shown<'_>) {
 /// room for. Returns false once it is closed.
 pub fn sheet(ui: &egui::Ui, shown: &Shown<'_>) -> bool {
     over(ui, "call-stats", "Call stats", "Done", DIALOG, |ui| {
-        table(ui, shown, LINK_COLUMNS);
+        egui::ScrollArea::horizontal()
+            .id_salt("call-stats-table")
+            .show(ui, |ui| table(ui, shown, LINK_COLUMNS));
         let up = rate_for(sent(shown.stats));
         text::centred(ui, &format!("You send {up}"), Type::Small, MUTED);
     })
@@ -98,6 +102,30 @@ fn sent(stats: &Stats) -> Option<u32> {
         .reduce(|a, b| a.saturating_add(b))
 }
 
+/// How a link is said where there is little room.
+fn short_path(path: LinkPath) -> &'static str {
+    match path {
+        LinkPath::Punched => "Punched",
+        LinkPath::Forwarder => "Forwarder",
+        other => other.label(),
+    }
+}
+
+/// The least room for a name on the phone.
+const LEAST_NAME: f32 = 64.0;
+
+/// The room for the names once the other columns have theirs.
+fn name_room(ui: &egui::Ui, rows: &[Vec<String>], columns: usize) -> f32 {
+    let wide = |words: &str, role| text::line(ui, words, role, f32::INFINITY).size().x;
+    let others: f32 = (1..columns)
+        .map(|idx| {
+            let cells = rows.iter().map(|row| wide(&row[idx], Type::Small));
+            cells.fold(wide(HEADERS[idx], Type::Section), f32::max) + S4
+        })
+        .sum();
+    (ui.available_width() - others).max(LEAST_NAME)
+}
+
 /// One cell. The first in a row is whose row it is.
 fn cell(ui: &mut egui::Ui, words: &str, role: Type, colour: Color32) {
     let font = text::font(ui, role);
@@ -113,12 +141,11 @@ fn table(ui: &mut egui::Ui, shown: &Shown<'_>, columns: usize) {
         return;
     }
     let all = columns == HEADERS.len();
-    let emit = |ui: &mut egui::Ui, cells: &[String]| {
-        for idx in column_order(columns, rtl) {
-            let role = if idx == 0 { Type::Button } else { Type::Small };
-            cell(ui, &cells[idx], role, TEXT);
-        }
-        ui.end_row();
+    let rows = rows(shown, all);
+    let names = if all {
+        f32::INFINITY
+    } else {
+        name_room(ui, &rows, columns)
     };
     // In a language read from the right the columns are laid out last to first.
     let layout = column(false);
@@ -131,53 +158,79 @@ fn table(ui: &mut egui::Ui, shown: &Shown<'_>, columns: usize) {
                     cell(ui, HEADERS[idx], Type::Section, MUTED);
                 }
                 ui.end_row();
-                let up = sent(shown.stats);
-                let you = [
-                    "You".to_owned(),
-                    dash(),
-                    dash(),
-                    dash(),
-                    dash(),
-                    rate_for(up),
-                    dash(),
-                    shown.mic.map_or_else(|| "muted".to_owned(), level_for),
-                ];
-                if all {
-                    emit(ui, &you);
-                }
-                if let Some(out) = shown.stats.screen_out.filter(|_| all && shown.sharing) {
-                    let mut cells = screen_cells_for("Your screen", Some(&out.video));
-                    cells[5] = rate_for(out.kbps);
-                    emit(ui, &cells);
-                }
-                for person in shown.call.participants.iter().filter(|p| !p.is_you) {
-                    let link = shown.stats.links.iter().find(|l| l.id == Some(person.id));
-                    let mut cells = link_cells_for(&person.name, person.path.label(), link);
-                    cells.push(video_for(shown.stats.video.get(&person.id)));
-                    cells.push(
-                        shown
-                            .levels
-                            .get(&person.id)
-                            .copied()
-                            .map_or_else(dash, level_for),
-                    );
-                    emit(ui, &cells);
-                    let screen = shown.stats.video.get(&screen_key(person.id));
-                    if let Some(screen) = screen.filter(|_| all) {
-                        let short = short_name(&person.name);
-                        let name = format!("{short} screen");
-                        let cells = screen_cells_for(&name, Some(screen));
-                        emit(ui, &cells);
+                for cells in &rows {
+                    for idx in column_order(columns, rtl) {
+                        if idx == 0 {
+                            name_cell(ui, &cells[0], names);
+                        } else {
+                            cell(ui, &cells[idx], Type::Small, TEXT);
+                        }
                     }
-                }
-                for link in shown.stats.links.iter().filter(|l| l.id.is_none()) {
-                    let mut cells = link_cells_for("Forwarder", link.path.label(), Some(link));
-                    cells.extend([dash(), dash()]);
-                    emit(ui, &cells);
+                    ui.end_row();
                 }
             });
     };
     ui.with_layout(layout, draw);
+}
+
+/// Everyone's rows, with a cell for each of [`HEADERS`]. Without `all`, only what the phone has room
+/// for: the links, said in short.
+fn rows(shown: &Shown<'_>, all: bool) -> Vec<Vec<String>> {
+    let path = |path: LinkPath| if all { path.label() } else { short_path(path) };
+    let mut rows = Vec::new();
+    let up = sent(shown.stats);
+    let you = vec![
+        "You".to_owned(),
+        dash(),
+        dash(),
+        dash(),
+        dash(),
+        rate_for(up),
+        dash(),
+        shown.mic.map_or_else(|| "muted".to_owned(), level_for),
+    ];
+    if all {
+        rows.push(you);
+    }
+    if let Some(out) = shown.stats.screen_out.filter(|_| all && shown.sharing) {
+        let mut cells = screen_cells_for("Your screen", Some(&out.video));
+        cells[5] = rate_for(out.kbps);
+        rows.push(cells);
+    }
+    for person in shown.call.participants.iter().filter(|p| !p.is_you) {
+        let link = shown.stats.links.iter().find(|l| l.id == Some(person.id));
+        let mut cells = link_cells_for(&person.name, path(person.path), link);
+        cells.push(video_for(shown.stats.video.get(&person.id)));
+        cells.push(
+            shown
+                .levels
+                .get(&person.id)
+                .copied()
+                .map_or_else(dash, level_for),
+        );
+        rows.push(cells);
+        let screen = shown.stats.video.get(&screen_key(person.id));
+        if let Some(screen) = screen.filter(|_| all) {
+            let short = short_name(&person.name);
+            let name = format!("{short} screen");
+            let cells = screen_cells_for(&name, Some(screen));
+            rows.push(cells);
+        }
+    }
+    for link in shown.stats.links.iter().filter(|l| l.id.is_none()) {
+        let mut cells = link_cells_for("Forwarder", path(link.path), Some(link));
+        cells.extend([dash(), dash()]);
+        rows.push(cells);
+    }
+    rows
+}
+
+/// A name in `room`, cut with "…" and whole for a screen reader.
+fn name_cell(ui: &mut egui::Ui, name: &str, room: f32) {
+    let words = text::line(ui, name, Type::Button, room);
+    let (rect, response) = ui.allocate_exact_size(words.size(), egui::Sense::hover());
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, true, name));
+    text::paint(ui, rect, words, text::Place::Start, TEXT);
 }
 
 fn column_order(len: usize, rtl: bool) -> Vec<usize> {

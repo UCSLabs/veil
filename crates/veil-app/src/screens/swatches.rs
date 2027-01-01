@@ -54,7 +54,7 @@ pub fn looks(width: f32, count: usize) -> Tiles {
 }
 /// The least width of a look, once there is room for more than five.
 const LOOK_W: f32 = 84.0;
-/// The star and remove buttons in a LUT's top corners.
+/// The star and remove buttons in the top corners of the LUT in use.
 const CORNER: f32 = 24.0;
 
 /// What a thumbnail shows.
@@ -73,7 +73,7 @@ pub struct Swatch {
     pub full: String,
     pub chosen: bool,
     pub paint: Paint,
-    /// An imported LUT, which can be starred and removed here.
+    /// An imported LUT, which can be starred and removed here once it is in use.
     pub lut: bool,
     pub favourite: bool,
 }
@@ -177,22 +177,21 @@ fn one(
     let colour = if cell.chosen { TEXT } else { MUTED };
     text::paint(ui, under, name, Place::Middle, colour);
     let action = (response.clicked() && !cell.chosen).then_some(Action::Choose(i));
-    if cell.lut {
-        corners(ui, thumb, id, i, cell, over || response.has_focus()).or(action)
-    } else {
-        action
+    // Only on the LUT in use, so a click meant to choose one cannot remove it. One that no longer
+    // loads can never be in use, so it keeps its buttons.
+    if cell.lut && (cell.chosen || cell.paint == Paint::Unreadable) {
+        return corners(ui, thumb, id, i, cell).or(action);
     }
+    if cell.favourite {
+        let top = Rect::from_min_size(thumb.min, vec2(thumb.width(), CORNER));
+        star_mark(ui, Lane::new(ui, top, 0.0).start(CORNER), true);
+    }
+    action
 }
 
-/// A LUT's star and remove button, in the top corners of its thumbnail.
-fn corners(
-    ui: &mut Ui,
-    thumb: Rect,
-    id: egui::Id,
-    i: usize,
-    cell: &Swatch,
-    shown: bool,
-) -> Option<Action> {
+/// A LUT's star and remove button, in the top corners of its thumbnail. The second click of a
+/// double click on the thumbnail does not count, as the first is what put them there.
+fn corners(ui: &mut Ui, thumb: Rect, id: egui::Id, i: usize, cell: &Swatch) -> Option<Action> {
     let top = Rect::from_min_size(thumb.min, vec2(thumb.width(), CORNER));
     let mut lane = Lane::new(ui, top, 0.0);
     let (star_at, cross_at) = (lane.start(CORNER), lane.end(CORNER));
@@ -208,24 +207,25 @@ fn corners(
     };
     let mut action = None;
     let button = corner_button(ui, star_at, id.with("star"), &label, hint);
-    if cell.favourite || shown || button.has_focus() {
-        let colour = if cell.favourite { theme::WARN } else { TEXT };
-        backed(ui, star_at);
-        star(ui.painter(), star_at.center(), 6.0, colour, cell.favourite);
-    }
-    if button.clicked() {
+    star_mark(ui, star_at, cell.favourite);
+    if button.clicked() && !button.double_clicked() {
         action = Some(Action::Favourite(i));
     }
     let name = format!("Remove {name}", name = cell.full);
     let remove = corner_button(ui, cross_at, id.with("remove"), &name, &name);
-    if shown || remove.has_focus() {
-        backed(ui, cross_at);
-        Icon::Close.paint(ui.painter(), cross_at.center(), 10.0, TEXT);
-    }
-    if remove.clicked() {
+    backed(ui, cross_at);
+    Icon::Close.paint(ui.painter(), cross_at.center(), 10.0, TEXT);
+    if remove.clicked() && !remove.double_clicked() {
         action = Some(Action::Remove(i));
     }
     action
+}
+
+/// The star in a corner, filled for a favourite.
+fn star_mark(ui: &Ui, at: Rect, favourite: bool) {
+    let colour = if favourite { theme::WARN } else { TEXT };
+    backed(ui, at);
+    star(ui.painter(), at.center(), 6.0, colour, favourite);
 }
 
 /// A dark disc behind a corner's mark, so it can be seen on any look.

@@ -26,8 +26,7 @@ fn the_question_fits_a_thumb_in_both_directions() {
     for mirrored in [false, true] {
         let call = Call::live("t".into(), "Ana", true, Instant::now());
         let mut bench = Bench::new(Form::Phone, mirrored);
-        let asking = egui::Id::unique("mobile-leave");
-        bench.ctx.data_mut(|data| data.insert_temp(asking, true));
+        ask(&bench.ctx);
         let found = bench.nodes(|ui| {
             confirmed_for(ui, &call);
         });

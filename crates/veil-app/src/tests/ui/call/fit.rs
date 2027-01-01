@@ -153,3 +153,55 @@ fn an_upright_phones_picture_keeps_its_shape() {
         assert!((bo.x / bo.y - 16.0 / 9.0).abs() < 0.02, "{bo:?}");
     }
 }
+
+#[test]
+fn a_wide_phone_keeps_its_bar_in_the_middle() {
+    for width in [360.0, 430.0, 800.0] {
+        let mut page = sized(Page::phone(), vec2(width, 740.0));
+        page.show_call(live(true, &["Ana", "Bo"]));
+        let left = page.place("Unmute").left();
+        let right = width - page.place("Leave").right();
+        assert!((left - right).abs() < 1.0, "{left} and {right} at {width}");
+        let gap = page.place("Start video").left() - page.place("Unmute").right();
+        assert!(gap <= 12.5, "{gap} at {width}");
+    }
+}
+
+#[test]
+fn the_phones_stats_fit_a_narrow_screen() {
+    use crate::engine::stats::{LinkRow, Stats};
+    use crate::model::LinkPath;
+    let mut page = sized(Page::phone(), vec2(360.0, 740.0));
+    let mut call = live(false, &[LONG]);
+    call.participants[1].path = LinkPath::Punched;
+    page.show_call(call);
+    page.draw = |app, ui| {
+        let crate::app::Screen::Call(view) = &app.screen else {
+            return;
+        };
+        let links = vec![LinkRow {
+            id: Some(1),
+            path: LinkPath::Punched,
+            ipv6: true,
+            rtt: std::time::Duration::from_millis(1_234),
+            loss: Some(12.5),
+            down_kbps: None,
+            up_kbps: Some(1_200),
+        }];
+        let stats = Stats {
+            links,
+            ..Stats::default()
+        };
+        let shown = crate::screens::stats::Shown {
+            call: &view.call,
+            stats: &stats,
+            levels: &std::collections::HashMap::new(),
+            mic: None,
+            sharing: false,
+        };
+        crate::screens::stats::sheet(ui, &shown);
+    };
+    page.settle();
+    let name = crate::screens::stats::short_name(LONG);
+    page.expect_apart(&[&name, "Punched, IPv6", "1234 ms", "12.5%"]);
+}

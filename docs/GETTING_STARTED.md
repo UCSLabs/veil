@@ -32,7 +32,8 @@ Android phones install `veil-<version>-android-arm64.apk` from the same page.
    [Self-hosting](SELF_HOSTING.md).
 4. Start the call and copy its invite from People. Send it privately to one guest.
 5. The guest pastes the link into Veil, checks their devices and joins. Admit them from
-   your lobby. Each invite is single use: copy a fresh link for the next guest.
+   your lobby. Each link lets one person in, and Veil makes a new one once it is used. Copy
+   the next guest's link after that.
 
 The host decides who joins, even when a device is already marked verified. Leaving as the
 host ends the call for everyone. **Demo call** in Settings shows simulated people without a

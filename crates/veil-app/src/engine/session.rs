@@ -631,10 +631,15 @@ impl Session {
                     });
                 }
             }
-            AppMessage::Chat(text) => self.shared.push_said(device, Said::Chat { id: None, text }),
-            AppMessage::Post { id, text } => {
+            AppMessage::Chat(text) => {
+                let (person, id) = (self.ids.id(device), None);
                 self.shared
-                    .push_said(device, Said::Chat { id: Some(id), text });
+                    .push_said(device, Said::Chat { person, id, text });
+            }
+            AppMessage::Post { id, text } => {
+                let (person, id) = (self.ids.id(device), Some(id));
+                self.shared
+                    .push_said(device, Said::Chat { person, id, text });
             }
             AppMessage::React { id, emoji, on } => {
                 self.shared.push_said(device, Said::React { id, emoji, on });

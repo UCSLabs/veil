@@ -60,6 +60,7 @@ pub(super) async fn act(
         | Action::InviteUntilEnd(_)
         // Handover choices are the host loop's (`hosting.rs`); the rest are a member's.
         | Action::HandOver(_)
+        | Action::StayHost
         | Action::EndCall
         | Action::AvailableToHost(_)
         | Action::RelayChange(_) => {

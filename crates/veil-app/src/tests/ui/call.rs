@@ -261,3 +261,38 @@ fn the_phone_shows_stats_in_a_sheet_that_done_closes() {
     page.click("Done");
     assert!(!page.view().stats);
 }
+
+#[test]
+fn the_bars_tooltips_explain_a_dot_and_name_a_shortcut() {
+    let mut page = Page::desktop();
+    let mut call = live(true, &["Ana"]);
+    call.unread = 1;
+    page.show_call(call);
+    page.hover("Chat, unread");
+    page.expect("Chat, unread");
+    assert!(page.painted.iter().any(|line| line == "Chat, unread"));
+    page.click("More");
+    page.hover("Connection report");
+    let tip = shortcuts::label(&page.ctx, "Connection report", &shortcuts::REPORT);
+    page.expect(&tip);
+}
+
+#[test]
+fn the_phones_small_tiles_show_who_is_muted() {
+    let mut drawn = Vec::new();
+    for muted in [false, true] {
+        let mut page = Page::phone();
+        let mut call = live(false, &["Ana", "Bo", "Cy"]);
+        for person in &mut call.participants {
+            person.muted = false;
+        }
+        call.participants[3].muted = muted;
+        page.show_call(call);
+        page.view().view = View::Focus;
+        page.settle();
+        let tile = page.rect(if muted { "Cy, muted" } else { "Cy" });
+        assert!(tile.height() <= 90.0, "too small for a name");
+        drawn.push(page.drawn.iter().filter(|(at, _)| tile.contains_rect(*at)).count());
+    }
+    assert!(drawn[1] > drawn[0], "{drawn:?}");
+}

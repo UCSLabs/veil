@@ -115,9 +115,11 @@ fn updates(app: &mut VeilApp, ui: &mut Ui) {
     let local_only = app.connection.saved.local_only;
     let mut on = app.updates.enabled() && !local_only;
     let mut row = Row::new("Check for updates").hint(UPDATES_HINT);
-    if local_only {
-        row = row.enabled(false).detail("Off while Local only is on.");
-    }
+    row = if local_only {
+        row.enabled(false).detail("Off while Local only is on.")
+    } else {
+        row.detail("GitHub sees your IP address.")
+    };
     if row.switch(ui, &mut on).changed() {
         app.updates.set_enabled(on, ui.ctx());
     }

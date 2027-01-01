@@ -1,4 +1,4 @@
-use super::reason::{BEFORE, DURING, WITH_ERROR};
+use super::reason::{BEFORE, Badge, DURING, UNKNOWN, WITH_ERROR};
 use super::*;
 use crate::parts::layout::Form;
 use crate::parts::testing::{Bench, named};
@@ -75,27 +75,60 @@ fn each_button_does_what_it_says() {
     }
 }
 
-#[test]
-fn the_reasons_are_the_engines_own_sentences() {
+/// What the engine's own files say, with each sentence on one line. `others` are more files.
+fn engine(others: &[&str]) -> String {
     let engine = [
         include_str!("../../engine/mod.rs"),
         include_str!("../../engine/guest.rs"),
         include_str!("../../engine/host.rs"),
         include_str!("../../engine/host/hosting.rs"),
-        include_str!("../../engine/plan.rs"),
-        include_str!("../../../../veil-rendezvous/src/invites.rs"),
     ]
+    .iter()
+    .chain(others)
+    .copied()
+    .collect::<Vec<_>>()
     .join("\n");
     // A long sentence is written over several lines, each ending in a backslash.
     let pieces: Vec<_> = engine.split("\\").collect();
-    let engine: String = pieces
+    pieces
         .iter()
         .enumerate()
         .map(|(i, piece)| match (i, piece.starts_with(['\r', '\n'])) {
             (1.., true) => piece.trim_start(),
             _ => piece,
         })
-        .collect();
+        .collect()
+}
+
+/// A reason added to the engine needs its words here too. `plan.rs` is left out: its sentences
+/// are for the fields of Connection.
+#[test]
+fn every_sentence_the_engine_ends_a_call_with_has_its_words() {
+    let engine = engine(&[]);
+    let mut seen = 0;
+    for start in ["Err(", "Some("] {
+        for after in engine.split(start).skip(1) {
+            let after = after.trim_start();
+            let after = after.strip_prefix("String::from(").unwrap_or(after);
+            let Some(text) = after.trim_start().strip_prefix('"') else {
+                continue;
+            };
+            let sentence = text.split('"').next().unwrap_or_default();
+            if sentence.ends_with('.') && sentence.contains(' ') {
+                seen += 1;
+                assert_ne!(said(sentence).title, UNKNOWN, "{sentence}");
+            }
+        }
+    }
+    assert!(seen > 8, "only {seen} found: has the engine changed shape?");
+}
+
+#[test]
+fn the_reasons_are_the_engines_own_sentences() {
+    let engine = engine(&[
+        include_str!("../../engine/plan.rs"),
+        include_str!("../../../../veil-rendezvous/src/invites.rs"),
+    ]);
     let whole = DURING.iter().chain(BEFORE).map(|known| known.0);
     let begins = WITH_ERROR.iter().map(|(known, _)| known.0);
     for reason in whole.chain(begins) {
@@ -108,8 +141,10 @@ fn a_reason_nobody_wrote_words_for_is_shown_as_it_came() {
     let words = said("The sky fell in: code 7");
     assert_eq!(
         (words.title, words.detail),
-        ("Call ended", "The sky fell in: code 7")
+        (UNKNOWN, "The sky fell in: code 7")
     );
+    assert!(matches!(words.badge, Badge::Warn(_)), "not an ordinary end");
+    assert!(!words.joined, "nobody knows that you were in it");
 }
 
 #[test]

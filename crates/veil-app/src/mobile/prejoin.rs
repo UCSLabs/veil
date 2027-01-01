@@ -6,8 +6,9 @@
 //! said about a device that does not work are shared with the desktop
 //! (`screens/prejoin/preview.rs`).
 //!
-//! Invariant: a sheet belongs to one visit. Android's Back leaves this screen from under an
-//! open sheet, so a sheet not drawn in the last frame does not come back.
+//! Invariant: a sheet belongs to one visit. Android's Back closes an open sheet before it leaves
+//! the screen (`overlay::take_back`). If the screen goes from under a sheet in another way, a
+//! sheet not drawn in the last frame does not come back.
 
 use std::time::Duration;
 
@@ -23,7 +24,7 @@ use crate::parts::overlay::{DIALOG, overlay};
 use crate::parts::page::back_link;
 use crate::parts::row::inset_group;
 use crate::parts::text;
-use crate::screens::prejoin::options;
+use crate::screens::bar_menus;
 use crate::screens::prejoin::preview::{self, Devices};
 use crate::theme::{self, S2, S3, S4, S5, S6, Type};
 
@@ -194,12 +195,12 @@ fn buttons(app: &mut VeilApp, ui: &mut Ui, devices: &Devices) -> Option<Sheet> {
 fn show_sheet(app: &mut VeilApp, ui: &Ui, sheet: Sheet) -> bool {
     match sheet {
         Sheet::Effects => overlay(ui, "prejoin-effects", "Effects", "Done", DIALOG, |ui| {
-            inset_group(ui, |ui| options::mirror(app, ui));
+            inset_group(ui, |ui| bar_menus::mirror(app, ui));
             super::effects::section(app, ui);
         }),
         Sheet::Options => overlay(ui, "prejoin-options", "Options", "Done", DIALOG, |ui| {
             text::section(ui, "Data use");
-            options::data_use(app, ui);
+            bar_menus::data_use(app, ui);
         }),
     }
 }

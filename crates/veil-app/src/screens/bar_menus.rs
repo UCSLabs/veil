@@ -90,7 +90,8 @@ fn more_button(app: &mut VeilApp, view: &mut CallView, ui: &mut Ui) {
         Row::new("Call stats")
             .hint(&tip)
             .switch(ui, &mut view.stats);
-        if Row::new("Connection report").nav(ui).clicked() {
+        let tip = shortcuts::label(ui.ctx(), "Connection report", &shortcuts::REPORT);
+        if Row::new("Connection report").hint(&tip).nav(ui).clicked() {
             app.diagnostics.open();
             ui.close();
         }
@@ -158,7 +159,7 @@ pub(crate) fn mirror(app: &mut VeilApp, ui: &mut Ui) {
 }
 
 /// Says that Auto is saving data, while it is.
-fn saving_line(app: &VeilApp, ui: &mut Ui) {
+pub(crate) fn saving_line(app: &VeilApp, ui: &mut Ui) {
     if app.data_use.auto_saving() {
         padded(ui, S1, |ui| {
             let line = text::muted(ui, AUTO_SAVING, Type::Small);
@@ -170,31 +171,34 @@ fn saving_line(app: &VeilApp, ui: &mut Ui) {
 /// Auto, Saver or Audio, and a line that says so while Auto is saving data. True when the
 /// choice changed.
 pub(crate) fn data_use(app: &mut VeilApp, ui: &mut Ui) -> bool {
+    let changed = padded(ui, S1, |ui| data_use_choices(app, ui));
+    saving_line(app, ui);
+    changed
+}
+
+/// The three choices alone, for a row that puts [`saving_line`] under itself.
+pub(crate) fn data_use_choices(app: &mut VeilApp, ui: &mut Ui) -> bool {
     let current = app.data_use.get();
     let mut index = DataUse::ALL
         .iter()
         .position(|choice| *choice == current)
         .unwrap_or(0);
-    let shown = padded(ui, S1, |ui| {
-        let shown = ui.scope(|ui| {
-            // In the order of `DataUse::ALL`.
-            segmented(ui, "Data use", &["Auto", "Saver", "Audio"], &mut index)
-        });
-        let mut lane = Lane::new(ui, shown.response.rect, S1);
-        let each = lane.rest().width() / DataUse::ALL.len() as f32;
-        for choice in DataUse::ALL {
-            // Over the option but not in the way of a press: it only adds the tooltip.
-            let id = ui.scope_id().with(("data-use-help", choice.label()));
-            let over = ui.interact(lane.start(each), id, Sense::hover());
-            over.on_hover_text(choice.help());
-        }
-        shown.inner
+    let shown = ui.scope(|ui| {
+        // In the order of `DataUse::ALL`.
+        segmented(ui, "Data use", &["Auto", "Saver", "Audio"], &mut index)
     });
-    saving_line(app, ui);
-    if shown {
+    let mut lane = Lane::new(ui, shown.response.rect, S1);
+    let each = lane.rest().width() / DataUse::ALL.len() as f32;
+    for choice in DataUse::ALL {
+        // Over the option but not in the way of a press: it only adds the tooltip.
+        let id = ui.scope_id().with(("data-use-help", choice.label()));
+        let over = ui.interact(lane.start(each), id, Sense::hover());
+        over.on_hover_text(choice.help());
+    }
+    if shown.inner {
         app.set_data_use(DataUse::ALL[index]);
     }
-    shown
+    shown.inner
 }
 
 /// Everyone at once, or the person speaking large. True when the choice changed.

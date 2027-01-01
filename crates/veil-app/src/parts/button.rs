@@ -8,6 +8,7 @@
 
 use eframe::egui::{Color32, Id, Rect, Response, Role, Sense, Stroke, Ui, WidgetInfo, pos2, vec2};
 
+use super::hint;
 use super::layout::{Lane, fill_for, focus_ring, form, halves};
 use super::text::{self, Place};
 use crate::icons::Icon;
@@ -185,7 +186,7 @@ impl<'a> Button<'a> {
         if self.hint.is_empty() {
             response
         } else {
-            response.on_hover_text(self.hint)
+            hint::on(response, self.hint)
         }
     }
 

@@ -1,7 +1,7 @@
 use super::*;
 use crate::parts::layout::Form;
 use crate::parts::testing::{Bench, Node, named, nodes};
-use eframe::egui::{Pos2, TextStyle};
+use eframe::egui::TextStyle;
 
 const SOUND: Sound = Sound {
     muted: false,
@@ -30,7 +30,7 @@ fn frame(bench: &mut Bench, what: What, sound: Option<Sound>) -> (Vec<Node>, Opt
         let area = Rect::from_min_size(Pos2::ZERO, ui.ctx().content_rect().size());
         let mut child = ui.new_child(UiBuilder::new().max_rect(area));
         child.set_clip_rect(area);
-        pressed = draw(&mut child, what, sound);
+        pressed = draw(&mut child, what, sound, INCLUDE);
     });
     (nodes(&output), pressed)
 }
@@ -126,6 +126,25 @@ fn muted_reads_as_off_and_can_be_undone() {
     bench.click(switch.rect.center());
     let pressed = frame(&mut bench, What::Screen, muted).1;
     assert_eq!(pressed, Some(Pressed::Mute(false)));
+}
+
+#[test]
+fn the_bar_keeps_its_place_when_what_it_says_changes() {
+    let ctx = egui::Context::default();
+    let open = |width| {
+        let mut input = egui::RawInput::default();
+        if let Some(viewport) = input.viewports.get_mut(&ViewportId::ROOT) {
+            viewport.monitor_size = Some(vec2(1_000.0, 800.0));
+        }
+        let mut at = Pos2::ZERO;
+        let mut output = ctx.run_ui(input, |ui| at = place(ui.ctx(), width));
+        output.textures_delta.clear();
+        at
+    };
+    assert_eq!(open(400.0), pos2(300.0, TOP));
+    assert_eq!(open(500.0), pos2(300.0, TOP), "not moved by its width");
+    ctx.data_mut(|data| data.remove::<Pos2>(place_id()));
+    assert_eq!(open(500.0), pos2(250.0, TOP), "the next share starts afresh");
 }
 
 #[test]

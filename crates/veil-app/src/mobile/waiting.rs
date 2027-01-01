@@ -36,9 +36,7 @@ fn host(view: &mut CallView, ui: &mut egui::Ui) {
     let (qr, copied) = pair(
         ui,
         Button::secondary("QR code").icon(Icon::Qr),
-        Button::primary("Copy link")
-            .icon(Icon::Copy)
-            .hint(COPY_HINT),
+        invite::copy_button(&view.call, "Copy link"),
     );
     if copied.clicked() {
         copy(view, ui.ctx());
@@ -48,9 +46,6 @@ fn host(view: &mut CallView, ui: &mut egui::Ui) {
     }
     code(view, ui);
 }
-
-pub(super) const COPY_HINT: &str =
-    "Anyone with the invite can ask to join. You still decide who gets in.";
 
 /// Puts the invite link on the clipboard and says so. It is the short one when there is one, as
 /// on the desktop; the QR code always holds the full invitation.

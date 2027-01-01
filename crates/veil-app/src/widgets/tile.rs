@@ -74,7 +74,8 @@ fn avatar_size(card: Rect) -> f32 {
 }
 
 /// What sits on a card: a ring while speaking (`ring`), the raised hand, and the name label at
-/// the top or the bottom (`name`), or no label.
+/// the top or the bottom (`name`). A card too small for its name still shows who is muted
+/// (VEIL-05).
 pub fn card_marks(ui: &Ui, card: Rect, tile: &Tile<'_>, ring: bool, name: Option<Align>) {
     let painter = ui.painter();
     if ring {
@@ -84,6 +85,12 @@ pub fn card_marks(ui: &Ui, card: Rect, tile: &Tile<'_>, ring: bool, name: Option
     let inset = inset(card);
     if let Some(at) = name {
         name_label(ui, card, tile, at, inset);
+    } else if tile.muted {
+        let row = Rect::from_min_max(pos2(card.left(), card.bottom() - S1 - 20.0), card.max);
+        let mark = Lane::new(ui, row, S1).start(20.0);
+        let mark = Rect::from_min_size(mark.min, vec2(20.0, 20.0));
+        painter.rect_filled(mark, R_XS, OVERLAY_LABEL);
+        Icon::MicOff.paint(painter, mark.center(), 13.0, ON_FILL);
     }
     if tile.hand_raised {
         // Small enough on a tiny card to leave the face or initials in view.

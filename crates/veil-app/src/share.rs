@@ -299,6 +299,12 @@ impl ScreenShare {
         Some(answer)
     }
 
+    /// Stands in for the desktop's or Android's own chooser.
+    #[cfg(test)]
+    pub fn answer_chooser(&self, answer: Result<Option<ScreenSource>, ()>) {
+        *lock(&self.state.chosen) = Some(answer);
+    }
+
     /// What can be shared; `None` until the list has been read.
     pub fn choices(&self) -> Option<Vec<ScreenChoice>> {
         lock(&self.state.choices).clone()
