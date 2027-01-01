@@ -55,6 +55,10 @@ impl Bench {
         });
     }
 
+    pub fn type_text(&mut self, text: &str) {
+        self.events.push(Event::Text(text.to_owned()));
+    }
+
     pub fn click(&mut self, at: Pos2) {
         self.events.push(Event::PointerMoved(at));
         for pressed in [true, false] {

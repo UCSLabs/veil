@@ -3,7 +3,8 @@
 //!
 //! Invariants:
 //! - Escape, Android's back and a press on the dimmed page all close it. None of them may be
-//!   the way to agree to something: closing always means "nothing happened".
+//!   the way to agree to something: closing always means "nothing happened". Android's back is
+//!   not a key: `app.rs` offers each press to [`take_back`] before it does anything else.
 //! - It takes every press and all keyboard focus while it is open, so nothing behind it can be
 //!   pressed by mistake.
 //! - It never grows past the window: the content scrolls.
@@ -21,6 +22,57 @@ use crate::theme::{self, LINE, R_MD, R_XL, S2, S3, S5, S6, SCRIM, SURFACE, TEXT,
 
 /// The usual width of a dialog, with its margins.
 pub const DIALOG: f32 = 440.0;
+
+/// The overlay on top, and the frame it was last drawn in.
+#[derive(Clone, Copy)]
+struct Open {
+    id: Id,
+    frame: u64,
+}
+
+/// Android's back closes the overlay `id`, in this frame only. A press that nothing answered
+/// must not close one that is opened later.
+#[derive(Clone, Copy)]
+struct Back {
+    id: Id,
+    frame: u64,
+}
+
+fn open_key() -> Id {
+    Id::unique("veil-overlay-open")
+}
+
+fn back_key() -> Id {
+    Id::unique("veil-overlay-back")
+}
+
+/// Gives a press of Android's back to the open overlay, which closes when it is next drawn in
+/// this frame. Returns false when none is open, so the press is still the caller's.
+pub fn take_back(ctx: &egui::Context) -> bool {
+    let frame = ctx.cumulative_frame_nr();
+    ctx.data_mut(|data| {
+        // Drawn in the last frame, or already in this one.
+        let open = data
+            .get_temp::<Open>(open_key())
+            .filter(|open| open.frame + 1 >= frame);
+        if let Some(Open { id, .. }) = open {
+            data.insert_temp(back_key(), Back { id, frame });
+        }
+        open.is_some()
+    })
+}
+
+/// Records that the overlay `id` is open, and whether back was pressed for it.
+fn went_back(ctx: &egui::Context, id: Id, on_top: bool) -> bool {
+    let frame = ctx.cumulative_frame_nr();
+    ctx.data_mut(|data| {
+        if on_top {
+            data.insert_temp(open_key(), Open { id, frame });
+        }
+        data.get_temp::<Back>(back_key())
+            .is_some_and(|back| back.id == id && back.frame == frame)
+    })
+}
 
 /// Shows `add` over the screen under `title`. `close` is the word for closing it, such as
 /// "Close" or "Done". Returns false once the person closes it.
@@ -87,7 +139,8 @@ pub fn overlay(
             })
             .inner
         });
-    !(modal.inner || modal.should_close())
+    let back = went_back(ctx, id, modal.is_top_modal);
+    !(modal.inner || back || modal.should_close())
 }
 
 /// The title in the middle, with the way to close: at the start on the desktop, and as a word

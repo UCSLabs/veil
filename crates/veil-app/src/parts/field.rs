@@ -93,7 +93,10 @@ impl<'a> Field<'a> {
         let font = text::font(ui, Type::Body);
         let line = text::line(ui, "Ag", Type::Body, f32::INFINITY).size().y;
         let height = form(ui.ctx()).pick(44.0, 52.0).max(line + 2.0 * S3);
-        let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), height), Sense::hover());
+        // Pressing the box around the words is pressing the field. The box comes before the
+        // input, so the input is on top and keeps its own clicks: a double-click selects a word.
+        let (rect, around) =
+            ui.allocate_exact_size(vec2(ui.available_width(), height), Sense::CLICK);
         ui.painter().rect_filled(rect, R_SM, RAISED);
         let mut lane = Lane::new(ui, rect, S1);
         let button = self.submit.map(|(label, enabled)| {
@@ -138,8 +141,6 @@ impl<'a> Field<'a> {
         };
         ui.ctx()
             .accesskit_node_builder(response.id, |node| node.set_label(name));
-        // Pressing the box around the words is pressing the field.
-        let around = ui.interact(rect, response.id.with("around"), Sense::CLICK);
         if around.clicked() {
             response.request_focus();
         }

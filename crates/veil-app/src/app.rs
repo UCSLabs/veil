@@ -496,7 +496,7 @@ impl eframe::App for VeilApp {
             }
         }
         #[cfg(target_os = "android")]
-        if veil_media::ffi::android::back_requested() {
+        if veil_media::ffi::android::back_requested() && !crate::parts::overlay::take_back(&ctx) {
             if self.diagnostics.open {
                 self.diagnostics.open = false;
             } else {

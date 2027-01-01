@@ -1,4 +1,4 @@
-//! One module per screen. Home and the end-of-call screen share `home.rs`; the call screen is
+//! One module per screen. Home is `home.rs` and the end-of-call screen `ended.rs`; the call screen is
 //! split into the stage and bottom bar (`call.rs`), the top bar (`call_top.rs`), the bar's
 //! menus (`call_menus.rs`), the bar's device controls (`controls.rs`), the
 //! stats overlay (`stats.rs`) and the side panels (`panels.rs`, with Security in

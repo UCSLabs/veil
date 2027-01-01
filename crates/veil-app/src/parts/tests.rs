@@ -3,7 +3,7 @@
 //!
 //! Windows only, because the theme's fonts come from the system.
 
-use eframe::egui::{Key, Role, Sense, Ui, output::OutputEvent, vec2};
+use eframe::egui::{Key, Role, Sense, Shape, Stroke, Ui, output::OutputEvent, vec2};
 
 use super::button::{self, Button};
 use super::chip::{self, Meaning};
@@ -15,7 +15,7 @@ use super::switch::{level, segmented, switch};
 use super::testing::{Bench, Node, named, nodes, painted};
 use super::{menu, notice, overlay, page, person, text};
 use crate::icons::Icon;
-use crate::theme::{Type, WARN};
+use crate::theme::{LINK, Type, WARN};
 
 const FORMS: [Form; 2] = [Form::Desktop, Form::Phone];
 
@@ -322,6 +322,44 @@ fn a_field_speaks_its_error_and_enter_submits_only_when_it_can() {
 }
 
 #[test]
+fn a_double_click_in_a_field_selects_the_word() {
+    let mut bench = Bench::new(Form::Desktop, false);
+    let mut value = String::from("alpha beta gamma");
+    let mut draw = |bench: &mut Bench| {
+        bench.frame(|ui| {
+            Field::new(&mut value, "Invite link").show(ui);
+        })
+    };
+    let words = painted(&draw(&mut bench), "alpha beta gamma");
+    let words = words.unwrap_or(eframe::egui::Rect::NOTHING);
+    for _ in 0..2 {
+        bench.click(words.left_center() + vec2(4.0, 0.0));
+        draw(&mut bench);
+    }
+    bench.type_text("new");
+    draw(&mut bench);
+    assert_eq!(value, "new beta gamma");
+}
+
+#[test]
+fn a_stock_button_shows_the_keyboard_focus() {
+    let mut bench = Bench::new(Form::Desktop, false);
+    let ring = |bench: &mut Bench| {
+        let output = bench.frame(|ui| {
+            let _ = ui.button("Remove setup");
+        });
+        output.shapes.iter().any(|clipped| {
+            matches!(&clipped.shape, Shape::Rect(rect)
+                if rect.stroke == Stroke::new(2.0, LINK))
+        })
+    };
+    assert!(!ring(&mut bench));
+    bench.press(Key::Tab);
+    ring(&mut bench);
+    assert!(ring(&mut bench));
+}
+
+#[test]
 fn a_fields_words_sit_on_its_middle_line() {
     for form in FORMS {
         let mut bench = Bench::new(form, false);
@@ -495,4 +533,30 @@ fn a_short_column_sits_just_above_centre_and_a_tall_one_keeps_a_margin() {
     // 800 high page, 400 high column: 200 each side if centred, a little less above.
     assert_eq!(page::top_space(800.0, 400.0), 180.0);
     assert_eq!(page::top_space(500.0, 900.0), 24.0);
+}
+
+#[test]
+fn androids_back_closes_only_an_overlay_that_is_open() {
+    let mut bench = Bench::new(Form::Phone, false);
+    let mut shown = true;
+    let mut taken = Vec::new();
+    // One frame each: is the sheet asked for, and is back pressed before it is drawn?
+    for (wanted, back) in [
+        (false, true),
+        (true, false),
+        (true, false),
+        (true, true),
+        (false, false),
+        (false, true),
+        (true, false),
+    ] {
+        bench.frame(|ui| {
+            if back {
+                taken.push(overlay::take_back(ui.ctx()));
+            }
+            shown = !wanted || overlay::overlay(ui, "leave", "Leave?", "Close", 440.0, |_| {});
+        });
+        assert_eq!(shown, !(wanted && back), "wanted {wanted}, back {back}");
+    }
+    assert_eq!(taken, [false, true, false]);
 }

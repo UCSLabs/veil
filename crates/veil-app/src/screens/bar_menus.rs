@@ -22,7 +22,6 @@ pub const MENU_W: f32 = 22.0;
 const MENU_INNER: f32 = 280.0;
 
 /// Tooltips for the switches in the audio menu.
-/// Tooltips for the switches in the audio menu.
 const NOISE_HINT: &str = "Removes fans, typing, traffic and other background sound from your \
      microphone. It runs on this computer, so your sound goes nowhere else.";
 

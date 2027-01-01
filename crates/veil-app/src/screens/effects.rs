@@ -43,7 +43,8 @@ pub const MIRROR_HINT: &str =
     "Flips your camera left to right, for you and everyone in the call. Your choice is remembered.";
 
 /// Shown wherever face framing can be turned on or off.
-pub const FRAMING_HINT: &str = "Keeps faces in view when a tile crops a picture to fill it.      Faces are found on this device and nothing is sent. Off keeps every crop centred.";
+pub const FRAMING_HINT: &str = "Keeps faces in view when a tile crops a picture to fill it. \
+     Faces are found on this device and nothing is sent. Off keeps every crop centred.";
 
 /// The bar's Effects button and the menu it opens.
 pub fn button(app: &mut VeilApp, ui: &mut Ui) {

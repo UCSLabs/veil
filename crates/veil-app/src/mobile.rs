@@ -37,7 +37,8 @@ pub fn apply_style(ctx: &egui::Context, scale: f32) {
         style.spacing.button_padding = vec2(12.0, 8.0);
         style.spacing.combo_height = 280.0;
         for (role, size) in [
-            (egui::TextStyle::Body, theme::Type::Body.size()),
+            // The phone keeps its own size until its screens are redesigned (UI-01).
+            (egui::TextStyle::Body, 16.0),
             (egui::TextStyle::Button, 14.0),
             (egui::TextStyle::Small, 13.0),
             (egui::TextStyle::Heading, 22.0),

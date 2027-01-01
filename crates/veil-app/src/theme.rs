@@ -213,6 +213,9 @@ pub fn apply(ctx: &egui::Context) {
     visuals.widgets.noninteractive.bg_stroke = Stroke::new(1.0, LINE);
     visuals.widgets.noninteractive.fg_stroke = Stroke::new(1.0, MUTED);
     visuals.widgets.hovered.bg_stroke = Stroke::new(1.0, LINE);
+    // egui draws the widget with the keyboard focus as active, so stock buttons get the same
+    // ring as the parts. It also shows while a button is held down.
+    visuals.widgets.active.bg_stroke = Stroke::new(2.0, LINK);
     ctx.set_visuals(visuals);
     ctx.global_style_mut(|style| {
         style.spacing.item_spacing = egui::vec2(GAP, GAP);
