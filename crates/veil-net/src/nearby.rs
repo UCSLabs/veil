@@ -35,6 +35,12 @@ const INTERVAL: Duration = Duration::from_secs(2);
 const FETCH_WAIT: Duration = Duration::from_secs(10);
 const SERVICE_WAIT: Duration = Duration::from_secs(3);
 pub const EXPIRY: Duration = Duration::from_secs(8);
+/// What [`fetch`] says in [`NetError::Protocol`]. Compare with these, not with copies of them.
+pub const WRONG_CODE: &str = "wrong code, or the call is no longer open";
+pub const BAD_INVITE: &str = "nearby invitation is invalid or expired";
+/// The host answers one attempt from a device every 10 seconds, right or wrong. Also the reason
+/// it closes the connection with, so older hosts say it too.
+pub const BUSY: &str = "nearby service busy";
 /// One invitation per source address in this window.
 const PER_SOURCE_GAP: Duration = Duration::from_secs(10);
 /// Invitations one advertiser hands out in its whole life. A call needing more is unusual;
@@ -350,11 +356,11 @@ fn serve(
             while serving.try_join_next().is_some() {}
             let source = link.remote_addr().ip().to_canonical();
             if !admit_source(&mut sources, &mut served, source, std::time::Instant::now()) {
-                link.close("nearby service busy");
+                link.close(BUSY);
                 continue;
             }
             let Ok(slot) = slots.clone().try_acquire_owned() else {
-                link.close("nearby service busy");
+                link.close(BUSY);
                 continue;
             };
             let invite = invite.clone();
@@ -377,23 +383,36 @@ fn serve(
     })
 }
 
+/// Sends the code and gives back the full link that the host answers with.
+async fn ask(link: &crate::Link, code: Code) -> Result<String, NetError> {
+    let (mut out, mut input) = link.open_control().await?.split();
+    out.send(&Request::Invite(code)).await?;
+    input
+        .recv::<Option<String>>()
+        .await?
+        .filter(|full| full.len() <= MAX_LINK_LEN)
+        .ok_or(NetError::Protocol(WRONG_CODE))
+}
+
 /// Explicit user action only. A throwaway identity fetches locally; the signed invitation
 /// is validated before it can be used to join. No public endpoint or DNS is consulted.
 pub async fn fetch(found: &Found, code: Code, now_unix: u64) -> Result<Invite, NetError> {
     let fetch = async {
         let node = Node::bind_local(&Identity::generate(), 0)?;
         let link = node.connect(&[found.addr], found.key).await?;
-        let (mut out, mut input) = link.open_control().await?.split();
-        out.send(&Request::Invite(code)).await?;
-        let full = input
-            .recv::<Option<String>>()
-            .await?
-            .filter(|full| full.len() <= MAX_LINK_LEN)
-            .ok_or(NetError::Protocol(
-                "wrong code, or the call is no longer open",
-            ))?;
+        let full = ask(&link, code).await.map_err(|error| {
+            let closed = link.quic().close_reason();
+            match closed {
+                Some(quinn::ConnectionError::ApplicationClosed(close))
+                    if close.reason.as_ref() == BUSY.as_bytes() =>
+                {
+                    NetError::Protocol(BUSY)
+                }
+                _ => error,
+            }
+        })?;
         let invite = Invite::from_link(&full, now_unix)
-            .map_err(|_| NetError::Protocol("nearby invitation is invalid or expired"))?;
+            .map_err(|_| NetError::Protocol(BAD_INVITE))?;
         link.close("nearby invitation received");
         Ok(invite)
     };
@@ -542,9 +561,11 @@ mod tests {
         let code = Code::parse("123 456").unwrap();
         let serving = serve(node, Arc::new(move || Some(full.clone())), code);
         let wrong = Code::parse("123457").unwrap();
-        assert!(fetch(&found, wrong, now).await.is_err(), "a wrong code gets nothing");
+        let refused = fetch(&found, wrong, now).await;
+        assert!(matches!(refused, Err(NetError::Protocol(WRONG_CODE))), "{refused:?}");
         // One attempt per source per window, so the right code now has to wait as well.
-        assert!(fetch(&found, code, now).await.is_err());
+        let early = fetch(&found, code, now).await;
+        assert!(matches!(early, Err(NetError::Protocol(BUSY))), "{early:?}");
         serving.abort();
         let node = Node::bind_local(&service, 0).unwrap();
         let found = Found {

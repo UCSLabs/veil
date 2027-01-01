@@ -188,8 +188,8 @@ impl Nearby {
         self.fetching = false;
         match answer {
             Ok(invite) => {
-                // Stop listening, then ask before anything is sent to this host.
-                self.stop();
+                // Nothing is sent to this host before the person goes on. Until then the search
+                // and its calls stay, for somebody who picked the wrong one.
                 self.confirm = Some((found, invite));
             }
             Err(problem) => {
@@ -218,7 +218,10 @@ impl Nearby {
             .is_some_and(|stop| !stop.load(Ordering::Relaxed));
         let calls = self.calls();
         let problem = self.error.lock().ok().and_then(|error| error.clone());
+        // It ran to its end: pressing Cancel or leaving Home takes `stop` away.
+        let ended = self.stop.is_some() && !searching;
         let shown = view::Shown {
+            nothing: ended && calls.is_empty() && !self.fetching && problem.is_none(),
             searching,
             fetching: self.fetching,
             calls: &calls,
@@ -269,7 +272,10 @@ impl Nearby {
         let (found, invite) = self.confirm.as_ref()?;
         let answer = view::confirm(ui, found, verified(&invite.host))?;
         let (_, invite) = self.confirm.take()?;
-        matches!(answer, Answer::Yes(())).then_some(InviteLink::Full(invite))
+        matches!(answer, Answer::Yes(())).then(|| {
+            self.stop();
+            InviteLink::Full(invite)
+        })
     }
 }
 
@@ -288,11 +294,14 @@ impl Problem {
 
     fn fetch(error: &NetError) -> Self {
         let say = match error {
-            NetError::Protocol(what) if what.starts_with("wrong code") => {
+            NetError::Protocol(nearby::WRONG_CODE) => {
                 "Wrong code, or the call has closed. Ask the host."
             }
-            NetError::Protocol(what) if what.starts_with("nearby invitation") => {
+            NetError::Protocol(nearby::BAD_INVITE) => {
                 "The invite is not valid or has expired. Ask the host."
+            }
+            NetError::Protocol(nearby::BUSY) => {
+                "The host takes one try every 10 seconds. Wait, then try again."
             }
             _ => "Couldn't get the invite. Try again.",
         };
