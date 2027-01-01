@@ -13,6 +13,7 @@ use veil_net::nearby::{Code, Found};
 use super::{Problem, digits};
 use crate::icons::Icon;
 use crate::parts::button::{Button, link, pair};
+use crate::parts::hint;
 use crate::parts::layout::{across, bar, column, form, rtl};
 use crate::parts::overlay::{DIALOG, overlay};
 use crate::parts::row::{Row, group};
@@ -25,6 +26,7 @@ const PICK_HINT: &str = "Ask this host for an invite. Nearby calls are unverifie
                          host still admits you.";
 const UNVERIFIED_HINT: &str = "You have not verified this host. Anyone on this network can \
                                announce a call, so continue only if you expect it.";
+const NOTHING: &str = "No nearby calls found. The host must turn on nearby discovery.";
 /// The icon or spinner before a line in the middle of the column.
 const MARK: f32 = 16.0;
 /// The sign over the question before joining.
@@ -37,6 +39,8 @@ const ROWS: f32 = 3.5;
 pub(super) struct Shown<'a> {
     pub searching: bool,
     pub fetching: bool,
+    /// A search has ended and there is no call to show.
+    pub nothing: bool,
     pub calls: &'a [Found],
     pub problem: Option<&'a Problem>,
 }
@@ -71,6 +75,9 @@ pub(super) fn slot(ui: &mut Ui, shown: &Shown<'_>) -> Option<Pressed> {
         } else {
             find(ui)
         };
+        if shown.nothing {
+            announce(&text::centred(ui, NOTHING, Type::Small, MUTED));
+        }
         if let Some(problem) = shown.problem {
             let line = text::centred(ui, problem.say, Type::Small, theme::DANGER_TEXT);
             announce(&line);
@@ -122,9 +129,7 @@ fn find(ui: &mut Ui) -> Option<Pressed> {
         let size = vec2(MARK, ui.available_height());
         let (rect, _) = ui.allocate_exact_size(size, Sense::hover());
         Icon::Signal.paint(ui.painter(), rect.center(), MARK, theme::LINK);
-        link(ui, "Find nearby calls")
-            .on_hover_text(SEARCH_HINT)
-            .clicked()
+        hint::on(link(ui, "Find nearby calls"), SEARCH_HINT).clicked()
     });
     pressed.then_some(Pressed::Find)
 }
@@ -156,16 +161,10 @@ fn list(ui: &mut Ui, shown: &Shown<'_>) -> Option<Pressed> {
             .layout(across(!rtl(ui)));
         let mut corner = ui.new_child(end);
         if shown.searching {
-            if link(&mut corner, "Stop")
-                .on_hover_text("Stop searching")
-                .clicked()
-            {
+            if hint::on(link(&mut corner, "Stop"), "Stop searching").clicked() {
                 pressed = Some(Pressed::Stop);
             }
-        } else if link(&mut corner, "Find nearby calls")
-            .on_hover_text(SEARCH_HINT)
-            .clicked()
-        {
+        } else if hint::on(link(&mut corner, "Find nearby calls"), SEARCH_HINT).clicked() {
             pressed = Some(Pressed::Find);
         }
     });

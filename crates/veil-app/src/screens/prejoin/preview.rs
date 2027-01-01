@@ -5,6 +5,9 @@
 //! - A device shows as on only while it works. One that is off, or that Veil cannot use, is a
 //!   crossed icon on the danger tint, and is named in words beside it (VEIL-01, COL-02).
 //! - Pressing a device that failed tries it again.
+//! - The phone's two permissions are separate, so each device says only what is true of it. Veil
+//!   offers to ask again under the controls, where a picture does not hide it.
+//! - Why a device failed is on the screen, not only in a tooltip.
 //! - A device that does not work never stops you joining: [`join`] goes in with it off.
 
 use eframe::egui::{
@@ -21,7 +24,7 @@ use crate::parts::layout::{column, rtl};
 use crate::parts::person;
 use crate::parts::text::{self, Place};
 use crate::screens::controls;
-use crate::theme::{self, MUTED, R_MD, S1, S3, S4, TEXT, TILE, Type};
+use crate::theme::{self, MUTED, R_MD, S1, S2, S3, S4, TEXT, TILE, Type};
 
 const AVATAR: f32 = 112.0;
 const TROUBLE_ICON: f32 = 34.0;
@@ -36,23 +39,31 @@ pub const NO_MIC: &str = "Veil can't use your microphone";
 pub enum Device {
     On,
     Off,
-    /// Switched on, but it does not work. The text is the technical reason, for a tooltip.
+    /// Switched on, but it does not work. The text is the technical reason.
     Failed(String),
+    /// The phone has not been given permission for it, so Veil can ask.
+    Denied,
 }
 
 impl Device {
-    fn of(on: bool, error: Option<String>) -> Self {
+    fn of(allowed: bool, on: bool, error: Option<String>) -> Self {
         match (on, error) {
+            _ if !allowed => Self::Denied,
             (false, _) => Self::Off,
             (true, Some(why)) => Self::Failed(why),
             (true, None) => Self::On,
         }
     }
 
+    /// Whether Veil cannot use it, rather than you having switched it off.
+    fn broken(&self) -> bool {
+        matches!(self, Self::Failed(_) | Self::Denied)
+    }
+
     fn why(&self) -> Option<&str> {
         match self {
             Self::Failed(why) => Some(why),
-            Self::On | Self::Off => None,
+            Self::On | Self::Off | Self::Denied => None,
         }
     }
 }
@@ -62,8 +73,6 @@ impl Device {
 pub struct Devices {
     pub camera: Device,
     pub mic: Device,
-    /// The phone has not been given permission yet, so Veil can ask for it.
-    pub ask: bool,
 }
 
 /// What is wrong, and what to do about it.
@@ -76,52 +85,56 @@ struct Trouble {
 impl Devices {
     pub fn of(media: &LocalMedia) -> Self {
         #[cfg(target_os = "android")]
-        let ask = !veil_media::ffi::android::permissions_ready();
+        let (camera, mic) = veil_media::ffi::android::permission_state();
         #[cfg(not(target_os = "android"))]
-        let ask = false;
+        let (camera, mic) = (true, true);
         Self {
-            camera: Device::of(media.camera_on(), media.camera_error()),
-            mic: Device::of(media.mic_on(), media.mic_error()),
-            ask,
+            camera: Device::of(camera, media.camera_on(), media.camera_error()),
+            mic: Device::of(mic, media.mic_on(), media.mic_error()),
         }
     }
 
     fn neither(&self) -> bool {
-        self.ask || (self.camera.why().is_some() && self.mic.why().is_some())
+        self.camera.broken() && self.mic.broken()
+    }
+
+    /// Whether there is a permission to ask for.
+    fn can_ask(&self) -> bool {
+        self.camera == Device::Denied || self.mic == Device::Denied
     }
 
     /// What to say in place of the picture. A microphone alone is said under it instead.
     fn trouble(&self) -> Option<Trouble> {
-        if self.ask {
-            Some(Trouble {
-                title: "Veil can't use your camera or microphone",
-                detail: "Allow them, or join with both off.",
-            })
-        } else if self.neither() {
-            Some(Trouble {
-                title: "Veil can't use your camera or microphone",
-                detail: "Connect them or allow them in system settings, or join with both off.",
-            })
-        } else if self.camera.why().is_some() {
-            Some(Trouble {
-                title: "Veil can't use your camera",
-                detail: "Connect it or allow it in system settings, or join with it off.",
-            })
-        } else {
-            None
-        }
+        let both = "Veil can't use your camera or microphone";
+        let camera = "Veil can't use your camera";
+        let (title, detail) = match (&self.camera, &self.mic) {
+            (Device::Denied, Device::Denied) => (both, "Allow them, or join with both off."),
+            _ if self.neither() => (
+                both,
+                "Check that they are connected, allowed and not in use, or join with both off.",
+            ),
+            (Device::Denied, _) => (camera, "Allow it, or join with it off."),
+            (Device::Failed(_), _) => (
+                camera,
+                "Check that it is connected, allowed and not in use, or join with it off.",
+            ),
+            _ => return None,
+        };
+        Some(Trouble { title, detail })
     }
 
-    /// The technical reasons, for a tooltip.
+    /// The technical reasons, one to a line.
     fn reasons(&self) -> String {
-        let reasons: Vec<&str> = [self.camera.why(), self.mic.why()]
+        let mut reasons: Vec<&str> = [self.camera.why(), self.mic.why()]
             .into_iter()
             .flatten()
             .collect();
+        reasons.dedup();
         reasons.join("\n")
     }
 
-    /// The phone's quiet line under the controls: who you join as, or what is missing.
+    /// The phone's quiet line under the controls: who you join as, or what is missing. While there
+    /// is a permission to ask for, the button that asks is under it.
     pub fn joining_line(&self, name: &str, ui: &mut Ui) {
         if self.neither() {
             one_line(ui, NEITHER, Type::Small, MUTED, Role::Label);
@@ -129,17 +142,38 @@ impl Devices {
             let line = format!("Joining as {name}", name = name.trim());
             one_line(ui, &line, Type::Small, MUTED, Role::Label);
         }
+        if self.can_ask() {
+            let allow = Button::secondary("Allow")
+                .size(Size::Compact)
+                .width(160.0)
+                .centred()
+                .show(ui);
+            if allow.clicked() {
+                ask();
+            }
+        }
     }
 
-    /// Says that the microphone does not work, if so.
+    /// Says that the microphone does not work, if so, and why.
     fn mic_trouble(&self, ui: &mut Ui) -> bool {
-        let Some(why) = self.mic.why() else {
+        if !self.mic.broken() {
             return false;
-        };
-        let said = one_line(ui, NO_MIC, Type::Small, theme::DANGER_TEXT, Role::Label);
-        said.on_hover_text(why);
+        }
+        ui.scope(|ui| {
+            ui.spacing_mut().item_spacing.y = S1;
+            one_line(ui, NO_MIC, Type::Small, theme::DANGER_TEXT, Role::Label);
+            if let Some(why) = self.mic.why() {
+                text::centred(ui, why, Type::Small, MUTED);
+            }
+        });
         true
     }
+}
+
+/// Asks the phone for its camera and microphone permissions.
+fn ask() {
+    #[cfg(target_os = "android")]
+    veil_media::ffi::android::request_permissions();
 }
 
 /// `line` in the middle of the column, cut with "…" and whole in the tooltip when it is long.
@@ -177,6 +211,9 @@ pub fn mic_button(app: &mut VeilApp, ui: &mut Ui, devices: &Devices) {
     let hint = if on { "Mute" } else { "Unmute" };
     let button = IconButton::device(Icon::Mic, "Microphone", on).hint(hint);
     if button.show(ui).clicked() {
+        if devices.mic == Device::Denied {
+            return ask();
+        }
         if devices.mic.why().is_some() {
             app.media.set_mic(false);
         }
@@ -190,6 +227,9 @@ pub fn camera_button(app: &mut VeilApp, ui: &mut Ui, devices: &Devices) {
     let hint = if on { "Stop video" } else { "Start video" };
     let button = IconButton::device(Icon::Video, "Camera", on).hint(hint);
     if button.show(ui).clicked() {
+        if devices.camera == Device::Denied {
+            return ask();
+        }
         if devices.camera.why().is_some() {
             app.media.set_camera(false);
         }
@@ -216,15 +256,19 @@ pub fn join(app: &mut VeilApp, host: bool, devices: &Devices) {
 /// The height the message needs in a preview `width` wide, so a small one can grow.
 pub fn least_height(ui: &Ui, devices: &Devices, width: f32) -> f32 {
     devices.trouble().map_or(0.0, |trouble| {
-        let (title, detail) = measure(ui, &trouble, width - 2.0 * S4);
-        title + S1 + detail + 2.0 * S4
+        measure(ui, &trouble, &devices.reasons(), width - 2.0 * S4) + 2.0 * S4
     })
 }
 
-fn measure(ui: &Ui, trouble: &Trouble, width: f32) -> (f32, f32) {
-    let title = text::wrapped(ui, trouble.title, Type::Bar, width);
-    let detail = text::wrapped(ui, trouble.detail, Type::Secondary, width);
-    (title.size().y, detail.size().y)
+/// The height of [`message`]'s words.
+fn measure(ui: &Ui, trouble: &Trouble, reasons: &str, width: f32) -> f32 {
+    let height = |words, role| text::wrapped(ui, words, role, width).size().y;
+    let under = if reasons.is_empty() {
+        0.0
+    } else {
+        S2 + height(reasons, Type::Small)
+    };
+    height(trouble.title, Type::Bar) + S1 + height(trouble.detail, Type::Secondary) + under
 }
 
 /// Draws the preview in `area`. Returns the card, which fits round the whole picture (the picture is never cropped here, so
@@ -281,14 +325,13 @@ fn empty(app: &VeilApp, ui: &mut Ui, room: Rect, devices: &Devices) {
     }
 }
 
-/// What is wrong with the camera, in place of the picture.
+/// What is wrong with the camera, in place of the picture, and the reason it gave.
 fn message(ui: &mut Ui, room: Rect, devices: &Devices, trouble: &Trouble) {
-    let (title, detail) = measure(ui, trouble, room.width());
-    let words = title + S1 + detail;
-    let button = if devices.ask { S4 + 44.0 } else { 0.0 };
+    let reasons = devices.reasons();
+    let words = measure(ui, trouble, &reasons, room.width());
     let icon = TROUBLE_ICON + S4;
-    let shows_icon = room.height() >= icon + words + button;
-    let height = words + button + if shows_icon { icon } else { 0.0 };
+    let shows_icon = room.height() >= icon + words;
+    let height = words + if shows_icon { icon } else { 0.0 };
     let top = (room.center().y - height / 2.0).max(room.top());
     let at = Rect::from_min_max(pos2(room.left(), top), room.max);
     let mut ui = ui.new_child(UiBuilder::new().max_rect(at).layout(column(rtl(ui))));
@@ -298,24 +341,12 @@ fn message(ui: &mut Ui, room: Rect, devices: &Devices, trouble: &Trouble) {
         Icon::Video.paint(ui.painter(), centre, TROUBLE_ICON, MUTED);
         ui.add_space(icon);
     }
-    let said = text::centred(&mut ui, trouble.title, Type::Bar, TEXT);
-    let reasons = devices.reasons();
-    if !reasons.is_empty() {
-        said.on_hover_text(&reasons);
-    }
+    text::centred(&mut ui, trouble.title, Type::Bar, TEXT);
     ui.add_space(S1);
     text::centred(&mut ui, trouble.detail, Type::Secondary, MUTED);
-    if devices.ask {
-        ui.add_space(S4);
-        let allow = Button::secondary("Allow")
-            .size(Size::Compact)
-            .width(160.0)
-            .centred()
-            .show(&mut ui);
-        if allow.clicked() {
-            #[cfg(target_os = "android")]
-            veil_media::ffi::android::request_permissions();
-        }
+    if !reasons.is_empty() {
+        ui.add_space(S2);
+        text::centred(&mut ui, &reasons, Type::Small, MUTED);
     }
 }
 
@@ -324,11 +355,7 @@ mod tests {
     use super::*;
 
     fn devices(camera: Device, mic: Device) -> Devices {
-        Devices {
-            camera,
-            mic,
-            ask: false,
-        }
+        Devices { camera, mic }
     }
 
     fn failed() -> Device {
@@ -337,14 +364,15 @@ mod tests {
 
     #[test]
     fn a_device_that_failed_is_not_on() {
-        assert_eq!(Device::of(true, None), Device::On);
-        assert_eq!(Device::of(false, None), Device::Off);
+        assert_eq!(Device::of(true, true, None), Device::On);
+        assert_eq!(Device::of(true, false, None), Device::Off);
         // The reason stays after you switch it off, which is then your choice.
-        assert_eq!(Device::of(false, Some("why".into())), Device::Off);
+        assert_eq!(Device::of(true, false, Some("why".into())), Device::Off);
         assert_eq!(
-            Device::of(true, Some("why".into())),
+            Device::of(true, true, Some("why".into())),
             Device::Failed("why".into())
         );
+        assert_eq!(Device::of(false, false, None), Device::Denied);
     }
 
     #[test]
@@ -358,8 +386,12 @@ mod tests {
         );
         let both = Some("Veil can't use your camera or microphone");
         assert_eq!(title(devices(failed(), failed())), both);
-        let mut not_asked = devices(Device::Off, Device::Off);
-        not_asked.ask = true;
-        assert_eq!(title(not_asked), both);
+        assert_eq!(title(devices(Device::Denied, Device::Denied)), both);
+        assert_eq!(title(devices(Device::Denied, failed())), both);
+        assert_eq!(title(devices(Device::On, Device::Denied)), None);
+        assert_eq!(
+            title(devices(Device::Denied, Device::On)),
+            Some("Veil can't use your camera")
+        );
     }
 }

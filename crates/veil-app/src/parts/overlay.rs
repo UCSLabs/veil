@@ -5,9 +5,14 @@
 //! - Escape, Android's back and a press on the dimmed page all close it. None of them may be
 //!   the way to agree to something: closing always means "nothing happened". Android's back is
 //!   not a key: `app.rs` offers each press to [`take_back`] before it does anything else.
+//! - [`question`] is the one exception, for a question that opens by itself and where closing is
+//!   an answer: a press on the dimmed page does nothing, so a press meant for what was there a
+//!   moment ago answers nothing.
 //! - It takes every press and all keyboard focus while it is open, so nothing behind it can be
 //!   pressed by mistake.
 //! - It never grows past the window: the content scrolls.
+//! - Android's keyboard and bars cover part of the window. The sheet's surface goes on behind them,
+//!   and everything in it stays above them.
 
 use eframe::egui::{
     self, Align2, CornerRadius, Frame, Id, Margin, Modal, Rect, ScrollArea, Sense, Stroke, Ui, vec2,
@@ -15,7 +20,7 @@ use eframe::egui::{
 
 use super::button;
 use super::icon_button::IconButton;
-use super::layout::{Form, across, column, form, rtl};
+use super::layout::{Form, across, clear_rect, column, covered, form, rtl};
 use super::text;
 use crate::icons::Icon;
 use crate::theme::{self, LINE, R_MD, R_XL, S2, S3, S5, S6, SCRIM, SURFACE, TEXT, Type};
@@ -62,6 +67,21 @@ pub fn take_back(ctx: &egui::Context) -> bool {
     })
 }
 
+/// Whether Escape is for the page itself: to go back, or to close its side panel. A menu, an
+/// overlay or a field being typed in takes it first. egui lets go of a field before the page sees
+/// the key, so that is remembered under `page`. Call it once a frame, before the page is drawn: a
+/// menu that the key closes still counts as open then.
+pub fn escape(ui: &Ui, page: &str) -> bool {
+    let key = Id::unique(("veil-typing", page));
+    let ctx = ui.ctx();
+    let typing = ctx.text_edit_focused();
+    let was_typing =
+        ctx.data_mut(|d| std::mem::replace(d.get_temp_mut_or_default::<bool>(key), typing));
+    let dialog = ctx.memory(|m| m.top_modal_layer()).is_some();
+    ui.input(|i| i.key_pressed(egui::Key::Escape))
+        && !(was_typing || dialog || egui::Popup::is_any_open(ctx))
+}
+
 /// Records that the overlay `id` is open, and whether back was pressed for it.
 fn went_back(ctx: &egui::Context, id: Id, on_top: bool) -> bool {
     let frame = ctx.cumulative_frame_nr();
@@ -84,10 +104,36 @@ pub fn overlay(
     width: f32,
     add: impl FnOnce(&mut Ui),
 ) -> bool {
+    shown(ui, id, title, close, width, true, add)
+}
+
+/// [`overlay`], but a press on the dimmed page does not close it.
+pub fn question(
+    ui: &Ui,
+    id: &str,
+    title: &str,
+    close: &str,
+    width: f32,
+    add: impl FnOnce(&mut Ui),
+) -> bool {
+    shown(ui, id, title, close, width, false, add)
+}
+
+/// `outside` is whether a press on the dimmed page closes it.
+fn shown(
+    ui: &Ui,
+    id: &str,
+    title: &str,
+    close: &str,
+    width: f32,
+    outside: bool,
+    add: impl FnOnce(&mut Ui),
+) -> bool {
     let ctx = ui.ctx();
     let form = form(ctx);
     let mirrored = rtl(ui);
-    let screen = ctx.content_rect();
+    let screen = clear_rect(ctx);
+    let covered = covered(ctx);
     let id = Id::unique(("veil-overlay", id));
     let (inner, frame) = match form {
         Form::Desktop => (
@@ -107,8 +153,8 @@ pub fn overlay(
                     se: 0,
                 })
                 .inner_margin(Margin {
-                    left: S5 as i8,
-                    right: S5 as i8,
+                    left: (S5 + covered.left) as i8,
+                    right: (S5 + covered.right) as i8,
                     top: S2 as i8,
                     bottom: theme::S8 as i8,
                 }),
@@ -124,7 +170,7 @@ pub fn overlay(
         .frame(frame.fill(SURFACE))
         .show(ctx, |ui| {
             // A pop-up remembers its last height; without this the content could never grow.
-            ui.set_max_height(screen.height());
+            ui.set_max_height(screen.height() + covered.bottom);
             // The same for the width: a mirrored column would fill the room and sit off-centre.
             ui.set_max_width(inner.max(1.0));
             ui.with_layout(column(mirrored), |ui| {
@@ -137,12 +183,17 @@ pub fn overlay(
                     .show(ui, |ui| {
                         ui.with_layout(column(mirrored), add);
                     });
+                if form == Form::Phone {
+                    // The sheet's own margin is enough for a thin bar.
+                    ui.add_space((covered.bottom + S3 - theme::S8).max(0.0));
+                }
                 closed
             })
             .inner
         });
     let back = went_back(ctx, id, modal.is_top_modal);
-    !(modal.inner || back || modal.should_close())
+    let ignored = !outside && modal.backdrop_response.clicked();
+    !(modal.inner || back || (!ignored && modal.should_close()))
 }
 
 /// The title in the middle, with the way to close: at the start on the desktop, and as a word

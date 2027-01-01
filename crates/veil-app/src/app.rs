@@ -62,6 +62,8 @@ pub struct VeilApp {
     pub want_mic: bool,
     /// Devices on this machine, read when the pre-join screen opens.
     pub devices: crate::devices::DeviceLists,
+    /// Keeps `devices` current while a call's panel shows them.
+    pub(crate) device_watch: crate::devices::Watch,
     /// The invite link being joined, checked on the home screen.
     pub joining: Option<veil_security::short_invite::InviteLink>,
     /// The next call is the simulated demo.
@@ -150,6 +152,7 @@ impl VeilApp {
             want_camera: true,
             want_mic: true,
             devices: crate::devices::DeviceLists::default(),
+            device_watch: crate::devices::Watch::default(),
             joining: None,
             demo: false,
             remote: HashMap::new(),
@@ -295,7 +298,21 @@ impl VeilApp {
         self.media.set_camera(false);
         self.media.set_mic(false);
         self.remote.clear();
+        crate::mobile::leave::forget(&self.ctx);
         self.screen = Screen::Ended(Ended::of(call, Instant::now()));
+    }
+
+    /// Leaves a call that the engine has ended. Runs from [`eframe::App::logic`], so the
+    /// microphone and the camera stop even while the window is minimised.
+    pub(crate) fn end_if_over(&mut self, ctx: &egui::Context) {
+        if !matches!(&self.screen, Screen::Call(view) if view.over()) {
+            return;
+        }
+        if let Screen::Call(mut view) = std::mem::replace(&mut self.screen, Screen::Home) {
+            view.follow(self, Instant::now());
+            crate::invite_qr::clear(ctx);
+            self.leave(&view.call);
+        }
     }
 
     fn stop_sharing(&mut self) {
@@ -445,12 +462,13 @@ impl VeilApp {
 
 impl eframe::App for VeilApp {
     /// Runs every pass, and also while the window is minimised or hidden, when eframe skips
-    /// [`Self::ui`]: the demo's timeline and the lobby alert must not wait for the host to
-    /// look.
+    /// [`Self::ui`]: the demo's timeline, the lobby alert and the end of a call must not wait
+    /// for the host to look.
     fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         if let Screen::Call(view) = &mut self.screen {
             view.logic(ctx, Instant::now());
         }
+        self.end_if_over(ctx);
         self.alert_lobby(ctx);
     }
 
@@ -480,6 +498,15 @@ impl eframe::App for VeilApp {
                 ctx.data_mut(|data| data.insert_temp(keyboard_id, typing));
             }
             let (left, right) = veil_media::ffi::android::side_insets();
+            crate::parts::layout::set_covered(
+                &ctx,
+                egui::epaint::MarginF32 {
+                    left: left as f32 / scale,
+                    right: right as f32 / scale,
+                    top: top as f32 / scale,
+                    bottom: bottom as f32 / scale,
+                },
+            );
             if left > 0 {
                 egui::Panel::left("android-left-inset")
                     .exact_size(left as f32 / scale)
@@ -518,12 +545,9 @@ impl eframe::App for VeilApp {
                 match &mut self.screen {
                     Screen::Call(view) if view.mobile_invite => view.mobile_invite = false,
                     Screen::Call(view) if view.panel.is_some() => view.panel = None,
-                    Screen::Call(_) => {
-                        ctx.data_mut(|data| {
-                            data.insert_temp(egui::Id::unique("mobile-leave"), true);
-                        });
-                    }
+                    Screen::Call(_) => crate::mobile::leave::ask(&ctx),
                     Screen::Home => veil_media::ffi::android::background(),
+                    Screen::Connection(_) => crate::screens::connection::back(self),
                     _ => self.go_home(),
                 }
             }

@@ -75,6 +75,14 @@ impl Call {
         }
     }
 
+    /// Host: a handover failed and you stay. Leave then offers the choice again.
+    pub fn stay_host(&mut self) {
+        self.handover.stage = Stage::Idle;
+        if !self.demo {
+            self.outbox.push(Action::StayHost);
+        }
+    }
+
     /// Host: end the call for everyone, also in a persistent call.
     pub fn end_for_everyone(&mut self) {
         if !self.demo {

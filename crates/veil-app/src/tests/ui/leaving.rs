@@ -2,7 +2,7 @@
 
 use std::time::Duration;
 
-use eframe::egui::{Key, Modifiers};
+use eframe::egui::{Key, Modifiers, PointerButton, pos2};
 
 use super::{Page, hosting, live};
 use crate::app::Screen;
@@ -94,6 +94,9 @@ fn a_failed_handover_leaves_you_the_host() {
     page.click("Stay");
     assert!(page.view().leave_dialog.is_none());
     assert!(matches!(page.app.screen, Screen::Call(_)));
+    assert_eq!(page.asked(), [Action::StayHost]);
+    page.click("Leave");
+    page.expect("Pick who hosts next, so the call goes on.");
 }
 
 #[test]
@@ -125,6 +128,46 @@ fn a_new_relay_is_asked_about_and_closing_means_leave() {
         }
         assert_eq!(page.asked(), [Action::RelayChange(stay)]);
     }
+}
+
+#[test]
+fn a_press_beside_the_relay_question_answers_nothing() {
+    for mut page in [Page::desktop(), Page::phone()] {
+        let mut call = live(false, &["Ana"]);
+        call.handover.relay_ask = Some("Ana".into());
+        page.show_call(call);
+        page.expect("Your relay changes");
+        page.click_at(pos2(6.0, 6.0), PointerButton::Primary);
+        page.expect("Your relay changes");
+        assert!(page.asked().is_empty());
+        page.click("Stay");
+        assert_eq!(page.asked(), [Action::RelayChange(true)]);
+    }
+}
+
+#[test]
+fn the_phone_says_who_hosts_now() {
+    let mut page = Page::phone();
+    let mut call = live(false, &["Ana"]);
+    call.handover.notice = Some(String::from("Ana is now the host."));
+    page.show_call(call);
+    page.expect("Ana is now the host.");
+}
+
+#[test]
+fn a_call_that_ends_while_the_window_is_hidden_is_left_at_once() {
+    let mut page = Page::phone();
+    page.show_call(live(false, &["Ana"]));
+    let ctx = page.ctx.clone();
+    page.app.end_if_over(&ctx);
+    assert!(matches!(page.app.screen, Screen::Call(_)), "it goes on");
+    crate::mobile::leave::ask(&ctx);
+    page.view().call.status = CallStatus::Ended("The host ended the call.".into());
+    page.app.end_if_over(&ctx);
+    assert!(matches!(page.app.screen, Screen::Ended(_)));
+    // The question about that call must not meet the next one.
+    page.show_call(live(false, &["Bo"]));
+    page.expect_none("Leave this call?");
 }
 
 #[test]
@@ -212,8 +255,7 @@ fn the_phones_end_screen_says_why_and_leads_home() {
 fn back_in_a_call() -> Page {
     let mut page = Page::phone();
     page.show_call(live(false, &["Ana"]));
-    let asking = eframe::egui::Id::unique("mobile-leave");
-    page.ctx.data_mut(|data| data.insert_temp(asking, true));
+    crate::mobile::leave::ask(&page.ctx);
     page.settle();
     page.expect("Leave this call?");
     page

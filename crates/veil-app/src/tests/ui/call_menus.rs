@@ -1,7 +1,9 @@
 //! What the call bar opens: the Audio and Video panels and More, and the menu on a person. How they fit the
-//! window, and the keyboard is in `call_menus/reach.rs`.
+//! window, and the keyboard is in `call_menus/reach.rs`. What all side panels share is in
+//! `call_menus/panels.rs`.
 //! The microphone and camera stay off throughout.
 
+mod panels;
 mod reach;
 
 use std::sync::atomic::Ordering;

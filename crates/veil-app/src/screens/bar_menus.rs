@@ -4,11 +4,13 @@
 //! More sheet (`mobile/more.rs`) and the menu on a person (`person_menu.rs`) use the pieces here.
 //!
 //! Invariants:
-//! - The device lists are read again each time an arrow is clicked, so a headset plugged in
-//!   during the call shows up.
+//! - The device lists are read again each time an arrow is clicked, and every two seconds while
+//!   the Audio or Video panel is open (`devices::Watch`), so a headset plugged in during the
+//!   call shows up.
 //! - A menu never opens a pop-up of its own (see `parts::menu`).
 //! - While Auto is saving data, every data use control says so in words.
-//! - Escape closes the menu or the panel, and gives the keyboard back to its button.
+//! - Escape closes the menu, and gives the keyboard back to its button. The panels do the same
+//!   (`panels.rs`).
 
 use eframe::egui::vec2;
 use eframe::egui::{self, Frame, Key, Margin, Popup, Response, Sense, Stroke, Ui};
@@ -21,8 +23,8 @@ use crate::parts::layout::{Lane, bar, fill_for, focus_ring, paint_chevron, rtl};
 use crate::parts::row::Row;
 use crate::parts::switch::{level, segmented};
 use crate::parts::{menu, text};
-use crate::screens::call::{CallView, View, toggle};
-use crate::screens::panels::Panel;
+use crate::screens::call::{CallView, View};
+use crate::screens::panels::{Panel, toggled_by};
 use crate::screens::{call_menus, effects};
 use crate::shortcuts;
 use crate::theme::{self, MUTED, RAISED, RAISED_HOVER, S1, S3, Type};
@@ -41,7 +43,7 @@ pub fn audio(view: &mut CallView, app: &mut VeilApp, ui: &mut Ui) {
     let (label, hint) = ("Audio settings", "Microphone, speaker and volume");
     let button = arrow(ui, label, hint, view.panel == Some(Panel::Audio));
     reload_on_open(app, &button);
-    opens(view, ui, &button, Panel::Audio);
+    toggled_by(view, &button, Panel::Audio);
 }
 
 /// The arrow beside Stop video, which opens the Video panel.
@@ -49,7 +51,7 @@ pub fn video(view: &mut CallView, app: &mut VeilApp, ui: &mut Ui) {
     let (label, hint) = ("Video settings", "Choose a camera");
     let button = arrow(ui, label, hint, view.panel == Some(Panel::Video));
     reload_on_open(app, &button);
-    opens(view, ui, &button, Panel::Video);
+    toggled_by(view, &button, Panel::Video);
 }
 
 /// The bar's Effects button, which opens the Effects panel.
@@ -59,20 +61,7 @@ pub fn effects(view: &mut CallView, ui: &mut Ui) {
         .place(Place::Bar)
         .selected(view.panel == Some(Panel::Effects))
         .show(ui);
-    opens(view, ui, &button, Panel::Effects);
-}
-
-/// `button` opens and closes `panel`. Escape closes it too, and puts the keyboard back on
-/// `button`, unless a menu or a dialog is open: that takes the key first.
-fn opens(view: &mut CallView, ui: &Ui, button: &Response, panel: Panel) {
-    let busy = Popup::is_any_open(ui.ctx()) || ui.ctx().memory(|m| m.top_modal_layer()).is_some();
-    if button.clicked() {
-        view.panel = toggle(view.panel, panel);
-    } else if view.panel == Some(panel) && !busy && ui.input(|input| input.key_pressed(Key::Escape))
-    {
-        view.panel = None;
-        button.request_focus();
-    }
+    toggled_by(view, &button, Panel::Effects);
 }
 
 /// The bar's More button in a call, whose menu also changes the layout.
@@ -98,7 +87,8 @@ fn more_button(app: &mut VeilApp, view: &mut CallView, ui: &mut Ui) {
         Row::new("Call stats")
             .hint(&tip)
             .switch(ui, &mut view.stats);
-        if Row::new("Connection report").nav(ui).clicked() {
+        let tip = shortcuts::label(ui.ctx(), "Connection report", &shortcuts::REPORT);
+        if Row::new("Connection report").hint(&tip).nav(ui).clicked() {
             app.diagnostics.open();
             ui.close();
         }
@@ -148,8 +138,9 @@ pub(crate) fn follow_keyboard(ui: &Ui) {
 }
 
 /// Reads the device lists again when the button that shows them is clicked.
-/// shortcut: listing runs on the interface thread (as the pre-join screen does when it
-/// opens) and can take a moment; move it to a worker if a slow driver makes clicks stutter.
+/// shortcut: this first read runs on the interface thread (as the pre-join screen's does when it
+/// opens), so the panel opens with a full list; if a slow driver makes clicks stutter, leave it
+/// to `devices::Watch`, which reads on a worker.
 pub(crate) fn reload_on_open(app: &mut VeilApp, button: &Response) {
     if button.clicked() {
         app.devices = crate::devices::DeviceLists::load();
@@ -166,7 +157,7 @@ pub(crate) fn mirror(app: &mut VeilApp, ui: &mut Ui) {
 }
 
 /// Says that Auto is saving data, while it is.
-fn saving_line(app: &VeilApp, ui: &mut Ui) {
+pub(crate) fn saving_line(app: &VeilApp, ui: &mut Ui) {
     if app.data_use.auto_saving() {
         padded(ui, S1, |ui| {
             let line = text::muted(ui, AUTO_SAVING, Type::Small);
@@ -178,31 +169,34 @@ fn saving_line(app: &VeilApp, ui: &mut Ui) {
 /// Auto, Saver or Audio, and a line that says so while Auto is saving data. True when the
 /// choice changed.
 pub(crate) fn data_use(app: &mut VeilApp, ui: &mut Ui) -> bool {
+    let changed = padded(ui, S1, |ui| data_use_choices(app, ui));
+    saving_line(app, ui);
+    changed
+}
+
+/// The three choices alone, for a row that puts [`saving_line`] under itself.
+pub(crate) fn data_use_choices(app: &mut VeilApp, ui: &mut Ui) -> bool {
     let current = app.data_use.get();
     let mut index = DataUse::ALL
         .iter()
         .position(|choice| *choice == current)
         .unwrap_or(0);
-    let shown = padded(ui, S1, |ui| {
-        let shown = ui.scope(|ui| {
-            // In the order of `DataUse::ALL`.
-            segmented(ui, "Data use", &["Auto", "Saver", "Audio"], &mut index)
-        });
-        let mut lane = Lane::new(ui, shown.response.rect, S1);
-        let each = lane.rest().width() / DataUse::ALL.len() as f32;
-        for choice in DataUse::ALL {
-            // Over the option but not in the way of a press: it only adds the tooltip.
-            let id = ui.scope_id().with(("data-use-help", choice.label()));
-            let over = ui.interact(lane.start(each), id, Sense::hover());
-            over.on_hover_text(choice.help());
-        }
-        shown.inner
+    let shown = ui.scope(|ui| {
+        // In the order of `DataUse::ALL`.
+        segmented(ui, "Data use", &["Auto", "Saver", "Audio"], &mut index)
     });
-    saving_line(app, ui);
-    if shown {
+    let mut lane = Lane::new(ui, shown.response.rect, S1);
+    let each = lane.rest().width() / DataUse::ALL.len() as f32;
+    for choice in DataUse::ALL {
+        // Over the option but not in the way of a press: it only adds the tooltip.
+        let id = ui.scope_id().with(("data-use-help", choice.label()));
+        let over = ui.interact(lane.start(each), id, Sense::hover());
+        over.on_hover_text(choice.help());
+    }
+    if shown.inner {
         app.set_data_use(DataUse::ALL[index]);
     }
-    shown
+    shown.inner
 }
 
 /// Everyone at once, or the person speaking large. True when the choice changed.

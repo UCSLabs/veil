@@ -26,6 +26,17 @@ fn the_menu_changes_the_view_and_opens_security() {
 }
 
 #[test]
+fn call_stats_show_at_once_when_a_panel_was_open() {
+    let mut page = on_phone(live(false, &["Ana"]));
+    page.click("People and lobby");
+    assert_eq!(page.view().panel, Some(Panel::People));
+    page.click("Call options");
+    page.click("Call stats");
+    assert_eq!(page.view().panel, None);
+    page.expect("Loss");
+}
+
+#[test]
 fn data_use_is_chosen_in_the_sheet_and_escape_closes_it() {
     let mut page = on_phone(live(false, &["Ana"]));
     page.app.data_use.set_auto_saving(true);

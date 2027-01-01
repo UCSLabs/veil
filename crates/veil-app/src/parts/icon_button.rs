@@ -11,6 +11,7 @@
 use eframe::egui::{Context, CornerRadius, Response, Role, Sense, Ui, WidgetInfo, pos2, vec2};
 
 use super::chip::{Meaning, paint_dot};
+use super::hint;
 use super::layout::{Lane, fill_for, focus_ring, form, rtl};
 use crate::icons::Icon;
 use crate::theme::{self, MUTED, R_SM, RAISED, TEXT};
@@ -70,6 +71,7 @@ pub struct IconButton<'a> {
     state: State,
     dot: Option<(Meaning, &'a str)>,
     joined: bool,
+    quiet: bool,
 }
 
 impl<'a> IconButton<'a> {
@@ -82,6 +84,7 @@ impl<'a> IconButton<'a> {
             state: State::Plain,
             dot: None,
             joined: false,
+            quiet: false,
         }
     }
 
@@ -120,6 +123,12 @@ impl<'a> IconButton<'a> {
     /// The leading half of a pair, with the arrow that opens its menu right after it.
     pub fn joined(mut self, joined: bool) -> Self {
         self.joined = joined;
+        self
+    }
+
+    /// A muted mark until the pointer or the keyboard is on it, for an action on every row.
+    pub fn quiet(mut self) -> Self {
+        self.quiet = true;
         self
     }
 
@@ -176,6 +185,7 @@ impl<'a> IconButton<'a> {
                 _ if !enabled => MUTED,
                 State::Device { on: false } => theme::DANGER_TEXT,
                 State::Selected(true) => theme::LINK,
+                _ if self.quiet && !response.hovered() && !response.has_focus() => MUTED,
                 _ => TEXT,
             };
             let painter = ui.painter();
@@ -202,6 +212,8 @@ impl<'a> IconButton<'a> {
             }
             focus_ring(ui, &response, rect, R_SM);
         }
-        response.on_hover_text(self.hint)
+        // What the dot means, for someone who points at the button to find out (BAR-03).
+        let plain = self.hint == self.name;
+        hint::on(response, if plain { &spoken } else { self.hint })
     }
 }

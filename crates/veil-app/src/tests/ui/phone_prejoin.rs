@@ -7,6 +7,7 @@ use veil_media::{Blur, Filter};
 use super::Page;
 use crate::app::Screen;
 use crate::data_use::DataUse;
+use crate::parts::overlay;
 
 fn pre_join(host: bool) -> Page {
     let mut page = Page::phone();
@@ -53,14 +54,22 @@ fn pre_join_mirrors_filters_and_blurs_in_the_effects_sheet() {
 }
 
 #[test]
-fn escape_closes_a_sheet_and_leaving_forgets_it() {
+fn escape_and_back_close_a_sheet_and_leaving_forgets_it() {
     let mut page = pre_join(false);
     page.click("Options");
     page.press(Modifiers::NONE, Key::Escape);
     page.expect_none("Done");
     assert!(matches!(page.app.screen, Screen::PreJoin { .. }));
 
-    // Android's Back goes home from under the sheet.
+    // Android's Back closes the sheet, and only the next one is the screen's.
+    page.click("Options");
+    assert!(overlay::take_back(&page.ctx));
+    page.settle();
+    page.expect_none("Done");
+    assert!(matches!(page.app.screen, Screen::PreJoin { .. }));
+    assert!(!overlay::take_back(&page.ctx));
+
+    // A screen that goes from under its sheet does not bring it back.
     page.click("Options");
     page.app.go_home();
     page.settle();

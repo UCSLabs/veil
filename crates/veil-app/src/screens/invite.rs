@@ -9,7 +9,7 @@
 //! - "Full link" shows only when the link on screen is a short one, and "QR code" only in a
 //!   real call.
 //! - The card is measured each frame and centred on the stage, never above its top.
-//! - Only the start of the link is on screen; the whole of it is in the button's tooltip.
+//! - Only the start of the link is ever on screen, tooltips included: a screen may be shared.
 //! - Under the link, the host is warned when guests outside may not reach the call
 //!   ([`way_in`]), never before the router has answered.
 
@@ -34,7 +34,7 @@ pub const USED: &str = "Your link was used. The next copy is a new one.";
 /// The rule, said where the link is: one line on the desktop, two on the phone.
 pub(crate) fn one_each(ui: &mut Ui) {
     let rule = "Each link lets one person in.";
-    let so = "Copy a fresh one for each guest.";
+    let so = "A new one is made after each use.";
     match form(ui.ctx()) {
         Form::Desktop => {
             let both = format!("{rule} {so}");
@@ -155,8 +155,10 @@ fn nearby_code(view: &CallView, ui: &mut Ui) {
     );
 }
 
+pub(crate) const COPY_HINT: &str =
+    "Anyone with the invite can ask to join. You still decide who gets in.";
 const QR_HINT: &str = "Show the whole invitation as a QR code. No server is needed to read it.";
-const FULL_HINT: &str = "Copy a longer link for a guest who cannot connect with the short one.";
+pub(crate) const FULL_HINT: &str = "Copy a longer link for a guest who cannot connect with the short one.";
 
 /// Which of the QR and full link actions show.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -283,11 +285,8 @@ fn contents(view: &mut CallView, ui: &mut Ui) -> Option<Pressed> {
     one_each(ui);
     ui.add_space(S2);
     link_box(ui, &view.call.invite);
-    let hint = format!("Copy {invite}", invite = view.call.invite);
-    let copy = Button::primary("Copy invite link")
-        .icon(Icon::Copy)
+    let copy = copy_button(&view.call, "Copy invite link")
         .size(Size::Panel)
-        .hint(&hint)
         .wide()
         .show(ui);
     let mut pressed = copy.clicked().then_some(Pressed::Copy);
@@ -300,6 +299,17 @@ fn contents(view: &mut CallView, ui: &mut Ui) -> Option<Pressed> {
     pressed = links(ui, extras(&view.call)).or(pressed);
     inset_group(ui, |ui| until_end(view, ui, "Still one person per link"));
     pressed
+}
+
+/// The button that copies the link, on a stage with nobody else. It is the main action until
+/// someone knocks; then letting them in is (PRI-02).
+pub(crate) fn copy_button<'a>(call: &Call, label: &'a str) -> Button<'a> {
+    let button = if call.lobby.is_empty() {
+        Button::primary(label)
+    } else {
+        Button::secondary(label)
+    };
+    button.icon(Icon::Copy).hint(COPY_HINT)
 }
 
 /// The start of the link, so the host can see there is one. It is copied, never typed.

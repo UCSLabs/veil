@@ -81,29 +81,33 @@ const SCAN_HINT: &str = "Holds the whole invitation, so no server is needed to r
                          Scan it with a phone, then paste the text into Veil.";
 const COPY_HINT: &str = "Anyone who sees this code can ask to join. You still decide who gets in.";
 
-/// The dialog with the code of `text`, while it is open.
-pub fn show(ui: &Ui, text: &str) {
+/// The dialog with the code of `text`, while it is open. True when its copy button was pressed;
+/// there is none until there is a link to copy.
+pub fn show(ui: &Ui, text: &str) -> bool {
     let ctx = ui.ctx();
     if !ctx.data(|data| data.get_temp(open_id()).unwrap_or(false)) {
-        return;
+        return false;
     }
+    let mut copied = false;
     let stays = overlay::overlay(ui, "invite-qr", "Invite", "Close (Esc)", DIALOG, |ui| {
         // The code gives up its room first, so the button below is in view without scrolling.
         let room = ctx.content_rect().height() - AROUND;
         code(ui, text, room.clamp(LEAST, SIDE));
-        let copy = Button::secondary("Copy link")
+        if text.is_empty() {
+            return;
+        }
+        copied = Button::secondary("Copy full link")
             .icon(Icon::Copy)
             .hint(COPY_HINT)
             .size(Size::Panel)
             .wide()
-            .show(ui);
-        if copy.clicked() {
-            ctx.copy_text(text.to_owned());
-        }
+            .show(ui)
+            .clicked();
     });
     if !stays {
         clear(ctx);
     }
+    copied
 }
 
 /// The code of `text` on a white card at most `side` wide with how to use it below, or why

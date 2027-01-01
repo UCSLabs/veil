@@ -112,7 +112,7 @@ fn local_only_is_saved_and_allows_nearby_discovery() {
 fn local_only_and_a_hidden_address_cannot_both_be_saved() {
     let mut page = settings();
     page.click("Local only");
-    page.click("Hide my address, When you join. Uses a relay, slightly slower.");
+    page.click("Hide my address, When you join, not when you host. Uses a relay, slightly slower.");
     page.expect("Choose either Local only or Hide my address.");
     page.click("Save changes");
     page.expect("Changes not saved");
@@ -122,7 +122,7 @@ fn local_only_and_a_hidden_address_cannot_both_be_saved() {
 #[test]
 fn hovering_a_choice_explains_it() {
     let mut page = settings();
-    page.hover("Hide my address, When you join. Uses a relay, slightly slower.");
+    page.hover("Hide my address, When you join, not when you host. Uses a relay, slightly slower.");
     page.expect("so the others never learn your IP address");
 }
 
@@ -141,9 +141,10 @@ fn default_is_locked_and_starts_a_new_setup() {
     page.expect("Changes not saved. Fix the highlighted fields.");
     page.expect("A fixed UDP port for hosting.");
     assert_eq!(page.app.connection.setups().len(), 1);
+    // What is wrong stays in sight, whether its row is clicked or Enter is pressed in it.
     page.click("Call port, 70000");
-    page.expect_none("A fixed UDP port for hosting.");
-    page.click("Save changes");
+    page.expect("A fixed UDP port for hosting.");
+    page.press(Modifiers::NONE, Key::Enter);
     page.expect("A fixed UDP port for hosting.");
 }
 
@@ -173,6 +174,8 @@ fn a_new_setup_is_kept_loaded_and_removed() {
     page.click("Setup, Office · Internet + local");
     page.click("Remove setup");
     page.expect("Remove this setup?");
+    let (keep, gone) = (page.rect("Keep setup"), page.rect("Remove"));
+    assert!(gone.top() >= keep.bottom(), "the red choice is under the button");
     page.click("Keep setup");
     assert_eq!(page.app.connection.setups().len(), 2);
     page.click("Setup, Office · Internet + local");
@@ -279,4 +282,69 @@ fn every_phone_row_is_tall_enough() {
         let bounds = page.node(name).and_then(|node| node.bounds());
         assert!(bounds.is_some_and(|b| b.y1 - b.y0 >= 44.0), "{name}");
     }
+}
+
+#[test]
+fn a_save_that_did_not_reach_the_disk_can_be_tried_again() {
+    let folder = Folder::new("save-again");
+    for shape in [Shape::Desktop, Shape::Phone] {
+        let mut page = opened(Page::desktop_in(&folder));
+        set_form(&page.ctx, shape);
+        page.app.connection.problem = Some("The disk is full.".into());
+        page.settle();
+        page.expect("The disk is full.");
+        page.expect_none("Unsaved changes");
+        page.expect_none("Discard edits");
+        page.click("Save changes");
+        assert!(page.app.connection.problem.is_none());
+        page.expect_none("Save changes");
+    }
+}
+
+#[test]
+fn androids_back_goes_up_one_page_at_a_time_and_keeps_the_edit() {
+    let mut page = phone();
+    page.click("Local only, Use the same Wi-Fi or hotspot. No internet helpers.");
+    page.click("Connection check");
+    page.expect("Test these settings");
+    crate::screens::connection::back(&mut page.app);
+    page.settle();
+    page.expect("Unsaved changes");
+    crate::screens::connection::back(&mut page.app);
+    assert!(matches!(page.app.screen, Screen::Settings));
+
+    page.app.screen = Screen::Connection(Box::new(Form::new(&page.app.connection)));
+    crate::screens::connection::back(&mut page.app);
+    assert!(matches!(page.app.screen, Screen::Home));
+}
+
+#[test]
+fn tab_goes_down_the_page_before_it_reaches_save() {
+    let mut page = settings();
+    page.click("Local only");
+    let mut order = Vec::new();
+    for _ in 0..30 {
+        page.press(Modifiers::NONE, Key::Tab);
+        order.extend(page.focused());
+    }
+    let at = |name: &str| order.iter().position(|one| one == name);
+    let (back, check, save) = (at("Cancel"), at("Connection check"), at("Save changes"));
+    assert!(back.is_some() && back < check && check < save, "{order:?}");
+}
+
+#[test]
+fn the_keyboard_brings_up_the_help_too() {
+    let mut page = settings();
+    let help = "reach everyone through the call's relay";
+    page.expect_none(help);
+    for _ in 0..30 {
+        page.press(Modifiers::NONE, Key::Tab);
+        let on = page.focused().is_some_and(|name| name.starts_with("Hide my address"));
+        if on {
+            page.expect(help);
+            return;
+        }
+        page.expect_none(help);
+    }
+    panic!("Tab never reached Hide my address");
 }

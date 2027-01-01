@@ -1,9 +1,10 @@
 //! The Effects panel: blur, filters, mirror and framing. The camera stays off throughout.
 
-use eframe::egui::vec2;
+use eframe::egui::{PointerButton, vec2};
+use veil_media::pick::Picked;
 use veil_media::{Blur, Filter};
 
-use super::{Page, live};
+use super::{Folder, Page, live};
 use crate::screens::panels::Panel;
 
 fn in_call() -> Page {
@@ -82,7 +83,12 @@ fn blur_says_it_is_not_a_privacy_guarantee() {
 
 #[test]
 fn every_effect_can_be_reached_in_a_short_window() {
-    let mut page = in_call();
+    let folder = Folder::new("many-luts");
+    let mut page = Page::desktop_in(&folder);
+    for number in 0..25 {
+        import(&page, &format!("Look {number}.cube"));
+    }
+    page.show_call(live(false, &["Ana Silva", "Bo"]));
     page.size = vec2(880.0, 600.0);
     page.settle();
     page.click("Effects");
@@ -93,4 +99,56 @@ fn every_effect_can_be_reached_in_a_short_window() {
     page.click("Face framing");
     assert_eq!(page.app.framing.enabled(), !framing);
     page.expect("Import LUT…");
+}
+
+/// A call with one imported LUT, Teal, and the Effects menu open.
+fn with_lut(folder: &Folder) -> Page {
+    let mut page = Page::desktop_in(folder);
+    import(&page, "Teal.cube");
+    page.show_call(live(false, &["Ana Silva"]));
+    page.click("Effects");
+    page
+}
+
+fn import(page: &Page, file: &str) {
+    let cube = "LUT_3D_SIZE 2\n0 0 0\n1 0 0\n0 1 0\n1 1 0\n0 0 1\n1 0 1\n0 1 1\n1 1 1\n";
+    let picked = Picked {
+        name: file.to_owned(),
+        bytes: cube.as_bytes().to_vec(),
+    };
+    page.app.luts.import(&picked).expect("a valid LUT");
+}
+
+#[test]
+fn a_click_anywhere_on_a_lut_chooses_it() {
+    for right in [false, true] {
+        let folder = Folder::new("lut-corners");
+        let mut page = with_lut(&folder);
+        page.app.media.set_lut(None);
+        page.settle();
+        page.expect_none("Remove Teal");
+        let cell = page.rect("Teal");
+        let corner = if right {
+            cell.right_top() + vec2(-10.0, 10.0)
+        } else {
+            cell.left_top() + vec2(10.0, 10.0)
+        };
+        page.click_at(corner, PointerButton::Primary);
+        let look = page.app.media.lut().map(|look| look.name);
+        assert_eq!(look.as_deref(), Some("Teal"));
+        assert_eq!(page.app.luts.names(), ["Teal"]);
+        assert!(!page.app.luts.is_favourite("Teal"));
+    }
+}
+
+#[test]
+fn the_lut_in_use_can_be_starred_and_removed() {
+    let folder = Folder::new("lut-in-use");
+    let mut page = with_lut(&folder);
+    page.click("Teal");
+    page.click("Star Teal");
+    assert!(page.app.luts.is_favourite("Teal"));
+    page.click("Remove Teal");
+    assert!(page.app.luts.names().is_empty());
+    assert!(page.app.media.lut().is_none());
 }

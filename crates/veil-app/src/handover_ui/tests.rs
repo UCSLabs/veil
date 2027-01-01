@@ -77,6 +77,7 @@ fn every_stage_says_what_leaving_does_in_both_directions() {
                 &with(Stage::Idle),
                 &[
                     "Pick who hosts next, so the call goes on.",
+                    LINKS,
                     "Hand over and leave",
                     END,
                 ],
@@ -91,9 +92,22 @@ fn every_stage_says_what_leaving_does_in_both_directions() {
             say(
                 idle,
                 &with(Stage::Handing(String::new())),
-                &["Handing over…"],
+                &["Handing over…", LINKS],
             );
         }
+    }
+}
+
+#[test]
+fn the_dialogs_follow_the_pages_direction() {
+    for mirrored in [false, true] {
+        let mut host = view(true);
+        host.call.handover = choices(&["Bo"]);
+        host.leave_dialog = Some(LeaveDialog::default());
+        let mut bench = Bench::new(Form::Desktop, mirrored);
+        let found = bench.nodes(|ui| show(&mut host, ui));
+        let (cancel, go) = (named(&found, "Cancel"), named(&found, "Hand over and leave"));
+        assert_eq!(go.rect.left() > cancel.rect.left(), !mirrored);
     }
 }
 

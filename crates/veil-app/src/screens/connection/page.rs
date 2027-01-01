@@ -3,11 +3,14 @@
 //!
 //! Invariants:
 //! - While something is not saved, "Unsaved changes" and Save stay in view at the bottom.
+//! - While the last save did not reach the disk, Save stays too, so it can be tried again.
+//! - The bar at the bottom has its room set aside before the page but is drawn after it, so Tab
+//!   goes down the page first (A11Y-01).
 //! - Leaving never saves. With unsaved changes the way back is called Cancel.
 
-use eframe::egui::{Frame, Id, Margin, Panel, Ui, accesskit, vec2};
+use eframe::egui::{Frame, Id, Margin, Panel, Rect, Ui, UiBuilder, accesskit, vec2};
 
-use super::{Form, View, check_page, fields, setups};
+use super::{Back, Form, View, check_page, fields, setups};
 use crate::app::{Screen, VeilApp};
 use crate::parts::button::{Button, Size, pair};
 use crate::parts::layout::{self, column, form as shape, rtl};
@@ -49,7 +52,8 @@ pub fn show(app: &mut VeilApp, ui: &mut Ui, form: &mut Form) -> bool {
 }
 
 fn settings(app: &mut VeilApp, ui: &mut Ui, form: &mut Form) -> bool {
-    save_bar(app, ui, form);
+    let problem = app.connection.problem.clone();
+    let bar = (form.dirty() || problem.is_some()).then(|| Pinned::new(ui, "save"));
     let back = match (form.dirty(), form.from_settings) {
         (true, _) => "Cancel",
         (false, true) => "Settings",
@@ -90,26 +94,37 @@ fn settings(app: &mut VeilApp, ui: &mut Ui, form: &mut Form) -> bool {
         form.saved = false;
         form.save_error = None;
     }
-    if gone && form.from_settings {
-        app.screen = Screen::Settings;
-    } else if gone {
-        app.go_home();
+    if gone {
+        leave(app, form.back());
+        return false;
     }
-    !gone
+    if let Some(bar) = bar {
+        // What is wrong or not saved yet, with Save under it.
+        bar.show(ui, page::WIDE, |ui| {
+            page::columns(ui, 0.5, |ui, half| match half {
+                Half::First => unsaved(ui, form, problem.as_deref()),
+                Half::Second => save_buttons(app, ui, form),
+            });
+        });
+    }
+    true
 }
 
-/// What is wrong or not saved yet, with Save under it. Nothing at all when there is neither.
-fn save_bar(app: &mut VeilApp, ui: &mut Ui, form: &mut Form) {
-    let problem = app.connection.problem.clone();
-    if !form.dirty() && problem.is_none() {
-        return;
+/// Android's back: the same as the arrow at the top of the page.
+#[cfg(any(test, target_os = "android"))]
+pub fn back(app: &mut VeilApp) {
+    if let Screen::Connection(form) = &mut app.screen {
+        let back = form.back();
+        leave(app, back);
     }
-    pinned(ui, "save", page::WIDE, |ui| {
-        page::columns(ui, 0.5, |ui, half| match half {
-            Half::First => unsaved(ui, form, problem.as_deref()),
-            Half::Second => save_buttons(app, ui, form),
-        });
-    });
+}
+
+fn leave(app: &mut VeilApp, back: Back) {
+    match back {
+        Back::Stay => {}
+        Back::Settings => app.screen = Screen::Settings,
+        Back::Home => app.go_home(),
+    }
 }
 
 /// What is wrong, or that there is something to save.
@@ -126,9 +141,6 @@ fn unsaved(ui: &mut Ui, form: &Form, problem: Option<&str>) {
 }
 
 fn save_buttons(app: &mut VeilApp, ui: &mut Ui, form: &mut Form) {
-    if !form.dirty() {
-        return;
-    }
     let save = Button::primary("Save changes")
         .hint(SAVE_HELP)
         .size(Size::Panel);
@@ -175,7 +187,7 @@ fn privacy(ui: &mut Ui, form: &mut Form) {
     text::section(ui, "Privacy");
     group(ui, |ui| {
         Row::new("Hide my address")
-            .detail("When you join. Uses a relay, slightly slower.")
+            .detail("When you join, not when you host. Uses a relay, slightly slower.")
             .hint(HIDE_HELP)
             .switch(ui, &mut form.draft.hide_address);
         let mut router = Row::new("Open a port on my router").hint(super::ROUTER_HELP);
@@ -204,21 +216,47 @@ pub(super) fn announce(ui: &Ui, id: Id) {
         .accesskit_node_builder(id, |node| node.set_live(accesskit::Live::Polite));
 }
 
-/// A strip at the bottom of the window, its content `width` wide like the page above it. Draw it
-/// before the page, which takes what is left.
-pub(super) fn pinned(ui: &mut Ui, id: &str, width: f32, add: impl FnOnce(&mut Ui)) {
-    Panel::bottom(Id::unique(("connection-foot", id)))
-        .show_separator_line(false)
-        .frame(Frame::new().fill(PAGE).inner_margin(Margin {
+/// A strip at the bottom of the window. Make it before the page, which takes what is left, and
+/// show it after the page, so the keyboard gets to it last. Its height is remembered, so it
+/// settles in the pass after it first shows.
+pub(super) struct Pinned {
+    key: Id,
+    rect: Rect,
+}
+
+impl Pinned {
+    pub(super) fn new(ui: &mut Ui, id: &str) -> Self {
+        let key = Id::unique(("connection-foot", id));
+        let height: f32 = ui.data(|data| data.get_temp(key)).unwrap_or(0.0);
+        let margin = Margin {
             left: S4 as i8,
             right: S4 as i8,
             top: S3 as i8,
             bottom: S6 as i8,
-        }))
-        .show(ui, |ui| {
-            let width = shape(ui.ctx()).pick(width, f32::INFINITY);
-            narrow(ui, width, add);
-        });
+        };
+        let rect = Panel::bottom(key.with("room"))
+            .show_separator_line(false)
+            .resizable(false)
+            .exact_size(height + margin.sum().y)
+            .frame(Frame::new().fill(PAGE).inner_margin(margin))
+            .show(ui, |ui| ui.max_rect())
+            .inner;
+        Self { key, rect }
+    }
+
+    /// Draws `add`, `width` wide like the page above it.
+    pub(super) fn show(self, ui: &mut Ui, width: f32, add: impl FnOnce(&mut Ui)) {
+        let layout = column(rtl(ui));
+        let room = UiBuilder::new().max_rect(self.rect).layout(layout);
+        let mut strip = ui.new_child(room.id_salt(self.key));
+        let width = shape(ui.ctx()).pick(width, f32::INFINITY);
+        narrow(&mut strip, width, add);
+        let height = strip.min_rect().height();
+        if (height - self.rect.height()).abs() > 0.5 {
+            ui.data_mut(|data| data.insert_temp(self.key, height));
+            ui.ctx().request_discard("the strip at the bottom changed height");
+        }
+    }
 }
 
 /// Runs `add` in a column at most `width` wide, in the middle of the space there is.

@@ -23,8 +23,8 @@ use crate::parts::chip::Meaning;
 use crate::parts::icon_button::{IconButton, Place};
 use crate::parts::layout::{across, rtl};
 use crate::screens::bar_menus;
-use crate::screens::call::{CallView, toggle};
-use crate::screens::panels::Panel;
+use crate::screens::call::CallView;
+use crate::screens::panels::{Panel, toggled_by};
 use crate::screens::share::SharePicker;
 use crate::shortcuts;
 use crate::theme::{LINE, PAGE, R_LG, S2, S4, S5, SURFACE};
@@ -174,9 +174,7 @@ pub fn chat(view: &mut CallView, name: &str, ui: &mut egui::Ui) {
         .place(Place::Bar)
         .selected(view.panel == Some(Panel::Chat))
         .dot((view.call.unread > 0).then_some((Meaning::New, "unread")));
-    if button.show(ui).clicked() {
-        view.panel = toggle(view.panel, Panel::Chat);
-    }
+    toggled_by(view, &button.show(ui), Panel::Chat);
 }
 
 /// Opens and closes People, with a dot while someone is in the lobby (VEIL-02).
@@ -186,9 +184,7 @@ pub fn people(view: &mut CallView, name: &str, ui: &mut egui::Ui) {
         .place(Place::Bar)
         .selected(view.panel == Some(Panel::People))
         .dot(waiting.then_some((Meaning::Warn, "someone waiting")));
-    if button.show(ui).clicked() {
-        view.panel = toggle(view.panel, Panel::People);
-    }
+    toggled_by(view, &button.show(ui), Panel::People);
 }
 
 pub fn toggle_mic(app: &mut VeilApp) {
