@@ -117,15 +117,26 @@ fn the_qr_code_holds_the_full_invite_and_closes() {
 
 #[test]
 fn the_qr_dialog_fits_a_small_window() {
-    let mut page = Page::desktop();
-    page.size = vec2(1024.0, 640.0);
-    page.show_call(live(true, &[]));
-    page.click("QR code");
-    page.click("Copy link");
-    assert_eq!(page.copied(), Some("veil:full-invite"));
-    // Pressing Escape is the same as closing it.
-    page.press(egui::Modifiers::NONE, egui::Key::Escape);
-    page.expect_none("Scan with a phone");
+    for height in [640.0, 450.0, 400.0] {
+        let mut page = Page::desktop();
+        page.size = vec2(1024.0, height);
+        let mut call = live(true, &[]);
+        // As long as a real one, so the code is as large as its room.
+        call.invite_full = format!("veil:{}", "a1".repeat(200));
+        let full = call.invite_full.clone();
+        page.show_call(call);
+        // The card behind it may have to scroll here, so its link is not pressed.
+        crate::invite_qr::open(&page.ctx);
+        page.settle();
+        // In view, not only found by scrolling to it.
+        let copy = page.rect("Copy link");
+        assert!(copy.bottom() <= height - 24.0, "{copy:?} in {height}");
+        page.click("Copy link");
+        assert_eq!(page.copied(), Some(full.as_str()));
+        // Pressing Escape is the same as closing it.
+        page.press(egui::Modifiers::NONE, egui::Key::Escape);
+        page.expect_none("Scan with a phone");
+    }
 }
 
 #[test]

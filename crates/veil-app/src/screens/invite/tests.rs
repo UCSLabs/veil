@@ -62,19 +62,35 @@ fn the_prompt_is_centred_but_never_above_the_stage() {
 }
 
 #[test]
-#[allow(clippy::expect_used)]
 fn none_of_a_short_links_secret_is_on_the_card() {
+    // Each link has its own secret, so anything they all share is not part of it.
+    let start = |link: &str| link.chars().take(LINK_SHOWN).collect::<String>();
+    let first = start(&short_link());
+    assert!((0..8).all(|_| start(&short_link()) == first));
+}
+
+/// The card shows that start and nothing after it.
+#[cfg(windows)]
+#[test]
+fn the_box_shows_only_the_start_of_a_short_link() {
+    use crate::parts::testing::Bench;
+    let link = short_link();
+    let start: String = link.chars().take(LINK_SHOWN).collect();
+    let mut bench = Bench::new(Form::Desktop, false);
+    let found = bench.nodes(|ui| link_box(ui, &link));
+    let shown: Vec<_> = found.iter().filter(|n| n.name.contains("veil:")).collect();
+    assert!(!shown.is_empty());
+    assert!(shown.iter().all(|n| n.name == format!("{start}…")), "{shown:?}");
+}
+
+#[allow(clippy::expect_used)]
+fn short_link() -> String {
     let server = ["203.0.113.7:7700".parse().expect("address")];
-    let shown = || {
-        let mut rng = getrandom::rand_core::UnwrapErr(getrandom::SysRng);
-        let (short, _) =
-            veil_security::short_invite::ShortInvite::create("veil:full", &server, &mut rng)
-                .expect("short link");
-        let link = short.to_link();
-        assert!(link.chars().count() > LINK_SHOWN);
-        link.chars().take(LINK_SHOWN).collect::<String>()
-    };
-    // Each link has its own secret, so anything the two share is not part of it.
-    let first = shown();
-    assert!((0..8).all(|_| shown() == first));
+    let mut rng = getrandom::rand_core::UnwrapErr(getrandom::SysRng);
+    let (short, _) =
+        veil_security::short_invite::ShortInvite::create("veil:full", &server, &mut rng)
+            .expect("short link");
+    let link = short.to_link();
+    assert!(link.chars().count() > LINK_SHOWN);
+    link
 }

@@ -7,7 +7,7 @@ fn the_lobby_is_always_said_and_a_hosts_empty_call_is_not() {
     let now = Instant::now();
     let mut call = Call::live("t".into(), "Ana", false, now);
     call.status = CallStatus::Lobby;
-    assert_eq!(line(&call), Some("Waiting for the host to let you in."));
+    assert_eq!(line(&call), Some("Waiting for the host to let you in"));
     let mut host = Call::live("t".into(), "Ana", true, now);
     host.status = CallStatus::Live;
     assert_eq!(line(&host), None);
@@ -58,6 +58,9 @@ mod drawn {
                 for (status, is_host, words) in SAID {
                     let mut bench = Bench::new(form, mirrored);
                     let call = joining(status, is_host);
+                    if let Some(line) = line(&call) {
+                        assert_eq!(line, words, "one wording for each wait");
+                    }
                     let found = bench.nodes(|ui| frame(ui, &call));
                     let said = named(&found, words);
                     assert!(said.live, "{said:?}");
