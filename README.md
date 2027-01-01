@@ -60,7 +60,7 @@ requirements for both standalone and embedded calls.
   waits in your lobby while you are in another app. Raised hands reach everyone in the call.
 - **No accounts, no telemetry.** Veil sends nothing to its authors. Every server address comes
   from you.
-- **Try it alone.** "Demo call" on the home screen shows a simulated call with no network.
+- **Try it alone.** "Demo call" in Settings shows a simulated call with no network.
 
 | Home | Lobby and people | Safety numbers |
 |---|---|---|
@@ -77,7 +77,7 @@ Screenshots are from the demo call. The people in them are simulated.
   runs currently keep settings only while the app stays open.
   Audio only still receives others' video, and screen sharing remains available. Through a
   forwarder it requests the smallest video layer; mesh calls still receive every sent layer.
-- **Hide my address.** In Connection on the home screen. When you join a call, Veil reaches
+- **Hide my address.** In Settings > Connection. When you join a call, Veil reaches
   everyone through the call's relay only, so the others never learn your IP address. Off by
   default. [docs/TRANSPARENCY.md](docs/TRANSPARENCY.md) says what it does not hide.
 

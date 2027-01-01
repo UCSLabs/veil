@@ -148,7 +148,7 @@ guest fetches from those addresses with a throwaway key and does not check the s
 because the link has no room for it. The invite is encrypted and signed, so a wrong server
 cannot read or change it, but whoever answers at those addresses sees the guest's IP address
 and can refuse to give the invite. This happens even if the guest set a rendezvous of their
-own. "Copy full link" avoids the fetch.
+own. "Full link" avoids the fetch.
 
 **A guest's own rendezvous.** A guest who set a rendezvous registers there, not on the one
 in the invite. If that node has no room for the call (the host runs the call on another
@@ -214,7 +214,8 @@ and a full relay can replace the longest-idle session of the address that holds 
 relay does not tell the members when it does this. A link still using a session keeps it unless
 the relay is full.
 
-**Screen sharing** starts only when you choose a screen or window and press Share. While it
+**Screen sharing** starts only when you choose a screen or window and press Share, or press its
+thumbnail twice, which does both. While it
 runs, the call shows what you are sending and a small bar over your other apps says so. On
 Windows that bar is kept out of captures, so those watching do not see it. The
 picker's thumbnails and preview stay on your device. While the picker is open, and for half a
@@ -252,7 +253,7 @@ as black. "Include phone sound" uses Android's playback capture with the same ch
 mute and stream as computer sound below. It needs the microphone permission, leaves out Veil's
 own app and call sound, and stays silent for apps that do not allow capture.
 
-**Computer sound with a share** is off for every new share. Only if you tick "Include computer
+**Computer sound with a share** is off for every new share. Only if you turn on "Computer
 sound" in the picker, and only while that share runs, Veil reads what your computer plays and
 sends it as its own Opus stream beside your microphone, sealed end to end the same way. Veil's
 own playback of the call is left out, so nobody hears themselves echoed back: on Windows by
@@ -314,7 +315,7 @@ on Linux):
   Secret Service keyring (GNOME Keyring or KWallet) on Linux, as an item named "Veil:
   protects your device key". A copy of the file on another computer gives nothing. Anyone
   who controls your signed-in account, or can unlock your keychain, can still use it.
-  "New device key" on the home screen replaces it.
+  "New device key" in Settings replaces it.
 - `verified.keys`: the device keys you marked as verified, sealed the same way. Verified is
   a label for the host; it never lets anyone in.
 - On Linux without a Secret Service (some minimal desktops and headless sessions), or when
@@ -358,7 +359,7 @@ on Linux):
 - If a newer version is out, the home screen shows "Update available" with a link to the
   release page. The link is built from the version number alone, never taken from GitHub's
   answer.
-- Untick "Check for updates" on the home screen and no request is made at all, now or on
+- Turn off "Check for updates" in Settings and no request is made at all, now or on
   later starts.
 
 **Installing an update** (desktop app, from 17/11/2026, `veil-app/src/update/apply.rs`):

@@ -127,6 +127,7 @@ pub fn tick(call: &mut Call, now: Instant) {
     if elapsed >= MESSAGE_AT && !call.chat.iter().any(|m| !m.mine) {
         call.chat.push(Message {
             id: Some(veil_call::app_msg::new_message_id()),
+            person: 2,
             from: PEOPLE[1].0.to_string(),
             mine: false,
             at: MESSAGE_AT,

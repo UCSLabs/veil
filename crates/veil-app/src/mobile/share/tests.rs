@@ -1,7 +1,10 @@
 use super::*;
 use crate::parts::layout::Form;
 use crate::parts::testing::{Bench, Node, named};
+use crate::model::Call;
 use eframe::egui::{Key, TextStyle};
+use std::time::Instant;
+use veil_media::screen::ScreenSource;
 
 const SOUND: Sound = Sound {
     muted: false,
@@ -58,10 +61,10 @@ fn phone_sound_that_cannot_work_is_off_and_says_why() {
 fn the_strip_says_you_are_sharing_and_whether_sound_goes_out() {
     let mut bench = Bench::new(Form::Phone, false);
     let found = strip_nodes(&mut bench, None);
-    named(&found, "Sharing screen");
+    named(&found, "Sharing");
     named(&found, "Sound off");
     let found = strip_nodes(&mut bench, Some(SOUND));
-    named(&found, "Sharing screen");
+    named(&found, "Sharing");
     assert_eq!(named(&found, "Phone sound").toggled, Some(true));
 }
 
@@ -108,12 +111,46 @@ fn the_strip_fits_a_narrow_phone_with_large_text_in_both_directions() {
             });
             let found = strip_nodes(&mut bench, sound);
             let (says, stop) = (
-                named(&found, "Sharing screen").rect,
+                named(&found, "Sharing").rect,
                 named(&found, "Stop").rect,
             );
             assert!(!says.intersects(stop));
             assert!(stop.left() >= 16.0 && stop.right() <= 344.0, "{stop:?}");
             assert_eq!(says.center().x < stop.center().x, !mirrored);
         }
+    }
+}
+
+/// A call, and the app around it, while Android's prompt is open.
+fn asked_android(answer: Result<Option<ScreenSource>, ()>) -> (Option<Sheet>, CallView, VeilApp) {
+    let ctx = egui::Context::default();
+    let mut app = VeilApp::open(&ctx, None, None, false);
+    let call = Call::live("Team call".into(), "Jo", false, Instant::now());
+    let mut view = CallView::new(call, None);
+    let waiting = Sheet::Waiting { with_sound: false };
+    assert_eq!(step(waiting, &mut view, &mut app, &ctx), Some(waiting));
+    assert!(!app.share.is_sharing(), "nothing before Android answers");
+    app.share.answer_chooser(answer);
+    let next = step(waiting, &mut view, &mut app, &ctx);
+    (next, view, app)
+}
+
+fn told(view: &CallView) -> Option<&str> {
+    view.notice.as_ref().map(|(words, _)| words.as_str())
+}
+
+#[test]
+fn only_androids_yes_starts_a_share() {
+    let (next, view, mut app) = asked_android(Ok(Some(ScreenSource::Picked(u32::MAX))));
+    assert!(next.is_none() && app.share.is_sharing());
+    assert_eq!(told(&view), None);
+    app.share.stop();
+    for (answer, says) in [
+        (Ok(None), "Screen sharing was not started."),
+        (Err(()), "Android could not start screen sharing."),
+    ] {
+        let (next, view, app) = asked_android(answer);
+        assert!(next.is_none() && !app.share.is_sharing());
+        assert_eq!(told(&view), Some(says));
     }
 }

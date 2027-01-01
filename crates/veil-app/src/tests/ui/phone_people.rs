@@ -73,7 +73,7 @@ fn a_guest_can_only_copy_the_invite() {
 #[test]
 fn chat_opens_from_the_bar_and_marks_messages_read() {
     let mut call = live(false, &["Ana"]);
-    call.receive("Ana".into(), Some(3), "Morning".into(), Instant::now());
+    call.receive(1, "Ana".into(), Some(3), "Morning".into(), Instant::now());
     let mut page = on_phone(call);
     page.click("Chat");
     page.expect("Morning");
@@ -90,7 +90,7 @@ fn panels(size: Vec2) -> Vec<Page> {
         .map(|panel| {
             let mut call = live(true, &["Ana", long]);
             call.lobby.push(waiting(8, long));
-            call.receive(long.into(), Some(3), "Morning ".repeat(12), Instant::now());
+            call.receive(1, long.into(), Some(3), "Morning ".repeat(12), Instant::now());
             call.send("On my way", Instant::now());
             call.react(3, "👍");
             call.group = crate::demo::group_number(1);

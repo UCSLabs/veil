@@ -38,6 +38,7 @@ pub(super) fn shown(ui: &mut Ui, name: &str) -> bool {
     }
     let mut end = ui.new_child(UiBuilder::new().max_rect(pencil).layout(across(rtl(ui))));
     IconButton::new(Icon::Edit, "Edit name")
+        .hint("Edit name. It is the name other people see in your call.")
         .show(&mut end)
         .clicked()
 }

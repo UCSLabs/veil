@@ -193,16 +193,21 @@ fn sound_that_cannot_be_shared_is_off_and_says_why() {
 }
 
 #[test]
-fn an_empty_tab_and_a_failure_are_said() {
+fn an_empty_tab_is_said_and_a_failure_takes_its_place() {
     let mut bench = Bench::new(Form::Desktop, false);
     let mut picker = picker();
+    let empty = Shown {
+        choices: Some(Vec::new()),
+        ..shown()
+    };
+    named(&nodes(&mut bench, &mut picker, &empty), "Nothing here to share");
     let shown = Shown {
         choices: Some(Vec::new()),
         error: Some("Cannot capture this. Check that Veil may record the screen.".into()),
         ..shown()
     };
     let found = nodes(&mut bench, &mut picker, &shown);
-    named(&found, "Nothing here to share");
+    assert!(!found.iter().any(|n| n.name == "Nothing here to share"));
     assert!(
         named(
             &found,
@@ -261,4 +266,93 @@ fn a_shared_screen_is_drawn_whole_and_named() {
 
 fn theme_white() -> egui::Color32 {
     crate::theme::TEXT
+}
+
+/// No window has this number, so a share of it starts and then gives up by itself.
+const NO_WINDOW: ScreenSource = ScreenSource::Window(u32::MAX);
+
+fn app() -> (egui::Context, VeilApp) {
+    let ctx = egui::Context::default();
+    let app = VeilApp::open(&ctx, None, None, false);
+    (ctx, app)
+}
+
+fn pressed(pick: Option<ScreenSource>, share: bool) -> Clicked {
+    Clicked {
+        pick,
+        share,
+        ..Clicked::default()
+    }
+}
+
+#[test]
+fn a_new_source_clears_the_area_and_the_same_one_keeps_it() {
+    let (ctx, mut app) = app();
+    let area = Some(Rect::from_min_max(pos2(0.1, 0.1), pos2(0.5, 0.5)));
+    let mut picker = picker();
+    picker.selected = Some(ScreenSource::Window(1));
+    picker.crop = area;
+    let same = pressed(Some(ScreenSource::Window(1)), false);
+    assert!(picker.apply(&mut app, &ctx, same, false));
+    assert_eq!(picker.crop, area);
+    let other = pressed(Some(ScreenSource::Window(2)), false);
+    assert!(picker.apply(&mut app, &ctx, other, false));
+    assert_eq!(picker.selected, Some(ScreenSource::Window(2)));
+    assert_eq!(picker.crop, None);
+    assert!(!app.share.is_sharing(), "a press only chooses");
+}
+
+#[test]
+fn share_starts_and_the_bar_knows_what_while_closing_leaves_it_alone() {
+    let (ctx, mut app) = app();
+    // A double press chooses and shares in one.
+    let open = picker().apply(&mut app, &ctx, pressed(Some(NO_WINDOW), true), false);
+    assert!(!open && app.share.is_sharing());
+    assert_eq!(what::current(&ctx), What::Application);
+    for dismissed in [false, true] {
+        let clicked = Clicked {
+            close: !dismissed,
+            ..Clicked::default()
+        };
+        assert!(!picker().apply(&mut app, &ctx, clicked, dismissed));
+        assert!(app.share.is_sharing(), "only Switch changes a live share");
+    }
+    app.share.stop();
+}
+
+#[test]
+fn a_source_you_cannot_see_is_not_shared() {
+    let mut bench = Bench::new(Form::Desktop, false);
+    let mut shown = shown();
+    let mut picker = picker();
+    picker.selected = Some(ScreenSource::Window(1));
+    nodes(&mut bench, &mut picker, &shown);
+    assert_eq!(picker.selected, Some(ScreenSource::Window(1)));
+    click(
+        &mut bench,
+        &mut picker,
+        &shown,
+        "Choose what to share, Screen",
+    );
+    nodes(&mut bench, &mut picker, &shown);
+    assert_eq!(picker.selected, None, "it is on the other tab");
+
+    picker.tab = Tab::Application;
+    picker.selected = Some(ScreenSource::Window(1));
+    if let Some(all) = &mut shown.choices {
+        all.retain(|choice| choice.source != ScreenSource::Window(1));
+    }
+    nodes(&mut bench, &mut picker, &shown);
+    assert_eq!(picker.selected, None, "its window closed");
+
+    picker.step = Step::SelectArea;
+    picker.selected = Some(ScreenSource::Window(1));
+    let mut clicked = Clicked::default();
+    bench.frame(|ui| clicked = picker.draw(ui, &shown).0);
+    assert!(clicked.step == Some(Step::Choose), "back to the list");
+
+    // Picked in the desktop's own chooser, so it is in no list.
+    picker.selected = Some(ScreenSource::Picked(7));
+    nodes(&mut bench, &mut picker, &shown);
+    assert_eq!(picker.selected, Some(ScreenSource::Picked(7)));
 }
