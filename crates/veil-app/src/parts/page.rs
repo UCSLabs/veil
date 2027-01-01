@@ -59,9 +59,11 @@ pub fn is_wide(ui: &Ui, width: f32) -> bool {
 pub fn columns(ui: &mut Ui, share: f32, mut draw: impl FnMut(&mut Ui, Half)) {
     let whole = ui.available_rect_before_wrap();
     if !is_wide(ui, whole.width()) {
-        draw(ui, Half::First);
+        // Each half has its own IDs, or a line that appears in the first would take the keyboard
+        // from a field in the second.
+        ui.push_id(("veil-half", true), |ui| draw(ui, Half::First));
         ui.add_space(S2);
-        draw(ui, Half::Second);
+        ui.push_id(("veil-half", false), |ui| draw(ui, Half::Second));
         return;
     }
     let mut lane = Lane::new(ui, whole, 0.0);

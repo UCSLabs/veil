@@ -4,7 +4,7 @@ use super::*;
 use crate::model::LinkPath;
 use veil_security::Identity;
 
-pub(super) fn example() -> Snapshot {
+pub(crate) fn example() -> Snapshot {
     let key = Identity::generate().public();
     let mut report = Report {
         started: true,
