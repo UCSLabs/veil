@@ -252,14 +252,7 @@ impl CallView {
         let verify_stay = super::verify_ask::show(self, ui.ctx())
             || crate::handover_ui::leave_clicked(self);
         if cfg!(target_os = "android") {
-            let stay = crate::mobile::call(self, app, ui) && verify_stay;
-            if self.call.is_host && !self.call.demo {
-                crate::invite_qr::show(ui.ctx(), &self.call.invite_full);
-            }
-            if !stay {
-                crate::invite_qr::clear(ui.ctx());
-            }
-            return stay;
+            return crate::mobile::call(self, app, ui) && verify_stay;
         }
         self.shortcuts(app, ui);
         call_top::show(self, app, ui, now);
@@ -290,7 +283,7 @@ impl CallView {
         }
         share_bar::show(app, ui.ctx());
         if self.call.is_host && !self.call.demo {
-            crate::invite_qr::show(ui.ctx(), &self.call.invite_full);
+            crate::invite_qr::show(ui, &self.call.invite_full);
         }
         // The timer and the demo speakers move on their own.
         ui.ctx().request_repaint_after(Duration::from_millis(250));

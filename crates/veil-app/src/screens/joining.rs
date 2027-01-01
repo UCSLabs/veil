@@ -20,20 +20,21 @@ use crate::screens::call::CallView;
 use crate::theme::{LINK, MUTED, S1, S2, S6, S8, Type};
 use crate::widgets::{self, Tile};
 
-/// The line that says where joining stands, or `None` once there is nothing to wait for.
+/// The line that says where joining stands, or `None` once there is nothing to wait for. The
+/// stage shows the same words.
 pub fn line(call: &Call) -> Option<&'static str> {
     let alone = call.participants.len() < 2;
     match &call.status {
         CallStatus::Connecting if call.is_host => Some("Starting the call…"),
-        // Direct, then hole punching, then the relay: up to about 30 s over the internet.
-        CallStatus::Connecting => Some(CONNECTING),
-        CallStatus::Lobby => Some("Waiting for the host to let you in."),
+        CallStatus::Connecting => Some("Connecting to the host…"),
+        CallStatus::Lobby => Some("Waiting for the host to let you in"),
         CallStatus::Live if alone && !call.is_host => Some("Connecting to the others…"),
         CallStatus::Live | CallStatus::Reconnecting | CallStatus::Ended(_) => None,
     }
 }
 
-const CONNECTING: &str = "Connecting to the host. This can take up to 30 seconds.";
+/// Direct, then hole punching, then the relay: up to about 30 s over the internet.
+const CONNECTING_HINT: &str = "This can take up to 30 seconds.";
 
 /// A camera's picture and its size, when there is one.
 type Video = Option<(TextureId, [usize; 2])>;
@@ -58,23 +59,24 @@ pub(crate) fn stage(view: &CallView, app: &VeilApp, ui: &mut Ui, area: Rect) {
 fn draw(ui: &mut Ui, area: Rect, call: &Call, video: Video) {
     let you = call.participants.iter().find(|person| person.is_you);
     with_picture(ui, area, you, video, |ui| {
-        let (words, hint) = match &call.status {
-            CallStatus::Lobby => return in_the_lobby(ui),
-            CallStatus::Connecting if call.is_host => ("Starting the call…", ""),
-            CallStatus::Connecting => ("Connecting to the host…", CONNECTING),
-            CallStatus::Reconnecting => ("Reconnecting to the host…", ""),
-            CallStatus::Live | CallStatus::Ended(_) => ("Connecting to the others…", ""),
-        };
-        working(ui, words, hint);
+        let words = line(call).unwrap_or(match &call.status {
+            CallStatus::Reconnecting => "Reconnecting to the host…",
+            _ => "Connecting to the others…",
+        });
+        match &call.status {
+            CallStatus::Lobby => in_the_lobby(ui, words),
+            CallStatus::Connecting if !call.is_host => working(ui, words, CONNECTING_HINT),
+            _ => working(ui, words, ""),
+        }
     });
 }
 
-fn in_the_lobby(ui: &mut Ui) {
+fn in_the_lobby(ui: &mut Ui, words: &str) {
     let role = match form(ui.ctx()) {
         Form::Desktop => Type::Panel,
         Form::Phone => Type::Sheet,
     };
-    let title = text::centred_heading(ui, "Waiting for the host to let you in", role);
+    let title = text::centred_heading(ui, words, role);
     announce(ui, &title);
     text::centred(ui, "You can leave at any time.", Type::Secondary, MUTED);
 }
