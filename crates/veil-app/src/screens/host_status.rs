@@ -6,6 +6,7 @@ use eframe::egui::{self, RichText};
 
 use crate::model::{Reachable, RouterPort};
 use crate::screens::call::CallView;
+use crate::screens::firewall_note::{self, Place};
 use crate::theme::{self, MUTED};
 
 /// For a host who asked for it: whether the router opened the call's port, with the address
@@ -81,7 +82,8 @@ pub(crate) fn host_status(view: &CallView, ui: &mut egui::Ui) {
         && let Some(firewall) = &view.firewall
         && firewall.behind_rendezvous()
     {
-        crate::screens::firewall_note::show(firewall, ui);
+        let (state, profile) = (firewall.state(), firewall.profile());
+        firewall_note::show(firewall, ui, &state, profile, Place::Panel);
     }
     router(ui, &view.call.router);
     apart(ui, view.call.members_apart, &view.call.router);

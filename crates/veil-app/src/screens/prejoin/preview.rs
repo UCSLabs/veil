@@ -241,11 +241,11 @@ pub fn camera_button(app: &mut VeilApp, ui: &mut Ui, devices: &Devices) {
 /// showed; your own choice is kept for next time.
 pub fn join(app: &mut VeilApp, host: bool, devices: &Devices) {
     let wanted = (app.want_camera, app.want_mic);
-    if devices.camera.why().is_some() {
+    if devices.camera.broken() {
         app.want_camera = false;
         app.media.set_camera(false);
     }
-    if devices.mic.why().is_some() {
+    if devices.mic.broken() {
         app.want_mic = false;
         app.media.set_mic(false);
     }

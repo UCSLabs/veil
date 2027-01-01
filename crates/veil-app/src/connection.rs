@@ -380,6 +380,8 @@ impl Store {
                 nearby_discovery: self.saved.nearby_discovery,
                 // A broken file must not quietly drop a privacy choice either.
                 relay_only: self.saved.hide_address,
+                // Nor the answer to whether a port may be opened on the router.
+                open_port: self.saved.open_port,
                 ..NetConfig::default()
             }
             .enforce_policy()
@@ -1001,7 +1003,7 @@ mod tests {
     fn a_hand_edited_bad_value_falls_back_to_the_defaults() {
         let dir = temp_dir("hand");
         fs::create_dir_all(&dir).unwrap();
-        fs::write(dir.join(FILE), br#"{"port":"nonsense","extra":1}"#).unwrap();
+        fs::write(dir.join(FILE), br#"{"port":"nonsense","open_port":true,"extra":1}"#).unwrap();
         let store = Store::open(Some(dir.clone()));
         assert_eq!(
             store.saved.port, "nonsense",
@@ -1009,6 +1011,7 @@ mod tests {
         );
         assert!(store.problem.is_some(), "the bad port is reported");
         assert_eq!(store.config().port, 0, "and not used");
+        assert!(store.config().open_port, "the answer about the router is");
         let _ = fs::remove_dir_all(&dir);
     }
 

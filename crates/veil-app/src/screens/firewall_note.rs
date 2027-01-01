@@ -19,8 +19,8 @@ use crate::parts::button::{Button, Size};
 use crate::parts::chip::Meaning;
 use crate::parts::layout::{Lane, column, form, rtl};
 use crate::parts::notice;
-use crate::parts::text::{self, Place};
-use crate::theme::{self, MUTED, R_MD, S1, S2, S4, TEXT, TILE, Type};
+use crate::parts::text;
+use crate::theme::{self, MUTED, R_MD, S1, S2, S3, S4, TEXT, TILE, Type};
 
 /// How long "Copied" shows on the Copy command button, in seconds.
 const COPIED_FOR: f64 = 2.0;
@@ -38,17 +38,33 @@ const PRIVATE_HINT: &str = "Adds one Windows firewall rule so guests can reach t
 
 /// What was pressed on the note.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Pressed {
+enum Pressed {
     Allow(Profile),
     CheckAgain(Ports),
 }
 
-/// For a host: whether guests can reach you, and the button that lets them.
-pub fn show(firewall: &Firewall, ui: &mut Ui) {
-    let state = firewall.state();
-    if says(&state) {
-        ui.add_space(S2);
-        let pressed = note(ui, &state, firewall.profile(), false);
+/// Where the note stands.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Place {
+    /// On the pre-join page, where a line that only informs is in the middle.
+    Page,
+    /// In the People panel, with its other lines.
+    Panel,
+}
+
+/// For a host: whether guests can reach you, and the button that lets them. Draws nothing when
+/// `state` has nothing to say.
+pub fn show(
+    firewall: &Firewall,
+    ui: &mut Ui,
+    state: &State,
+    profile: Option<Profile>,
+    place: Place,
+) {
+    if says(state) {
+        let on_page = place == Place::Page;
+        ui.add_space(if on_page { S3 } else { S2 });
+        let pressed = note(ui, state, profile, on_page);
         act(firewall, pressed, ui.ctx());
     }
 }
@@ -65,7 +81,7 @@ pub fn line_height(ui: &Ui) -> f32 {
 }
 
 /// Does what was pressed.
-pub fn act(firewall: &Firewall, pressed: Option<Pressed>, ctx: &egui::Context) {
+fn act(firewall: &Firewall, pressed: Option<Pressed>, ctx: &egui::Context) {
     match pressed {
         Some(Pressed::Allow(profile)) => firewall.allow(profile, ctx),
         Some(Pressed::CheckAgain(ports)) => firewall.check(ports, ctx),
@@ -75,7 +91,7 @@ pub fn act(firewall: &Firewall, pressed: Option<Pressed>, ctx: &egui::Context) {
 
 /// Draws the note for `state`, from what it shows alone. `profile` is the last kind of network
 /// known to need a rule. `centred` puts a line that only informs in the middle.
-pub fn note(
+fn note(
     ui: &mut Ui,
     state: &State,
     profile: Option<Profile>,
@@ -192,7 +208,7 @@ fn row(ui: &mut Ui, words: &str, tip: &str, button: f32, add: impl FnOnce(&mut U
     // Read out when it appears, without taking the focus.
     ui.ctx()
         .accesskit_node_builder(said.id, |node| node.set_live(accesskit::Live::Polite));
-    text::paint(ui, lane.rest(), laid, Place::Start, TEXT);
+    text::paint(ui, lane.rest(), laid, text::Place::Start, TEXT);
     if !tip.is_empty() {
         said.on_hover_text(tip);
     }
