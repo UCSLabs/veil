@@ -1,31 +1,33 @@
-//! The right-click menu on a person: on their tile and on their row in People.
+//! The menu on a person, on their tile and on their row in People: a right-click, or Enter when
+//! they have the keyboard. On the phone, a long press, and the menu is a sheet.
 //!
 //! Purpose: everyone gets that person's volume and "Mute for me", which change only what this
 //! device plays (`volume.rs`). The host and moderators also get "Mute for everyone" and
 //! "Remove from call"; the host also names or drops moderators (`model/moderation.rs`).
 //!
 //! Invariants:
-//! - Built from `call_menus` pieces, so it looks like the bar's menus. It opens no pop-up of
-//!   its own inside.
-//! - Every row shares one icon column and one text edge (`call_menus::ROW_ICON_X`,
-//!   `ROW_TEXT_X`): what is for you first, then the host's Moderator switch, then
-//!   "Moderator actions" (Mute for everyone and Remove from call), both in red.
+//! - What is for you comes first, then the host's Moderator switch, then the red rows, which act
+//!   on the person for everyone.
 //! - Your own tile and row have no menu. Nobody gets moderation controls on the host.
+//! - One menu is open at a time, and it belongs to a person as well as to a place. If the list
+//!   moves so that someone else is in that place, the menu closes, so a red row can never act
+//!   on the wrong person.
 //! - The menu only returns a [`Pick`]; the caller applies it to the call after drawing, so a
 //!   person list being drawn is never changed under it.
 
-use eframe::egui::{
-    self, Align2, CornerRadius, FontId, PopupCloseBehavior, Rect, Sense, pos2, vec2,
-};
+use eframe::egui::{Context, Id, Key, PointerButton, Popup, Pos2, Rect, Response, Role};
+use eframe::egui::{Sense, Ui, UiBuilder, Vec2};
 
 use crate::icons::Icon;
 use crate::model::{Call, Participant};
-use crate::screens::call_menus;
-use crate::screens::stats::short_name;
-use crate::theme;
+use crate::parts::layout::{Form, focus_ring_inside, form};
+use crate::parts::row::{Row, inset_group};
+use crate::parts::{menu, overlay, text};
+use crate::screens::bar_menus::{follow_keyboard, padded, volume};
+use crate::theme::{R_MD, S2, Type};
 use crate::volume::{Playback, VOICE_MAX};
 
-const WIDTH: f32 = 240.0;
+const WIDTH: f32 = 300.0;
 const VOLUME_HINT: &str = "How loud this person plays for you. Nobody else hears a change.";
 const MUTE_ME_HINT: &str = "Silences this person for you only. They are not told.";
 const MUTE_ALL_HINT: &str =
@@ -43,9 +45,45 @@ pub enum Pick {
     Moderator(u32, bool),
 }
 
-/// Opens the menu on a right-click of `response`. Returns the moderation choice made, if any.
+/// The menu that is open: whose it is, and where.
+#[derive(Clone, Copy)]
+struct Open {
+    /// The tile or row it was opened from.
+    owner: Id,
+    person: u32,
+    at: Pos2,
+    /// A new pop-up each time, so a second right-click moves the menu.
+    count: u64,
+    /// The pass it was last drawn in. A menu whose person was not drawn since is closed.
+    pass: u64,
+}
+
+impl Open {
+    fn slot() -> Id {
+        Id::unique("person-menu-open")
+    }
+
+    /// The open menu, if it belongs to `person` at `owner`.
+    fn load(ctx: &Context, owner: &Response, person: u32) -> Option<Self> {
+        let now = ctx.cumulative_pass_nr();
+        ctx.data(|data| data.get_temp::<Self>(Self::slot()))
+            .filter(|open| open.owner == owner.id && open.person == person)
+            .filter(|open| open.pass + 1 >= now)
+    }
+
+    fn save(self, ctx: &Context) {
+        ctx.data_mut(|data| data.insert_temp(Self::slot(), self));
+    }
+
+    fn clear(ctx: &Context) {
+        ctx.data_mut(|data| data.remove::<Self>(Self::slot()));
+    }
+}
+
+/// Opens the menu on a right-click, a long press or Enter on `response`. Returns the
+/// moderation choice made, if any.
 pub fn attach(
-    response: &egui::Response,
+    response: &Response,
     call: &Call,
     playback: &Playback,
     person: &Participant,
@@ -53,170 +91,179 @@ pub fn attach(
     if person.is_you {
         return None;
     }
-    egui::Popup::context_menu(response)
-        .close_behavior(PopupCloseBehavior::CloseOnClickOutside)
-        .frame(call_menus::frame())
-        .show(|ui| {
-            ui.set_width(WIDTH);
-            ui.spacing_mut().item_spacing.y = 2.0;
-            content(ui, call, playback, person)
-        })
-        .and_then(|shown| shown.inner)
-}
-
-fn content(
-    ui: &mut egui::Ui,
-    call: &Call,
-    playback: &Playback,
-    person: &Participant,
-) -> Option<Pick> {
-    let role = if call.is_moderator(person.id) {
-        Some("Moderator")
-    } else if person.is_host {
-        Some("Host")
-    } else {
-        None
-    };
-    header(ui, &short_name(&person.name), role);
-    let mut level = playback.voice_level(person.id);
-    if volume(ui, &mut level.volume) {
-        playback.set_voice_level(person.id, level);
+    let ctx = &response.ctx;
+    name_owner(response, person);
+    let by_pointer = response.secondary_clicked();
+    let by_keyboard = response.clicked() && !response.clicked_by(PointerButton::Primary);
+    let opening = by_pointer || by_keyboard;
+    let mut open = Open::load(ctx, response, person.id);
+    if opening {
+        let pointer = ctx.pointer_latest_pos().filter(|_| by_pointer);
+        open = Some(Open {
+            owner: response.id,
+            person: person.id,
+            at: pointer.unwrap_or(response.rect.center()),
+            count: open.map_or(0, |open| open.count + 1),
+            pass: 0,
+        });
     }
-    if call_menus::icon_switch_row(ui, Icon::MicOff, &mut level.muted, "Mute for me")
-        .on_hover_text(MUTE_ME_HINT)
-        .changed()
-    {
-        playback.set_voice_level(person.id, level);
-    }
-    if !call.can_moderate() || person.is_host {
+    if open.is_none() && !response.has_focus() {
         return None;
     }
+    // The caller has only the response, and the parts draw in a `Ui`.
+    let ui = Ui::new(
+        ctx.clone(),
+        response.id.with("person-menu"),
+        UiBuilder::new()
+            .layer_id(response.layer_id)
+            .max_rect(response.rect),
+    );
+    focus_ring_inside(&ui, response, response.rect, R_MD);
+    let mut open = open?;
     let mut pick = None;
-    if call.is_host {
-        call_menus::divider(ui);
-        let mut moderator = call.is_moderator(person.id);
-        if call_menus::icon_switch_row(ui, Icon::Shield, &mut moderator, "Moderator")
-            .on_hover_text(MODERATOR_HINT)
-            .changed()
-        {
-            pick = Some(Pick::Moderator(person.id, moderator));
+    let mut content = |ui: &mut Ui| {
+        pick = content(ui, call, playback, person);
+        follow_keyboard(ui);
+    };
+    let stays = match form(ctx) {
+        Form::Desktop => popup(&ui, open, opening, by_keyboard, person, &mut content),
+        Form::Phone => {
+            let title = &person.name;
+            overlay::overlay(&ui, "person", title, "Done", overlay::DIALOG, &mut content)
         }
-    }
-    call_menus::divider(ui);
-    heading(ui, "Moderator actions");
-    if !person.muted
-        && action(ui, Icon::MicOff, "Mute for everyone", true)
-            .on_hover_text(MUTE_ALL_HINT)
-            .clicked()
-    {
-        pick = Some(Pick::MuteForEveryone(person.id));
-        ui.close();
-    }
-    if action(ui, Icon::Leave, "Remove from call", true)
-        .on_hover_text(REMOVE_HINT)
-        .clicked()
-    {
-        pick = Some(Pick::Remove(person.id));
-        ui.close();
+    };
+    if stays {
+        open.pass = ctx.cumulative_pass_nr();
+        open.save(ctx);
+    } else {
+        Open::clear(ctx);
+        if ctx.input(|input| input.key_pressed(Key::Escape)) {
+            response.request_focus();
+        }
     }
     pick
 }
 
-/// The person's name in bold, and their role under it when they have one.
-fn header(ui: &mut egui::Ui, name: &str, role: Option<&str>) {
-    let height = if role.is_some() { 44.0 } else { 32.0 };
-    let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), height), Sense::hover());
-    let painter = ui.painter();
-    let left = rect.left() + 8.0;
-    let name_y = if role.is_some() {
-        rect.top() + 14.0
+/// Says what the tile or row opens, unless it has already said something itself.
+fn name_owner(response: &Response, person: &Participant) {
+    if !response.ctx.has_accesskit_node(response.id) {
+        return;
+    }
+    let name = options_for(person);
+    response.ctx.accesskit_node_builder(response.id, |node| {
+        if node.label().is_none() {
+            node.set_role(Role::Button);
+            node.set_label(name);
+        }
+    });
+}
+
+fn options_for(person: &Participant) -> String {
+    format!("Options for {name}", name = person.name)
+}
+
+/// Draws the desktop's menu at the point it was opened from. False once it is closed.
+fn popup(
+    ui: &Ui,
+    open: Open,
+    opening: bool,
+    by_keyboard: bool,
+    person: &Participant,
+    content: &mut dyn FnMut(&mut Ui),
+) -> bool {
+    let point = Rect::from_min_size(open.at, Vec2::ZERO);
+    let id = open.owner.with(("person-menu", open.count));
+    // It takes the keyboard for the menu, whose rows come next in the order.
+    let anchor = ui.interact(point, id, Sense::focusable_noninteractive());
+    if opening {
+        Popup::open_id(ui.ctx(), Popup::default_response_id(&anchor));
+        if by_keyboard {
+            anchor.request_focus();
+        }
+    }
+    let name = options_for(person);
+    menu::menu(ui, &anchor, &name, WIDTH, content);
+    Popup::is_id_open(ui.ctx(), Popup::default_response_id(&anchor))
+}
+
+fn content(ui: &mut Ui, call: &Call, playback: &Playback, person: &Participant) -> Option<Pick> {
+    let phone = form(ui.ctx()) == Form::Phone;
+    let role = if call.is_moderator(person.id) {
+        "Moderator"
+    } else if person.is_host {
+        "Host"
     } else {
-        rect.center().y
+        ""
     };
-    painter.text(
-        pos2(left, name_y),
-        Align2::LEFT_CENTER,
-        name,
-        theme::bold(14.0),
-        theme::TEXT,
-    );
-    if let Some(role) = role {
-        painter.text(
-            pos2(left, rect.top() + 32.0),
-            Align2::LEFT_CENTER,
-            role,
-            FontId::proportional(12.0),
-            theme::MUTED,
-        );
+    // The phone's sheet has the name as its title.
+    if !(phone && role.is_empty()) {
+        padded(ui, S2, |ui| {
+            if !phone {
+                text::label(ui, &person.name, Type::Button);
+            }
+            if !role.is_empty() {
+                text::muted(ui, role, Type::Small);
+            }
+        });
     }
+    let mut level = playback.voice_level(person.id);
+    let mut heard = volume(
+        ui,
+        Some(Icon::Volume),
+        "Volume",
+        &mut level.volume,
+        VOICE_MAX,
+        VOLUME_HINT,
+    );
+    let moderating = call.can_moderate() && !person.is_host;
+    let mut pick = None;
+    block(ui, phone, |ui| {
+        let row = Row::new("Mute for me").hint(MUTE_ME_HINT);
+        heard |= row.switch(ui, &mut level.muted).changed();
+        if moderating && call.is_host {
+            if !phone {
+                menu::separator(ui);
+            }
+            let mut moderator = call.is_moderator(person.id);
+            let row = Row::new("Moderator").hint(MODERATOR_HINT);
+            if row.switch(ui, &mut moderator).changed() {
+                pick = Some(Pick::Moderator(person.id, moderator));
+            }
+        }
+    });
+    if heard {
+        playback.set_voice_level(person.id, level);
+    }
+    if !moderating {
+        return pick;
+    }
+    if !phone {
+        menu::separator(ui);
+    }
+    block(ui, phone, |ui| {
+        if !person.muted {
+            let row = Row::new("Mute for everyone").hint(MUTE_ALL_HINT);
+            if row.danger(ui).clicked() {
+                pick = Some(Pick::MuteForEveryone(person.id));
+                ui.close();
+            }
+        }
+        let row = Row::new("Remove from call").hint(REMOVE_HINT);
+        if row.danger(ui).clicked() {
+            pick = Some(Pick::Remove(person.id));
+            ui.close();
+        }
+    });
+    pick
 }
 
-/// A small muted heading over a group of rows, on the icon column's left edge.
-fn heading(ui: &mut egui::Ui, text: &str) {
-    let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 24.0), Sense::hover());
-    ui.painter().text(
-        pos2(rect.left() + 6.0, rect.center().y),
-        Align2::LEFT_CENTER,
-        text,
-        theme::bold(11.5),
-        theme::MUTED,
-    );
-}
-
-/// The volume row on the menu's icon column: icon, slider, then the percentage.
-fn volume(ui: &mut egui::Ui, gain: &mut f32) -> bool {
-    let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 32.0), Sense::hover());
-    let at = pos2(rect.left() + call_menus::ROW_ICON_X, rect.center().y);
-    Icon::Volume.paint(ui.painter(), at, 15.0, theme::MUTED);
-    let percent = Rect::from_min_max(pos2(rect.right() - 44.0, rect.top()), rect.max);
-    let track = Rect::from_min_max(
-        pos2(rect.left() + call_menus::ROW_TEXT_X - 7.0, rect.top()),
-        pos2(percent.left() - 4.0, rect.bottom()),
-    );
-    let mut child = ui.new_child(
-        egui::UiBuilder::new()
-            .max_rect(track)
-            .layout(egui::Layout::left_to_right(egui::Align::Center)),
-    );
-    let changed = call_menus::slider(&mut child, gain, VOICE_MAX, track.width(), "Volume")
-        .on_hover_text(VOLUME_HINT)
-        .changed();
-    ui.painter().text(
-        pos2(percent.right() - 8.0, percent.center().y),
-        Align2::RIGHT_CENTER,
-        format!("{}%", call_menus::percent(*gain)),
-        FontId::proportional(12.5),
-        theme::MUTED,
-    );
-    changed
-}
-
-/// A menu action on the icon column. A `danger` action (every moderator action) is red.
-fn action(ui: &mut egui::Ui, icon: Icon, label: &str, danger: bool) -> egui::Response {
-    let (rect, response) = ui.allocate_exact_size(vec2(ui.available_width(), 32.0), Sense::click());
-    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, label));
-    if !ui.is_rect_visible(rect) {
-        return response;
+/// A group of rows in the phone's sheet, and plain rows in a menu.
+fn block(ui: &mut Ui, phone: bool, add: impl FnOnce(&mut Ui)) {
+    if phone {
+        inset_group(ui, add);
+    } else {
+        add(ui);
     }
-    let painter = ui.painter();
-    let hot = response.hovered() || response.has_focus();
-    if hot {
-        painter.rect_filled(rect, CornerRadius::same(6), theme::RAISED_HOVER);
-    }
-    let (icon_colour, text_colour) = match (danger, hot) {
-        (true, _) => (theme::DANGER_TEXT, theme::DANGER_TEXT),
-        (false, _) => (theme::MUTED, theme::TEXT),
-    };
-    let at = pos2(rect.left() + call_menus::ROW_ICON_X, rect.center().y);
-    icon.paint(painter, at, 15.0, icon_colour);
-    painter.text(
-        pos2(rect.left() + call_menus::ROW_TEXT_X, rect.center().y),
-        Align2::LEFT_CENTER,
-        label,
-        FontId::proportional(13.5),
-        text_colour,
-    );
-    response.on_hover_cursor(egui::CursorIcon::PointingHand)
 }
 
 /// Applies `pick` to the call, with the notice the People panel's Remove shows.

@@ -24,6 +24,9 @@ All notable changes to Veil. Dates are dd/mm/yyyy.
 - **People, Chat and Security are redrawn.** Each has its main button at the foot, in reach of a
   thumb on the phone. Invite, the lobby and everyone in the call are short lists.
 - **The sharing bar says what you share** and whether your computer's sound goes with it.
+- **Audio, Video and Effects are side panels in a call**, so the video moves over and is not
+  covered. More, and the menu on a person, work by keyboard alone. On the phone, More is a sheet and
+  also has Share.
 - **The call has a quiet header and equal tiles**, and says over the stage who is waiting or when it
   is reconnecting. The control bar holds only what you use in a call. Data use, the layout, call
   stats and the connection report are in More.

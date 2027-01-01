@@ -124,7 +124,7 @@ pop-up from a menu: egui keeps only one.
 | `page::page(ui, id, title, back, width, add) -> bool` | Settings and Connection. Width is `page::PAGE_WIDTH` 600, or `page::WIDE` 960 for a page of columns. True when back was pressed |
 | `page::columns(ui, share, \|ui, Half\| ..)` | Two columns in a wide desktop window, one after the other elsewhere. `draw` runs for `Half::First`, then `Half::Second`. `page::is_wide` says which it will be |
 | `page::back_link(ui, to) -> Response` | The same arrow elsewhere |
-| `page::side_panel(ui, id, title, close, add) -> bool` | People, Chat, Security. False once closed. Draw it before the stage |
+| `page::side_panel(ui, id, title, close, add) -> bool` | People, Chat, Security, Audio, Video, Effects. False once closed. Draw it before the stage |
 | `overlay::overlay(&ui, id, title, close, width, add) -> bool` | A dialog, or a sheet on the phone. False once closed. Width is `overlay::DIALOG` 440. Closing must mean that nothing happened |
 
 New icons: `Settings`, `More`, `Calendar`, `Plus`, `Edit`, `Search`, `Clock`, `Warn`, `Qr`,
@@ -168,7 +168,7 @@ Paths are under `crates/veil-app/src/`. Frames are the files under `ui-concept/`
 | #177 Joining and invites | start 17 to 20, F08 to F10 | M25 to M28, Fm07 to Fm09 | `screens/joining.rs`, `screens/joining/`, `screens/invite.rs`, `screens/invite/`, `screens/host_status.rs`, `invite_qr.rs`, `mobile/waiting.rs`, `mobile/invite.rs` |
 | #178 The call | `3 Call`, calendar 7, incall 04 and 10 to 12, F06, F07 | M29 to M31, M41, M46, M47, Fm06 | `screens/call.rs`, `screens/call/`, `screens/call_top.rs`, `screens/controls.rs`, `screens/bento.rs`, `screens/cover.rs`, `screens/speaker.rs`, `screens/stats.rs`, `widgets/tile.rs`, `layout.rs`, `layout/`, `lobby_reminder.rs`, `mobile/call.rs`, `mobile/call_bar.rs`, `mobile/focus.rs` |
 | #179 Side panels | `4 People`, panels 1 to 4, incall 05 and 06, F01 to F05 | M32 to M36, M42, Fm01 to Fm05 | `screens/panels.rs`, `screens/panels/`, `screens/chat_panel.rs`, `screens/chat_panel/`, `screens/security_panel.rs`, `screens/security_panel/`, `screens/group_check.rs`, `screens/verify_ask.rs`, `screens/effects.rs`, `screens/swatches.rs`, `lobby_gate.rs`, `mobile/panel.rs`, `mobile/people.rs`, `mobile/effects.rs` |
-| #180 Bar menus | panels 5, incall 01 to 03 | M37 to M40 | `screens/bar_menus.rs`, `screens/person_menu.rs`, `mobile/more.rs` |
+| #180 Bar menus | panels 5, incall 01 to 03 | M37 to M40 | `screens/bar_menus.rs`, `screens/device_settings.rs`, `screens/person_menu.rs`, `mobile/more.rs` |
 | #181 Sharing | incall 07 to 09 | M43 to M45 | `screens/share.rs`, `screens/share/`, `screens/share_bar.rs`, `screens/share_bar/`, `screens/share_sound.rs`, `screens/share_sound/`, `mobile/share.rs`, `mobile/share/` |
 | #182 Leaving | `7 Call ended`, incall 13 to 17 | M48 to M53 | `screens/ended.rs`, `screens/ended/`, `handover_ui.rs`, `handover_ui/`, `mobile/leave.rs`, `mobile/leave/` |
 

@@ -1,99 +1,81 @@
-//! The phone call's options: the button in the header and the menu it opens. Data use is a
-//! second page of the same menu, since egui cannot open a pop-up from inside one.
+//! The phone call's More: the button in the header and the sheet it opens. The Data use choice
+//! on its own is also the pre-join screen's menu.
+//!
+//! Invariant: the sheet covers the call, so a row that shows something else, and a new layout,
+//! close it. A switch and the data use choice leave it open.
 
-use super::widgets as w;
+use eframe::egui::{Id, Ui};
+
 use crate::app::VeilApp;
 use crate::icons::Icon;
-use crate::screens::call::{CallView, View};
-use crate::screens::{effects, panels::Panel};
-use eframe::egui;
+use crate::parts::icon_button::{IconButton, Place};
+use crate::parts::row::{Row, inset_group};
+use crate::parts::{overlay, text};
+use crate::screens::call::CallView;
+use crate::screens::{bar_menus, effects, panels::Panel};
 
-/// The options button, with its menu while open.
-pub fn button(view: &mut CallView, app: &mut VeilApp, ui: &mut egui::Ui) {
-    let more = w::more(ui);
-    let page_id = more.id.with("data-page");
-    let mut page = ui
-        .ctx()
-        .data(|d| d.get_temp::<bool>(page_id))
-        .unwrap_or(false);
-    let shown = w::menu(&more, |ui| {
-        if page {
-            if w::menu_back(ui, "Data use").clicked() {
-                page = false;
-            }
-            data_choices(app, ui);
-            return;
+/// The More button, with its sheet while open. Returns whether Share, or Stop share, was pressed
+/// there: the bar has the share sheet.
+pub fn button(view: &mut CallView, app: &mut VeilApp, ui: &mut Ui) -> bool {
+    let more = IconButton::new(Icon::More, "Call options").place(Place::Bar);
+    let id = Id::unique("phone-more-sheet");
+    let mut open = ui.ctx().data(|data| data.get_temp(id)).unwrap_or(false);
+    open |= more.show(ui).clicked();
+    let mut share = false;
+    if open {
+        open = overlay::overlay(ui, "more", "More", "Done", overlay::DIALOG, |ui| {
+            share = sheet(view, app, ui);
+        });
+    }
+    ui.ctx().data_mut(|data| data.insert_temp(id, open));
+    share
+}
+
+fn sheet(view: &mut CallView, app: &mut VeilApp, ui: &mut Ui) -> bool {
+    let mut share = false;
+    text::section(ui, "Data use");
+    bar_menus::data_use(app, ui);
+    text::section(ui, "Layout");
+    if bar_menus::layout(view, ui) {
+        ui.close();
+    }
+    inset_group(ui, |ui| {
+        let sharing = app.share.is_sharing();
+        let label = if sharing {
+            "Stop share"
+        } else {
+            "Share screen"
+        };
+        if Row::new(label).action(ui).clicked() {
+            share = true;
+            ui.close();
         }
-        for (icon, label, choice) in [
-            (Icon::Grid, "Group", View::Group),
-            (Icon::SpeakerView, "Focus", View::Focus),
-        ] {
-            if w::menu_item(ui, Some(icon), label, view.view == choice).clicked() {
-                view.view = choice;
-                ui.close();
-            }
-        }
-        if view.call.is_host
-            && w::menu_item(ui, Some(Icon::Link), "Invite someone", false).clicked()
-        {
+        if view.call.is_host && Row::new("Invite someone").nav(ui).clicked() {
             view.mobile_invite = !view.mobile_invite;
             view.panel = None;
             ui.close();
         }
-        if w::menu_item(ui, Some(Icon::Lock), "Call security", false).clicked() {
+        if Row::new("Call security").nav(ui).clicked() {
             view.panel = Some(Panel::Security);
             ui.close();
         }
-        let mirrored = app.media.mirror();
-        if w::menu_item(ui, Some(Icon::Mirror), "Mirror my camera", mirrored)
-            .on_hover_text(effects::MIRROR_HINT)
-            .clicked()
-        {
-            app.media.set_mirror(!mirrored);
+        if Row::new("Call stats").nav(ui).clicked() {
+            view.stats = true;
+            ui.close();
         }
-        let framing = app.framing.enabled();
-        if w::menu_item(ui, Some(Icon::People), "Face framing", framing)
-            .on_hover_text(effects::FRAMING_HINT)
-            .clicked()
-        {
-            app.framing.set_enabled(!framing);
-        }
-        if w::menu_item(ui, Some(Icon::Info), "Connection report", false).clicked() {
+        if Row::new("Connection report").nav(ui).clicked() {
             app.diagnostics.open();
             ui.close();
         }
-        data_row(app, ui, &mut page);
     });
-    // A closed menu always reopens on its first page.
-    let page = page && shown.is_some();
-    ui.ctx().data_mut(|d| d.insert_temp(page_id, page));
-}
-
-/// The Data use row of a menu. Tapping it sets `page`, and the caller shows
-/// [`data_choices`] in the same menu, since egui cannot open a pop-up from inside one.
-fn data_row(app: &VeilApp, ui: &mut egui::Ui, page: &mut bool) {
-    let value = match app.data_use.get() {
-        crate::data_use::DataUse::Auto => "Auto",
-        crate::data_use::DataUse::Saver => "Saver",
-        crate::data_use::DataUse::AudioOnly => "Audio",
-    };
-    if w::menu_value(ui, Some(Icon::Signal), "Data use", value).clicked() {
-        *page = true;
-    }
-}
-
-/// The Data use choices as menu rows, the current one checked. Closes the menu on a pick.
-fn data_choices(app: &mut VeilApp, ui: &mut egui::Ui) {
-    let current = app.data_use.get();
-    for choice in crate::data_use::DataUse::ALL {
-        if w::menu_item(ui, None, choice.label(), current == choice).clicked() {
-            app.set_data_use(choice);
-            ui.close();
+    inset_group(ui, |ui| {
+        bar_menus::mirror(app, ui);
+        let mut framing = app.framing.enabled();
+        let row = Row::new("Face framing").hint(effects::FRAMING_HINT);
+        if row.switch(ui, &mut framing).changed() {
+            app.framing.set_enabled(framing);
         }
-    }
-}
-
-/// The Data use choices, opened from `response`.
-pub fn data_menu(app: &mut VeilApp, response: &egui::Response) {
-    w::menu(response, |ui| data_choices(app, ui));
+    });
+    bar_menus::follow_keyboard(ui);
+    share
 }

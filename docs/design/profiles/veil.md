@@ -31,7 +31,8 @@ Drawings: [`../ui-concept/`](../ui-concept/) and its [slide show](../ui-concept/
 | Pre-join | Two columns: the preview with the effects under it, and the devices, settings and main button beside it. One scrolling column in a narrow or low window | Join now |
 | Call | Workspace (LAY-03) | none: Leave is the danger action |
 | People, Chat, Security | Side panel (LAY-04) | Admit, Send, none |
-| Effects, audio, video, More | Menus (MEN-01) | none |
+| Effects, Audio, Video | Side panel (LAY-04), so the stage moves over | none |
+| More | Menu (MEN-01) | none |
 | Settings, Connection | Page (LAY-02), in two columns. One column in a narrow window | none |
 | Connection check | Page (LAY-02) | none |
 | Leave the call, Update, Nearby code | Dialog (LAY-05) | Hand over and leave, Update, Join |
@@ -49,7 +50,7 @@ Groups, left to right: **media** (microphone, camera, share screen, reactions) Â
 |---|---|
 | VEIL-01 | Microphone off: `danger-tint` fill with the crossed microphone in `danger-text`. |
 | VEIL-02 | Chat unread: `link` dot. Someone in the lobby: `warn` dot on People. |
-| VEIL-03 | The arrows beside the microphone and the camera, and Effects, each open a menu. Data use is in the Video menu and in More. |
+| VEIL-03 | The arrows beside the microphone and the camera, and Effects, each open a side panel. One panel is open at a time. Data use is in the Video panel and in More. |
 | VEIL-09 | Nothing is laid over a picture that can stand beside it. On Pre-join the preview has nothing on it but what is wrong with it; in a call, only names, the notes and the menu on a person. |
 
 ## Call view

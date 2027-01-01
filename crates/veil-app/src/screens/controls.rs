@@ -92,15 +92,15 @@ fn divider(ui: &mut egui::Ui) {
 fn media_group(view: &mut CallView, app: &mut VeilApp, ui: &mut egui::Ui) {
     let gap = std::mem::take(&mut ui.spacing_mut().item_spacing.x);
     mic(app, ui, true);
-    bar_menus::audio(app, ui);
+    bar_menus::audio(view, app, ui);
     ui.add_space(gap);
     camera(app, ui, true);
-    bar_menus::video(app, ui);
+    bar_menus::video(view, app, ui);
     ui.add_space(gap);
     ui.spacing_mut().item_spacing.x = gap;
     share(view, app, ui);
     hand(view, ui);
-    bar_menus::effects(app, ui);
+    bar_menus::effects(view, ui);
 }
 
 /// The people you are with: chat, who is here, and everything else.

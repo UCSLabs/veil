@@ -8,11 +8,8 @@
 //!   fails its test.
 //! - Time is the harness's own (`STEP` a frame), so pop-ups settle without waiting.
 
-// shortcut: the call's tests use the rest of this harness. They come with their screens, later in
-// the UI-01 stack, and this line goes with the last of them.
-#![allow(dead_code)]
-
 mod call;
+mod call_menus;
 mod chat;
 mod connection;
 mod effects;
@@ -22,6 +19,7 @@ mod leaving;
 mod nearby;
 mod people;
 mod phone_home;
+mod phone_menus;
 mod phone_people;
 mod phone_prejoin;
 mod prejoin;
