@@ -14,6 +14,7 @@
 
 mod connection;
 mod home;
+mod nearby;
 mod phone_home;
 mod settings;
 

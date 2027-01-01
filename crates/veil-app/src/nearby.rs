@@ -1,28 +1,36 @@
 //! The explicit home-screen nearby scan. Nothing runs until the person starts a search;
 //! listening stops on leaving Home or after 20 seconds. Fetches use throwaway device keys
 //! and need the code shown on the host's screen.
+//!
+//! This file keeps the state and the network; `nearby/view.rs` draws it and `nearby/digits.rs`
+//! is the code's six boxes.
+//!
+//! Invariant: a nearby call is unverified. The list says so, and nothing joins a host before the
+//! person has been told whether they verified it.
 
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use eframe::egui::{self, RichText};
+use eframe::egui;
+use veil_net::NetError;
 use veil_net::nearby::{self, Found};
 use veil_security::short_invite::InviteLink;
 
-use crate::screens::dialog::{Choice, pair};
-use crate::theme::{self, MUTED};
-use crate::widgets::{Tone, pill};
+use view::{Answer, Pressed};
+
+mod digits;
+mod view;
 
 type Rows = Arc<Mutex<Vec<(Found, Instant)>>>;
-type Answer = Arc<Mutex<Option<Result<veil_security::invite::Invite, String>>>>;
+type Reply = Arc<Mutex<Option<Result<veil_security::invite::Invite, Problem>>>>;
 
 #[derive(Default)]
 pub struct Nearby {
     stop: Option<Arc<AtomicBool>>,
     rows: Rows,
-    answer: Answer,
-    error: Arc<Mutex<Option<String>>>,
+    answer: Reply,
+    error: Arc<Mutex<Option<Problem>>>,
     fetching: bool,
     generation: Arc<AtomicU64>,
     /// A fetched invitation waiting for the person to confirm its host.
@@ -30,6 +38,8 @@ pub struct Nearby {
     /// The call picked from the list, waiting for the host's code.
     chosen: Option<Found>,
     code: String,
+    /// The code has just been asked for, so its boxes should take the keyboard.
+    focus_code: bool,
 }
 
 impl Drop for Nearby {
@@ -103,7 +113,7 @@ impl Nearby {
                 && let Ok(mut error) = error.lock()
                 && generation.load(Ordering::Relaxed) == this_search
             {
-                *error = Some(problem);
+                *error = Some(Problem::search(problem));
             }
             stop.store(true, Ordering::Relaxed);
             ctx.request_repaint();
@@ -112,6 +122,9 @@ impl Nearby {
 
     fn fetch(&mut self, found: Found, code: nearby::Code, ctx: egui::Context) {
         self.fetching = true;
+        if let Ok(mut error) = self.error.lock() {
+            *error = None;
+        }
         let answer = self.answer.clone();
         let generation = self.generation.clone();
         let this_fetch = generation.load(Ordering::Relaxed);
@@ -119,7 +132,7 @@ impl Nearby {
             let result = tokio::runtime::Builder::new_current_thread()
                 .enable_all()
                 .build()
-                .map_err(|e| e.to_string())
+                .map_err(|e| Problem::fetch(&NetError::Io(e)))
                 .and_then(|runtime| {
                     runtime
                         .block_on(nearby::fetch(
@@ -127,7 +140,7 @@ impl Nearby {
                             code,
                             crate::screens::invite::now_unix(),
                         ))
-                        .map_err(|e| e.to_string())
+                        .map_err(|e| Problem::fetch(&e))
                 });
             if let Ok(mut answer) = answer.lock()
                 && generation.load(Ordering::Relaxed) == this_fetch
@@ -138,6 +151,39 @@ impl Nearby {
         });
     }
 
+    /// The calls heard lately, oldest first.
+    fn calls(&self) -> Vec<Found> {
+        self.rows
+            .lock()
+            .map(|mut rows| {
+                rows.retain(|(_, seen)| seen.elapsed() < nearby::EXPIRY);
+                rows.iter().map(|(found, _)| found.clone()).collect()
+            })
+            .unwrap_or_default()
+    }
+
+    /// Takes what the host answered, if it has. An invitation still waits for the person.
+    fn take_answer(&mut self) {
+        let answer = self.answer.lock().ok().and_then(|mut answer| answer.take());
+        let Some(answer) = answer else { return };
+        self.fetching = false;
+        match answer {
+            Ok(invite) => {
+                // Stop listening, then ask before anything is sent to this host.
+                self.stop();
+                self.confirm = Some(invite);
+            }
+            Err(problem) => {
+                if let Ok(mut error) = self.error.lock() {
+                    *error = Some(problem);
+                }
+            }
+        }
+    }
+
+    /// Draws nearby calls in Home's column, on desktop and phone. Returns the invitation once
+    /// the person has gone on with it.
+    ///
     /// `verified` says whether a host key is one the person verified before. A nearby result is
     /// never trusted by itself: anyone on the network can announce a call, so the person sees
     /// whether this host is someone they verified and chooses to go on.
@@ -146,374 +192,92 @@ impl Nearby {
         ui: &mut egui::Ui,
         verified: impl Fn(&veil_security::PublicId) -> bool,
     ) -> Option<InviteLink> {
-        if cfg!(target_os = "android") {
-            return self.body(ui, verified);
-        }
-        // The desktop's controls share one centre line and one width.
-        ui.vertical_centered(|ui| self.body(ui, verified)).inner
-    }
-
-    fn body(
-        &mut self,
-        ui: &mut egui::Ui,
-        verified: impl Fn(&veil_security::PublicId) -> bool,
-    ) -> Option<InviteLink> {
-        if let Some(invite) = self.confirm.clone() {
-            let known = verified(&invite_host(&invite));
-            return self.confirm_ui(ui, invite, known);
-        }
-        let answer = self.answer.lock().ok().and_then(|mut a| a.take());
-        if let Some(answer) = answer {
-            self.fetching = false;
-            match answer {
-                Ok(invite) => {
-                    // Stop listening, then ask before anything is sent to this host.
-                    self.stop();
-                    self.confirm = Some(invite);
-                    ui.ctx().request_repaint();
-                    return None;
-                }
-                Err(problem) => {
-                    if let Ok(mut error) = self.error.lock() {
-                        *error = Some(problem);
-                    }
-                }
-            }
-        }
+        self.take_answer();
         let searching = self
             .stop
             .as_ref()
-            .is_some_and(|s| !s.load(Ordering::Relaxed));
-        ui.add_space(8.0);
-        if searching {
-            if search_control(ui).clicked() {
-                self.stop();
-            }
-        } else if cfg!(target_os = "android") {
-            // On the phone this is a secondary choice, so it is a quiet link, not a button.
-            let find = ui
-                .vertical_centered(|ui| {
-                    ui.add_enabled_ui(!self.fetching, |ui| {
-                        crate::mobile::widgets::link(
-                            ui,
-                            // Not Signal: that is the connection icon in the top-right corner.
-                            Some(crate::icons::Icon::People),
-                            "Find nearby calls",
-                        )
-                        .on_hover_text("Calls on the same Wi-Fi or hotspot")
-                    })
-                    .inner
-                })
-                .inner;
-            if find.clicked() {
-                self.search(ui.ctx().clone());
-            }
-        } else if self.fetching {
-            busy(ui, "Getting invite…", false)
-                .on_disabled_hover_text("Asking the host for the invitation.");
-        } else {
-            let find = pill(
-                ui,
-                Some(crate::icons::Icon::Signal),
-                "Find nearby calls",
-                Tone::Quiet,
-                width(ui),
-            )
-            .on_hover_text(SEARCH_HINT);
-            if find.clicked() {
-                self.search(ui.ctx().clone());
-            }
+            .is_some_and(|stop| !stop.load(Ordering::Relaxed));
+        let calls = self.calls();
+        let problem = self.error.lock().ok().and_then(|error| error.clone());
+        let shown = view::Shown {
+            searching,
+            fetching: self.fetching,
+            calls: &calls,
+            problem: problem.as_ref(),
+        };
+        match view::slot(ui, &shown) {
+            Some(Pressed::Find) => self.search(ui.ctx().clone()),
+            Some(Pressed::Stop) => self.stop(),
+            Some(Pressed::Pick(found)) => self.pick(found),
+            None => {}
         }
-        let rows = self
-            .rows
-            .lock()
-            .map(|mut rows| {
-                rows.retain(|(_, seen)| seen.elapsed() < nearby::EXPIRY);
-                rows.iter()
-                    .map(|(found, _)| found.clone())
-                    .collect::<Vec<_>>()
-            })
-            .unwrap_or_default();
-        if let Some(found) = self.chosen.clone() {
-            self.code_ui(ui, found);
-        } else if !rows.is_empty() {
-            if cfg!(target_os = "android") {
-                ui.label(
-                    RichText::new("Nearby calls are unverified. The host still admits you.")
-                        .small()
-                        .color(MUTED),
-                );
-            }
-            for found in rows {
-                if cfg!(target_os = "android") {
-                    if ui
-                        .add_enabled_ui(!self.fetching, |ui| {
-                            crate::mobile::action(
-                                ui,
-                                None,
-                                &format!("Request invite · {}", found.label()),
-                                Tone::Quiet,
-                            )
-                        })
-                        .inner
-                    {
-                        self.chosen = Some(found);
-                        self.code.clear();
-                    }
-                    continue;
-                }
-                let pick = ui
-                    .add_enabled_ui(!self.fetching, |ui| {
-                        let icon = Some(crate::icons::Icon::People);
-                        pill(ui, icon, &found.label(), Tone::Quiet, width(ui))
-                    })
-                    .inner
-                    .on_hover_text(
-                        "Ask this host for an invite. Nearby calls are unverified, and the \
-                         host still admits you.",
-                    );
-                if pick.clicked() {
-                    self.chosen = Some(found);
-                    self.code.clear();
-                }
-            }
-        }
-        if self.fetching && cfg!(target_os = "android") {
-            ui.label("Requesting the invitation…");
-        }
-        if let Some(error) = self.error.lock().ok().and_then(|error| error.clone()) {
-            ui.label(RichText::new(error).small().color(theme::DANGER_TEXT));
-        }
-        if searching || self.fetching {
+        if searching || self.fetching || !calls.is_empty() {
             ui.ctx().request_repaint_after(Duration::from_millis(250));
         }
-        None
+        self.ask_code(ui);
+        self.ask_confirm(ui, verified)
     }
-}
 
-/// Keep the running search on the same centred, 40-point control row as its idle button.
-fn search_control(ui: &mut egui::Ui) -> egui::Response {
-    if cfg!(target_os = "android") {
-        // Same centred spot as the idle "Find nearby calls" link: spinner, status, Cancel.
-        let label = RichText::new("Searching…").size(16.0).color(MUTED);
-        let measure = |ui: &egui::Ui, text: &str| {
-            ui.painter()
-                .layout_no_wrap(text.into(), egui::FontId::proportional(16.0), MUTED)
-                .size()
-                .x
-        };
-        let text_width = measure(ui, "Searching…");
-        let cancel_width = measure(ui, "Cancel") + 24.0;
-        let total = 16.0 + 8.0 + text_width + 8.0 + cancel_width;
-        // A full-height row so the 48-point Cancel link and the label share one centre line.
-        let row = egui::vec2(ui.available_width(), 48.0);
-        return ui
-            .allocate_ui_with_layout(
-                row,
-                egui::Layout::left_to_right(egui::Align::Center),
-                |ui| {
-                    ui.spacing_mut().item_spacing.x = 8.0;
-                    ui.add_space(((ui.available_width() - total) * 0.5).max(0.0));
-                    ui.add(egui::Spinner::new().size(16.0).color(MUTED));
-                    ui.label(label)
-                        .on_hover_text("Hosts must turn on nearby discovery in Connection.");
-                    crate::mobile::widgets::link(ui, None, "Cancel")
-                },
-            )
-            .inner;
+    fn pick(&mut self, found: Found) {
+        self.chosen = Some(found);
+        self.code.clear();
+        self.focus_code = true;
     }
-    busy(ui, "Stop searching", true).on_hover_text(SEARCH_HINT)
-}
 
-const SEARCH_HINT: &str = "Looks for calls on the same Wi-Fi or hotspot for 20 seconds. \
-                           Hosts turn on nearby discovery in Connection.";
-
-/// The width of every desktop nearby control: the home form's control width.
-fn width(ui: &egui::Ui) -> f32 {
-    ui.available_width().min(theme::FORM_CONTROL_WIDTH)
-}
-
-/// A quiet pill with a spinner just before its centred label, for work in progress. Clickable
-/// only when `enabled`.
-fn busy(ui: &mut egui::Ui, label: &str, enabled: bool) -> egui::Response {
-    let response = ui
-        .add_enabled_ui(enabled, |ui| pill(ui, None, label, Tone::Quiet, width(ui)))
-        .inner;
-    let text = ui
-        .painter()
-        .layout_no_wrap(label.to_owned(), theme::bold(14.0), theme::TEXT)
-        .size()
-        .x;
-    egui::Spinner::new()
-        .size(SPINNER)
-        .color(MUTED)
-        .paint_at(ui, spinner_rect(response.rect, text));
-    response
-}
-
-const SPINNER: f32 = 14.0;
-
-/// Where the spinner goes in a pill `rect` whose centred label is `text` wide: one gap to the
-/// label's left, on the pill's centre line.
-fn spinner_rect(rect: egui::Rect, text: f32) -> egui::Rect {
-    let right = rect.center().x - text / 2.0 - theme::GAP;
-    egui::Rect::from_center_size(
-        egui::pos2(right - SPINNER / 2.0, rect.center().y),
-        egui::vec2(SPINNER, SPINNER),
-    )
-}
-
-impl Nearby {
     /// Asks for the code on the host's screen. Without it the host's service sends nothing.
-    fn code_ui(&mut self, ui: &mut egui::Ui, found: Found) {
-        if cfg!(target_os = "android") {
-            ui.label(
-                RichText::new(format!(
-                    "Type the nearby code shown on the host's screen for call {}.",
-                    found.label()
-                ))
-                .small()
-                .color(MUTED),
-            );
-        } else {
-            ui.label(RichText::new(format!("Code for {}", found.label())).color(MUTED));
-        }
-        let code = nearby::Code::parse(&self.code);
-        if cfg!(target_os = "android") {
-            let field = ui.add_sized(
-                [ui.available_width(), 48.0],
-                egui::TextEdit::singleline(&mut self.code)
-                    .hint_text("123 456")
-                    .char_limit(7),
-            );
-            let enter = field.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
-            let mut get = false;
-            ui.columns(2, |columns| {
-                get = columns[0]
-                    .add_enabled_ui(code.is_some() && !self.fetching, |ui| {
-                        crate::mobile::action(ui, None, "Get invite", Tone::Primary)
-                    })
-                    .inner;
-                if crate::mobile::action(&mut columns[1], None, "Cancel", Tone::Quiet) {
-                    self.chosen = None;
-                    self.code.clear();
-                }
-            });
-            if (get || enter)
-                && !self.fetching
-                && let Some(code) = code
-            {
-                self.chosen = None;
-                self.code.clear();
-                self.fetch(found, code, ui.ctx().clone());
-            }
+    fn ask_code(&mut self, ui: &egui::Ui) {
+        let Some(found) = self.chosen.clone() else {
             return;
-        }
-        let width = width(ui);
-        let field = ui
-            .add_sized(
-                [width, 40.0],
-                egui::TextEdit::singleline(&mut self.code)
-                    .align(egui::Align2::CENTER_CENTER)
-                    .font(theme::bold(16.0))
-                    .hint_text("123 456")
-                    .char_limit(7),
-            )
-            .on_hover_text(
-                "The nearby code on the host's screen. Without it the host sends nothing.",
-            );
-        let enter = field.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
-        let ready = code.is_some() && !self.fetching;
-        let (cancel, get) = pair(
-            ui,
-            width,
-            Choice::new(None, "Cancel", Tone::Quiet),
-            Choice::new(None, "Get invite", Tone::Primary).enabled(ready),
-        );
-        if (get.clicked() || enter)
+        };
+        let answer = view::code(ui, &found, &mut self.code, &mut self.focus_code);
+        let Some(answer) = answer else { return };
+        self.chosen = None;
+        self.code.clear();
+        if let Answer::Yes(code) = answer
             && !self.fetching
-            && let Some(code) = code
         {
-            self.chosen = None;
-            self.code.clear();
             self.fetch(found, code, ui.ctx().clone());
         }
-        if cancel.clicked() {
-            self.chosen = None;
-            self.code.clear();
-        }
+    }
+
+    /// Says whether the host is verified, and asks before the invitation is used.
+    fn ask_confirm(
+        &mut self,
+        ui: &egui::Ui,
+        verified: impl Fn(&veil_security::PublicId) -> bool,
+    ) -> Option<InviteLink> {
+        let known = verified(&self.confirm.as_ref()?.host);
+        let answer = view::confirm(ui, known)?;
+        let invite = self.confirm.take()?;
+        matches!(answer, Answer::Yes(())).then_some(InviteLink::Full(invite))
     }
 }
 
-fn invite_host(invite: &veil_security::invite::Invite) -> veil_security::PublicId {
-    invite.host
+/// What to say when a search or a request fails: plain words, and the exact reason behind them.
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct Problem {
+    say: &'static str,
+    why: String,
 }
 
-impl Nearby {
-    fn confirm_ui(
-        &mut self,
-        ui: &mut egui::Ui,
-        invite: veil_security::invite::Invite,
-        verified: bool,
-    ) -> Option<InviteLink> {
-        ui.add_space(8.0);
-        let mut chosen = None;
-        if cfg!(target_os = "android") {
-            let (text, colour) = if verified {
-                ("This host is a device you verified.", MUTED)
-            } else {
-                (
-                    "You have not verified this host. Anyone on this network can announce a call.",
-                    theme::DANGER_TEXT,
-                )
-            };
-            ui.label(RichText::new(text).small().color(colour));
-            ui.columns(2, |columns| {
-                if crate::mobile::action(&mut columns[0], None, "Continue", Tone::Primary) {
-                    chosen = Some(InviteLink::Full(invite.clone()));
-                }
-                if crate::mobile::action(&mut columns[1], None, "Cancel", Tone::Quiet) {
-                    self.confirm = None;
-                }
-            });
-            if chosen.is_some() {
-                self.confirm = None;
+impl Problem {
+    fn search(why: String) -> Self {
+        let say = "Couldn't search this network. Check your Wi-Fi.";
+        Self { say, why }
+    }
+
+    fn fetch(error: &NetError) -> Self {
+        let say = match error {
+            NetError::Protocol(what) if what.starts_with("wrong code") => {
+                "Wrong code, or the call has closed. Ask the host."
             }
-            return chosen;
-        }
-        let (label, colour, hint) = if verified {
-            (
-                "Verified host",
-                theme::SPEAKING,
-                "This host is a device you verified.",
-            )
-        } else {
-            (
-                "Unverified host",
-                theme::WARN,
-                "You have not verified this host. Anyone on this network can announce a call, \
-                 so continue only if you expect it.",
-            )
+            NetError::Protocol(what) if what.starts_with("nearby invitation") => {
+                "The invite is not valid or has expired. Ask the host."
+            }
+            _ => "Couldn't get the invite. Try again.",
         };
-        ui.label(RichText::new(label).font(theme::bold(14.0)).color(colour))
-            .on_hover_text(hint);
-        let (cancel, go) = pair(
-            ui,
-            width(ui),
-            Choice::new(None, "Cancel", Tone::Quiet),
-            Choice::new(None, "Continue", Tone::Primary)
-                .hint("Go to the pre-join screen for this call. The host still admits you."),
-        );
-        if go.clicked() {
-            chosen = Some(InviteLink::Full(invite.clone()));
-        }
-        if cancel.clicked() {
-            self.confirm = None;
-        }
-        if chosen.is_some() {
-            self.confirm = None;
-        }
-        chosen
+        let why = error.to_string();
+        Self { say, why }
     }
 }
 
@@ -528,16 +292,24 @@ pub fn advertise(shared: Arc<crate::engine::Shared>) -> Result<nearby::Advertise
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
+impl Nearby {
+    /// As if a search were running and had heard these calls. Nothing is sent or listened for.
+    pub fn pretend_found(&mut self, calls: &[Found]) {
+        self.stop = Some(Arc::new(AtomicBool::new(false)));
+        // Ahead of now, so a slow test does not see them expire.
+        let seen = Instant::now() + Duration::from_secs(600);
+        if let Ok(mut rows) = self.rows.lock() {
+            *rows = calls.iter().map(|found| (found.clone(), seen)).collect();
+        }
+    }
 
-    #[test]
-    fn the_spinner_sits_one_gap_left_of_the_label_on_the_centre_line() {
-        let pill = egui::Rect::from_min_size(egui::pos2(100.0, 20.0), egui::vec2(240.0, 40.0));
-        let spinner = spinner_rect(pill, 100.0);
-        assert_eq!(spinner.center().y, pill.center().y);
-        assert_eq!(spinner.right(), pill.center().x - 50.0 - theme::GAP);
-        assert_eq!(spinner.width(), SPINNER);
-        assert!(spinner.left() > pill.left());
+    /// As if the host had sent this invitation.
+    pub fn pretend_answer(&mut self, invite: veil_security::invite::Invite) {
+        if let Ok(mut answer) = self.answer.lock() {
+            *answer = Some(Ok(invite));
+        }
     }
 }
+
+#[cfg(all(test, windows))]
+mod tests;
