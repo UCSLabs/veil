@@ -7,7 +7,7 @@ identity_file = "node.key"
 # Who may host calls through this node. Without this line anyone who knows the node's
 # address can run their calls through it and use your upload. With it, only these device
 # keys may host (or run a reachability check); the guests they invite still join, under
-# each host's own admission. In Veil, "Copy device key" on Home copies one.
+# each host's own admission. In Veil, "Copy device key" in Settings copies one.
 # hosts = ["BASE64URL_DEVICE_KEY", "ANOTHER_DEVICE_KEY"]
 
 # Address reflection and hole-punch introductions. Relays when direct links fail.

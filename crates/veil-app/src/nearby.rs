@@ -57,6 +57,17 @@ impl Nearby {
         }
     }
 
+    /// Listening, as far as the screen is concerned, with no network behind it.
+    #[cfg(test)]
+    pub(crate) fn pretend_searching(&mut self) {
+        self.stop = Some(Arc::new(AtomicBool::new(false)));
+    }
+
+    #[cfg(test)]
+    pub(crate) fn listening(&self) -> bool {
+        self.stop.is_some()
+    }
+
     fn search(&mut self, ctx: egui::Context) {
         self.stop();
         let stop = Arc::new(AtomicBool::new(false));

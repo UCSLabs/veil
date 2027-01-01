@@ -43,6 +43,8 @@ pub struct Page {
     size: Vec2,
     time: f64,
     nodes: Vec<Node>,
+    ids: Vec<NodeId>,
+    focus: Option<NodeId>,
     painted: Vec<String>,
     commands: Vec<OutputCommand>,
 }
@@ -83,6 +85,8 @@ impl Page {
             size,
             time: 0.0,
             nodes: Vec::new(),
+            ids: Vec::new(),
+            focus: None,
             painted: Vec::new(),
             commands: Vec::new(),
         };
@@ -115,11 +119,10 @@ impl Page {
             collect_text(&shape.shape, &mut self.painted);
         }
         self.commands.append(&mut output.platform_output.commands);
-        self.nodes = output
-            .platform_output
-            .accesskit_update
-            .map(in_reading_order)
-            .unwrap_or_default();
+        let update = output.platform_output.accesskit_update;
+        self.focus = update.as_ref().map(|update| update.focus);
+        let ordered = update.map(in_reading_order).unwrap_or_default();
+        (self.ids, self.nodes) = ordered.into_iter().unzip();
     }
 
     pub fn settle(&mut self) {
@@ -138,6 +141,13 @@ impl Page {
     /// Whether `text` is on the page: a control's whole name, or part of any painted text.
     pub fn shows(&self, text: &str) -> bool {
         self.node(text).is_some() || self.painted.iter().any(|line| line.contains(text))
+    }
+
+    /// What has the keyboard.
+    pub fn focused(&self) -> Option<String> {
+        let id = self.focus?;
+        let (_, node) = self.ids.iter().zip(&self.nodes).find(|(one, _)| **one == id)?;
+        name_of(node).map(str::to_owned)
     }
 
     #[track_caller]
@@ -349,14 +359,16 @@ fn draw_phone(app: &mut VeilApp, ui: &mut egui::Ui) {
 }
 
 /// The nodes as a screen reader walks them, so tests do not depend on a hash map's order.
-fn in_reading_order(update: TreeUpdate) -> Vec<Node> {
+fn in_reading_order(update: TreeUpdate) -> Vec<(NodeId, Node)> {
     let mut nodes: HashMap<NodeId, Node> = update.nodes.into_iter().collect();
     let mut next: Vec<NodeId> = update.tree.map(|tree| tree.root).into_iter().collect();
     let mut ordered = Vec::with_capacity(nodes.len());
-    while let Some(node) = next.pop().map(|id| nodes.remove(&id)) {
-        let Some(node) = node else { continue };
+    while let Some(id) = next.pop() {
+        let Some(node) = nodes.remove(&id) else {
+            continue;
+        };
         next.extend(node.children().iter().rev());
-        ordered.push(node);
+        ordered.push((id, node));
     }
     ordered
 }
