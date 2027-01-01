@@ -4,9 +4,9 @@
 //! - A chip is the only capsule shape with words in it; buttons never look like one.
 //! - A dot never carries a number, and whoever draws one also says it in words.
 
-use eframe::egui::{Pos2, Response, Role, Sense, Ui, WidgetInfo, vec2};
+use eframe::egui::{Pos2, Response, Role, Sense, Ui, UiBuilder, WidgetInfo, vec2};
 
-use super::layout::{Lane, fill_for, focus_ring, form};
+use super::layout::{Lane, across, fill_for, focus_ring, form};
 use super::text::{self, Place};
 use crate::theme::{self, S2, S3, SURFACE, TEXT, Type};
 
@@ -40,8 +40,15 @@ pub fn paint_dot(ui: &Ui, centre: Pos2, meaning: Meaning) {
 }
 
 /// A dot with a short label that can be pressed, such as Home's connection setup. The hint
-/// holds the detail.
-pub fn status(ui: &mut Ui, label: &str, meaning: Meaning, hint: &str) -> Response {
+/// holds the detail. `mirrored` is the screen's direction: a corner that places its chip from the
+/// end of the line runs the other way, and the dot must still come before the words.
+pub fn status(
+    ui: &mut Ui,
+    mirrored: bool,
+    label: &str,
+    meaning: Meaning,
+    hint: &str,
+) -> Response {
     let form = form(ui.ctx());
     let room = ui.available_width() - 2.0 * S3 - 8.0 - S2;
     let words = text::line(ui, label, Type::Secondary, room);
@@ -54,10 +61,11 @@ pub fn status(ui: &mut Ui, label: &str, meaning: Meaning, hint: &str) -> Respons
     let fill = fill_for(&response, SURFACE, theme::RAISED, theme::RAISED_PRESSED);
     let radius = (drawn / 2.0) as u8;
     ui.painter().rect_filled(chip, radius, fill);
-    let mut lane = Lane::new(ui, chip, S3);
-    paint_dot(ui, lane.start(8.0).center(), meaning);
+    let inside = ui.new_child(UiBuilder::new().max_rect(chip).layout(across(mirrored)));
+    let mut lane = Lane::new(&inside, chip, S3);
+    paint_dot(&inside, lane.start(8.0).center(), meaning);
     lane.start(S2);
-    text::paint(ui, lane.rest(), words, Place::Start, TEXT);
+    text::paint(&inside, lane.rest(), words, Place::Start, TEXT);
     focus_ring(ui, &response, chip, radius);
     response.on_hover_text(hint)
 }

@@ -49,6 +49,20 @@ fn join_wakes_up_once_there_is_a_link() {
 }
 
 #[test]
+fn pasting_after_a_refusal_brings_join_back() {
+    let mut page = Page::phone();
+    page.app.invite = String::from("veil:nonsense");
+    page.settle();
+    page.click("Join");
+    page.expect("This invite link does not work");
+    // The clipboard may hold the same link, and there is none at all in a test.
+    page.click("Paste");
+    page.expect_none("This invite link does not work");
+    page.click("Join");
+    page.expect("This invite link does not work");
+}
+
+#[test]
 fn the_connection_chip_names_the_route_and_opens_the_report() {
     let mut page = Page::phone();
     page.click("Default · Internet + local");
