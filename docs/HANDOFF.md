@@ -2,52 +2,34 @@
 
 Where Veil stands, for the next session. Read `docs/ARCHITECTURE.md` first.
 
-## Current work, 25/11/2026
+## Current work, 01/01/2027
 
-Primary checkout is `C:\Users\jerem\Apps\Veil`. The `main/` paths in the 24/11 notes below
-refer to an older Codex layout.
+The current release is 0.1.20 (08/12/2026). `docs/roadmap-state.json` has the state of each
+capability; read it with `python tools/roadmap.py status`.
 
-**Done this session (Claude, roadmap session `claude-5341dbf7`):**
+**Merged and released, with the acceptance gate still open:**
 
-- AND-02 is closed. PR #86 had already merged it, and CI plus the Android ARM64 artifact build
-  passed on `main` `816b789`. [PR #90](https://github.com/Jeremy8776/veil/pull/90),
-  branch `docs/and-02-done`, records this. It also fixes a flaky test: in
-  `crates/veil-app/src/diagnostics/review.rs`, epaint 0.37 wrapped random device keys one
-  glyph past the phone width. The preview now reserves one monospace glyph of wrap width, and
-  a new test checks 100 random keys.
-- Jeremy asked for three new features first: SHARE-01 (share computer sound, with sender
-  level and mute and receiver volume), FX-01 (`.cube` LUTs and a strength slider on every
-  effect) and SHARE-02 (Android screen sharing).
-  [PR #91](https://github.com/Jeremy8776/veil/pull/91), branch `docs/share-fx-roadmap`, adds
-  them to `docs/ROADMAP.md` and puts them before LOCAL-01. It is built on top of #90, so merge
-  #90 first.
+- SHARE-01 (computer sound, PR #92), FX-01 (LUTs and strength, PR #93) and SHARE-02 (Android
+  sharing, PR #95) are in 0.1.14. Do not build them again.
+- HOST-01 (persistent calls with planned handover, PR #105) is in 0.1.17.
+- HARD-01 has three fuzz targets in CI (PR #125), and SUPPLY-01 has the dependency checks
+  (PR #123). Both have more to do.
 
-- Proposed designs are recorded in [ADR 0007](adr/0007-share-sound-is-a-separate-opt-in-stream.md)
-  (share sound and Android sharing) and [ADR 0008](adr/0008-lut-effects-and-effect-strength.md)
-  (LUTs and effect strength). ADR 0005 and ADR 0006, the Glossary, Architecture, Transparency,
-  Getting started, `mobile/README.md` and the Changelog point to them.
-- SHARE-01 is being built in its own Claude session, worktree branch `share-01-system-audio`,
-  cut from `main`.
+**Next:**
 
-**Open items for the next session:**
+1. SHARE-01 on real devices: listen to a share with sound on Windows, macOS and Linux, and
+   check that call audio is not echoed back. Record the device, system and result.
+2. The same kind of check for SHARE-02 on an Android phone, for FX-01 on macOS, Linux and a
+   phone, and for HOST-01 between real devices.
+3. UI-01, the new design: the shared parts are in review in PR #218. Epic #183 has one issue
+   per flow.
 
-1. PR #90 and PR #91 are open with Auto-fix on, and neither is merged. Merging needs
-   Jeremy's yes.
-2. Start **SHARE-01**, the highlighted next step. Read its backlog entry in
-   `docs/ROADMAP.md` first. Facts from the code today:
-   - Screen sharing sends video only. Capture is in `crates/veil-media/src/screen.rs`
-     (xcap), plus `ffi/macos/screen.rs` and `ffi/windows/`.
-   - There is no system-sound capture yet. Microphone and speakers go through cpal.
-   - SHARE-01 must work on Windows (WASAPI loopback), macOS (ScreenCaptureKit) and Linux
-     (PipeWire portal). Exclude Veil's own call playback from capture to avoid echo.
-   - Send share sound as its own Opus stream, separate from the microphone.
-3. Then FX-01: effects are in `crates/veil-media/src/effects.rs`, with four 1D-LUT filters,
-   and `src/blur/`. Then SHARE-02.
-4. `docs/roadmap-state.json` and `docs/roadmap.html` may show uncommitted live session
-   updates. These come from `tools/roadmap.py` and are not product changes.
-5. The old Codex session `codex-continue-20261123-a` still shows as active in the roadmap
-   state, but it has not updated since 23/11.
+`docs/roadmap-state.json` and `docs/roadmap.html` may show uncommitted live session updates.
+These come from `tools/roadmap.py` and are not product changes.
 
+## Earlier notes, 25/11/2026 and before
+
+These are history. Where they say "current", "next" or "not built", the section above wins.
 
 - DIAG-01 acceptance is now complete in this checkout, `main/target/diag-01` on
   `codex/diag-01`. The continuation verified desktop report/export controls and Android

@@ -17,6 +17,23 @@ PRIORITY = ['AND-02', 'SDK-01', 'TRUST-02', 'DIAG-01', 'SHARE-01', 'FX-01',
             'DATA-01', 'CC-01', 'NET-01', 'NET-02', 'NET-03', 'OPS-01', 'DESK-01',
             'ID-01', 'BIND-01', 'EMBED-01', 'PQ-01', 'MEDIA-01', 'GROUP-01', 'SPEAK-01',
             'REPRO-01', 'READY-01']
+# The workstream of each capability, by the prefix of its ID.
+STREAMS = {
+    'SDK': 'Engine and integrations', 'BIND': 'Engine and integrations', 'EMBED': 'Engine and integrations',
+    'LOCAL': 'Local and invitations', 'INVITE': 'Local and invitations', 'NEAR': 'Local and invitations',
+    'TRUST': 'Identity and security', 'ID': 'Identity and security', 'PQ': 'Identity and security',
+    'HARD': 'Identity and security', 'META': 'Identity and security',
+    'CC': 'Media and groups', 'SPEAK': 'Media and groups',
+    'SUPPLY': 'Evidence and release', 'REPRO': 'Evidence and release',
+    'NET': 'Networks and helpers', 'OPS': 'Networks and helpers',
+    'DATA': 'Media and groups', 'GROUP': 'Media and groups', 'MEDIA': 'Media and groups',
+    'SCALE': 'Media and groups', 'PERF': 'Media and groups', 'HOST': 'Media and groups',
+    'SHARE': 'Media and groups', 'FX': 'Media and groups',
+    'AND': 'Platforms and experience', 'MOB': 'Platforms and experience', 'DIST': 'Platforms and experience',
+    'IOS': 'Platforms and experience', 'DESK': 'Platforms and experience', 'UI': 'Platforms and experience',
+    'DIAG': 'Evidence and release', 'TEST': 'Evidence and release', 'READY': 'Evidence and release',
+    'MSG': 'Future messaging', 'ORG': 'Engine and integrations',
+}
 
 
 def now():
@@ -35,6 +52,15 @@ def definitions(root=ROOT):
     # READY-01 names the mandatory milestone set in prose rather than repeating its IDs.
     result['READY-01']['dependencies'] = [k for k in PRIORITY if k != 'READY-01']
     return result
+
+
+def release_facts(source):
+    """The date the roadmap was updated and the current release, as ROADMAP.md states them."""
+    updated = re.search(r'^Updated (\d{1,2} \w+ \d{4})\.', source, re.M)
+    released = re.search(r'^\| BASE-01 \|.*?\bv(\d+\.\d+\.\d+) published', source, re.M)
+    if not updated or not released:
+        raise ValueError('ROADMAP.md needs an "Updated <date>." line and a BASE-01 row with "v<version> published"')
+    return updated[1], released[1]
 
 
 def scaffold():

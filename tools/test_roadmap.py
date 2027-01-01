@@ -2,10 +2,12 @@
 from concurrent.futures import ThreadPoolExecutor
 import json
 from pathlib import Path
+import re
 import tempfile
 import unittest
 
-from roadmap_state import mutate, read_state, scaffold, set_capability
+from roadmap_state import (PRIORITY, ROOT, STREAMS, definitions, mutate, read_state, release_facts,
+                           scaffold, set_capability)
 
 
 class RoadmapStateTests(unittest.TestCase):
@@ -53,6 +55,29 @@ class RoadmapStateTests(unittest.TestCase):
         for cap, status in [('FAKE-01', 'planned'), ('AND-02', 'looks-done')]:
             with self.assertRaises(ValueError):
                 mutate(lambda s: set_capability(s, cap, status, 'note', []), 'bad', path=self.path)
+
+
+class RoadmapDocumentTests(unittest.TestCase):
+    def setUp(self):
+        self.source = (ROOT / 'docs/ROADMAP.md').read_text(encoding='utf-8')
+
+    def test_every_capability_has_a_priority_or_is_a_conditional_extension(self):
+        row = re.search(r'^\| Conditional extensions \|([^|]*)\|', self.source, re.M)
+        conditional = re.findall(r'\b[A-Z]+-\d+\b', row[1])
+        self.assertEqual(sorted(PRIORITY + conditional), sorted(definitions()))
+
+    def test_every_capability_prefix_has_a_workstream(self):
+        self.assertEqual(set(STREAMS), {cap.split('-')[0] for cap in definitions()})
+
+    def test_the_page_header_comes_from_the_roadmap(self):
+        updated, released = release_facts(self.source)
+        page = (ROOT / 'docs/roadmap.html').read_text(encoding='utf-8')
+        self.assertIn(f'<span>{updated}</span>', page)
+        self.assertIn(f'Desktop {released} released', page)
+
+    def test_a_roadmap_without_a_date_or_release_is_refused(self):
+        with self.assertRaises(ValueError):
+            release_facts('# Veil roadmap\n')
 
 
 if __name__ == '__main__':

@@ -5,13 +5,14 @@ import json
 import re
 
 import markdown
-from roadmap_state import atomic_write, read_state
+from roadmap_state import STREAMS, atomic_write, read_state, release_facts
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / 'docs/ROADMAP.md'
 OUTPUT = ROOT / 'docs/roadmap.html'
 source = SOURCE.read_text(encoding='utf-8')
 state = read_state()
+updated, released = release_facts(source)
 state_labels = {'planned': 'Planned gate', 'in_progress': 'In progress', 'blocked': 'Blocked', 'done': 'Complete'}
 document_revision = hashlib.sha256(SOURCE.read_bytes() + Path(__file__).read_bytes()).hexdigest()
 runtime = ROOT / '.roadmap-runtime.json'
@@ -32,22 +33,6 @@ intro = parts[0].split('\n', 1)[1]
 capabilities = re.split(r'^### (.+)\n', sections['Capability backlog'], flags=re.M)
 cap_ids = [title.split(' ', 1)[0] for title in capabilities[1::2]]
 versions = {}
-streams = {
-    'SDK': 'Engine and integrations', 'BIND': 'Engine and integrations', 'EMBED': 'Engine and integrations',
-    'LOCAL': 'Local and invitations', 'INVITE': 'Local and invitations', 'NEAR': 'Local and invitations',
-    'TRUST': 'Identity and security', 'ID': 'Identity and security', 'PQ': 'Identity and security',
-    'HARD': 'Identity and security', 'META': 'Identity and security',
-    'CC': 'Media and groups', 'SPEAK': 'Media and groups',
-    'SUPPLY': 'Evidence and release', 'REPRO': 'Evidence and release',
-    'NET': 'Networks and helpers', 'OPS': 'Networks and helpers',
-    'DATA': 'Media and groups', 'GROUP': 'Media and groups', 'MEDIA': 'Media and groups',
-    'SCALE': 'Media and groups', 'PERF': 'Media and groups', 'HOST': 'Media and groups',
-    'SHARE': 'Media and groups', 'FX': 'Media and groups',
-    'AND': 'Platforms and experience', 'MOB': 'Platforms and experience', 'DIST': 'Platforms and experience',
-    'IOS': 'Platforms and experience', 'DESK': 'Platforms and experience', 'UI': 'Platforms and experience',
-    'DIAG': 'Evidence and release', 'TEST': 'Evidence and release', 'READY': 'Evidence and release',
-    'MSG': 'Future messaging', 'ORG': 'Engine and integrations',
-}
 cap_html = []
 for title, body in zip(capabilities[1::2], capabilities[2::2]):
     cap_id, name = title.split(' ', 1)
@@ -55,7 +40,7 @@ for title, body in zip(capabilities[1::2], capabilities[2::2]):
     match = re.search(r'\b\d+\.\d+\.\d+\b', target.group(1))
     version = match[0] if match else 'Unassigned'
     versions[cap_id] = version
-    stream = streams[cap_id.split('-')[0]]
+    stream = STREAMS[cap_id.split('-')[0]]
     work = state['capabilities'][cap_id]
     next_class = ' is-next' if (state.get('next_step') or {}).get('capability') == cap_id else ''
     cap_html.append(f'''<details class="capability{next_class}" id="{cap_id}" data-version="{version}" data-stream="{stream}" data-state="{work['status']}">
@@ -72,7 +57,12 @@ milestones = []
 for row, label in zip(rows, labels):
     version, outcome, ids, evidence = [cell.strip() for cell in row.strip('|').split('|')]
     bare_version = version.split(',')[0]
-    badge = 'Next' if bare_version == '0.1.14' else ('Conditional' if bare_version == '0.6.0' else 'Proposed')
+    if tuple(map(int, bare_version.split('.'))) <= tuple(map(int, released.split('.'))):
+        badge = 'Released'
+    elif 'conditional' in version:
+        badge = 'Conditional'
+    else:
+        badge = 'Proposed' if any('<small>Next</small>' in x for x in milestones) else 'Next'
     links = ' '.join(f'<a class="id-link" href="#{cap_id}">{cap_id}</a>' for cap_id in ids.split(', '))
     milestones.append(f'''<article class="milestone" id="v-{bare_version}">
       <div class="version"><span>{bare_version}</span><small>{badge}</small></div>
@@ -246,7 +236,7 @@ nav_items = [('live', 'Now and next'), ('mission', 'Mission and decisions'), ('p
 navigation = ''.join(f'<a href="#{anchor}">{label}</a>' for anchor, label in nav_items)
 all_versions = sorted(set(versions.values()), key=lambda v: tuple(map(int, v.split('.'))) if v != 'Unassigned' else (999,))
 version_options = ''.join(f'<option value="{v}">{"Future / unassigned" if v == "Unassigned" else v}</option>' for v in all_versions)
-stream_options = ''.join(f'<option>{escape(stream)}</option>' for stream in sorted(set(streams.values())))
+stream_options = ''.join(f'<option>{escape(stream)}</option>' for stream in sorted(set(STREAMS.values())))
 count_caps = len(cap_html)
 totals = {status: sum(item['status'] == status for item in state['capabilities'].values()) for status in state_labels}
 next_step = state.get('next_step')
@@ -262,7 +252,7 @@ html = f'''<!doctype html>
 <aside class="sidebar"><a class="brand" href="#main">{logo}<span>Veil</span></a>
 <nav aria-label="Roadmap sections">{navigation}</nav>
 <div class="sidebar-note"><b>Your app. Your devices.<br>Your infrastructure.</b><p>One shared call engine.<br>Local first. Peer to peer.<br>No company contact database.</p><a href="ROADMAP.md">Markdown source ↗</a></div></aside>
-<main id="main" class="main"><div class="topline"><span>Platform / Product roadmap</span><span>23 November 2026</span></div>
+<main id="main" class="main"><div class="topline"><span>Platform / Product roadmap</span><span>{updated}</span></div>
 <section id="live" class="live-panel" aria-labelledby="next-title"><div class="live-heading"><strong>Next step</strong><span id="live-connection">Saved snapshot · <a href="{escape(live_url)}/#live">open live roadmap</a></span></div>
 <h2 id="next-title">{escape(next_title)}</h2><a id="next-capability" class="next-link" href="#{next_id}">{next_id}</a>
 <p id="next-reason" class="live-reason">{escape(next_step['why'] if next_step else '')}</p><ol id="next-checks" class="next-checks">{next_checks}</ol>
@@ -271,7 +261,7 @@ html = f'''<!doctype html>
 <details class="live-feed"><summary>Reported session activity and recent changes</summary><div class="live-sessions"><strong>Sessions</strong><ul id="session-list"></ul></div><ul id="activity-list"></ul></details></section>
 <header class="hero"><span class="eyebrow">Veil · Video and audio, under your control</span><h1>Modular.<br>Agnostic.<br>Shared.</h1>
 <p class="hero-lead">A <strong>calling app and embeddable call engine</strong>. Peer to peer by default. Useful on a surviving local network when internet fails. Your identities, your chosen helpers, the same protocol inside other apps.</p>
-<div class="hero-bottom"><span class="chip live">Desktop 0.1.13 released</span><span class="chip">Android development preview</span><button id="print" data-js hidden type="button">Print / save PDF</button><a class="text-action" href="#platform">Explore the provider architecture ↓</a></div></header>
+<div class="hero-bottom"><span class="chip live">Desktop {released} released</span><span class="chip">Android development preview</span><button id="print" data-js hidden type="button">Print / save PDF</button><a class="text-action" href="#platform">Explore the provider architecture ↓</a></div></header>
 <figure class="platform-map" aria-label="Target architecture: standalone Veil, a reference host such as Mailcraft and other apps share the Veil engine, which uses local networks, direct peer paths or chosen helpers.">
 <figcaption class="map-caption">TARGET ARCHITECTURE · SDK and provider surface planned</figcaption>
 <div class="app-row"><div class="map-node">Standalone Veil<small>First-party client</small></div><div class="map-node">Reference host<small>e.g. Mailcraft</small></div><div class="map-node">Other apps / plugins<small>Platform-dependent adapters</small></div></div>
