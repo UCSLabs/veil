@@ -63,7 +63,8 @@ pub fn still(ui: &egui::Ui, rect: egui::Rect, behind: Color32) {
     let unit = rect.width().min(rect.height()) / 2.0;
     for (radius, alpha) in STILL {
         let ring = Stroke::new(RING_WIDTH * unit, LOGO.gamma_multiply(alpha));
-        // egui draws a circle's stroke outside its radius; `STILL` gives the middle.
+        // epaint draws a circle's stroke outside its radius (`tessellate_circle`), not centred on
+        // it. `STILL` gives the middle of the ring.
         painter.circle_stroke(rect.center(), (radius - RING_WIDTH / 2.0) * unit, ring);
     }
     disc(&painter, rect.center(), unit, behind);
@@ -104,6 +105,36 @@ mod tests {
                 assert!((WAVE_FROM..=WAVE_TO).contains(&radius), "radius {radius}");
                 assert!((0.0..=WAVE_ALPHA).contains(&alpha), "alpha {alpha}");
             }
+        }
+    }
+
+    #[test]
+    fn the_still_rings_are_centred_on_their_radii() {
+        let ctx = egui::Context::default();
+        let rect = egui::Rect::from_min_size(Pos2::ZERO, vec2(200.0, 200.0));
+        let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
+            still(ui, rect, Color32::BLACK)
+        });
+        output.textures_delta.clear();
+        let radii: Vec<f32> = ctx
+            .tessellate(output.shapes, 1.0)
+            .into_iter()
+            .filter_map(|part| match part.primitive {
+                egui::epaint::Primitive::Mesh(mesh) => Some(mesh.vertices),
+                _ => None,
+            })
+            .flatten()
+            .map(|vertex| vertex.pos.distance(rect.center()) / 100.0)
+            .collect();
+        for (radius, _) in STILL {
+            // The rings do not touch each other or the disc, so this finds one ring's edges.
+            let near = radii.iter().filter(|r| (**r - radius).abs() < 0.09);
+            let (inner, outer) = near.fold((f32::MAX, 0.0_f32), |(a, b), r| (a.min(*r), b.max(*r)));
+            assert!(
+                ((inner + outer) / 2.0 - radius).abs() < 0.01,
+                "{inner} {outer}"
+            );
+            assert!((outer - inner - RING_WIDTH).abs() < 0.02, "{inner} {outer}");
         }
     }
 

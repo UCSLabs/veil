@@ -6,6 +6,7 @@
 use eframe::egui::{Rect, Response, Role, Sense, Ui, Vec2, WidgetInfo, pos2, vec2};
 
 use super::layout::{Lane, focus_ring, focus_ring_inside, form, rtl};
+use super::slider::slider_sized;
 use super::text::{self, Place};
 use crate::theme::{self, MUTED, R_SM, R_XS, RAISED, S1, TEXT, TILE, Type};
 
@@ -108,5 +109,5 @@ pub fn segmented(ui: &mut Ui, name: &str, options: &[&str], chosen: &mut usize) 
 /// A level from 0 to `max`, where 1 is normal. Drag, click, or use the arrow keys.
 pub fn level(ui: &mut Ui, name: &str, value: &mut f32, max: f32) -> Response {
     let size = vec2(ui.available_width(), form(ui.ctx()).target());
-    crate::screens::call_menus::slider_sized(ui, value, max, size, name)
+    slider_sized(ui, value, max, size, name)
 }

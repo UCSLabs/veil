@@ -150,7 +150,12 @@ pub fn back_link(ui: &mut Ui, to: &str) -> Response {
         ui.available_width() - S5 - 2.0 * S1,
     );
     let size = vec2(words.size().x + S5 + 2.0 * S1, height.max(words.size().y));
-    let (rect, response) = ui.allocate_exact_size(size, Sense::click());
+    let sense = if ui.is_enabled() {
+        Sense::click()
+    } else {
+        Sense::hover()
+    };
+    let (rect, response) = ui.allocate_exact_size(size, sense);
     response.widget_info(|| WidgetInfo::labeled(Role::Button, ui.is_enabled(), to));
     let ink = if response.hovered() {
         theme::TEXT

@@ -54,3 +54,16 @@ fn each_button_does_what_it_says() {
         }
     }
 }
+
+#[test]
+fn the_reason_comes_from_the_call() {
+    let now = Instant::now();
+    let mut call = Call::live("Weekly sync".into(), "Ana", true, now);
+    assert_eq!(Ended::of(&call, now).reason, "You left the call");
+    let removed = "The host removed you from the call.";
+    call.status = CallStatus::Ended(removed.into());
+    let ended = Ended::of(&call, now + Duration::from_secs(70));
+    assert_eq!(ended.reason, removed);
+    assert_eq!(ended.title, "Weekly sync");
+    assert_eq!(ended.lasted, Duration::from_secs(70));
+}

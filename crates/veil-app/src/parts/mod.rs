@@ -28,6 +28,7 @@ pub mod overlay;
 pub mod page;
 pub mod person;
 pub mod row;
+pub mod slider;
 pub mod switch;
 pub mod text;
 

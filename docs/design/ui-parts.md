@@ -142,7 +142,8 @@ New icons: `Settings`, `More`, `Calendar`, `Plus`, `Edit`, `Search`, `Clock`, `W
 |---|---|
 | Surfaces, back to front | `PAGE`, `SURFACE`, `TILE`, `RAISED` (`_HOVER`, `_PRESSED`), `LINE`, `SCRIM`, `OVERLAY_LABEL` |
 | Words | `TEXT`, `MUTED`, `LINK`, `DANGER_TEXT`, and `ON_FILL` on `ACCENT` and `DANGER` |
-| Fills with a meaning | `ACCENT`, `DANGER` (each `_HOVER`, `_PRESSED`), `DANGER_TINT`, `WARN_TINT`, `SWITCH_OFF` |
+| Fills with a meaning | `ACCENT`, `DANGER`, `DANGER_TINT` (each `_HOVER`, `_PRESSED`), `WARN_TINT`, `SWITCH_OFF` |
+| People | `PEOPLE`, through `person_colour(id)`. `person::avatar` does this for you |
 | States | `SPEAKING`, `WARN` |
 | Corners | `R_XS` 6, `R_SM` 10, `R_MD` 12, `R_LG` 14, `R_XL` 16 |
 | Gaps | `S1` 4, `S2` 8, `S3` 12, `S4` 16, `S5` 20, `S6` 24, `S8` 32, `S12` 48, `S16` 64 |

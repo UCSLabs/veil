@@ -9,7 +9,7 @@
 //! - A red row is only ever for something destructive, and says so in words.
 
 use eframe::egui::{
-    Color32, CornerRadius, Frame, Rect, Response, Role, Sense, Stroke, Ui, WidgetInfo, vec2,
+    Color32, CornerRadius, Frame, Id, Rect, Response, Role, Sense, Stroke, Ui, WidgetInfo, vec2,
 };
 
 use super::layout::{
@@ -34,8 +34,16 @@ pub fn inset_group<R>(ui: &mut Ui, add: impl FnOnce(&mut Ui) -> R) -> R {
     block(ui, TILE, add)
 }
 
+/// Where the bottom of the block's last row is kept while the block is drawn.
+fn last_row() -> Id {
+    Id::unique("veil-group-last-row")
+}
+
+/// A hairline goes only between two rows that touch. So the first row has none, whether it is at
+/// the top of the block or under a heading.
 fn block<R>(ui: &mut Ui, fill: Color32, add: impl FnOnce(&mut Ui) -> R) -> R {
     let layout = column(rtl(ui));
+    ui.data_mut(|d| d.remove_temp::<f32>(last_row()));
     Frame::new()
         .fill(fill)
         .corner_radius(CornerRadius::same(R_MD))
@@ -197,7 +205,6 @@ impl<'a> Row<'a> {
         let words = label.size().y + detail.as_ref().map_or(0.0, |d| d.size().y + S1);
         let height = least.max(words + 2.0 * S2);
 
-        let first = ui.min_rect().height() < 1.0;
         let enabled = self.enabled && ui.is_enabled();
         let sense = if press && enabled {
             Sense::click()
@@ -205,6 +212,12 @@ impl<'a> Row<'a> {
             Sense::hover()
         };
         let (rect, response) = ui.allocate_exact_size(vec2(width, height), sense);
+        let above: Option<f32> = ui.data_mut(|d| {
+            let above = d.get_temp(last_row());
+            d.insert_temp(last_row(), rect.bottom());
+            above
+        });
+        let follows = above.is_some_and(|bottom| (bottom - rect.top()).abs() < 0.5);
         // `switch` flips the setting after this. Say and paint the new state at once, or a screen
         // reader would announce the old one.
         let end = match end {
@@ -220,7 +233,7 @@ impl<'a> Row<'a> {
                 let radius = if grouped { R_MD } else { R_XS };
                 ui.painter().rect_filled(rect, radius, fill);
             }
-            if grouped && !first {
+            if grouped && follows {
                 let mut line = Lane::new(ui, rect, 0.0);
                 line.start(pad);
                 let line = line.rest();

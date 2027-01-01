@@ -3,7 +3,7 @@
 //!
 //! Windows only, because the theme's fonts come from the system.
 
-use eframe::egui::{Key, Role, Sense, Shape, Stroke, Ui, output::OutputEvent, vec2};
+use eframe::egui::{self, Key, Role, Sense, Shape, Stroke, Ui, output::OutputEvent, vec2};
 
 use super::button::{self, Button};
 use super::chip::{self, Meaning};
@@ -15,7 +15,7 @@ use super::switch::{level, segmented, switch};
 use super::testing::{Bench, Node, named, nodes, painted};
 use super::{menu, notice, overlay, page, person, text};
 use crate::icons::Icon;
-use crate::theme::{LINK, Type, WARN};
+use crate::theme::{self, LINK, Type, WARN};
 
 const FORMS: [Form; 2] = [Form::Desktop, Form::Phone];
 
@@ -559,4 +559,48 @@ fn androids_back_closes_only_an_overlay_that_is_open() {
         assert_eq!(shown, !(wanted && back), "wanted {wanted}, back {back}");
     }
     assert_eq!(taken, [false, true, false]);
+}
+
+#[test]
+fn a_hairline_goes_only_between_two_rows() {
+    let mut bench = Bench::new(Form::Desktop, false);
+    let mut second = egui::Rect::NOTHING;
+    let output = bench.frame(|ui| {
+        group(ui, |ui| {
+            text::section(ui, "Sound");
+            Row::new("Microphone").nav(ui);
+            second = Row::new("Speaker").nav(ui).rect;
+        });
+        group(ui, |ui| Row::new("Language").nav(ui));
+    });
+    let lines: Vec<f32> = output
+        .shapes
+        .iter()
+        .filter_map(|shape| match &shape.shape {
+            egui::Shape::LineSegment { points, stroke } if stroke.color == theme::LINE => {
+                Some(points[0].y)
+            }
+            _ => None,
+        })
+        .collect();
+    assert_eq!(lines, [second.top()]);
+}
+
+#[test]
+fn a_back_link_that_is_off_cannot_be_pressed() {
+    for enabled in [true, false] {
+        let mut bench = Bench::new(Form::Desktop, false);
+        let (mut clicked, mut senses) = (false, false);
+        let mut draw = |ui: &mut Ui| {
+            ui.add_enabled_ui(enabled, |ui| {
+                let response = page::back_link(ui, "Home");
+                clicked = response.clicked();
+                senses = response.sense.senses_click();
+            });
+        };
+        let found = bench.nodes(&mut draw);
+        bench.click(named(&found, "Home").rect.center());
+        bench.frame(&mut draw);
+        assert_eq!((clicked, senses), (enabled, enabled));
+    }
 }

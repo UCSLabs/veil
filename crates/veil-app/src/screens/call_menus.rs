@@ -1,6 +1,6 @@
 //! The pieces the call bar's pop-up menus are built from: the menu frame, section headings,
-//! choice rows with a tick, the volume slider and a full-width on/off button. The blur switch
-//! is in `effects.rs` and the look grid in `swatches.rs`.
+//! choice rows with a tick, the volume row and a full-width on/off button. The slider is in
+//! `parts/slider.rs`, the blur switch in `effects.rs` and the look grid in `swatches.rs`.
 //!
 //! Purpose: the Audio, Video and Effects menus look like Zoom's and Teams' (a list you tick,
 //! not a drop-down inside a pop-up).
@@ -12,17 +12,17 @@
 //! - Every control reports a label and its state to screen readers.
 
 use eframe::egui::{
-    self, Align2, Color32, CornerRadius, FontId, Key, Rect, Response, Role, Sense, Stroke,
-    StrokeKind, Ui, WidgetInfo, pos2, vec2,
+    self, Align2, Color32, CornerRadius, FontId, Rect, Response, Role, Sense, Stroke, StrokeKind,
+    Ui, WidgetInfo, pos2, vec2,
 };
 
 use crate::icons::Icon;
+pub(crate) use crate::parts::slider::{percent, slider};
 use crate::theme::{self, ACCENT, LINE, MUTED, RAISED, RAISED_HOVER, SURFACE, TEXT};
 
 const ROW_H: f32 = 32.0;
 /// Device lists longer than this scroll.
 const LIST_MAX_H: f32 = 6.0 * ROW_H;
-const KNOB: f32 = 7.0;
 
 /// The frame around every call-bar menu.
 pub fn frame() -> egui::Frame {
@@ -251,103 +251,6 @@ pub fn volume(ui: &mut Ui, label: &str, gain: &mut f32, max: f32, hint: &str) ->
     changed
 }
 
-/// A gain as a whole percentage.
-pub fn percent(gain: f32) -> u16 {
-    (gain.clamp(0.0, 6.0) * 100.0).round() as u16
-}
-
-/// The gain for a point `t` (0 to 1) along a slider that ends at `max`: whole percents, held
-/// at 100% when close to it so the normal level is easy to find again.
-fn gain_at(t: f32, max: f32) -> f32 {
-    let gain = (t.clamp(0.0, 1.0) * max * 100.0).round() / 100.0;
-    if max > 1.0 && (gain - 1.0).abs() < 0.04 {
-        1.0
-    } else {
-        gain
-    }
-}
-
-/// A slim slider: a track filled in the accent colour up to a round knob, with a mark at 100%
-/// when the slider goes past it. Drag, click, or use the arrow keys when focused.
-///
-/// It fills from the reading edge, so in a right-to-left `ui` it runs the other way.
-pub(crate) fn slider(ui: &mut Ui, gain: &mut f32, max: f32, width: f32, label: &str) -> Response {
-    slider_sized(ui, gain, max, vec2(width, 24.0), label)
-}
-
-/// [`slider`] with its own height, for the phone's larger touch target.
-pub(crate) fn slider_sized(
-    ui: &mut Ui,
-    gain: &mut f32,
-    max: f32,
-    size: egui::Vec2,
-    label: &str,
-) -> Response {
-    let rtl = crate::parts::layout::rtl(ui);
-    let (rect, mut response) = ui.allocate_exact_size(size, Sense::click_and_drag());
-    let track = Rect::from_min_max(
-        pos2(rect.left() + KNOB, rect.center().y - 2.0),
-        pos2(rect.right() - KNOB, rect.center().y + 2.0),
-    );
-    let old = *gain;
-    if let Some(pointer) = response.interact_pointer_pos() {
-        let along = (pointer.x - track.left()) / track.width();
-        *gain = gain_at(if rtl { 1.0 - along } else { along }, max);
-    }
-    if response.has_focus() {
-        ui.memory_mut(|m| {
-            m.set_focus_lock_filter(
-                response.id,
-                egui::EventFilter {
-                    horizontal_arrows: true,
-                    ..Default::default()
-                },
-            );
-        });
-        let step = ui.input(|i| {
-            i32::from(i.key_pressed(Key::ArrowRight)) - i32::from(i.key_pressed(Key::ArrowLeft))
-        }) * if rtl { -1 } else { 1 };
-        if step != 0 {
-            *gain = (*gain + step as f32 * 0.05).clamp(0.0, max);
-        }
-    }
-    if (*gain - old).abs() > f32::EPSILON {
-        response.mark_changed();
-    }
-    let value = f64::from(percent(*gain));
-    response.widget_info(|| WidgetInfo::slider(true, value, label));
-    if !ui.is_rect_visible(rect) {
-        return response;
-    }
-    let painter = ui.painter();
-    let at = |share: f32| {
-        let share = if rtl { 1.0 - share } else { share };
-        track.left() + track.width() * share.clamp(0.0, 1.0)
-    };
-    let x = at(*gain / max);
-    painter.rect_filled(track, CornerRadius::same(2), LINE);
-    let from = if rtl { track.right() } else { track.left() };
-    let filled = Rect::from_two_pos(pos2(from, track.min.y), pos2(x, track.max.y));
-    painter.rect_filled(filled, CornerRadius::same(2), ACCENT);
-    if max > 1.0 {
-        let normal = at(1.0 / max);
-        painter.line_segment(
-            [
-                pos2(normal, track.top() - 3.0),
-                pos2(normal, track.bottom() + 3.0),
-            ],
-            Stroke::new(1.5, MUTED),
-        );
-    }
-    let active = response.hovered() || response.dragged();
-    let knob = pos2(x, rect.center().y);
-    painter.circle_filled(knob, if active { KNOB + 1.0 } else { KNOB }, TEXT);
-    if response.has_focus() {
-        painter.circle_stroke(knob, KNOB + 3.0, Stroke::new(2.0, theme::LINK));
-    }
-    response
-}
-
 /// The edge round a choice filled in the accent colour. The fill alone is under 3:1 against the
 /// surfaces around it (A11Y-03). Paint it before the focus ring, which goes over it.
 pub(in crate::screens) fn chosen_edge(painter: &egui::Painter, rect: Rect, radius: u8) {
@@ -360,7 +263,7 @@ pub(in crate::screens) fn chosen_edge(painter: &egui::Painter, rect: Rect, radiu
 }
 
 /// A full-width button with an icon, filled in the accent colour while `on`. Sized and coloured
-/// like the blur switch above it.
+/// like `effects::blur_switch`.
 pub fn toggle_button(ui: &mut Ui, icon: Icon, label: &str, on: bool) -> Response {
     const ICON: f32 = 16.0;
     const GAP: f32 = 8.0;
@@ -409,36 +312,11 @@ mod tests {
     use super::*;
 
     #[test]
-    fn gains_show_as_whole_percentages() {
-        assert_eq!(percent(1.0), 100);
-        assert_eq!(percent(2.0), 200);
-        assert_eq!(percent(0.333), 33);
-        assert_eq!(percent(-1.0), 0);
-    }
-
-    #[test]
-    fn slider_ends_and_whole_percents() {
-        assert_eq!(gain_at(0.0, 2.0), 0.0);
-        assert_eq!(gain_at(1.0, 2.0), 2.0);
-        assert_eq!(gain_at(-0.5, 2.0), 0.0);
-        assert_eq!(gain_at(0.256, 2.0), 0.51);
-    }
-
-    #[test]
     fn a_switch_sits_flush_right_on_the_rows_centre_line() {
         let row = Rect::from_min_size(pos2(10.0, 20.0), vec2(300.0, ROW_H));
         let track = switch_track(row);
         assert_eq!(track.right(), row.right());
         assert_eq!(track.center().y, row.center().y);
         assert_eq!(track.size(), SWITCH);
-    }
-
-    #[test]
-    fn slider_holds_at_the_normal_level() {
-        assert_eq!(gain_at(0.51, 2.0), 1.0);
-        assert_eq!(gain_at(0.49, 2.0), 1.0);
-        assert_eq!(gain_at(0.6, 2.0), 1.2);
-        // A slider that ends at 100% has no hold.
-        assert_eq!(gain_at(0.98, 1.0), 0.98);
     }
 }
