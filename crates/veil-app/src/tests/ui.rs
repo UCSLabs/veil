@@ -16,6 +16,7 @@ mod chat;
 mod connection;
 mod effects;
 mod home;
+mod invite;
 mod leaving;
 mod nearby;
 mod people;

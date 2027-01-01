@@ -345,7 +345,14 @@ impl CallView {
             area.min.y += banner(ui, area, text, colour) + GAP;
         }
         let waiting = self.waiting_for_guests();
-        let waiting_area = super::bento::show(self, app, ui, area, waiting);
+        // On the way in there is nobody to lay out: the stage says where joining stands.
+        let joining = !self.call.demo && joining::line(&self.call).is_some();
+        let waiting_area = if joining {
+            joining::stage(self, app, ui, area);
+            None
+        } else {
+            super::bento::show(self, app, ui, area, waiting)
+        };
         if self.stats {
             let (measured, levels) = self.engine.as_ref().map(Engine::stats).unwrap_or_default();
             let shown = stats::Shown {
@@ -376,7 +383,7 @@ impl CallView {
         match &self.call.status {
             _ if self.call.demo => Some(("Demo: other people are simulated.", theme::WARN)),
             CallStatus::Reconnecting => Some(("Reconnecting to the host…", MUTED)),
-            _ => joining::line(&self.call).map(|line| (line, MUTED)),
+            _ => None,
         }
     }
 }

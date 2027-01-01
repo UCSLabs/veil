@@ -148,7 +148,7 @@ guest fetches from those addresses with a throwaway key and does not check the s
 because the link has no room for it. The invite is encrypted and signed, so a wrong server
 cannot read or change it, but whoever answers at those addresses sees the guest's IP address
 and can refuse to give the invite. This happens even if the guest set a rendezvous of their
-own. "Copy full link" avoids the fetch.
+own. "Full link" avoids the fetch.
 
 **A guest's own rendezvous.** A guest who set a rendezvous registers there, not on the one
 in the invite. If that node has no room for the call (the host runs the call on another
