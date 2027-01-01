@@ -15,7 +15,7 @@ use eframe::egui::{self, Align, Layout, Margin, Sense, vec2};
 use std::time::Duration;
 
 pub fn show(view: &mut CallView, app: &mut VeilApp, ui: &mut egui::Ui) -> bool {
-    let mut stay = !super::leave::confirmed(ui.ctx());
+    let mut stay = !super::leave::confirmed_for(ui, &view.call);
     egui::Panel::top("mobile-call-bar")
         .frame(egui::Frame::new().fill(theme::PAGE).inner_margin(Margin {
             left: 16,

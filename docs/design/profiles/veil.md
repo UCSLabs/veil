@@ -35,7 +35,7 @@ Drawings: [`../ui-concept/`](../ui-concept/) and its [slide show](../ui-concept/
 | Settings, Connection | Page (LAY-02), in two columns. One column in a narrow window | none |
 | Connection check | Page (LAY-02) | none |
 | Leave the call, Update, Nearby code | Dialog (LAY-05) | Hand over and leave, Update, Join |
-| Call ended, Removed, Not let in | Start, two choices (STA-02) | Rejoin or Home |
+| Call ended, Removed, Not let in | Start, two choices (STA-02): the mark, with the words and both buttons beside it. One column in a narrow window | Back to home |
 
 Home's list is today's meetings (at most 3), once the calendar lands. Its status chip is the
 connection setup, in the corner across from Settings.

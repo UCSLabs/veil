@@ -170,7 +170,7 @@ Paths are under `crates/veil-app/src/`. Frames are the files under `ui-concept/`
 | #179 Side panels | `4 People`, panels 1 to 4, incall 05 and 06, F01 to F05 | M32 to M36, M42, Fm01 to Fm05 | `screens/panels.rs`, `screens/chat_panel.rs`, `screens/security_panel.rs`, `screens/group_check.rs`, `screens/verify_ask.rs`, `screens/effects.rs`, `screens/swatches.rs`, `lobby_gate.rs`, `mobile/panel.rs`, `mobile/people.rs`, `mobile/effects.rs` |
 | #180 Bar menus | panels 5, incall 01 to 03 | M37 to M40 | `screens/bar_menus.rs`, `screens/person_menu.rs`, `mobile/more.rs` |
 | #181 Sharing | incall 07 to 09 | M43 to M45 | `screens/share.rs`, `screens/share/`, `screens/share_bar.rs`, `screens/share_sound.rs`, `mobile/share.rs` |
-| #182 Leaving | `7 Call ended`, incall 13 to 17 | M48 to M53 | `screens/ended.rs`, `screens/ended/`, `handover_ui.rs`, `mobile/leave.rs` |
+| #182 Leaving | `7 Call ended`, incall 13 to 17 | M48 to M53 | `screens/ended.rs`, `screens/ended/`, `handover_ui.rs`, `handover_ui/`, `mobile/leave.rs`, `mobile/leave/` |
 
 `5 Security` is superseded by the panel (#179): skip it.
 
@@ -221,7 +221,8 @@ Some frames need both sides. The first owner does the drawing and the coordinato
 
 These are new behaviour. Do not add them under UI-01 without a decision:
 
-- Rejoin, Try again and asking again on the screens after a call (#182).
+- Rejoin, Try again and asking again on the screens after a call (#182). Veil has one button there,
+  Back to home, and the report link.
 - Asking about the router port before the first hosted call (#176).
 - Connection without a Save button (#173).
 - Meetings on Home and in the call, until #160 lands (#172, #178).

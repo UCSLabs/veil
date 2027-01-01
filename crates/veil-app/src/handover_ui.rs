@@ -1,27 +1,44 @@
-//! A persistent call's handover on the desktop (ADR 0010 §5, §7, §8 and §9): the host's leave
-//! dialog, the member's Available to host switch, the relay question and the one-line notices.
-//! The phone keeps its plain Leave, which counts as Automatic.
+//! A persistent call's handover (ADR 0010 §5, §7, §8 and §9): the host's leave dialog, the
+//! member's Available to host switch, the relay question and the one-line notices. The dialogs
+//! draw as sheets on the phone, but the phone call does not open them yet: its plain Leave
+//! counts as Automatic.
 //!
 //! Invariants:
 //! - Automatic (best connection) is the default pick, and the list shows names and a
-//!   Good/OK/Poor bar only.
+//!   Good/OK/Poor word only.
+//! - The dialog says whether the call goes on or ends for everyone before anything is pressed.
+//! - Ending the call for everyone while others could take over is asked twice.
+//! - Closing the relay question leaves the call: silence never shows someone your address.
 //! - Available to host is off by default and disabled while Hide my address is on.
 //! - Admitting someone removed earlier in this call takes a second click.
 
-use eframe::egui::{self, RichText};
+use eframe::egui::{self, Rect, ScrollArea, Sense, Ui, UiBuilder, vec2};
 
-use crate::model::handover::Stage;
+use crate::icons::Icon;
+use crate::model::handover::{Handover, Stage};
+use crate::parts::button::{Button, danger_link, pair};
+use crate::parts::layout::{Form, form};
+use crate::parts::overlay::{DIALOG, overlay};
+use crate::parts::row::{Row, inset_group};
+use crate::parts::text;
 use crate::screens::call::CallView;
-use crate::screens::call_menus::switch_row;
-use crate::screens::dialog::{self, Choice};
-use crate::theme::{self, MUTED};
-use crate::widgets::Tone;
+use crate::theme::{self, MUTED, S2, S8, TEXT, Type, WARN};
 
 /// The leave dialog's state while it is open.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct LeaveDialog {
     /// The person picked, or `None` for Automatic.
     pub pick: Option<u32>,
+    /// End call for everyone was pressed, and is being asked about.
+    pub ending: bool,
+}
+
+/// What was pressed in the leave dialog.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Pressed {
+    Close,
+    HandOver(Option<u32>),
+    End,
 }
 
 pub const AVAILABLE_TIP: &str = "If the host leaves, you may take over. Your address goes into \
@@ -32,6 +49,9 @@ pub const PERSISTENT_TIP: &str = "The call goes on when you leave. Someone who s
 const AUTOMATIC_TIP: &str = "Veil picks the available person with the best connection.";
 const NOBODY: &str = "No one can take over. Leaving ends the call for everyone.";
 const FAILED: &str = "Could not hand over. End the call for everyone, or stay?";
+const ENDS: &str = "Ends the call for everyone.";
+const LEAVE: &str = "Leave the call";
+const END: &str = "End call for everyone";
 const LINKS: &str = "Earlier invite links no longer work.";
 
 /// Leave was clicked. Returns whether to stay in the call: a persistent call's host gets
@@ -53,11 +73,11 @@ pub fn row(view: &mut CallView, ui: &mut egui::Ui) {
     let hidden = handover.hide_address;
     let mut on = handover.available && !hidden;
     let before = on;
-    ui.add_enabled_ui(!hidden, |ui| {
-        switch_row(ui, &mut on, "Available to host")
-            .on_hover_text(AVAILABLE_TIP)
-            .on_disabled_hover_text(HIDDEN_TIP);
-    });
+    Row::new("Available to host")
+        .detail(if hidden { HIDDEN_TIP } else { "" })
+        .hint(AVAILABLE_TIP)
+        .enabled(!hidden)
+        .switch(ui, &mut on);
     if on != before {
         view.call.set_available(on);
     }
@@ -68,136 +88,217 @@ pub fn show(view: &mut CallView, ctx: &egui::Context) {
     if let Some(notice) = view.call.handover.notice.take() {
         view.notify(&notice);
     }
-    relay_question(view, ctx);
     if view.leave_dialog.is_some() && !view.call.is_host {
         view.leave_dialog = None;
     }
-    if let Some(open) = view.leave_dialog {
-        view.leave_dialog = leave_dialog(view, ctx, open);
-    }
-}
-
-fn leave_dialog(view: &mut CallView, ctx: &egui::Context, mut state: LeaveDialog) -> Option<LeaveDialog> {
-    let width = dialog::width(ctx.content_rect().width(), 380.0);
-    let handover = view.call.handover.clone();
-    let mut close = false;
-    let mut chosen: Option<Option<u32>> = None;
-    let mut end = false;
-    let open = dialog::show(ctx, "hand-over", "Hand over hosting", width, |ui| {
-        if let Stage::Handing(name) = &handover.stage {
-            let text = if name.is_empty() {
-                "Handing over…".to_string()
-            } else {
-                format!("Handing over to {name}…")
-            };
-            ui.label(text).on_hover_text(LINKS);
-            return;
-        }
-        if handover.stage == Stage::Failed {
-            ui.label(FAILED);
-            let (stay, stop) = dialog::pair(
-                ui,
-                width,
-                Choice::new(None, "Stay", Tone::Quiet).hint("You stay the host."),
-                Choice::new(None, "End call", Tone::Danger).hint("Ends the call for everyone."),
-            );
-            close = stay.clicked();
-            end = stop.clicked();
-            return;
-        }
-        if handover.choices.is_empty() {
-            ui.label(NOBODY);
-            let (cancel, stop) = dialog::pair(
-                ui,
-                width,
-                Choice::new(None, "Cancel", Tone::Quiet),
-                Choice::new(None, "End call", Tone::Danger).hint("Ends the call for everyone."),
-            );
-            close = cancel.clicked();
-            end = stop.clicked();
-            return;
-        }
-        ui.radio_value(&mut state.pick, None, "Automatic (best connection)")
-            .on_hover_text(AUTOMATIC_TIP);
-        for person in &handover.choices {
-            let label = format!("{}  ·  {}", person.name, person.bar.label());
-            ui.radio_value(&mut state.pick, Some(person.id), label)
-                .on_hover_text("Connection, from their own report.");
-        }
-        ui.label(RichText::new(LINKS).small().color(MUTED));
-        let (cancel, stop) = dialog::pair(
-            ui,
-            width,
-            Choice::new(None, "Cancel", Tone::Quiet),
-            Choice::new(None, "End call", Tone::Danger).hint("Ends the call for everyone."),
-        );
-        close = cancel.clicked();
-        end = stop.clicked();
-        if dialog::one(
-            ui,
-            Choice::new(None, "Hand over and leave", Tone::Primary)
-                .hint("The call goes on with the new host."),
-            width,
-        )
-        .clicked()
-        {
-            chosen = Some(state.pick);
-        }
-    });
-    if end {
-        view.call.end_for_everyone();
-        return None;
-    }
-    if let Some(pick) = chosen {
-        view.call.hand_over(pick);
-        // Kept open: it shows "Handing over to Ana…" until the call ends here.
-        return Some(state);
-    }
-    // While handing over, closing the dialog does not stop it.
-    if close || !open {
-        return matches!(handover.stage, Stage::Handing(_)).then_some(state);
-    }
-    Some(state)
-}
-
-/// Relay-only member: the new host's relay is another machine. Stay or leave.
-fn relay_question(view: &mut CallView, ctx: &egui::Context) {
-    let Some(name) = view.call.handover.relay_ask.clone() else {
+    if view.leave_dialog.is_none() && view.call.handover.relay_ask.is_none() {
         return;
-    };
-    let width = dialog::width(ctx.content_rect().width(), 380.0);
-    let mut answer = None;
-    let open = dialog::show(ctx, "relay-change", "Your relay changes", width, |ui| {
-        ui.label(format!(
-            "Your relay changes to {name}'s computer. {name} will be able to see your IP \
-             address. Stay in the call?"
-        ));
-        let (leave, stay) = dialog::pair(
-            ui,
-            width,
-            Choice::new(None, "Leave", Tone::Quiet),
-            Choice::new(None, "Stay", Tone::Primary),
-        );
-        if leave.clicked() {
-            answer = Some(false);
-        }
-        if stay.clicked() {
-            answer = Some(true);
-        }
-    });
-    if !open && answer.is_none() {
-        answer = Some(false);
     }
-    if let Some(stay) = answer {
+    // The parts want a page to stand on. The dialog has its own layer, so this one is empty.
+    let nowhere = UiBuilder::new().max_rect(Rect::from_min_size(egui::Pos2::ZERO, vec2(0.0, 0.0)));
+    let ui = Ui::new(ctx.clone(), egui::Id::unique("handover-dialogs"), nowhere);
+    if let Some(name) = view.call.handover.relay_ask.clone()
+        && let Some(stay) = relay_question(&ui, &name)
+    {
         view.call.answer_relay(stay);
+    }
+    if let Some(mut state) = view.leave_dialog {
+        let pressed = leave_dialog(&ui, &mut state, &view.call.handover);
+        view.leave_dialog = act(view, state, pressed);
+    }
+}
+
+/// Carries out what was pressed. Returns the dialog's state, or `None` once it closes.
+fn act(view: &mut CallView, state: LeaveDialog, pressed: Option<Pressed>) -> Option<LeaveDialog> {
+    match pressed {
+        None => Some(state),
+        Some(Pressed::End) => {
+            view.call.end_for_everyone();
+            None
+        }
+        // Kept open: it shows "Handing over to Ana…" until the call ends here.
+        Some(Pressed::HandOver(pick)) => {
+            view.call.hand_over(pick);
+            Some(state)
+        }
+        // While handing over, closing the dialog does not stop it.
+        Some(Pressed::Close) => {
+            matches!(view.call.handover.stage, Stage::Handing(_)).then_some(state)
+        }
+    }
+}
+
+/// The host of a persistent call is leaving: who hosts next, or does it end for everyone?
+fn leave_dialog(ui: &Ui, state: &mut LeaveDialog, handover: &Handover) -> Option<Pressed> {
+    let mut pressed = None;
+    let form = form(ui.ctx());
+    // A handover under way cannot be cancelled, so the sheet must not offer to.
+    let handing_over = matches!(handover.stage, Stage::Handing(_));
+    let close = if form == Form::Desktop || handing_over {
+        "Close"
+    } else {
+        "Cancel"
+    };
+    let room = ui.ctx().content_rect().height();
+    let open = overlay(ui, "hand-over", LEAVE, close, DIALOG, |ui| {
+        pressed = match &handover.stage {
+            Stage::Handing(name) => {
+                handing(ui, name);
+                None
+            }
+            Stage::Failed => {
+                line(ui, FAILED);
+                let stay = Button::secondary("Stay").hint("You stay the host.");
+                end_or(ui, stay)
+            }
+            Stage::Idle if handover.choices.is_empty() => {
+                line(ui, NOBODY);
+                end_or(ui, Button::secondary("Cancel"))
+            }
+            Stage::Idle if state.ending => {
+                line(ui, "End the call for everyone?");
+                let answer = end_or(ui, Button::secondary("Back"));
+                if answer == Some(Pressed::Close) {
+                    state.ending = false;
+                    None
+                } else {
+                    answer
+                }
+            }
+            Stage::Idle => pick(ui, form, room, state, handover),
+        };
+    });
+    if open { pressed } else { Some(Pressed::Close) }
+}
+
+/// Who hosts next, the button that hands over, and the way to end it for everyone instead.
+fn pick(
+    ui: &mut Ui,
+    form: Form,
+    room: f32,
+    state: &mut LeaveDialog,
+    handover: &Handover,
+) -> Option<Pressed> {
+    line(ui, "Pick who hosts next, so the call goes on.");
+    // The list scrolls by itself, so the buttons stay in view however many can take over.
+    ScrollArea::vertical()
+        .id_salt("hand-over-list")
+        .max_height((room - 330.0).max(120.0))
+        .auto_shrink([false, true])
+        .show(ui, |ui| {
+            inset_group(ui, |ui| {
+                let automatic = Row::new("Automatic (best connection)").hint(AUTOMATIC_TIP);
+                if automatic.tick(ui, state.pick.is_none()).clicked() {
+                    state.pick = None;
+                }
+                for person in &handover.choices {
+                    let row = Row::new(&person.name)
+                        .value(person.bar.label())
+                        .hint("Connection, from their own report.");
+                    if row.tick(ui, state.pick == Some(person.id)).clicked() {
+                        state.pick = Some(person.id);
+                    }
+                }
+            });
+        });
+    ui.add_space(S2);
+    let hand_over = Button::primary("Hand over and leave")
+        .hint("The call goes on with the new host. Earlier invite links no longer work.");
+    let mut pressed = None;
+    let go = match form {
+        Form::Desktop => {
+            let (cancel, go) = pair(ui, Button::secondary("Cancel"), hand_over);
+            if cancel.clicked() {
+                pressed = Some(Pressed::Close);
+            }
+            go
+        }
+        // The sheet has Cancel in its head.
+        Form::Phone => hand_over.wide().show(ui),
+    };
+    if go.clicked() {
+        pressed = Some(Pressed::HandOver(state.pick));
+    }
+    if danger_link(ui, END).clicked() {
+        state.ending = true;
+    }
+    pressed
+}
+
+/// `other`, which changes nothing, beside ending the call for everyone.
+fn end_or(ui: &mut Ui, other: Button<'_>) -> Option<Pressed> {
+    ui.add_space(S2);
+    let (other, end) = pair(ui, other, Button::danger("End call").hint(ENDS));
+    if end.clicked() {
+        Some(Pressed::End)
+    } else {
+        other.clicked().then_some(Pressed::Close)
+    }
+}
+
+/// Waiting for the new host to be ready.
+fn handing(ui: &mut Ui, name: &str) {
+    let words = if name.is_empty() {
+        "Handing over…".to_owned()
+    } else {
+        format!("Handing over to {name}…")
+    };
+    let (row, _) = ui.allocate_exact_size(vec2(ui.available_width(), S8), Sense::hover());
+    egui::Spinner::new()
+        .color(theme::LINK)
+        .paint_at(ui, Rect::from_center_size(row.center(), vec2(S8, S8)));
+    let said = text::centred(ui, &words, Type::Body, TEXT);
+    said.on_hover_text(LINKS);
+    ui.add_space(S2);
+}
+
+/// One quiet line under the title, saying what will happen.
+fn line(ui: &mut Ui, words: &str) {
+    text::centred(ui, words, Type::Secondary, MUTED);
+}
+
+/// Relay-only member: the new host's relay is another machine. `Some(true)` to stay, and
+/// `Some(false)` to leave, which is also what closing means.
+fn relay_question(ui: &Ui, name: &str) -> Option<bool> {
+    let mut answer = None;
+    let open = overlay(
+        ui,
+        "relay-change",
+        "Your relay changes",
+        "Leave",
+        DIALOG,
+        |ui| {
+            let (row, _) = ui.allocate_exact_size(vec2(ui.available_width(), S8), Sense::hover());
+            Icon::Shield.paint(ui.painter(), row.center(), 28.0, WARN);
+            let prompt = format!(
+                "Your relay changes to {name}'s computer. {name} will be able to see your IP address. Stay in the call?"
+            );
+            text::centred(ui, &prompt, Type::Secondary, TEXT);
+            ui.add_space(S2);
+            let (leave, stay) = pair(ui, Button::secondary("Leave"), Button::primary("Stay"));
+            if leave.clicked() {
+                answer = Some(false);
+            }
+            if stay.clicked() {
+                answer = Some(true);
+            }
+        },
+    );
+    if open {
+        answer
+    } else {
+        Some(answer.unwrap_or(false))
     }
 }
 
 /// The lobby tag for someone removed or declined earlier in this call.
 pub fn removed_tag(ui: &mut egui::Ui) {
-    ui.label(RichText::new("Removed earlier").small().color(theme::WARN))
+    text::coloured(ui, "Removed earlier", Type::Small, WARN)
         .on_hover_text("Removed or declined earlier in this call. Admit asks you to confirm.");
 }
+
+/// What Admit asks for before it lets back in someone removed earlier.
+pub const ADMIT_AGAIN: &str = "Removed earlier in this call. Click Admit again to let them in.";
 
 /// Admit was clicked for `id`. Someone removed earlier needs a second click.
 pub fn admit_clicked(view: &mut CallView, id: u32) -> bool {
@@ -206,36 +307,9 @@ pub fn admit_clicked(view: &mut CallView, id: u32) -> bool {
         return true;
     }
     view.confirm_admit = Some(id);
-    view.notify("Removed earlier in this call. Click Admit again to let them in.");
+    view.notify(ADMIT_AGAIN);
     false
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::model::Call;
-    use std::time::Instant;
-
-    fn view(host: bool) -> CallView {
-        CallView::new(Call::live("t".into(), "Ana", host, Instant::now()), None)
-    }
-
-    #[test]
-    fn a_plain_call_leaves_at_once_and_a_persistent_host_is_asked() {
-        let mut plain = view(true);
-        assert!(!leave_clicked(&mut plain));
-        let mut persistent = view(true);
-        persistent.call.handover.persistent = true;
-        assert!(leave_clicked(&mut persistent));
-        assert_eq!(persistent.leave_dialog, Some(LeaveDialog { pick: None }));
-    }
-
-    #[test]
-    fn someone_removed_earlier_needs_a_second_admit() {
-        let mut host = view(true);
-        host.call.handover.removed_earlier = vec![4];
-        assert!(!admit_clicked(&mut host, 4));
-        assert!(admit_clicked(&mut host, 4));
-        assert!(admit_clicked(&mut host, 5), "others are admitted at once");
-    }
-}
+#[cfg(all(test, windows))]
+mod tests;

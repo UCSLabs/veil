@@ -61,7 +61,7 @@ pub async fn run(
         InviteLink::Short(_) if config.local_only => {
             shared.diagnose(|d| d.set(Step::Invitation, State::Failed(Problem::NoRoute)));
             return Err(String::from(
-                "Local only needs the full invitation. Ask the host to use Copy full link or show its QR code.",
+                "Local only needs the full invitation. Ask the host to use Full link or show its QR code.",
             ));
         }
         InviteLink::Short(short) => tokio::select! {

@@ -21,6 +21,8 @@ All notable changes to Veil. Dates are dd/mm/yyyy.
   asks for your name and offers a demo call. The chip in the corner names your connection setup and
   switches to another. A newer Veil shows in the other corner.
 - **An invite that has expired or is broken says so where you pasted it.**
+- **"End call for everyone" asks again first**, and the reasons a call ended are shorter. On the
+  phone, the question before you leave tells a host what happens to everyone else.
 - **Nearby calls are a short list on Home.** The host's code has six boxes, and Veil asks a clear
   question before you join a host you have not verified.
 - **Settings has its own page.** The gear in the corner of Home opens it, on desktop and phone.
