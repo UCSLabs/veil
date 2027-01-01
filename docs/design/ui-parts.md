@@ -107,7 +107,7 @@ pop-up from a menu: egui keeps only one.
 | `notice::toast(&ui, id, message, Option<action>, above) -> bool` | Something that just happened. You decide how long. Never the only place for a security state |
 | `notice::card(ui, Meaning, title, detail, add) -> R` | Something that stays until it is dealt with |
 | `notice::error(ui, message)` | What is wrong, under the thing it is about |
-| `chip::status(ui, label, Meaning, hint) -> Response` | A dot and a word that can be pressed, such as the connection setup |
+| `chip::status(ui, mirrored, label, Meaning, hint) -> Response` | A dot and a word that can be pressed, such as the connection setup |
 | `chip::warning(ui, label, hint)` | The Demo chip (VEIL-08) |
 | `chip::paint_dot(&ui, centre, Meaning)` | A dot. Say the same thing in the owner's name |
 | `person::avatar(ui, diameter, name, id)`, `person::paint_avatar(..)` | Pass the person's ID as `id`, so two people with one name differ |
