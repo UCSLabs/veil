@@ -20,6 +20,8 @@ pub(crate) mod status_row;
 #[cfg(test)]
 mod tests;
 
+#[cfg(any(test, target_os = "android"))]
+pub use page::back;
 pub use page::show;
 pub(crate) use setups::in_use;
 
@@ -28,6 +30,15 @@ pub(crate) use setups::in_use;
 enum View {
     Settings,
     Check,
+}
+
+/// Where the way back leads.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Back {
+    /// It closed a page inside this screen. The edits are kept.
+    Stay,
+    Settings,
+    Home,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -95,6 +106,18 @@ impl Form {
         Self {
             from_settings: true,
             ..Self::new(store)
+        }
+    }
+
+    /// One step back, for the arrow at the top and for Android's own.
+    fn back(&mut self) -> Back {
+        if self.view == View::Check {
+            self.view = View::Settings;
+            Back::Stay
+        } else if self.from_settings {
+            Back::Settings
+        } else {
+            Back::Home
         }
     }
 

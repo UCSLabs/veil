@@ -480,6 +480,15 @@ impl eframe::App for VeilApp {
                 ctx.data_mut(|data| data.insert_temp(keyboard_id, typing));
             }
             let (left, right) = veil_media::ffi::android::side_insets();
+            crate::parts::layout::set_covered(
+                &ctx,
+                egui::epaint::MarginF32 {
+                    left: left as f32 / scale,
+                    right: right as f32 / scale,
+                    top: top as f32 / scale,
+                    bottom: bottom as f32 / scale,
+                },
+            );
             if left > 0 {
                 egui::Panel::left("android-left-inset")
                     .exact_size(left as f32 / scale)
@@ -524,6 +533,7 @@ impl eframe::App for VeilApp {
                         });
                     }
                     Screen::Home => veil_media::ffi::android::background(),
+                    Screen::Connection(_) => crate::screens::connection::back(self),
                     _ => self.go_home(),
                 }
             }

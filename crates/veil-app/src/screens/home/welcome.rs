@@ -4,6 +4,7 @@ use eframe::egui::{Rect, Sense, Ui, UiBuilder, vec2};
 
 use super::name::{self, Typed};
 use crate::parts::button::{Button, Size, centred_link};
+use crate::parts::hint;
 use crate::parts::layout::{Form, column, form, rtl};
 use crate::parts::page::{self, Part};
 use crate::parts::text::{self, Place};
@@ -52,7 +53,7 @@ pub(super) fn draw(ui: &mut Ui, name: &mut String, focus: bool, error: Option<&s
                 ui.add_space(S12);
                 let demo = centred_link(ui, "Try a demo call");
                 let hint = "Try the interface with simulated people. Nothing is sent.";
-                done.demo = demo.on_hover_text(hint).clicked();
+                done.demo = hint::on(demo, hint).clicked();
             }
         }
     });

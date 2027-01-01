@@ -9,7 +9,7 @@ use eframe::egui::{Frame, Margin, Ui};
 
 use super::{Form, SaveProblem};
 use crate::connection::{DEFAULT_SETUP, MAX_SETUP_NAME, MAX_SETUPS, Settings, Store};
-use crate::parts::button::{Button, pair};
+use crate::parts::button::{Button, danger_link};
 use crate::parts::field::Field;
 use crate::parts::layout::{self, form as shape};
 use crate::parts::row::{Row, group};
@@ -17,7 +17,7 @@ use crate::parts::{menu, overlay, text};
 use crate::theme::{S2, S3, S4, S5, Type};
 
 const WIDTH: f32 = 340.0;
-const SETUP_HELP: &str = "Keep a named setup for each network or VPS. Load one to edit it; Save changes makes it active for your next call. New setup copies the current fields. Default keeps blank servers: to save servers from it, give them a new name. Discard edits before loading another setup.";
+const SETUP_HELP: &str = "Keep a named setup for each network or VPS. Load one to edit it; Save changes makes it active for your next call. New setup copies the current fields. Default keeps blank servers: to use your own, choose New setup from Default under Servers. Discard edits before loading another setup.";
 
 /// The setup in use, in a few words for the end of a row, such as "Office · Own servers".
 pub(crate) fn in_use(ui: &Ui, store: &Store) -> String {
@@ -154,12 +154,9 @@ fn remove(ui: &Ui, form: &mut Form, store: &mut Store) {
         |ui| {
             text::label(ui, &form.baseline_name, Type::Body);
             ui.add_space(S2);
-            let (first, second) = pair(
-                ui,
-                Button::secondary("Keep setup"),
-                Button::danger("Remove"),
-            );
-            (keep, gone) = (first.clicked(), second.clicked());
+            // The destructive choice is a link under the button, never beside it (BTN-02).
+            keep = Button::secondary("Keep setup").wide().show(ui).clicked();
+            gone = danger_link(ui, "Remove").clicked();
         },
     );
     if gone && let Some(id) = form.setup_id {

@@ -24,6 +24,7 @@ fn found(calls: &[Found]) -> Shown<'_> {
     Shown {
         searching: true,
         fetching: false,
+        nothing: false,
         calls,
         problem: None,
     }
@@ -239,11 +240,11 @@ fn the_last_question_says_whether_you_verified_the_host() {
 
 #[test]
 fn a_failure_is_said_plainly_and_keeps_its_reason() {
-    let wrong = "wrong code, or the call is no longer open";
-    let expired = "nearby invitation is invalid or expired";
+    let (wrong, expired) = (nearby::WRONG_CODE, nearby::BAD_INVITE);
     let say = |error| Problem::fetch(&error).say;
     assert!(say(NetError::Protocol(wrong)).starts_with("Wrong code"));
     assert!(say(NetError::Protocol(expired)).contains("not valid or has expired"));
+    assert!(say(NetError::Protocol(nearby::BUSY)).contains("Wait, then try again"));
     assert!(say(NetError::Timeout).contains("Try again"));
     let problem = Problem::fetch(&NetError::Protocol(wrong));
     assert!(problem.why.contains(wrong));
@@ -302,8 +303,8 @@ fn large_text_and_a_narrow_phone_stay_on_the_page() {
 #[test]
 fn a_mirrored_page_mirrors_all_but_the_code() {
     let problems = [
-        Problem::fetch(&NetError::Protocol("wrong code, or")),
-        Problem::fetch(&NetError::Protocol("nearby invitation is")),
+        Problem::fetch(&NetError::Protocol(nearby::WRONG_CODE)),
+        Problem::fetch(&NetError::Protocol(nearby::BAD_INVITE)),
         Problem::fetch(&NetError::Timeout),
         Problem::search(String::new()),
     ];
@@ -357,4 +358,78 @@ fn leaving_home_forgets_the_search() {
     nearby.stop();
     assert!(stop.load(Ordering::Relaxed), "the listener is told");
     assert!(nearby.calls().is_empty() && nearby.chosen.is_none() && nearby.code.is_empty());
+}
+
+#[test]
+fn a_search_that_found_nothing_says_so() {
+    let mut nearby = Nearby::default();
+    let mut bench = Bench::new(Form::Phone, false);
+    let said = |nodes: &[Node]| nodes.iter().any(|node| node.name.starts_with("No nearby calls"));
+    let mut draw = |nearby: &mut Nearby| {
+        bench.nodes(|ui| {
+            nearby.ui(ui, |_| false);
+        })
+    };
+    assert!(!said(&draw(&mut nearby)), "nobody has looked yet");
+    nearby.pretend_searching();
+    assert!(!said(&draw(&mut nearby)), "still looking");
+    let stop = nearby.stop.clone().expect("searching");
+    stop.store(true, Ordering::Relaxed);
+    assert!(said(&draw(&mut nearby)));
+    nearby.stop();
+    assert!(!said(&draw(&mut nearby)), "the person gave up the search");
+}
+
+#[test]
+fn turning_a_host_down_keeps_the_other_calls() {
+    let host = veil_security::Identity::generate();
+    let invite = veil_security::invite::Invite {
+        version: 1,
+        room_id: [1; 16],
+        host: host.public(),
+        addrs: vec!["192.0.2.7:7000".into()],
+        relay: None,
+        expires_unix: u64::MAX,
+        join_token: [2; 16],
+    };
+    for (press, left) in [("Cancel", 2), ("Continue", 0)] {
+        let mut nearby = Nearby::default();
+        nearby.pretend_found(&[call(1), call(2)]);
+        nearby.pretend_answer(call(1), invite.clone());
+        let mut bench = Bench::new(Form::Desktop, false);
+        let nodes = bench.nodes(|ui| {
+            nearby.ui(ui, |_| false);
+        });
+        let button = nodes.iter().rev().find(|node| node.name == press);
+        bench.click(button.expect("the question").rect.center());
+        bench.frame(|ui| {
+            let joined = nearby.ui(ui, |_| false);
+            assert_eq!(joined.is_some(), press == "Continue");
+        });
+        assert_eq!(nearby.calls().len(), left, "{press}");
+    }
+}
+
+#[test]
+fn the_phones_keyboard_does_not_cover_the_code() {
+    let mut bench = Bench::new(Form::Phone, false);
+    bench.size = vec2(360.0, 640.0);
+    let keyboard = 260.0;
+    crate::parts::layout::set_covered(
+        &bench.ctx,
+        egui::epaint::MarginF32 {
+            top: 24.0,
+            bottom: keyboard,
+            ..Default::default()
+        },
+    );
+    let (mut typed, mut focus) = (String::from("1234"), true);
+    let nodes = bench.nodes(|ui| {
+        code(ui, &call(1), &mut typed, &mut focus);
+    });
+    for name in ["Call 01010101", "Nearby code", "Cancel", "Get invite"] {
+        let rect = named(&nodes, name).rect;
+        assert!(rect.bottom() <= 640.0 - keyboard, "{name}: {rect:?}");
+        assert!(rect.top() >= 24.0, "{name}: {rect:?}");
+    }
 }
