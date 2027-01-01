@@ -7,7 +7,7 @@
 //! - A field with something wrong stays open until it is typed in again.
 //! - A row shows where a server is, not its key. The whole text is in the open field.
 
-use eframe::egui::{Frame, Margin, Ui};
+use eframe::egui::{Align, Frame, Margin, Ui};
 
 use super::Form as Editing;
 use crate::connection::{DEFAULT_SETUP, Field as Setting, MAX_FIELD, MAX_SETUPS, Settings, Store};
@@ -99,6 +99,9 @@ fn row(ui: &mut Ui, form: &mut Editing, setting: Setting, locked: bool) {
             .show(ui);
         if row.clicked() {
             entered.response.request_focus();
+        }
+        if wrong && std::mem::take(&mut form.reveal) {
+            entered.response.scroll_to_me(Some(Align::Center));
         }
         if entered.response.changed() {
             form.problems.retain(|(field, _)| *field != setting);
