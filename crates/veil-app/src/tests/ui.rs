@@ -92,6 +92,7 @@ impl Page {
         ctx.enable_accesskit();
         let mut app = VeilApp::open(&ctx, folder.map(Path::to_path_buf), None, false);
         app.name = String::from("Jo");
+        app.named = true;
         app.want_camera = false;
         app.want_mic = false;
         let mut page = Self {

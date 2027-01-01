@@ -2,7 +2,8 @@
 //! reads local evidence only; it does not test connectivity, read logs or upload anything.
 //!
 //! Invariants:
-//! - What was found stands first; the exact text that Copy takes folds open under it.
+//! - What was found stands first. The exact text that Copy takes is open under it each time the
+//!   report opens, so nobody copies what they were not shown. It can be folded away.
 //! - Addresses and keys start off each time the report opens or its source changes.
 //! - The rows scroll. Refresh and Copy report stay in view under them.
 
@@ -53,7 +54,7 @@ impl Review {
         self.open = true;
         self.selected_check = self.call.is_none();
         self.include = Include::default();
-        self.preview_open = false;
+        self.preview_open = true;
         self.capture();
     }
     pub fn open_check(&mut self) {
@@ -162,7 +163,7 @@ impl Review {
         }
     }
 
-    /// The text that Copy takes, letter for letter, folded away until it is asked for.
+    /// The text that Copy takes, letter for letter, with a row that folds it away.
     fn exact_text(&mut self, ui: &mut Ui) {
         let row = inset_group(ui, |ui| Row::new("Report text").hint(EXACT_TEXT).nav(ui));
         if row.clicked() {
