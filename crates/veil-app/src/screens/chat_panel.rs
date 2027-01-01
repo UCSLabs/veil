@@ -6,12 +6,14 @@
 //! - In a real call, chat and reactions are sealed on this device and sent to everyone.
 //! - Only messages with an id (from 0.1.12 on) offer reactions; clicking one opens the quick
 //!   reactions, and clicking a reaction under it adds or takes back yours.
+//! - Every message can be selected with the mouse and copied. A drag selects, a click reacts.
 //! - Pop-ups here open nothing of their own (see `call_menus`).
 //! - Emoji buttons are egui's own, because only `emoji_text` draws emoji in colour.
 
 use std::time::Instant;
 
-use eframe::egui::{self, Color32, Id, Rect, Response, Role, Sense, Ui, WidgetInfo, vec2};
+use eframe::egui::text_selection::LabelSelectionState;
+use eframe::egui::{self, Color32, Id, Rect, Response, Role, Sense, Stroke, Ui, WidgetInfo, vec2};
 
 use crate::chat::{Message, QUICK_REACTIONS, Reaction, Reactor};
 use crate::emoji_text;
@@ -100,7 +102,7 @@ fn theirs(ui: &mut Ui, message: &Message) -> Option<(u64, String)> {
     head.widget_info(|| WidgetInfo::labeled(Role::Label, true, &spoken));
     let mut lane = Lane::new(ui, rect, 0.0);
     let at = lane.start(PICTURE).center();
-    paint_avatar(ui, at, PICTURE, &message.from, message.from.as_bytes());
+    paint_avatar(ui, at, PICTURE, &message.from, &message.person.to_le_bytes());
     lane.start(S3);
     let at = lane.start(name.size().x);
     text::paint(ui, at, name, Place::Start, TEXT);
@@ -122,7 +124,8 @@ fn mine(ui: &mut Ui, message: &Message) -> Option<(u64, String)> {
 }
 
 /// The words, `indent` in from the start or, for yours, at the end, with the reactions under
-/// them. Pressing the words opens the quick reactions.
+/// them. Pressing the words opens the quick reactions, and dragging
+/// over them selects them.
 fn block(
     ui: &mut Ui,
     message: &Message,
@@ -145,11 +148,15 @@ fn block(
         lane.start(size.x)
     };
     let key = Id::unique(("veil-chat", message.id, message.at, message.mine)).with(&message.text);
-    let sense = if message.id.is_some() {
+    let mut sense = if message.id.is_some() {
         Sense::click()
     } else {
         Sense::hover()
     };
+    // A finger's drag scrolls instead, as on egui's own labels.
+    if !ui.input(|i| i.any_touches()) {
+        sense |= Sense::DRAG;
+    }
     let said = ui.interact(at, key, sense);
     let role = if message.id.is_some() {
         Role::Button
@@ -161,7 +168,7 @@ fn block(
         ui.painter().rect_filled(at, R_MD, mine_tint());
     }
     let corner = at.min + vec2(pad, pad);
-    ui.painter().galley(corner, words, TEXT);
+    LabelSelectionState::label_text_selection(ui, &said, corner, words, TEXT, Stroke::NONE);
     focus_ring(ui, &said, at, R_MD);
     let id = message.id?;
     let said = said.on_hover_text("Click to react");

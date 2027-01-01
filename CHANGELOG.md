@@ -24,6 +24,7 @@ All notable changes to Veil. Dates are dd/mm/yyyy.
 - **An invite that has expired or is broken says so where you pasted it.**
 - **People, Chat and Security are redrawn.** Each has its main button at the foot, in reach of a
   thumb on the phone. Invite, the lobby and everyone in the call are short lists.
+- **Click anywhere on a LUT to use it.** Its star and remove buttons show once it is in use.
 - **The sharing bar says what you share** and whether your computer's sound goes with it.
 - **"End call for everyone" asks again first**, and the reasons a call ended are shorter. On the
   phone, the question before you leave tells a host what happens to everyone else.

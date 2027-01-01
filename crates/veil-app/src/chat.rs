@@ -57,6 +57,8 @@ impl Reaction {
 pub struct Message {
     /// None for a message from 0.1.11 and earlier, which takes no reactions.
     pub id: Option<u64>,
+    /// The sender's id in this call, which their avatar colour comes from. You are 0.
+    pub person: u32,
     pub from: String,
     pub mine: bool,
     /// Time into the call.
@@ -76,6 +78,7 @@ impl Call {
         let from = self.you().map(|p| p.name.clone()).unwrap_or_default();
         self.chat.push(Message {
             id: Some(id),
+            person: 0,
             from,
             mine: true,
             at: self.elapsed(now),
@@ -89,12 +92,20 @@ impl Call {
 
     /// A chat message from someone else, unread until the chat panel shows it. Dropped if a
     /// message with the same id is already shown.
-    pub fn receive(&mut self, from: String, id: Option<u64>, text: String, now: Instant) {
+    pub fn receive(
+        &mut self,
+        person: u32,
+        from: String,
+        id: Option<u64>,
+        text: String,
+        now: Instant,
+    ) {
         if id.is_some() && self.chat.iter().any(|m| m.id == id) {
             return;
         }
         self.chat.push(Message {
             id,
+            person,
             from,
             mine: false,
             at: self.elapsed(now),
@@ -177,7 +188,7 @@ mod tests {
 
     fn live_with_message(now: Instant) -> (Call, u64) {
         let mut call = Call::live("Call".into(), "Jo", false, now);
-        call.receive("Priya".into(), Some(7), "hello".into(), now);
+        call.receive(1, "Priya".into(), Some(7), "hello".into(), now);
         (call, 7)
     }
 
@@ -200,7 +211,7 @@ mod tests {
         let id = call.chat[0].id.unwrap();
         assert_eq!(call.outbox, [Action::Chat(id, "hi all".into())]);
         assert!(call.chat[0].mine);
-        call.receive("Priya".into(), Some(9), "hello".into(), now);
+        call.receive(1, "Priya".into(), Some(9), "hello".into(), now);
         assert_eq!(call.unread, 1);
         assert_eq!(call.chat[1].from, "Priya");
         assert!(!call.chat[1].mine);
@@ -214,12 +225,12 @@ mod tests {
     fn the_first_message_with_an_id_wins() {
         let now = Instant::now();
         let (mut call, id) = live_with_message(now);
-        call.receive("Sam".into(), Some(id), "I said hello".into(), now);
+        call.receive(1, "Sam".into(), Some(id), "I said hello".into(), now);
         assert_eq!(call.chat.len(), 1);
         assert_eq!(call.chat[0].from, "Priya");
         // Messages from older apps have no id and never clash.
-        call.receive("Old".into(), None, "a".into(), now);
-        call.receive("Old".into(), None, "a".into(), now);
+        call.receive(1, "Old".into(), None, "a".into(), now);
+        call.receive(1, "Old".into(), None, "a".into(), now);
         assert_eq!(call.chat.len(), 3);
     }
 
@@ -273,7 +284,7 @@ mod tests {
     fn old_messages_take_no_reactions() {
         let now = Instant::now();
         let mut call = Call::live("Call".into(), "Jo", false, now);
-        call.receive("Old".into(), None, "hi".into(), now);
+        call.receive(1, "Old".into(), None, "hi".into(), now);
         call.reacted(PRIYA, "Priya".into(), 0, "👍", true);
         assert!(call.chat[0].reactions.is_empty());
     }

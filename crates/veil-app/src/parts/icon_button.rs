@@ -71,6 +71,7 @@ pub struct IconButton<'a> {
     state: State,
     dot: Option<(Meaning, &'a str)>,
     joined: bool,
+    quiet: bool,
 }
 
 impl<'a> IconButton<'a> {
@@ -83,6 +84,7 @@ impl<'a> IconButton<'a> {
             state: State::Plain,
             dot: None,
             joined: false,
+            quiet: false,
         }
     }
 
@@ -121,6 +123,12 @@ impl<'a> IconButton<'a> {
     /// The leading half of a pair, with the arrow that opens its menu right after it.
     pub fn joined(mut self, joined: bool) -> Self {
         self.joined = joined;
+        self
+    }
+
+    /// A muted mark until the pointer or the keyboard is on it, for an action on every row.
+    pub fn quiet(mut self) -> Self {
+        self.quiet = true;
         self
     }
 
@@ -177,6 +185,7 @@ impl<'a> IconButton<'a> {
                 _ if !enabled => MUTED,
                 State::Device { on: false } => theme::DANGER_TEXT,
                 State::Selected(true) => theme::LINK,
+                _ if self.quiet && !response.hovered() && !response.has_focus() => MUTED,
                 _ => TEXT,
             };
             let painter = ui.painter();

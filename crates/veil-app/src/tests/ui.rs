@@ -56,6 +56,8 @@ pub struct Page {
     ids: Vec<NodeId>,
     focus: Option<NodeId>,
     painted: Vec<String>,
+    /// Where the last frame drew shapes that are not text.
+    drawn: Vec<egui::Rect>,
     commands: Vec<OutputCommand>,
 }
 
@@ -98,6 +100,7 @@ impl Page {
             ids: Vec::new(),
             focus: None,
             painted: Vec::new(),
+            drawn: Vec::new(),
             commands: Vec::new(),
         };
         page.settle();
@@ -125,7 +128,9 @@ impl Page {
         let mut output = self.ctx.run_ui(input, |ui| draw(app, ui));
         output.textures_delta.clear();
         self.painted.clear();
+        self.drawn.clear();
         for shape in &output.shapes {
+            self.drawn.push(shape.shape.visual_bounding_rect());
             collect_text(&shape.shape, &mut self.painted);
         }
         self.commands.append(&mut output.platform_output.commands);
@@ -216,6 +221,12 @@ impl Page {
         places
     }
 
+    /// Whether an icon or other shape is drawn inside `rect`.
+    pub fn draws_in(&self, rect: egui::Rect) -> bool {
+        let inside = |drawn: &egui::Rect| drawn.is_positive() && rect.contains_rect(*drawn);
+        self.drawn.iter().any(inside)
+    }
+
     /// Whether a switch, tick or choice is on.
     #[track_caller]
     pub fn is_on(&self, name: &str) -> bool {
@@ -252,6 +263,21 @@ impl Page {
             self.frame(vec![Event::PointerButton {
                 pos: at,
                 button,
+                pressed,
+                modifiers: Modifiers::NONE,
+            }]);
+        }
+        self.settle();
+    }
+
+    /// Presses at `from` and lets go at `to`.
+    pub fn drag(&mut self, from: Pos2, to: Pos2) {
+        self.frame(vec![Event::PointerMoved(from)]);
+        for (pos, pressed) in [(from, true), (to, false)] {
+            self.frame(vec![Event::PointerMoved(pos)]);
+            self.frame(vec![Event::PointerButton {
+                pos,
+                button: PointerButton::Primary,
                 pressed,
                 modifiers: Modifiers::NONE,
             }]);

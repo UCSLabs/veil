@@ -159,7 +159,7 @@ fn card(
             ui.set_width(ui.available_width());
             ui.spacing_mut().item_spacing = vec2(S3, S3);
             ui.horizontal_top(|ui| {
-                avatar(ui, 40.0, &waiting.name, waiting.name.as_bytes());
+                avatar(ui, 40.0, &waiting.name, &waiting.id.to_le_bytes());
                 ui.with_layout(column(rtl(ui)), |ui| {
                     ui.spacing_mut().item_spacing = vec2(S3, S1);
                     let name = text::label(ui, &waiting.name, Type::Button);
@@ -322,7 +322,7 @@ fn person_row(ui: &mut Ui, person: &Participant, role: &str, removable: bool) ->
     if removable {
         lane.end(S1);
         let at = lane.end(form.target());
-        removed = remove_button(ui, at, row.id, &person.name, over || form == Form::Phone);
+        removed = remove_button(ui, at, row.id, &person.name);
     }
     lane.end(S2);
 
@@ -347,22 +347,16 @@ fn person_row(ui: &mut Ui, person: &Participant, role: &str, removable: bool) ->
     (row, removed)
 }
 
-/// The cross that removes someone. It shows while the pointer is on their row or it has the
-/// keyboard, and always on the phone.
-fn remove_button(ui: &mut Ui, at: Rect, row: Id, name: &str, shown: bool) -> bool {
-    let key = row.with("remove-focus");
-    let focused = ui.data(|d| d.get_temp(key)).unwrap_or(false);
+/// The cross that removes someone. It is always drawn, as a tap on a touch screen cannot hover
+/// over the row first.
+fn remove_button(ui: &mut Ui, at: Rect, row: Id, name: &str) -> bool {
     let side = at.width();
     let place = Rect::from_center_size(pos2(at.center().x, at.center().y), vec2(side, side));
-    let mut inside = ui.new_child(UiBuilder::new().max_rect(place).layout(across(rtl(ui))));
-    if !shown && !focused {
-        inside.set_opacity(0.0);
-    }
+    let build = UiBuilder::new().id_salt(row.with("remove")).max_rect(place);
+    let mut inside = ui.new_child(build.layout(across(rtl(ui))));
     let label = format!("Remove {name}");
-    let button = IconButton::new(Icon::Close, &label).show(&mut inside);
-    if button.has_focus() != focused {
-        ui.data_mut(|d| d.insert_temp(key, button.has_focus()));
-        ui.ctx().request_repaint();
-    }
-    button.clicked()
+    IconButton::new(Icon::Close, &label)
+        .quiet()
+        .show(&mut inside)
+        .clicked()
 }
