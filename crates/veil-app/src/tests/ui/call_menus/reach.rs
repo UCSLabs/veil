@@ -1,7 +1,8 @@
 //! The menus and panels of the bar by keyboard alone, in a small window, and with large text.
 
 use eframe::egui::accesskit::{HasPopup, Node, Role};
-use eframe::egui::{FontId, Key, Modifiers, PointerButton, Rect, TextStyle, pos2, vec2};
+use eframe::egui::{Event, FontId, Key, Modifiers, PointerButton, Rect, TextStyle};
+use eframe::egui::{TouchDeviceId, TouchId, TouchPhase, pos2, vec2};
 
 use super::super::{Page, live, name_of, on_phone};
 use super::{device, in_call, person_menu};
@@ -191,6 +192,40 @@ fn the_phones_sheets_have_room_for_a_thumb() {
     }
     page.click("Done");
     page.expect_none("Face framing");
+}
+
+#[test]
+fn a_held_finger_opens_the_phones_person_sheet() {
+    let mut page = on_phone(live(true, &["Ana", "Bo"]));
+    let pos = page.centre("Bo");
+    let touch = |phase| Event::Touch {
+        device_id: TouchDeviceId(0),
+        id: TouchId(0),
+        phase,
+        pos,
+        force: None,
+    };
+    // What a phone sends for a finger: the touch, and the main button with it.
+    let button = |pressed| Event::PointerButton {
+        pos,
+        button: PointerButton::Primary,
+        pressed,
+        modifiers: Modifiers::NONE,
+    };
+    page.frame(vec![
+        touch(TouchPhase::Start),
+        Event::PointerMoved(pos),
+        button(true),
+    ]);
+    page.expect_none("Mute for me");
+    page.settle();
+    page.frame(vec![
+        touch(TouchPhase::End),
+        button(false),
+        Event::PointerGone,
+    ]);
+    page.settle();
+    page.expect("Mute for me");
 }
 
 #[test]
