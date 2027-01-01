@@ -1,10 +1,9 @@
-//! The slider behind `switch::level` and the volume rows of the older menus: its drawing, its
-//! keys and its whole percents.
+//! The slider behind `switch::level`: its drawing, its keys and its whole percents.
 //!
 //! Invariant: with room above 100%, the normal level holds the knob, so it is easy to find again.
 
 use eframe::egui::{
-    self, CornerRadius, Key, Rect, Response, Sense, Stroke, Ui, Vec2, WidgetInfo, pos2, vec2,
+    self, CornerRadius, Key, Rect, Response, Sense, Stroke, Ui, Vec2, WidgetInfo, pos2,
 };
 
 use super::layout::rtl;
@@ -28,15 +27,7 @@ fn gain_at(t: f32, max: f32) -> f32 {
     }
 }
 
-/// A slim slider: a track filled in the accent colour up to a round knob, with a mark at 100%
-/// when the slider goes past it. Drag, click, or use the arrow keys when focused.
-///
-/// It fills from the reading edge, so in a right-to-left `ui` it runs the other way.
-pub fn slider(ui: &mut Ui, gain: &mut f32, max: f32, width: f32, label: &str) -> Response {
-    slider_sized(ui, gain, max, vec2(width, 24.0), label)
-}
-
-/// [`slider`] with its own height, for the phone's larger touch target.
+/// A slider from 0 to `max`, `size` in all, which the phone makes taller to touch.
 pub fn slider_sized(ui: &mut Ui, gain: &mut f32, max: f32, size: Vec2, label: &str) -> Response {
     let mirrored = rtl(ui);
     let (rect, mut response) = ui.allocate_exact_size(size, Sense::click_and_drag());

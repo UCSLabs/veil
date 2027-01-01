@@ -48,6 +48,7 @@ fn back_key() -> Id {
 
 /// Gives a press of Android's back to the open overlay, which closes when it is next drawn in
 /// this frame. Returns false when none is open, so the press is still the caller's.
+#[cfg_attr(not(target_os = "android"), allow(dead_code))] // Only Android has a back gesture.
 pub fn take_back(ctx: &egui::Context) -> bool {
     let frame = ctx.cumulative_frame_nr();
     ctx.data_mut(|data| {

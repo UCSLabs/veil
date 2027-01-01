@@ -1,6 +1,6 @@
 //! One module per screen. Home is `home.rs` and the end-of-call screen `ended.rs`; the call screen is
 //! split into the stage and bottom bar (`call.rs`), the top bar (`call_top.rs`), the bar's
-//! menus (`call_menus.rs`), the bar's device controls (`controls.rs`), the
+//! menus (`bar_menus.rs`), the bar's device controls (`controls.rs`), the
 //! stats overlay (`stats.rs`) and the side panels (`panels.rs`, with Security in
 //! `security_panel.rs` and its group check in `group_check.rs`). Screen sharing's picker and
 //! stage are `share.rs`, its floating bar `share_bar.rs` and its sound controls
@@ -17,7 +17,6 @@ pub mod chat_panel;
 pub mod connection;
 pub mod controls;
 pub mod device_settings;
-pub mod dialog;
 pub mod effects;
 pub mod ended;
 pub mod firewall_note;
