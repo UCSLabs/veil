@@ -28,7 +28,7 @@ fn answered(open: fn() -> Page) -> (Page, PublicId) {
         panic!("not a full invite");
     };
     let host = invite.host;
-    page.app.nearby.pretend_answer(invite);
+    page.app.nearby.pretend_answer(found(), invite);
     page.settle();
     (page, host)
 }
@@ -73,6 +73,7 @@ fn an_unverified_host_is_named_as_such_before_anything_is_joined() {
         let (mut page, _) = answered(open);
         page.expect(NOT_VERIFIED);
         page.expect("Anyone on this network can announce a call.");
+        page.expect("Call a1a1a1a1");
         assert!(page.app.joining.is_none(), "only an answer joins");
         page.press(Modifiers::NONE, Key::Escape);
         page.expect_none(NOT_VERIFIED);

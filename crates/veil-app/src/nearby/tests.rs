@@ -147,6 +147,48 @@ fn the_code_takes_digits_only_and_enter_sends_it() {
 }
 
 #[test]
+fn a_whole_code_pasted_over_an_old_one_replaces_it() {
+    for (old, paste, new) in [
+        ("111111", "234 567", "234567"),
+        ("12", "345678", "345678"),
+        ("123456", "7", "123456"),
+        ("1234", "567", "123456"),
+    ] {
+        let mut bench = Bench::new(Form::Desktop, false);
+        let (mut typed, mut focus) = (String::from(old), true);
+        bench.nodes(|ui| {
+            code(ui, &call(1), &mut typed, &mut focus);
+        });
+        bench.type_text(paste);
+        bench.frame(|ui| {
+            code(ui, &call(1), &mut typed, &mut focus);
+        });
+        assert_eq!(typed, new, "{paste} over {old}");
+    }
+}
+
+#[test]
+fn cancelling_one_invite_keeps_the_search_and_its_calls() {
+    let mut nearby = Nearby::default();
+    nearby.pretend_found(&[call(1), call(2)]);
+    nearby.fetching = true;
+    let asked = nearby.generation.load(Ordering::Relaxed);
+    let mut bench = Bench::new(Form::Desktop, false);
+    let nodes = bench.nodes(|ui| {
+        nearby.ui(ui, |_| false);
+    });
+    bench.click(named(&nodes, "Cancel").rect.center());
+    bench.frame(|ui| {
+        nearby.ui(ui, |_| false);
+    });
+    assert!(!nearby.fetching);
+    assert_ne!(nearby.generation.load(Ordering::Relaxed), asked, "a late answer is dropped");
+    assert_eq!(nearby.calls().len(), 2);
+    let stop = nearby.stop.as_ref().expect("searching");
+    assert!(!stop.load(Ordering::Relaxed));
+}
+
+#[test]
 fn closing_a_question_never_agrees_to_it() {
     for form in FORMS {
         for name in ["Cancel", "Close"] {
@@ -157,16 +199,16 @@ fn closing_a_question_never_agrees_to_it() {
             });
             assert_eq!(answer, Answer::No);
             let mut bench = Bench::new(form, false);
-            let answer = press(&mut bench, name, |ui| confirm(ui, false));
+            let answer = press(&mut bench, name, |ui| confirm(ui, &call(0xa1), false));
             assert_eq!(answer, Answer::No);
         }
         let mut bench = Bench::new(form, false);
         bench.nodes(|ui| {
-            confirm(ui, false);
+            confirm(ui, &call(0xa1), false);
         });
         bench.press(Key::Escape);
         let mut answer = None;
-        bench.frame(|ui| answer = confirm(ui, false));
+        bench.frame(|ui| answer = confirm(ui, &call(0xa1), false));
         assert_eq!(answer, Some(Answer::No));
     }
 }
@@ -177,17 +219,18 @@ fn the_last_question_says_whether_you_verified_the_host() {
     for form in FORMS {
         let mut bench = Bench::new(form, false);
         let nodes = bench.nodes(|ui| {
-            confirm(ui, false);
+            confirm(ui, &call(0xa1), false);
         });
         let warning = named(&nodes, NOT_VERIFIED);
         assert!(warning.live && warning.role == Role::Heading);
         named(&nodes, detail);
-        let answer = press(&mut bench, "Continue", |ui| confirm(ui, false));
+        named(&nodes, "Call a1a1a1a1");
+        let answer = press(&mut bench, "Continue", |ui| confirm(ui, &call(0xa1), false));
         assert_eq!(answer, Answer::Yes(()));
 
         let mut bench = Bench::new(form, false);
         let nodes = bench.nodes(|ui| {
-            confirm(ui, true);
+            confirm(ui, &call(0xa1), true);
         });
         named(&nodes, "Verified host");
         assert!(nodes.iter().all(|node| node.name != NOT_VERIFIED));
@@ -215,6 +258,7 @@ fn a_failure_is_said_plainly_and_keeps_its_reason() {
         slot(ui, &shown);
     });
     assert!(named(&nodes, problem.say).live);
+    assert_eq!(named(&nodes, &problem.why).role, Role::Label);
     named(&nodes, "Find nearby calls");
 }
 
@@ -249,7 +293,7 @@ fn large_text_and_a_narrow_phone_stay_on_the_page() {
                 .contains(named(&nodes, "Get invite").rect.max)
         );
         let nodes = bench.nodes(|ui| {
-            confirm(ui, false);
+            confirm(ui, &call(0xa1), false);
         });
         inside(&bench, &nodes);
     }
@@ -296,7 +340,7 @@ fn a_mirrored_page_mirrors_all_but_the_code() {
         );
         for verified in [false, true] {
             bench.nodes(|ui| {
-                confirm(ui, verified);
+                confirm(ui, &call(0xa1), verified);
             });
         }
     }

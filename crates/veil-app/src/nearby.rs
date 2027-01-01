@@ -23,7 +23,8 @@ mod digits;
 mod view;
 
 type Rows = Arc<Mutex<Vec<(Found, Instant)>>>;
-type Reply = Arc<Mutex<Option<Result<veil_security::invite::Invite, Problem>>>>;
+/// The call that was asked, and what came back.
+type Reply = Arc<Mutex<Option<(Found, Result<veil_security::invite::Invite, Problem>)>>>;
 
 #[derive(Default)]
 pub struct Nearby {
@@ -33,8 +34,8 @@ pub struct Nearby {
     error: Arc<Mutex<Option<Problem>>>,
     fetching: bool,
     generation: Arc<AtomicU64>,
-    /// A fetched invitation waiting for the person to confirm its host.
-    confirm: Option<veil_security::invite::Invite>,
+    /// A fetched invitation waiting for the person to confirm its host, and the call it is for.
+    confirm: Option<(Found, veil_security::invite::Invite)>,
     /// The call picked from the list, waiting for the host's code.
     chosen: Option<Found>,
     code: String,
@@ -49,16 +50,21 @@ impl Drop for Nearby {
 }
 
 impl Nearby {
-    /// Cancel listening and discard stale discovery state when leaving Home.
-    pub fn stop(&mut self) {
+    /// Gives up on the invitation being fetched. The search and the calls it found stay.
+    fn cancel_fetch(&mut self) {
         self.generation.fetch_add(1, Ordering::Relaxed);
         self.fetching = false;
-        self.confirm = None;
-        self.chosen = None;
-        self.code.clear();
         if let Ok(mut answer) = self.answer.lock() {
             *answer = None;
         }
+    }
+
+    /// Cancel listening and discard stale discovery state when leaving Home.
+    pub fn stop(&mut self) {
+        self.cancel_fetch();
+        self.confirm = None;
+        self.chosen = None;
+        self.code.clear();
         if let Some(stop) = self.stop.take() {
             stop.store(true, Ordering::Relaxed);
         }
@@ -145,7 +151,7 @@ impl Nearby {
             if let Ok(mut answer) = answer.lock()
                 && generation.load(Ordering::Relaxed) == this_fetch
             {
-                *answer = Some(result);
+                *answer = Some((found, result));
             }
             ctx.request_repaint();
         });
@@ -165,13 +171,15 @@ impl Nearby {
     /// Takes what the host answered, if it has. An invitation still waits for the person.
     fn take_answer(&mut self) {
         let answer = self.answer.lock().ok().and_then(|mut answer| answer.take());
-        let Some(answer) = answer else { return };
+        let Some((found, answer)) = answer else {
+            return;
+        };
         self.fetching = false;
         match answer {
             Ok(invite) => {
                 // Stop listening, then ask before anything is sent to this host.
                 self.stop();
-                self.confirm = Some(invite);
+                self.confirm = Some((found, invite));
             }
             Err(problem) => {
                 if let Ok(mut error) = self.error.lock() {
@@ -207,6 +215,7 @@ impl Nearby {
         };
         match view::slot(ui, &shown) {
             Some(Pressed::Find) => self.search(ui.ctx().clone()),
+            Some(Pressed::Stop) if self.fetching => self.cancel_fetch(),
             Some(Pressed::Stop) => self.stop(),
             Some(Pressed::Pick(found)) => self.pick(found),
             None => {}
@@ -246,9 +255,9 @@ impl Nearby {
         ui: &egui::Ui,
         verified: impl Fn(&veil_security::PublicId) -> bool,
     ) -> Option<InviteLink> {
-        let known = verified(&self.confirm.as_ref()?.host);
-        let answer = view::confirm(ui, known)?;
-        let invite = self.confirm.take()?;
+        let (found, invite) = self.confirm.as_ref()?;
+        let answer = view::confirm(ui, found, verified(&invite.host))?;
+        let (_, invite) = self.confirm.take()?;
         matches!(answer, Answer::Yes(())).then_some(InviteLink::Full(invite))
     }
 }
@@ -303,10 +312,10 @@ impl Nearby {
         }
     }
 
-    /// As if the host had sent this invitation.
-    pub fn pretend_answer(&mut self, invite: veil_security::invite::Invite) {
+    /// As if the host of `found` had sent this invitation.
+    pub fn pretend_answer(&mut self, found: Found, invite: veil_security::invite::Invite) {
         if let Ok(mut answer) = self.answer.lock() {
-            *answer = Some(Ok(invite));
+            *answer = Some((found, Ok(invite)));
         }
     }
 }
