@@ -21,11 +21,11 @@ use eframe::egui::{Sense, Ui, UiBuilder, Vec2};
 
 use crate::icons::Icon;
 use crate::model::{Call, Participant};
-use crate::parts::layout::{Form, focus_ring_inside, form};
+use crate::parts::layout::{Form, form};
 use crate::parts::row::{Row, inset_group};
 use crate::parts::{menu, overlay, text};
 use crate::screens::bar_menus::{follow_keyboard, padded, volume};
-use crate::theme::{R_MD, S2, Type};
+use crate::theme::{S2, Type};
 use crate::volume::{Playback, VOICE_MAX};
 
 const WIDTH: f32 = 300.0;
@@ -83,7 +83,7 @@ impl Open {
 
 /// Opens the menu on a right-click, a long press or Enter on `response`. Returns the
 /// moderation choice made, if any. The menu reads in the direction of `ui`, which the person
-/// is drawn in. The caller names the response.
+/// is drawn in. The caller names the response and draws its focus ring.
 pub fn attach(
     ui: &Ui,
     response: &Response,
@@ -110,9 +110,7 @@ pub fn attach(
             pass: 0,
         });
     }
-    if open.is_none() && !response.has_focus() {
-        return None;
-    }
+    let mut open = open?;
     // Over the whole of the person, in their reading direction, and not cut off by their list.
     let ui = Ui::new(
         ctx.clone(),
@@ -122,8 +120,6 @@ pub fn attach(
             .max_rect(response.rect)
             .layout(*ui.layout()),
     );
-    focus_ring_inside(&ui, response, response.rect, R_MD);
-    let mut open = open?;
     let mut pick = None;
     let mut content = |ui: &mut Ui| {
         pick = content(ui, call, playback, person);

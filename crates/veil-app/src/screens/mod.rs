@@ -11,7 +11,6 @@ pub mod bar_menus;
 pub(crate) mod bento;
 pub(crate) mod cover;
 pub mod call;
-pub mod call_menus;
 pub mod call_top;
 pub mod chat_panel;
 pub mod connection;

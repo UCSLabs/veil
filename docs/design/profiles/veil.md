@@ -43,14 +43,16 @@ connection setup, in the corner across from Settings.
 
 ## Action bar (the control bar)
 
-Groups, left to right: **media** (microphone, camera, share screen, reactions) · divider ·
-**conversation** (chat, people, more) · **Leave** apart, as the danger button with its label.
+Groups, left to right: **media** (microphone, camera, share screen, effects, reactions) · divider ·
+**conversation** (chat, people, more) · **Leave** apart, as the danger button with its label. On the
+phone, where six 48-point buttons share a row, Leave is its icon alone, with its name for screen
+readers and in the tooltip: an exception to BAR-02. Share is in the phone's header.
 
 | ID | Rule |
 |---|---|
 | VEIL-01 | Microphone off: `danger-tint` fill with the crossed microphone in `danger-text`. |
 | VEIL-02 | Chat unread: `link` dot. Someone in the lobby: `warn` dot on People. |
-| VEIL-03 | The arrows beside the microphone and the camera, and Effects, each open a side panel. One panel is open at a time. Data use is in the Video panel and in More. |
+| VEIL-03 | The arrows beside the microphone and the camera, and Effects, each open a side panel. Effects is on the bar because people change it during a call. One panel is open at a time, and Escape closes it. Data use is in the Video panel and in More. |
 | VEIL-09 | Nothing is laid over a picture that can stand beside it. On Pre-join the preview has nothing on it but what is wrong with it; in a call, only names, the notes and the menu on a person. |
 
 ## Call view
@@ -60,7 +62,7 @@ Groups, left to right: **media** (microphone, camera, share screen, reactions) �
 | VEIL-04 | Header: call title, lock (`success` when encrypted, opens Security), timer, and the Demo chip in demo calls. Nothing else. |
 | VEIL-05 | Each person is a media card: avatar when the camera is off, name label with the crossed microphone when muted, named "Muted" for screen readers. "(You)" after your own name. |
 | VEIL-06 | Whoever is speaking gets the 2 px `success` ring. Never more than the active speakers. |
-| VEIL-07 | Tiles are never taller than 4:3. |
+| VEIL-07 | A tile keeps the shape of its picture, so an upright phone is a tall card. With no camera on, tiles are equal and never taller than 4:3. |
 | VEIL-08 | Demo calls always show the Demo chip (`warn-tint`, "Demo"). Never a banner. |
 
 ## Extra parts
@@ -103,8 +105,8 @@ Groups, left to right: **media** (microphone, camera, share screen, reactions) �
 Where `veil-app` does not yet match the core and this profile:
 
 - Motion timings are not in the code.
-- Avatars use the core's five colours, picked by the person's ID on tiles, People and Security. The
-  lobby, pre-join and asks to verify still pick by the display name, and chat by the sender's.
+- Avatars use the core's five colours, picked by the person's ID. Pre-join picks yours by your
+  name, as you have no ID before the call.
 - The phone's call header also holds Share and Flip (`mobile/call.rs`), beyond VEIL-04.
 - Dark only. `theme/tokens.rs` has no light values and there is no System · Light · Dark
   setting (COL-06). The logo is fixed white (`LOGO`), so it would vanish in light (COL-07).

@@ -7,15 +7,13 @@ mod effects;
 mod focus;
 mod home;
 mod invite;
-mod leave;
+pub(crate) mod leave;
 mod more;
 mod panel;
 mod people;
 mod prejoin;
 mod share;
-pub mod sheet;
 mod waiting;
-pub(crate) mod widgets;
 
 #[cfg(target_os = "android")]
 use crate::theme;

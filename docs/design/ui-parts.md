@@ -13,8 +13,7 @@ guidelines and that profile.
 1. **Own your files, and only those.** The [table](#who-owns-which-file) gives each file one owner.
    If you need a change in a file you do not own, report it to the coordinator. Do not make it.
 2. **The shared files are frozen**: `parts/`, `theme.rs`, `theme/`, `widgets.rs`, `icons.rs`,
-   `logo.rs`, `mobile.rs`, `mobile/widgets.rs`, `mobile/sheet.rs`,
-   `screens/call_menus.rs`, `screens/mod.rs`, `lib.rs`, `app.rs`, `tests/ui.rs`. The old widgets
+   `logo.rs`, `mobile.rs`, `screens/mod.rs`, `lib.rs`, `app.rs`, `tests/ui.rs`. The old widgets
    are gone: a screen that needs a control takes it from `parts/`.
 3. **A new file goes under a file you own**, as its submodule (`screens/share.rs` owns
    `screens/share/`). Then no list of modules changes.
@@ -123,8 +122,9 @@ pop-up from a menu: egui keeps only one.
 | `page::page(ui, id, title, back, width, add) -> bool` | Settings and Connection. Width is `page::PAGE_WIDTH` 600, or `page::WIDE` 960 for a page of columns. True when back was pressed |
 | `page::columns(ui, share, \|ui, Half\| ..)` | Two columns in a wide desktop window, one after the other elsewhere. `draw` runs for `Half::First`, then `Half::Second`. `page::is_wide` says which it will be |
 | `page::back_link(ui, to) -> Response` | The same arrow elsewhere |
-| `page::side_panel(ui, id, title, close, add) -> bool` | People, Chat, Security, Audio, Video, Effects. False once closed. Draw it before the stage |
+| `page::side_panel(ui, id, title, close, enter, add) -> bool` | People, Chat, Security, Audio, Video, Effects. False once closed. `enter` moves the keyboard into it, for one opened by keyboard. Draw it before the stage |
 | `overlay::overlay(&ui, id, title, close, width, add) -> bool` | A dialog, or a sheet on the phone. False once closed. Width is `overlay::DIALOG` 440. Closing must mean that nothing happened |
+| `overlay::question(...) -> bool` | The same, but a press on the dimmed page does nothing. Only for a question that opens by itself and where closing is an answer: the relay question, where closing leaves the call |
 
 New icons: `Settings`, `More`, `Calendar`, `Plus`, `Edit`, `Search`, `Clock`, `Warn`, `Qr`,
 `Delete`, `Pin`, `FullScreen`.

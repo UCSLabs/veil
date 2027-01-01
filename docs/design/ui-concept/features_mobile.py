@@ -133,7 +133,7 @@ add("F07 Focus · phone", screen(kids + call_bar()))
 host = call_header(demo=False) + own(92, 420) + [
     centre(528, "Waiting for others", 20, 600, TEXT),
     centre(558, "Each link lets one person in.", 14),
-    centre(580, "Copy a fresh one for each guest.", 14)]
+    centre(580, "A new one is made after each use.", 14)]
 for i, (g, label, fill) in enumerate([("copy", "Copy link", ACCENT), ("qr", "QR code", RAISED),
                                       ("share", "Share", RAISED)]):
     cx = MW / 2 - 80 + i * 80

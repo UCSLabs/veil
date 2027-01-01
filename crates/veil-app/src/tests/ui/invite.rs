@@ -3,7 +3,7 @@
 
 use eframe::egui::{self, vec2};
 
-use super::{Page, hosting, live, name_of, on_phone};
+use super::{Page, hosting, live, name_of, on_phone, waiting};
 use crate::model::{Action, CallStatus, Reachable, RouterPort, WayIn};
 
 #[test]
@@ -27,12 +27,17 @@ fn a_host_alone_gets_the_invite_on_the_stage() {
     let mut page = Page::desktop();
     let mut call = live(true, &[]);
     call.nearby_code = String::from("123 456");
+    // As long as a real one, so that not all of it fits on the card.
+    call.invite = String::from("veil:7Hq2k4Fz91LdTheSecretPart");
     page.show_call(call);
     page.expect("Waiting for others to join");
     page.expect("Nearby code 123 456");
-    page.expect("Each link lets one person in.");
+    page.expect("Each link lets one person in. A new one is made after each use.");
+    page.hover("Copy invite link");
+    page.expect("You still decide who gets in");
+    page.expect_none("TheSecretPart");
     page.click("Copy invite link");
-    assert_eq!(page.copied(), Some("veil:short"));
+    assert_eq!(page.copied(), Some("veil:7Hq2k4Fz91LdTheSecretPart"));
     page.expect("Invite link copied. It lets one person in.");
 }
 
@@ -109,8 +114,9 @@ fn the_qr_code_holds_the_full_invite_and_closes() {
     page.show_call(live(true, &[]));
     page.click("QR code");
     // In view as soon as it opens: nothing is scrolled first.
-    page.click("Copy link");
+    page.click("Copy full link");
     assert_eq!(page.copied(), Some("veil:full-invite"));
+    page.expect("Full invite link copied. It lets one person in.");
     page.click("Close (Esc)");
     page.expect_none("Scan with a phone");
 }
@@ -129,9 +135,9 @@ fn the_qr_dialog_fits_a_small_window() {
         crate::invite_qr::open(&page.ctx);
         page.settle();
         // In view, not only found by scrolling to it.
-        let copy = page.rect("Copy link");
+        let copy = page.rect("Copy full link");
         assert!(copy.bottom() <= height - 24.0, "{copy:?} in {height}");
-        page.click("Copy link");
+        page.click("Copy full link");
         assert_eq!(page.copied(), Some(full.as_str()));
         // Pressing Escape is the same as closing it.
         page.press(egui::Modifiers::NONE, egui::Key::Escape);
@@ -306,6 +312,20 @@ fn the_host_opens_the_invite_sheet_from_the_menu() {
 }
 
 #[test]
+fn back_closes_the_invite_sheet_and_copy_stays_in_reach() {
+    let mut page = on_phone(live(true, &[]));
+    page.size = vec2(360.0, 420.0);
+    page.settle();
+    page.click("QR code");
+    let copy = page.rect("Copy link");
+    assert!(copy.bottom() <= 420.0 && copy.height() >= 44.0, "{copy:?}");
+    page.expect("Until the call ends");
+    assert!(crate::parts::overlay::take_back(&page.ctx));
+    page.settle();
+    assert!(!page.view().mobile_invite);
+}
+
+#[test]
 fn the_phones_sheet_has_the_code_the_switch_the_warning_and_copy() {
     for height in [1100.0, 640.0] {
         let mut call = live(true, &[]);
@@ -321,6 +341,11 @@ fn the_phones_sheet_has_the_code_the_switch_the_warning_and_copy() {
         assert_eq!(page.asked(), [Action::InviteUntilEnd(true)]);
         page.click("Copy link");
         assert_eq!(page.copied(), Some("veil:short"));
+        page.click("Copy full link");
+        assert_eq!(page.copied(), Some("veil:full-invite"));
+        page.view().call.invite = String::from("veil:full-invite");
+        page.settle();
+        page.expect_none("Copy full link");
     }
 }
 
@@ -332,4 +357,37 @@ fn the_phones_invite_buttons_are_large_enough_to_touch() {
         let at = node.and_then(|node| node.bounds()).expect(name);
         assert!(at.x1 - at.x0 >= 44.0 && at.y1 - at.y0 >= 44.0, "{at:?}");
     }
+}
+
+#[test]
+fn letting_someone_in_comes_before_copying_the_link() {
+    for phone in [false, true] {
+        let mut page = if phone {
+            on_phone(live(true, &[]))
+        } else {
+            Page::desktop()
+        };
+        page.show_call(live(true, &[]));
+        assert_eq!(page.accents(), 1, "copy");
+        let copy = page.rect(if phone { "Copy link" } else { "Copy invite link" });
+        page.view().call.lobby.push(waiting(8, "Priya"));
+        page.settle();
+        let accent = |(at, fill): &(egui::Rect, egui::Color32)| {
+            *fill == crate::theme::ACCENT && at.intersects(copy)
+        };
+        assert!(!page.drawn.iter().any(accent));
+        assert_eq!(page.accents(), 1, "Admit");
+    }
+}
+
+#[test]
+fn the_qr_dialog_offers_no_copy_before_there_is_a_link() {
+    let mut page = Page::desktop();
+    let mut call = live(true, &[]);
+    call.invite_full.clear();
+    page.show_call(call);
+    crate::invite_qr::open(&page.ctx);
+    page.settle();
+    page.expect("The full invitation is not ready yet.");
+    page.expect_none("Copy full link");
 }

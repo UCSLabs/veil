@@ -2,8 +2,9 @@
 //! `switch::level` or `switch::segmented`.
 //!
 //! Invariants:
-//! - A menu never opens another pop-up: egui keeps one open, so the first would vanish. Show a
-//!   second page in the same menu, with [`back`] at its top.
+//! - A menu never opens another pop-up, such as a drop-down: egui keeps one open per window
+//!   (`Memory::popups`), so the menu would vanish and the choice with it. That is why the call's
+//!   menus first shipped broken in 0.1.6. Show the choices as rows in the menu itself.
 //! - It closes on Escape and on a press outside. A row that acts calls `ui.close()` itself, so
 //!   switches and levels can be changed without the menu going away.
 

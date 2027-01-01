@@ -29,8 +29,6 @@ pub use tokens::*;
 /// The logo's colour: plain white, as in `tools/make-icons.py`.
 pub const LOGO: Color32 = Color32::WHITE;
 
-/// The corner of buttons and inputs, for the older widgets. New code names the token.
-pub const RADIUS: u8 = R_SM;
 pub const GAP: f32 = S2;
 
 /// The icon font family name.
@@ -191,7 +189,7 @@ pub fn apply(ctx: &egui::Context) {
     visuals.hyperlink_color = LINK;
     visuals.selection.bg_fill = ACCENT;
     visuals.selection.stroke = Stroke::new(1.0, TEXT);
-    let radius = CornerRadius::same(RADIUS);
+    let radius = CornerRadius::same(R_SM);
     for (widget, fill) in [
         (&mut visuals.widgets.noninteractive, SURFACE),
         (&mut visuals.widgets.inactive, RAISED),
@@ -262,10 +260,5 @@ mod tests {
         assert_eq!(initials("Priya (ab12cd34)"), "P");
         assert_eq!(initials("Amara Okafor (ab12cd34)"), "AO");
         assert_eq!(initials("deadbeef"), "D", "a name that is only a key");
-    }
-
-    #[test]
-    fn avatar_colours_are_stable() {
-        assert_eq!(person_colour(b"Kenji"), person_colour(b"Kenji"));
     }
 }

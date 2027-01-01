@@ -16,6 +16,7 @@
 pub mod button;
 pub mod chip;
 pub mod field;
+pub mod hint;
 pub mod icon_button;
 pub mod layout;
 pub mod menu;

@@ -14,6 +14,8 @@
 //! - Change only opens the picker. What you share stays the same until you choose something
 //!   else, and Cancel leaves it alone. Those watching never see the picker (`share.rs`).
 //! - Closing the bar's window hides it. Only Stop stops the share.
+//! - Its place is worked out once for each share. What it says, and so its width, may change,
+//!   and asking for another place then would take it from where you dragged it.
 //!
 //! shortcut: the bar assumes the screen holding Veil starts at the desktop's origin, so on some
 //! multi-screen layouts it opens on another screen. It can be dragged.
@@ -23,18 +25,19 @@
 use std::time::Duration;
 
 use eframe::egui::{
-    self, CursorIcon, Id, Rect, Response, Role, Sense, Stroke, Ui, UiBuilder, ViewportBuilder,
+    self, CursorIcon, Id, Pos2, Rect, Response, Role, Sense, Stroke, Ui, UiBuilder, ViewportBuilder,
     ViewportCommand, ViewportId, WidgetInfo, pos2, vec2,
 };
 
 use crate::app::VeilApp;
 use crate::parts::button::{Button, Size};
 use crate::parts::layout::{Lane, across, form, rtl};
-use crate::parts::switch;
 use crate::parts::slider::percent;
+use crate::parts::switch;
 use crate::parts::text::{self, Place};
 use crate::screens::share::dock::{button_width, divider, slot, sound_switch, sound_width};
 use crate::screens::share::what::{self, What};
+use crate::screens::share_sound::why_silent;
 use crate::share::{ShareBar, SoundState};
 use crate::theme::{self, MUTED, S1, S2, S3, S5, TEXT, Type};
 use crate::volume::SPEAKER_MAX;
@@ -56,6 +59,9 @@ const BAR_W: f32 = 4.0;
 const BAR_GAP: f32 = 2.0;
 const METER_W: f32 = BARS as f32 * (BAR_W + BAR_GAP) - BAR_GAP;
 const RETRY: Duration = Duration::from_millis(100);
+/// Below the menu bar of a Mac, which is up to 37 tall and covers a window under it.
+const TOP: f32 = if cfg!(target_os = "macos") { 48.0 } else { S5 };
+const INCLUDE: &str = "Your computer's sound is not shared. Press Change to include it.";
 
 /// The computer sound going out with the share.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -121,7 +127,28 @@ impl Widths {
     }
 }
 
+/// Where the bar opens: the top of the screen, in the middle. The first answer is kept.
+fn place(ctx: &egui::Context, width: f32) -> Pos2 {
+    if let Some(at) = ctx.data(|data| data.get_temp::<Pos2>(place_id())) {
+        return at;
+    }
+    let monitor = ctx.input(|i| i.viewport().monitor_size);
+    let at = pos2((monitor.map_or(1_920.0, |m| m.x) - width) / 2.0, TOP);
+    if monitor.is_some() {
+        ctx.data_mut(|data| data.insert_temp(place_id(), at));
+    }
+    at
+}
+
+fn place_id() -> Id {
+    Id::unique("veil-share-bar-place")
+}
+
 pub fn show(app: &VeilApp, ctx: &egui::Context) {
+    if !app.share.is_sharing() {
+        ctx.data_mut(|data| data.remove::<Pos2>(place_id()));
+        return;
+    }
     if !app.share.is_sharing() || app.share.bar_hidden() || ctx.embed_viewports() {
         return;
     }
@@ -133,28 +160,26 @@ pub fn show(app: &VeilApp, ctx: &egui::Context) {
         UiBuilder::new().invisible(),
     );
     let size = Widths::of(&measure, what, app.share.sound.state().is_on()).window();
-    let monitor = ctx
-        .input(|i| i.viewport().monitor_size)
-        .unwrap_or(vec2(1_920.0, 1_080.0));
     let title = TITLE;
     let builder = ViewportBuilder::default()
         .with_title(title)
         .with_inner_size(size)
-        .with_position(pos2((monitor.x - size.x) / 2.0, S5))
+        .with_position(place(ctx, size.x))
         .with_decorations(false)
         .with_resizable(false)
         .with_taskbar(false)
         .with_always_on_top();
     let control = app.share.bar();
+    let silent = why_silent(app.share.sound.known_support(), INCLUDE);
     ctx.show_viewport_deferred(
         ViewportId::from_hash_of("veil-share-bar"),
         builder,
-        move |ui, _class| contents(ui, &control, what),
+        move |ui, _class| contents(ui, &control, what, silent),
     );
 }
 
 /// The bar's window: draws the bar and does what was pressed.
-fn contents(ui: &mut Ui, control: &ShareBar, what: What) {
+fn contents(ui: &mut Ui, control: &ShareBar, what: What, silent: &str) {
     let ctx = ui.ctx().clone();
     if control.keep_out_of_capture(TITLE) {
         ctx.request_repaint_after(RETRY);
@@ -165,7 +190,7 @@ fn contents(ui: &mut Ui, control: &ShareBar, what: What) {
         ctx.request_repaint_after(Duration::from_millis(200));
     }
     let mut close = ui.input(|i| i.viewport().close_requested());
-    match draw(ui, what, sound) {
+    match draw(ui, what, sound, silent) {
         None => {}
         Some(Pressed::Drag) => ctx.send_viewport_cmd(ViewportCommand::StartDrag),
         Some(Pressed::Mute(muted)) => control.sound().set_muted(muted),
@@ -189,8 +214,9 @@ fn contents(ui: &mut Ui, control: &ShareBar, what: What) {
     }
 }
 
-/// One frame of the bar across the whole of `ui`, and what was pressed.
-fn draw(ui: &mut Ui, what: What, sound: Option<Sound>) -> Option<Pressed> {
+/// One frame of the bar across the whole of `ui`, and what was pressed. `silent` says why there
+/// is no `sound`.
+fn draw(ui: &mut Ui, what: What, sound: Option<Sound>, silent: &str) -> Option<Pressed> {
     let frame = egui::Frame::new()
         .fill(theme::SURFACE)
         .stroke(Stroke::new(1.0, theme::LINE));
@@ -214,7 +240,7 @@ fn draw(ui: &mut Ui, what: What, sound: Option<Sound>) -> Option<Pressed> {
                 split(ui);
                 match sound {
                     Some(sound) => pressed = pressed.or(sound_group(ui, sound)),
-                    None => no_sound(ui, &widths),
+                    None => no_sound(ui, &widths, silent),
                 }
                 split(ui);
                 pressed.or(buttons(ui))
@@ -256,10 +282,16 @@ fn status(ui: &mut Ui, what: What, widths: &Widths) -> Response {
     let words = what.words();
     response.widget_info(|| WidgetInfo::labeled(Role::Label, true, words));
     live(ui, rect, words);
-    response.on_hover_cursor(CursorIcon::Grab).on_hover_text(
-        "Only you see this bar. It is kept out of what you share, and hiding it does not \
-             stop the share.",
-    )
+    // Only Windows keeps a window out of captures (`veil_media::screen`).
+    response
+        .on_hover_cursor(CursorIcon::Grab)
+        .on_hover_text(if cfg!(windows) {
+            "Only you see this bar. It is kept out of what you share, and hiding it does not \
+             stop the share."
+        } else {
+            "People see this bar if you share the whole screen. Hiding it does not stop the \
+             share."
+        })
 }
 
 /// The red dot and the `words` that say you are sharing, in `rect`.
@@ -274,9 +306,8 @@ pub(crate) fn live(ui: &Ui, rect: Rect, words: &str) {
 }
 
 /// Says that your computer's sound is not going out.
-fn no_sound(ui: &mut Ui, widths: &Widths) {
+fn no_sound(ui: &mut Ui, widths: &Widths, hint: &str) {
     let size = vec2(widths.sound, widths.height);
-    let hint = "Your computer's sound is not shared. Press Change to include it.";
     quiet(ui, size, "Sound off", Type::Secondary, hint);
 }
 
@@ -355,7 +386,7 @@ fn buttons(ui: &mut Ui) -> Option<Pressed> {
         ),
         (
             Button::secondary("Hide")
-                .hint("Hide this bar. You keep sharing; change or stop it from the call window."),
+                .hint("Hide this bar. You keep sharing; stop it from the call window."),
             Pressed::Hide,
         ),
         (Button::danger("Stop").hint("Stop sharing"), Pressed::Stop),

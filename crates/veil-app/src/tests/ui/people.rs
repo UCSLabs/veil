@@ -161,3 +161,9 @@ impl Page {
         self.settle();
     }
 }
+
+#[test]
+fn the_remove_cross_is_drawn_before_the_pointer_comes_near() {
+    let page = hosting(live(true, &["Ana"]));
+    assert!(page.draws_in(page.rect("Remove Ana")));
+}

@@ -17,7 +17,7 @@ fn rect(node: &Node) -> Rect {
 }
 
 /// Whether the keyboard is on the control called `name`.
-fn has_keyboard(page: &Page, name: &str) -> bool {
+pub(super) fn has_keyboard(page: &Page, name: &str) -> bool {
     let focused = page.ctx.memory(|memory| memory.focused());
     let response = focused.and_then(|id| page.ctx.read_response(id));
     let node = page.node(name).map(rect);
@@ -27,7 +27,7 @@ fn has_keyboard(page: &Page, name: &str) -> bool {
 }
 
 #[track_caller]
-fn tab_to(page: &mut Page, name: &str) {
+pub(super) fn tab_to(page: &mut Page, name: &str) {
     for _ in 0..60 {
         if has_keyboard(page, name) {
             return;
@@ -37,7 +37,7 @@ fn tab_to(page: &mut Page, name: &str) {
     panic!("Tab never reaches {name:?}");
 }
 
-fn key(page: &mut Page, key: Key) {
+pub(super) fn key(page: &mut Page, key: Key) {
     page.press(Modifiers::NONE, key);
 }
 

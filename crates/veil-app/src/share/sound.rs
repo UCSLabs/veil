@@ -1,4 +1,4 @@
-//! Computer sound for a screen share: the capture thread behind "Include computer sound".
+//! Computer sound for a screen share: the capture thread behind the picker's "Computer sound" switch.
 //!
 //! Purpose: while a share includes sound, reads what the computer plays (without Veil's own
 //! call, `veil_media::system_sound`) 20 ms at a time, applies the sharer's level and mute, and
@@ -112,6 +112,11 @@ impl SoundShare {
 
     pub fn state(&self) -> Arc<SoundState> {
         self.state.clone()
+    }
+
+    /// What [`Self::support`] has found so far, without starting to look.
+    pub fn known_support(&self) -> Option<SoundSupport> {
+        lock(&self.support).clone()
     }
 
     /// Whether this computer can share its sound; `None` while that is being found out, off

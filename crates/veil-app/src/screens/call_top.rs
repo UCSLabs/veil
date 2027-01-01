@@ -8,15 +8,17 @@
 
 use std::time::Instant;
 
-use eframe::egui::{Color32, Frame, Margin, Panel as Edge, Role, Sense, Ui, WidgetInfo, vec2};
+use eframe::egui::{
+    Color32, Frame, Margin, Panel as Edge, Response, Role, Sense, Ui, WidgetInfo, vec2,
+};
 
 use crate::icons::Icon;
 use crate::model::{CallStatus, clock};
 use crate::parts::chip;
 use crate::parts::layout::{Form, bar, fill_for, focus_ring, form};
 use crate::parts::text::{self, Place};
-use crate::screens::call::{CallView, toggle};
-use crate::screens::panels::Panel;
+use crate::screens::call::CallView;
+use crate::screens::panels::{Panel, toggled_by};
 use crate::theme::{self, MUTED, PAGE, R_SM, S3, S4, S6, SPEAKING, TEXT, Type};
 
 const HEIGHT: f32 = 64.0;
@@ -51,9 +53,8 @@ pub fn facts(view: &mut CallView, ui: &mut Ui, now: Instant, room: f32) {
         rest += S4 + 2.0 * S3 + line("Demo", Type::Small);
     }
     title(ui, &view.call.title, (room - rest).max(TITLE));
-    if lock(ui, &view.call.status, view.panel == Some(Panel::Security)) {
-        view.panel = toggle(view.panel, Panel::Security);
-    }
+    let lock = lock(ui, &view.call.status, view.panel == Some(Panel::Security));
+    toggled_by(view, &lock, Panel::Security);
     time(ui, &clock);
     if view.call.demo {
         ui.add_space(S4);
@@ -78,8 +79,8 @@ fn title(ui: &mut Ui, title: &str, room: f32) {
     }
 }
 
-/// The lock. True when pressed.
-fn lock(ui: &mut Ui, status: &CallStatus, open: bool) -> bool {
+/// The lock, which opens Security.
+fn lock(ui: &mut Ui, status: &CallStatus, open: bool) -> Response {
     let secure = matches!(status, CallStatus::Live | CallStatus::Reconnecting);
     let (name, hint, ink) = if secure {
         (
@@ -102,7 +103,7 @@ fn lock(ui: &mut Ui, status: &CallStatus, open: bool) -> bool {
     ui.painter().rect_filled(rect, R_SM, fill);
     Icon::Lock.paint(ui.painter(), rect.center(), 16.0, ink);
     focus_ring(ui, &response, rect, R_SM);
-    response.on_hover_text(hint).clicked()
+    response.on_hover_text(hint)
 }
 
 /// The call time in a box as wide as its widest digits, so what follows does not move.

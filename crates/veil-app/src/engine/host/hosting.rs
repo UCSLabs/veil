@@ -230,6 +230,11 @@ impl Hosting {
                     Some(Command::Act(Action::HandOver(pick))) if self.persistent => {
                         self.start_handover(&mut handing, pick, false);
                     }
+                    Some(Command::Act(Action::StayHost)) => self.shared.update(|view| {
+                        if view.handover.stage == Stage::Failed {
+                            view.handover.stage = Stage::Idle;
+                        }
+                    }),
                     Some(Command::Act(said @ (Action::Chat(..) | Action::React(..)))) => {
                         self.session.say(&said).await;
                     }

@@ -69,6 +69,8 @@ fn sheet(view: &mut CallView, app: &mut VeilApp, ui: &mut Ui) -> bool {
         }
         if Row::new("Call stats").nav(ui).clicked() {
             view.stats = true;
+            // An open panel is in the stage's place, and the stats are over the stage.
+            view.panel = None;
             ui.close();
         }
         if Row::new("Connection report").nav(ui).clicked() {

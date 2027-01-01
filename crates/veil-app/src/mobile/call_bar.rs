@@ -1,9 +1,11 @@
 //! The phone's floating call bar: microphone, camera, chat, people, more and leave. Share is in
 //! the header and in More. What it opens, and the strip that shows a share's sound, are in `share.rs`.
 //!
-//! Invariant: six 48-point buttons fit a phone 360 points wide, so the gaps give way first.
+//! Invariants:
+//! - Six 48-point buttons fit a phone 360 points wide, so the gaps give way first.
+//! - The bar is as wide as its buttons and in the middle (BAR-01), also on a wide screen.
 
-use eframe::egui::{self, Color32, Frame, Margin, Role, Sense, WidgetInfo, vec2};
+use eframe::egui::{self, Color32, Frame, Margin, Rect, Role, Sense, UiBuilder, WidgetInfo, vec2};
 
 use super::{more, share};
 use crate::app::VeilApp;
@@ -31,13 +33,21 @@ pub fn show(view: &mut CallView, app: &mut VeilApp, ui: &mut egui::Ui) -> bool {
         }))
         .show(ui, |ui| {
             share::strip(app, ui);
-            controls::group(ui, |ui| {
-                let gap = (ui.available_width() - BUTTONS * SIDE) / (BUTTONS - 1.0);
+            // The margins and the edge of `controls::group`.
+            let around = 2.0 * (S2 + 1.0);
+            let room = ui.available_width() - around - BUTTONS * SIDE;
+            let gap = (room / (BUTTONS - 1.0)).clamp(0.0, S3);
+            let width = BUTTONS * SIDE + (BUTTONS - 1.0) * gap + around;
+            let row = vec2(ui.available_width(), SIDE + around);
+            let (row, _) = ui.allocate_exact_size(row, Sense::hover());
+            let bar = Rect::from_center_size(row.center(), vec2(width, row.height()));
+            let mut ui = ui.new_child(UiBuilder::new().max_rect(bar));
+            controls::group(&mut ui, |ui| {
                 ui.allocate_ui_with_layout(
                     vec2(ui.available_width(), SIDE),
                     across(rtl(ui)),
                     |ui| {
-                        ui.spacing_mut().item_spacing.x = gap.clamp(0.0, S3);
+                        ui.spacing_mut().item_spacing.x = gap;
                         controls::mic(app, ui, false);
                         controls::camera(app, ui, false);
                         controls::chat(view, "Chat", ui);

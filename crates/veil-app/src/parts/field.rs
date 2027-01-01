@@ -20,6 +20,7 @@ pub struct Field<'a> {
     hint: &'a str,
     error: Option<&'a str>,
     submit: Option<(&'a str, bool)>,
+    submit_hint: &'a str,
     limit: usize,
 }
 
@@ -40,6 +41,7 @@ impl<'a> Field<'a> {
             hint: "",
             error: None,
             submit: None,
+            submit_hint: "",
             limit: usize::MAX,
         }
     }
@@ -59,6 +61,12 @@ impl<'a> Field<'a> {
     /// A button at the end of the field, such as "Join".
     pub fn submit(mut self, label: &'a str, enabled: bool) -> Self {
         self.submit = Some((label, enabled));
+        self
+    }
+
+    /// The tooltip of the button at the end.
+    pub fn submit_hint(mut self, hint: &'a str) -> Self {
+        self.submit_hint = hint;
         self
     }
 
@@ -153,6 +161,7 @@ impl<'a> Field<'a> {
             let place = place.shrink2(vec2(0.0, S1));
             let button = Button::secondary(label)
                 .size(Size::Compact)
+                .hint(self.submit_hint)
                 .enabled(enabled);
             let pressed = button
                 .show_in(ui, place, response.id.with("submit"))
