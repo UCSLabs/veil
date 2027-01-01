@@ -18,8 +18,9 @@ All notable changes to Veil. Dates are dd/mm/yyyy.
   the desktop is slightly larger. The screen after a call shows the logo, why the call ended and
   one button, and on the phone that button is within reach of your thumb.
 - **Home is one column with one main button**, New call, on desktop and phone. The first time, it
-  asks for your name and offers a demo call. The chip in the corner names your connection setup and
-  switches to another. A newer Veil shows in the other corner.
+  asks for your name, and on desktop it offers a demo call. The chip in the corner names your
+  connection setup and switches to another. A newer Veil shows in the other corner on desktop, and
+  above your name on the phone.
 - **An invite that has expired or is broken says so where you pasted it.**
 - **The sharing bar says what you share** and whether your computer's sound goes with it.
 - **"End call for everyone" asks again first**, and the reasons a call ended are shorter. On the

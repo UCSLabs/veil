@@ -225,7 +225,7 @@ fn corners(
     update: Option<&update::Update>,
     area: Rect,
 ) {
-    let form = form(ui.ctx());
+    let (form, mirrored) = (form(ui.ctx()), rtl(ui));
     let edge = vec2(form.pick(S6, S4), form.pick(S6, S2));
     let height = form.pick(CORNER, 44.0);
     let strip = Rect::from_min_size(
@@ -237,29 +237,29 @@ fn corners(
     match form {
         Form::Desktop => {
             let start = lane.start(260.0_f32.min(strip.width() * 0.4));
-            let place = UiBuilder::new().max_rect(start).layout(across(rtl(ui)));
-            let chip = home_setup::chip(&mut ui.new_child(place), &app.connection);
+            let place = UiBuilder::new().max_rect(start).layout(across(mirrored));
+            let chip = home_setup::chip(&mut ui.new_child(place), mirrored, &app.connection);
             if let Some(action) = home_setup::menu(ui, &chip, &app.connection) {
                 home_setup::apply(app, action);
             }
             lane.end(height + S3);
             // Narrow enough to stay clear of the mark in a small window.
             let mut place = at_end(ui, lane.end(200.0));
-            if update.is_some_and(|u| update::chip(&mut place, u).clicked()) {
+            if update.is_some_and(|u| update::chip(&mut place, mirrored, u).clicked()) {
                 state.over = Some(Over::Update);
             }
         }
         Form::Phone => {
             lane.start(height + S2);
             let mut place = at_end(ui, lane.rest());
-            if home_setup::chip(&mut place, &app.connection).clicked() {
+            if home_setup::chip(&mut place, mirrored, &app.connection).clicked() {
                 state.over = Some(Over::Setups);
             }
             if let Some(update) = update {
                 let below = strip.translate(vec2(0.0, height + S2));
                 let middle = Layout::top_down(egui::Align::Center);
                 let mut place = ui.new_child(UiBuilder::new().max_rect(below).layout(middle));
-                if update::chip(&mut place, update).clicked() {
+                if update::chip(&mut place, mirrored, update).clicked() {
                     state.over = Some(Over::Update);
                 }
             }
@@ -267,7 +267,8 @@ fn corners(
     }
 }
 
-/// A place in `rect` whose content stands at the end of the line.
+/// A place in `rect` whose content stands at the end of the line. It runs the other way from the
+/// screen, so tell what is drawn in it the screen's own direction.
 fn at_end(ui: &mut Ui, rect: Rect) -> Ui {
     ui.new_child(UiBuilder::new().max_rect(rect).layout(across(!rtl(ui))))
 }
@@ -332,7 +333,8 @@ fn new_call(app: &mut VeilApp, ui: &mut Ui) {
 }
 
 /// The invite link, with Join inside it, and what is wrong with the last one. While the phone's
-/// field has nothing to join with, its button pastes.
+/// field has nothing to join with, its button pastes: when it is empty, and when its link was just
+/// refused. Pasting takes the refusal away, so the same link can be tried again.
 fn invite_field(app: &mut VeilApp, ui: &mut Ui, state: &mut State) {
     let form = form(ui.ctx());
     let error = app.home_error.clone().filter(|e| e != NO_NAME);
@@ -356,6 +358,10 @@ fn invite_field(app: &mut VeilApp, ui: &mut Ui, state: &mut State) {
     };
     if field.show(ui).submitted {
         if pastes {
+            if refusal.is_some() {
+                state.refused = None;
+                app.home_error = None;
+            }
             paste(app);
         } else {
             join(app, state);
