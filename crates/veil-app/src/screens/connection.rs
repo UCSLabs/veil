@@ -69,6 +69,8 @@ pub struct Form {
     from_settings: bool,
     /// The rows that are open to be typed in.
     open: Vec<Field>,
+    /// The first field with something wrong scrolls into view when it is next drawn.
+    reveal: bool,
     /// The name box takes the keyboard when it next appears.
     name_next: bool,
     baseline: Settings,
@@ -90,6 +92,7 @@ impl Form {
             view: View::Settings,
             from_settings: false,
             open: Vec::new(),
+            reveal: false,
             name_next: false,
             baseline: store.saved.clone(),
             save_error: None,
@@ -157,13 +160,15 @@ impl Form {
         self.check.clear();
     }
 
-    /// Keeps what is wrong with the fields, and opens those rows so that it can be seen.
+    /// Keeps what is wrong with the fields, and opens those rows and scrolls to the first, so that
+    /// it can be seen.
     fn show_problems(&mut self, problems: Vec<(Field, String)>) {
         for (field, _) in &problems {
             if !self.open.contains(field) {
                 self.open.push(*field);
             }
         }
+        self.reveal = !problems.is_empty();
         self.problems = problems;
     }
 

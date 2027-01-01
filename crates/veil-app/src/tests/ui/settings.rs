@@ -1,8 +1,8 @@
 //! Settings, on the desktop and the phone: the gear that opens it, and the rows on it.
 
-use eframe::egui::{Key, Modifiers, vec2};
+use eframe::egui::{Key, Modifiers, PointerButton, vec2};
 
-use super::{Page};
+use super::Page;
 use crate::app::Screen;
 
 /// Settings, opened as a person would, in a window that shows all of it.
@@ -39,6 +39,53 @@ fn leaving_settings_disarms_the_new_key() {
     page.click("Settings");
     page.expect_none("Confirm new key");
     page.expect("New device key");
+}
+
+#[test]
+fn going_to_connection_disarms_the_new_key_too() {
+    let mut page = settings();
+    page.click("New device key");
+    page.click("Connection, Default · Internet + local");
+    page.click("Settings");
+    page.expect("New device key");
+    page.expect_none("Confirm new key");
+}
+
+#[test]
+fn the_new_keys_second_press_is_where_the_first_was() {
+    let mut page = settings();
+    let key = |page: &Page| crate::media::lock(&page.app.keys).public();
+    let before = key(&page);
+    for _ in 0..60 {
+        if page.focused().as_deref() == Some("New device key") {
+            break;
+        }
+        page.press(Modifiers::NONE, Key::Tab);
+    }
+    page.press(Modifiers::NONE, Key::Enter);
+    assert_eq!(page.focused().as_deref(), Some("Confirm new key"));
+    page.press(Modifiers::NONE, Key::Enter);
+    assert_ne!(key(&page), before);
+}
+
+#[test]
+fn the_reports_actions_stay_in_view_with_both_sources() {
+    let mut page = settings();
+    page.size = vec2(880.0, 600.0);
+    page.app.diagnostics.call = Some(crate::diagnostics::tests::example());
+    page.app.diagnostics.check = Some(crate::diagnostics::tests::example());
+    page.settle();
+    page.click("Connection report");
+    let copy = page.rect("Copy report");
+    assert!(copy.bottom() <= 600.0 - 24.0 - 24.0, "{copy:?}");
+    let title = page.rect("Connection report");
+    assert!(title.top() >= 0.0);
+    // Not cut off by the dialog's own scrolling: a press near its lower edge works.
+    page.click_at(
+        copy.center_bottom() - vec2(0.0, 2.0),
+        PointerButton::Primary,
+    );
+    assert!(page.copied().is_some());
 }
 
 #[test]
