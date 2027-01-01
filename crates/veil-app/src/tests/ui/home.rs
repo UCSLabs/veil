@@ -37,6 +37,10 @@ fn a_call_needs_a_name_first() {
     page.click("New call");
     page.expect("Enter your name first.");
     assert!(matches!(page.app.screen, Screen::Home));
+    // The name has the keyboard again.
+    page.type_text("Sam");
+    page.expect_none("Enter your name first.");
+    assert!(page.app.name.contains("Sam"));
 }
 
 #[test]
@@ -190,6 +194,18 @@ fn home_switches_to_another_saved_setup() {
     assert_eq!(page.app.connection.active_id(), work);
     page.expect("Work · Local only");
     page.expect_none("Manage connections");
+}
+
+#[test]
+fn choosing_the_setup_in_use_tries_a_failed_save_again() {
+    let folder = Folder::new("home-save-again");
+    let mut page = Page::desktop_in(&folder);
+    page.app.connection.problem = Some(String::from("Your settings could not be saved."));
+    page.settle();
+    page.click("Check settings · Default · Internet + local");
+    page.click("Default, Always here");
+    assert_eq!(page.app.connection.problem, None);
+    page.expect("Default · Internet + local");
 }
 
 #[test]
