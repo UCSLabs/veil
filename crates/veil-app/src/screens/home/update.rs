@@ -52,6 +52,14 @@ impl Update {
             installed = self.installed
         )
     }
+
+    /// The chip's tooltip: why an install failed, or all of a step that the chip may have to cut.
+    pub fn hint(&self) -> String {
+        match &self.install {
+            Install::Working(now) | Install::Failed(now) => format!("{now}\n{}", self.why()),
+            Install::Idle | Install::Started => self.why(),
+        }
+    }
 }
 
 /// The chip for a newer Veil. `mirrored` is the screen's direction.
@@ -64,7 +72,7 @@ pub(super) fn chip(ui: &mut Ui, mirrored: bool, update: &Update) -> Response {
             Meaning::New,
         ),
     };
-    chip::status(ui, mirrored, &label, meaning, &update.why())
+    chip::status(ui, mirrored, &label, meaning, &update.hint())
 }
 
 pub(super) fn dialog(ui: &Ui, update: &Update) -> Option<Pressed> {
