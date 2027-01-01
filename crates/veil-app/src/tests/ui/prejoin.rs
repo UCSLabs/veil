@@ -1,17 +1,17 @@
 //! The desktop pre-join screen: the picture with nothing on it, the devices, the name and the
 //! call's settings beside it, the effects under it, the firewall and the demo.
 
-use eframe::egui::{self, Key, Modifiers, Rect, vec2};
+use eframe::egui::{self, Event, Key, Modifiers, PointerButton, Rect, vec2};
 use veil_media::{Blur, Filter};
 
-use super::{Page};
+use super::Page;
 use crate::app::{Screen, VeilApp};
 use crate::data_use::DataUse;
 use crate::devices::Device as Listed;
 use crate::firewall::{Profile, State};
 use crate::model::CallStatus;
 use crate::screens::prejoin::draw;
-use crate::screens::prejoin::preview::{Device, Devices};
+use crate::screens::prejoin::preview::{Device, Devices, join};
 
 fn pre_join(host: bool) -> Page {
     let mut page = Page::desktop();
@@ -99,6 +99,40 @@ fn escape_closes_the_top_layer_before_it_leaves_the_page() {
     assert!(matches!(page.app.screen, Screen::PreJoin { .. }));
     page.press(Modifiers::NONE, Key::Escape);
     assert!(matches!(page.app.screen, Screen::Home));
+}
+
+#[test]
+fn escape_right_after_a_click_on_the_name_only_leaves_the_field() {
+    let mut page = pre_join(false);
+    let pos = page.centre("Your name");
+    page.frame(vec![Event::PointerMoved(pos)]);
+    for pressed in [true, false] {
+        page.frame(vec![Event::PointerButton {
+            pos,
+            button: PointerButton::Primary,
+            pressed,
+            modifiers: Modifiers::NONE,
+        }]);
+    }
+    page.press(Modifiers::NONE, Key::Escape);
+    assert!(matches!(page.app.screen, Screen::PreJoin { .. }));
+    page.press(Modifiers::NONE, Key::Escape);
+    assert!(matches!(page.app.screen, Screen::Home));
+}
+
+/// A phone that refused the permission must not start the call saying the device is on.
+#[test]
+fn a_device_without_permission_is_off_in_the_call() {
+    let mut page = pre_join(true);
+    page.app.demo = true;
+    (page.app.want_camera, page.app.want_mic) = (true, true);
+    join(&mut page.app, true, &devices(Device::Denied, Device::Denied));
+    let Screen::Call(view) = &mut page.app.screen else {
+        panic!("the call starts");
+    };
+    let you = view.call.you_mut().expect("you are in the call");
+    assert!(you.muted && !you.camera);
+    assert!(page.app.want_camera && page.app.want_mic, "kept for next time");
 }
 
 #[test]

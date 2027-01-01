@@ -318,6 +318,7 @@ impl CallView {
                 self.copy_full_invite(ui.ctx());
             }
         }
+        overlay::page_drawn(ui, "call");
         // The timer and the demo speakers move on their own.
         ui.ctx().request_repaint_after(Duration::from_millis(250));
         if !stay {

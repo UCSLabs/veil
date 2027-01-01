@@ -198,6 +198,8 @@ Keep the signature of a function another flow calls. These are the meeting point
 | `bar_menus::audio`, `video`, `more`, `effects::button` | #180, #179 | `controls.rs` (#178) |
 | `person_menu` | #180 | tiles (#178), People (#179) |
 | `more::button` | #180 | `mobile/call_bar.rs` (#178) |
+| `bar_menus::mirror`, `data_use` | #180 | `screens/prejoin/options.rs`, `mobile/prejoin.rs` (#176) |
+| `device_settings::*` | #180 | `screens/prejoin/devices.rs` (#176) |
 | `call::flip` | #178 | `mobile/prejoin.rs` (#176) |
 | `effects::MIRROR_HINT`, `effects::framing` | #179 | `screens/prejoin/options.rs` (#176), `screens/bar_menus.rs`, `mobile/more.rs` (#180) |
 | `share::current`, `remember`, `strip` in `mobile/share.rs` | #181 | `mobile/call_bar.rs` (#178) |

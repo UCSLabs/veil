@@ -28,7 +28,8 @@ use crate::parts::button::{Button, Size};
 use crate::parts::field::Field;
 use crate::parts::layout::{Lane, column, rtl};
 use crate::parts::{overlay, page, text};
-use crate::screens::{bar_menus, effects, firewall_note};
+use crate::screens::firewall_note::{self, Place};
+use crate::screens::{bar_menus, effects};
 use crate::theme::{self, MUTED, S1, S2, S3, S4, S5, S6, S8, Type};
 use preview::Devices;
 
@@ -118,6 +119,7 @@ pub(crate) fn draw(
                 }
             });
         });
+    overlay::page_drawn(ui, "prejoin");
 }
 
 /// The last height of a part of the page that is measured as it is drawn. A change is used in
@@ -277,13 +279,8 @@ fn notes(app: &mut VeilApp, ui: &mut Ui, shown: &Shown) -> bool {
         router::question(app, ui);
         ui.add_space(S1);
     }
-    if let Some((state, profile)) = shown
-        .firewall
-        .filter(|(state, _)| firewall_note::says(state))
-    {
-        ui.add_space(S3);
-        let pressed = firewall_note::note(ui, state, *profile, true);
-        firewall_note::act(&app.firewall, pressed, ui.ctx());
+    if let Some((state, profile)) = shown.firewall {
+        firewall_note::show(&app.firewall, ui, state, *profile, Place::Page);
     }
     ui.cursor().top() > top
 }
