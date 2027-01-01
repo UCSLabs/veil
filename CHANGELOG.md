@@ -28,13 +28,14 @@ All notable changes to Veil. Dates are dd/mm/yyyy.
 
 - zbus 6.12.0 and 5.19.3 for RUSTSEC-2026-0740 and RUSTSEC-2026-0752, and zvariant 5.15.2 for
   RUSTSEC-2026-0741 (Linux). Another program in the same desktop session could cut Veil's D-Bus
-  connection or make Veil use a lot of memory. The third flaw, a deadlock, only concerns programs
-  that offer objects on D-Bus; Veil does so for screen readers alone. Notifications, the desktop
-  portal and KDE screen sharing use 6.12.0; the keyring and screen-reader support use 5.19.3 and
+  connection or make Veil use a lot of memory (0740). Untrusted D-Bus data could use up memory or
+  cause a panic (0741). A deadlock could stop a program that offers objects on D-Bus from
+  answering (0752); Veil does so for screen readers alone. Notifications, the desktop portal and
+  KDE screen sharing use zbus 6.12.0; the keyring and screen-reader support use 5.19.3 and
   zvariant 5.15.2. These replace the versions in the next entry. The advisories report no data
-  exposure. Showing and closing a notification works against a stand-in service on a private D-Bus.
-  The attacks were not reproduced, and the keyring, portal, KDE screen sharing and screen readers
-  are not yet tried on a real Linux desktop.
+  exposure. Showing and closing a notification works with zbus 6.12.0 against a stand-in service
+  on a private D-Bus. The attacks were not reproduced, and the keyring, portal, KDE screen sharing
+  and screen readers are not yet tried on a real Linux desktop.
 - zbus 6.9.0 and 5.19.1 for RUSTSEC-2026-0724 (Linux). Another program in the same desktop session
   could cut Veil's D-Bus connection. Notifications, the desktop portal and KDE screen sharing use
   6.9.0; the keyring and screen-reader support use 5.19.1. Both releases have the fix. No data was
