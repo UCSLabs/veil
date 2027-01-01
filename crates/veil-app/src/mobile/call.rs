@@ -16,6 +16,7 @@ use std::time::Duration;
 
 pub fn show(view: &mut CallView, app: &mut VeilApp, ui: &mut egui::Ui) -> bool {
     let mut stay = !super::leave::confirmed_for(ui, &view.call);
+    crate::handover_ui::show(view, ui);
     egui::Panel::top("mobile-call-bar")
         .frame(egui::Frame::new().fill(theme::PAGE).inner_margin(Margin {
             left: 16,

@@ -126,6 +126,7 @@ pop-up from a menu: egui keeps only one.
 | `page::back_link(ui, to) -> Response` | The same arrow elsewhere |
 | `page::side_panel(ui, id, title, close, add) -> bool` | People, Chat, Security. False once closed. Draw it before the stage |
 | `overlay::overlay(&ui, id, title, close, width, add) -> bool` | A dialog, or a sheet on the phone. False once closed. Width is `overlay::DIALOG` 440. Closing must mean that nothing happened |
+| `overlay::question(...) -> bool` | The same, but a press on the dimmed page does nothing. Only for a question that opens by itself and where closing is an answer: the relay question, where closing leaves the call |
 
 New icons: `Settings`, `More`, `Calendar`, `Plus`, `Edit`, `Search`, `Clock`, `Warn`, `Qr`,
 `Delete`, `Pin`, `FullScreen`.

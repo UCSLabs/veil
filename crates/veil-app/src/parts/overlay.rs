@@ -5,6 +5,9 @@
 //! - Escape, Android's back and a press on the dimmed page all close it. None of them may be
 //!   the way to agree to something: closing always means "nothing happened". Android's back is
 //!   not a key: `app.rs` offers each press to [`take_back`] before it does anything else.
+//! - [`question`] is the one exception, for a question that opens by itself and where closing is
+//!   an answer: a press on the dimmed page does nothing, so a press meant for what was there a
+//!   moment ago answers nothing.
 //! - It takes every press and all keyboard focus while it is open, so nothing behind it can be
 //!   pressed by mistake.
 //! - It never grows past the window: the content scrolls.
@@ -86,6 +89,31 @@ pub fn overlay(
     width: f32,
     add: impl FnOnce(&mut Ui),
 ) -> bool {
+    shown(ui, id, title, close, width, true, add)
+}
+
+/// [`overlay`], but a press on the dimmed page does not close it.
+pub fn question(
+    ui: &Ui,
+    id: &str,
+    title: &str,
+    close: &str,
+    width: f32,
+    add: impl FnOnce(&mut Ui),
+) -> bool {
+    shown(ui, id, title, close, width, false, add)
+}
+
+/// `outside` is whether a press on the dimmed page closes it.
+fn shown(
+    ui: &Ui,
+    id: &str,
+    title: &str,
+    close: &str,
+    width: f32,
+    outside: bool,
+    add: impl FnOnce(&mut Ui),
+) -> bool {
     let ctx = ui.ctx();
     let form = form(ctx);
     let mirrored = rtl(ui);
@@ -149,7 +177,8 @@ pub fn overlay(
             .inner
         });
     let back = went_back(ctx, id, modal.is_top_modal);
-    !(modal.inner || back || modal.should_close())
+    let ignored = !outside && modal.backdrop_response.clicked();
+    !(modal.inner || back || (!ignored && modal.should_close()))
 }
 
 /// The title in the middle, with the way to close: at the start on the desktop, and as a word
