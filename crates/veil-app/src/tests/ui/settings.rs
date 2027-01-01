@@ -68,7 +68,7 @@ fn the_tools_open_connection_settings_and_the_report() {
 #[test]
 fn local_only_turns_the_update_check_off_and_says_so() {
     let mut page = settings();
-    let name = "Check for updates";
+    let name = "Check for updates, GitHub sees your IP address.";
     let off = "Check for updates, Off while Local only is on.";
     assert!(!page.is_disabled(name));
     page.app.connection.saved.local_only = true;
@@ -151,7 +151,7 @@ fn the_smallest_window_shows_every_setting_without_scrolling() {
     page.settle();
     let at = |name: &str| page.rect(name);
     assert!(at("Copy device key").left() > at("Lobby alerts").right());
-    for last in ["Auto volume", "Check for updates"] {
+    for last in ["Auto volume", "Check for updates, GitHub sees your IP address."] {
         assert!(at(last).bottom() <= 600.0, "{last}");
     }
 }
@@ -161,4 +161,14 @@ fn the_page_leads_back_home() {
     let mut page = settings();
     page.click("Home");
     assert!(matches!(page.app.screen, Screen::Home));
+}
+
+#[test]
+fn opening_settings_stops_a_search_for_nearby_calls() {
+    for mut page in [Page::desktop(), Page::phone()] {
+        page.app.nearby.pretend_searching();
+        assert!(page.app.nearby.listening());
+        crate::screens::settings::open(&mut page.app);
+        assert!(!page.app.nearby.listening());
+    }
 }

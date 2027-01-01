@@ -2,6 +2,8 @@
 //! the desktop and a sheet on the phone.
 //!
 //! Invariants:
+//! - Trouble comes first on the chip, so a long name cannot push it out of sight, and the list
+//!   the chip opens says it too.
 //! - It tells what is saved, never that a call will get through. Only an explicit check says a
 //!   server can be reached, and a chip in need of a look says so in words, not by its dot alone.
 //! - Unless the address is hidden, the tooltip says that people in a call may see it.
@@ -76,7 +78,7 @@ fn summary(store: &Store) -> Summary {
         None => Some(servers).filter(|servers| *servers == CHECK_FAILED),
     };
     if let Some(trouble) = trouble {
-        label = format!("{label} · {trouble}");
+        label = format!("{trouble} · {label}");
     }
     let hint = problem.unwrap_or_else(|| {
         let hidden = matches!(&config, Ok(config) if config.relay_only);
@@ -178,7 +180,10 @@ fn manage(ui: &mut Ui, store: &Store) -> bool {
         .iter()
         .any(|field| std::env::var(field.env()).is_ok_and(|value| !value.trim().is_empty()));
     let problem = store.problem.clone();
-    let row = if problem.is_some() {
+    let failed = store
+        .summary_config()
+        .is_ok_and(|config| server_status(store, &config) == CHECK_FAILED);
+    let mut row = if problem.is_some() {
         Row::new("Review connection settings")
     } else if overrides {
         Row::new("Manage · environment overrides")
@@ -189,6 +194,9 @@ fn manage(ui: &mut Ui, store: &Store) -> bool {
         "Add, rename, remove or test saved setups. Saving a setup makes it active for your next call."
             .to_owned()
     });
+    if failed {
+        row = row.detail("Check failed: a server did not answer.");
+    }
     row.hint(&hint).nav(ui).clicked()
 }
 

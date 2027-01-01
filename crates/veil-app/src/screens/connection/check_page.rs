@@ -9,7 +9,7 @@ use std::time::Duration;
 use eframe::egui::{Spinner, Ui};
 
 use super::check::{Outcome, Row};
-use super::page::{announce, narrow, pinned};
+use super::page::{Pinned, announce, narrow};
 use super::status_row::status_row;
 use super::{Form, View};
 use crate::app::VeilApp;
@@ -36,11 +36,7 @@ pub(super) fn show(app: &mut VeilApp, ui: &mut Ui, form: &mut Form) {
     let save_first = saved_local && !form.draft.local_only;
     let phone = shape(ui.ctx()) == layout::Form::Phone;
     let mut pressed = None;
-    if phone {
-        pinned(ui, "check", page::PAGE_WIDTH, |ui| {
-            pressed = actions(ui, form, save_first)
-        });
-    }
+    let foot = phone.then(|| Pinned::new(ui, "check"));
     let back = page::page(
         ui,
         "connection-check",
@@ -73,6 +69,11 @@ pub(super) fn show(app: &mut VeilApp, ui: &mut Ui, form: &mut Form) {
             }
         },
     );
+    if let Some(foot) = foot {
+        foot.show(ui, page::PAGE_WIDTH, |ui| {
+            pressed = actions(ui, form, save_first)
+        });
+    }
     match pressed {
         Some(Press::Run) => {
             let started = form.check.start(&form.draft, saved_local, ui.ctx().clone());

@@ -134,7 +134,7 @@ fn extras(demo: bool, short: bool) -> Extras {
 
 /// Said instead of blaming the router when Veil's port opening is off.
 const PORT_OPENING_OFF: &str =
-    "Veil is not set to open a port: turn on Open hosting ports in Settings > Connection.";
+    "Veil is not set to open a port: turn on Open a port on my router in Settings > Connection.";
 
 /// For a host: a line under the link while the Way in is checked, or when guests outside may
 /// not reach the call, with what to do in its tooltip (`engine/way_in.rs`).

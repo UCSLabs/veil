@@ -524,6 +524,7 @@ impl eframe::App for VeilApp {
                         });
                     }
                     Screen::Home => veil_media::ffi::android::background(),
+                    Screen::Connection(_) => crate::screens::connection::back(self),
                     _ => self.go_home(),
                 }
             }
