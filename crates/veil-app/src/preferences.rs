@@ -1,7 +1,7 @@
 //! Your device and video choices, kept between runs: camera, microphone, speaker, filter or
 //! imported LUT (by name), background blur, both effect strengths, mirror, both volumes and
 //! the sound switches (Noise suppression, Auto volume, Remove noise from others, Cancel
-//! echo), and the host's Lobby alerts switch.
+//! echo), the host's Lobby alerts switch, and the name you chose.
 //!
 //! Purpose: [`Store::observe`] is fed what [`LocalMedia`] holds once a frame, so a choice
 //! made anywhere (the pre-join card or a call menu) is saved without each control having to
@@ -36,6 +36,7 @@ pub const SETTLE: Duration = Duration::from_millis(600);
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Prefs {
+    /// Your name, once you confirmed it on the first run. Empty until then.
     pub display_name: String,
     pub camera: Option<String>,
     pub mic: Option<String>,
@@ -68,6 +69,16 @@ pub struct Prefs {
 }
 
 impl Prefs {
+    /// The name to start with, and whether it was confirmed. Until it is, `suggested` (the
+    /// computer's name for you) fills the first run.
+    pub fn starting_name(&self, suggested: Option<String>) -> (String, bool) {
+        if self.display_name.trim().is_empty() {
+            (suggested.unwrap_or_default(), false)
+        } else {
+            (self.display_name.clone(), true)
+        }
+    }
+
     /// Sets the filter or LUT, blur, strengths, mirror, volumes and sound switches. Devices
     /// wait for the lists ([`Prefs::devices`]), since a saved one may not be plugged in.
     pub fn apply(&self, media: &LocalMedia, luts: &crate::luts::Library) {
@@ -315,6 +326,18 @@ mod tests {
             lobby_alerts: Some(false),
             face_framing: Some(false),
         }
+    }
+
+    #[test]
+    fn the_computers_name_for_you_is_only_a_suggestion() {
+        let suggested = || Some(String::from("jsmith"));
+        let mut prefs = Prefs::default();
+        assert_eq!(prefs.starting_name(None), (String::new(), false));
+        assert_eq!(prefs.starting_name(suggested()), ("jsmith".into(), false));
+        prefs.display_name = String::from("  ");
+        assert_eq!(prefs.starting_name(suggested()), ("jsmith".into(), false));
+        prefs.display_name = String::from("Sam");
+        assert_eq!(prefs.starting_name(suggested()), ("Sam".into(), true));
     }
 
     #[test]
