@@ -73,6 +73,9 @@ Groups, left to right: **media** (microphone, camera, share screen, reactions) Â
   swapping. One person expands at a time.
 - **Signal bars**: three bars in `success`, `warn` or `danger` for connection quality, always
   with the person's name.
+- **Sharing strip** (phone): what you share, and Stop as a danger button right above the bar's
+  Leave. This is an exception to one danger action on the call screen. Stop is red wherever you
+  share, and it must be found at once.
 
 ## Extra glyphs
 
