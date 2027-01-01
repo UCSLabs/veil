@@ -40,6 +40,8 @@ pub enum Screen {
 pub struct VeilApp {
     pub screen: Screen,
     pub name: String,
+    /// Whether you confirmed `name` on the first run. Until then it is not saved.
+    pub named: bool,
     pub invite: String,
     pub home_error: Option<String>,
     pub log_opener: crate::log::FolderOpener,
@@ -124,18 +126,17 @@ impl VeilApp {
         let media = LocalMedia::new(ctx.clone());
         let luts = crate::luts::Library::open(dir);
         prefs.saved.apply(&media, &luts);
-        #[cfg(target_os = "android")]
-        let name = prefs.saved.display_name.clone();
-        #[cfg(not(target_os = "android"))]
-        // Windows sets USERNAME; macOS and Linux set USER.
-        let name = ["USERNAME", "USER"]
+        // Windows sets USERNAME; macOS and Linux set USER. Android has no name for you.
+        let suggested = ["USERNAME", "USER"]
             .iter()
+            .filter(|_| !cfg!(target_os = "android"))
             .filter_map(|var| std::env::var(var).ok())
-            .find(|n| !n.trim().is_empty())
-            .unwrap_or_default();
+            .find(|n| !n.trim().is_empty());
+        let (name, named) = prefs.saved.starting_name(suggested);
         Self {
             screen: Screen::Home,
             name,
+            named,
             invite: String::new(),
             home_error: None,
             log_opener: crate::log::FolderOpener::default(),
@@ -415,18 +416,17 @@ impl VeilApp {
         self.remember_prefs(ctx);
     }
 
-    /// Saves device, filter, blur, mirror and volume changes from any screen, once settled.
+    /// Saves your name and device, filter, blur, mirror and volume changes from any screen, once
+    /// settled.
     fn remember_prefs(&mut self, ctx: &egui::Context) {
-        let now = crate::preferences::Prefs {
+        let mut now = crate::preferences::Prefs {
             lobby_alerts: Some(self.lobby_alerts),
             face_framing: Some(self.framing.enabled()),
             ..crate::preferences::Prefs::current(&self.media, &self.prefs.saved, &self.devices)
         };
-        #[cfg(target_os = "android")]
-        let now = crate::preferences::Prefs {
-            display_name: self.name.clone(),
-            ..now
-        };
+        if self.named {
+            now.display_name = self.name.clone();
+        }
         if self.prefs.observe(now, Instant::now()) {
             ctx.request_repaint_after(crate::preferences::SETTLE);
         }

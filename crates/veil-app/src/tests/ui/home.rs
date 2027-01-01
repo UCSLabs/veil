@@ -5,7 +5,7 @@ use veil_security::Identity;
 use veil_security::invite::Invite;
 
 use super::{Folder, Page};
-use crate::app::Screen;
+use crate::app::{Screen, VeilApp};
 use crate::connection::Settings;
 
 /// A full invite link that works for the next hour.
@@ -59,6 +59,47 @@ fn without_a_name_the_first_run_asks_for_one() {
     page.press(Modifiers::NONE, Key::Enter);
     page.expect("New call");
     assert_eq!(page.app.name, "Sam");
+}
+
+/// What `folder` holds when Veil next starts: the name, and whether it was confirmed.
+fn next_start(folder: &Folder) -> (String, bool) {
+    let app = VeilApp::open(&Default::default(), Some(folder.0.clone()), None, false);
+    (app.name.clone(), app.named)
+}
+
+#[test]
+fn the_computers_name_for_you_is_asked_about_once() {
+    let folder = Folder::new("home-first-run");
+    let mut page = Page::desktop_in(&folder);
+    page.app.named = false;
+    page.settle();
+    page.expect("Welcome to Veil");
+    page.expect("Jo");
+    page.expect_none("New call");
+    page.click("Continue");
+    page.expect("New call");
+    drop(page);
+    assert_eq!(next_start(&folder), (String::from("Jo"), true));
+}
+
+#[test]
+fn a_name_that_was_not_confirmed_is_asked_about_again() {
+    let folder = Folder::new("home-not-confirmed");
+    let mut page = Page::desktop_in(&folder);
+    page.app.named = false;
+    page.settle();
+    page.type_text("e");
+    drop(page);
+    assert!(!next_start(&folder).1);
+}
+
+#[test]
+fn starting_the_demo_confirms_the_name() {
+    let mut page = Page::desktop();
+    page.app.named = false;
+    page.settle();
+    page.click("Try a demo call");
+    assert!(page.app.demo && page.app.named);
 }
 
 #[test]
@@ -160,8 +201,10 @@ fn every_way_on_is_in_view_in_a_small_and_a_large_window() {
         page.settle();
         page.centre("New call");
         page.centre("Find nearby calls");
-        // The setup and Settings are in the corners, over nothing.
-        assert!(page.rect("Default · Internet + local").bottom() < page.rect("Jo").top());
+        // The setup ends the column (LAY-01), in the middle of it.
+        let chip = page.rect("Default · Internet + local");
+        assert!(chip.top() > page.rect("Find nearby calls").bottom());
+        assert!((chip.center().x - page.rect("New call").center().x).abs() < 1.0);
     }
 }
 
