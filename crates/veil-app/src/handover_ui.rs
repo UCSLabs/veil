@@ -76,7 +76,7 @@ pub fn tell(view: &mut CallView, ctx: &egui::Context) {
 
 /// Shows whatever handover dialog is due this frame.
 pub fn show(view: &mut CallView, ctx: &egui::Context) {
-    relay_question(view, ctx);
+    relay_question(view, ctx, false);
     if view.leave_dialog.is_some() && !view.call.is_host {
         view.leave_dialog = None;
     }
@@ -169,14 +169,15 @@ fn leave_dialog(view: &mut CallView, ctx: &egui::Context, mut state: LeaveDialog
 }
 
 /// Relay-only member: the new host's relay is another machine. Stay or leave. On the desktop
-/// and the phone, because no answer within 20 seconds leaves the call.
-pub fn relay_question(view: &mut CallView, ctx: &egui::Context) {
+/// and the phone, because no answer within 20 seconds leaves the call. Closing it means Leave on
+/// the desktop. On the `phone` only the buttons answer, because a tap beside it is easily a slip.
+pub fn relay_question(view: &mut CallView, ctx: &egui::Context, phone: bool) {
     let Some(name) = view.call.handover.relay_ask.clone() else {
         return;
     };
     let width = dialog::width(ctx.content_rect().width(), 380.0);
     let mut answer = None;
-    let open = dialog::show(ctx, "relay-change", "Your relay changes", width, |ui| {
+    let ask = |ui: &mut egui::Ui| {
         ui.label(format!(
             "Your relay changes to {name}'s computer. {name} will be able to see your IP \
              address. Stay in the call?"
@@ -193,7 +194,14 @@ pub fn relay_question(view: &mut CallView, ctx: &egui::Context) {
         if stay.clicked() {
             answer = Some(true);
         }
-    });
+    };
+    let (id, title) = ("relay-change", "Your relay changes");
+    let open = if phone {
+        dialog::question(ctx, id, title, width, ask);
+        true
+    } else {
+        dialog::show(ctx, id, title, width, ask)
+    };
     if !open && answer.is_none() {
         answer = Some(false);
     }

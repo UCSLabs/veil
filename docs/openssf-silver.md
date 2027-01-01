@@ -5,7 +5,8 @@ Draft answers for the silver form of the
 27/12/2026 for [#142](https://github.com/UCSLabs/veil/issues/142). The form itself has not been
 filled in from this page. Read the full wording of each criterion on the form before answering.
 
-**Met**, **Unmet** and **N/A** say what is true today, not what is planned. Silver needs every
+**Met**, **Unmet** and **N/A** say what is true today, not what is planned. **Not decided** needs
+a check first, which the last column names. Silver needs every
 MUST to be Met or N/A. An unmet SHOULD needs a reason, which the last column gives. The
 form wants full URLs: add `https://github.com/UCSLabs/veil/blob/main/` to a file's path.
 
@@ -16,6 +17,7 @@ form wants full URLs: add `https://github.com/UCSLabs/veil/blob/main/` to a file
 | `access_continuity` | A second organisation owner ([#141](https://github.com/UCSLabs/veil/issues/141)) |
 | `coding_standards_enforced` | `cargo fmt --check` in CI ([#140](https://github.com/UCSLabs/veil/issues/140)) |
 | `build_repeatable` | Bit-for-bit repeatable builds ([#139](https://github.com/UCSLabs/veil/issues/139)) |
+| `regression_tests_added50` | A count of the last six months' closed bugs that got a test |
 | `test_statement_coverage80` | 63% today ([#138](https://github.com/UCSLabs/veil/issues/138)) |
 | `documentation_current` | Known errors in the README and RELEASING.md, listed below |
 | `dependency_monitoring` | A regular check of the bundled libopus, which no tool watches |
@@ -70,7 +72,7 @@ form wants full URLs: add `https://github.com/UCSLabs/veil/blob/main/` to a file
 | `updateable_reused_components` | MUST | Met | Crates update through Cargo. [`VENDORED.md`](../crates/veil-media/vendor/opus/VENDORED.md#updating) gives the steps for libopus |
 | `interfaces_current` | SHOULD | Met | CI denies deprecation warnings. One exception is allowed and explained, in [`tls.rs`](../crates/veil-net/src/tls.rs) |
 | `automated_integration_testing` | MUST | Met | [`ci.yml`](../.github/workflows/ci.yml) runs the tests on every pull request and push to `main` |
-| `regression_tests_added50` | MUST | Met | Required by [CONTRIBUTING.md](../CONTRIBUTING.md#what-a-good-pull-request-has). Of the 4 commits up to `3bcc797` whose subject starts with "fix", 2 add tests (`d8d7489`, `23e2d76`) and 2 do not (`c565715`, and `de3aa9f`, which only fixes lint). That is a very small sample: check closed bugs from the last six months before answering |
+| `regression_tests_added50` | MUST | Not decided | Required by [CONTRIBUTING.md](../CONTRIBUTING.md#what-a-good-pull-request-has), but the evidence so far does not show half. Of the 4 commits up to `3bcc797` whose subject starts with "fix", 1 adds a test for its bug (`d8d7489`). `23e2d76` adds tests, but not for the menu bug it fixed; `call_menus.rs` in the UI tests covers that later. `c565715` adds none, and `de3aa9f` only fixes lint. Check the closed bugs of the last six months before answering |
 | `test_statement_coverage80` | MUST | Unmet | 63.14% on [Codecov](https://codecov.io/gh/UCSLabs/veil) on 27/12/2026, measured on Linux without the Windows media code |
 | `test_policy_mandated` | MUST | Met | [CONTRIBUTING.md](../CONTRIBUTING.md#what-a-good-pull-request-has) |
 | `tests_documented_added` | MUST | Met | The same section, and the [pull request template](../.github/pull_request_template.md) |

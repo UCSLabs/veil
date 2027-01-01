@@ -27,8 +27,8 @@ All notable changes to Veil. Dates are dd/mm/yyyy.
   now wait until the links are made. An admit or decline is not sent late, because the person
   may have been answered and knocked again: Veil says so and shows them in the lobby again.
 - **The phone asks before your relay changes.** When the host changes and your address is hidden,
-  the phone now shows the same question as the desktop. Before, it showed nothing and left the
-  call after 20 seconds.
+  the phone now shows the same question as the desktop. Only Stay and Leave answer it, so a tap
+  beside it does not end the call. Before, it showed nothing and left the call after 20 seconds.
 - **A guest who stops waiting, or whom a moderator declines, leaves the lobby.** The row used
   to stay on the host's screen. Their name is forgotten too.
 - **A member whose address changed is still reached directly.** A helper kept telling others

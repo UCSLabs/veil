@@ -20,7 +20,9 @@
 //!   Tailscale exit nodes route by policy, so the main table still names the physical router),
 //!   or the call's own default route, the only one, or a preferred one that names no gateway is
 //!   on a tunnel. The kernel says which interfaces are tunnels (`/sys/class/net`), so one with a
-//!   name of its own, such as `tun-home`, counts too.
+//!   name of its own, such as `tun-home`, counts too. A preferred tunnel with an address of its
+//!   own would have given it to `local`, so a `local` on the router's network then means that a
+//!   policy rule keeps the call off the tunnel, and the router is right.
 //! - macOS: the route's interface is a tunnel (`utun`, `ipsec`, `ppp`, `tun`, `tap`). Asking for
 //!   a real destination, not `default`, also finds a VPN that adds two half routes.
 //!
@@ -59,7 +61,16 @@ pub async fn find(local: Ipv4Addr) -> Option<Found> {
 #[cfg(target_os = "linux")]
 fn sys(local: Ipv4Addr) -> Option<Found> {
     let text = std::fs::read_to_string("/proc/net/route").ok()?;
-    parse_proc_route(&text, local, tunnel_link)
+    parse_proc_route(&text, local, tunnel_link, has_ipv4)
+}
+
+/// Whether `interface` has an IPv4 address. Yes if that cannot be read, so an unclear case gives
+/// the router and no VPN warning.
+#[cfg(target_os = "linux")]
+fn has_ipv4(interface: &str) -> bool {
+    if_addrs::get_if_addrs().map_or(true, |all| {
+        all.iter().any(|one| one.name == interface && one.ip().is_ipv4())
+    })
 }
 
 /// Whether the kernel made `interface` as a tunnel. Its name decides only if the kernel's
@@ -124,10 +135,16 @@ fn is_tunnel(interface: &str, kinds: &[&str]) -> bool {
 /// hexadecimal in the kernel's (little-endian) order. Off-route when that interface has subnet
 /// routes and `local` is in none of them, or `local` is on it and `tunnel` says it is one. Also
 /// off-route when a default route without a gateway leaves through a tunnel (`ip route add default
-/// dev wg0`) and its metric is lower than that of every other default route.
+/// dev wg0`) and its metric is lower than that of every other default route, unless `local` is on
+/// the router's network and `addressed` says that the tunnel has an address `local` could have had.
 /// `ppp` is not taken for a tunnel here: Linux also uses it for the internet connection itself.
 #[cfg_attr(not(target_os = "linux"), allow(dead_code, reason = "Linux only"))]
-fn parse_proc_route(text: &str, local: Ipv4Addr, tunnel: impl Fn(&str) -> bool) -> Option<Found> {
+fn parse_proc_route(
+    text: &str,
+    local: Ipv4Addr,
+    tunnel: impl Fn(&str) -> bool,
+    addressed: impl Fn(&str) -> bool,
+) -> Option<Found> {
     const RTF_GATEWAY: u32 = 0x2;
     let hex = |s: &str| u32::from_str_radix(s, 16).ok();
     let ip = |n: u32| Ipv4Addr::from(n.to_le_bytes());
@@ -159,16 +176,17 @@ fn parse_proc_route(text: &str, local: Ipv4Addr, tunnel: impl Fn(&str) -> bool) 
     let others = defaults().filter(|r| !on_link_tunnel(r)).map(|r| r.4).min();
     let preferred = defaults()
         .filter(on_link_tunnel)
-        .any(|r| others.is_none_or(|metric| r.4 < metric));
+        .min_by_key(|r| r.4)
+        .filter(|r| others.is_none_or(|metric| r.4 < metric));
     let Some((iface, gateway)) = defaults()
         .filter(|r| r.3 & RTF_GATEWAY != 0 && r.2 != 0)
         .min_by_key(|r| (!subnets(r.0).1, r.4))
         .map(|r| (r.0, ip(r.2)))
     else {
-        return preferred.then_some(Found::OffRoute);
+        return preferred.map(|_| Found::OffRoute);
     };
     let (has_subnets, on_it) = subnets(iface);
-    let vpn = preferred || (on_it && tunnel(iface));
+    let vpn = preferred.is_some_and(|r| !on_it || !addressed(r.0)) || (on_it && tunnel(iface));
     Some(if vpn || (has_subnets && !on_it) {
         Found::OffRoute
     } else {
@@ -223,7 +241,7 @@ mod tests {
 
     const LOCAL: Ipv4Addr = Ipv4Addr::new(192, 168, 1, 20);
 
-    /// No interface is a tunnel.
+    /// No interface is a tunnel, or none has an address.
     fn none(_: &str) -> bool {
         false
     }
@@ -237,15 +255,15 @@ mod tests {
                     eth0\t0000000A\t00000000\t0001\t0\t0\t100\t000000FF\t0\t0\t0\n";
         let on_eth = Ipv4Addr::new(10, 0, 0, 7);
         assert_eq!(
-            parse_proc_route(text, on_eth, none),
+            parse_proc_route(text, on_eth, none, none),
             Some(Found::Gateway(Ipv4Addr::new(10, 0, 0, 1)))
         );
         assert_eq!(
-            parse_proc_route(text, LOCAL, none),
+            parse_proc_route(text, LOCAL, none, none),
             Some(Found::Gateway(Ipv4Addr::new(192, 168, 1, 1))),
             "the call interface's route wins over a lower metric"
         );
-        assert_eq!(parse_proc_route("Iface\n", LOCAL, none), None);
+        assert_eq!(parse_proc_route("Iface\n", LOCAL, none, none), None);
     }
 
     #[test]
@@ -262,14 +280,14 @@ mod tests {
         for name in ["tun0", "tun-home"] {
             let text = text.replace("tun0", name);
             let tunnel = |interface: &str| interface == name;
-            assert_eq!(parse_proc_route(&text, on_vpn, tunnel), Some(Found::OffRoute), "{name}");
+            assert_eq!(parse_proc_route(&text, on_vpn, tunnel, none), Some(Found::OffRoute), "{name}");
             assert_eq!(
-                parse_proc_route(&text, LOCAL, tunnel),
+                parse_proc_route(&text, LOCAL, tunnel, none),
                 Some(Found::Gateway(Ipv4Addr::new(192, 168, 1, 1))),
                 "a call on the home network keeps its router"
             );
             assert_eq!(
-                parse_proc_route(&text, Ipv4Addr::new(10, 9, 0, 2), tunnel),
+                parse_proc_route(&text, Ipv4Addr::new(10, 9, 0, 2), tunnel, none),
                 Some(Found::OffRoute),
                 "a network behind the router is not the router's own"
             );
@@ -283,23 +301,28 @@ mod tests {
                     wg0\t00000000\t00000000\t0001\t0\t0\t0\t00000000\t0\t0\t0\n\
                     wlan0\t0001A8C0\t00000000\t0001\t0\t0\t600\t00FFFFFF\t0\t0\t0\n";
         let wg = |interface: &str| interface == "wg0";
-        assert_eq!(parse_proc_route(text, LOCAL, wg), Some(Found::OffRoute));
-        assert_eq!(parse_proc_route(text, LOCAL, none), None, "no tunnel, no warning");
+        assert_eq!(parse_proc_route(text, LOCAL, wg, none), Some(Found::OffRoute));
+        assert_eq!(parse_proc_route(text, LOCAL, none, none), None, "no tunnel, no warning");
 
         // `ip route add default dev wg0`: the router's own route stays.
         let router = Some(Found::Gateway(Ipv4Addr::new(192, 168, 1, 1)));
         let beside = |metric: u32| {
             format!("{text}wlan0\t00000000\t0101A8C0\t0003\t0\t0\t{metric}\t00000000\t0\t0\t0\n")
         };
-        assert_eq!(parse_proc_route(&beside(600), LOCAL, wg), Some(Found::OffRoute));
-        assert_eq!(parse_proc_route(&beside(600), LOCAL, none), router);
-        assert_eq!(parse_proc_route(&beside(0), LOCAL, wg), router, "the tunnel is not preferred");
+        assert_eq!(parse_proc_route(&beside(600), LOCAL, wg, none), Some(Found::OffRoute));
+        assert_eq!(parse_proc_route(&beside(600), LOCAL, none, none), router);
+        // The tunnel has an address, yet the kernel gave the call the home network's: a policy
+        // rule sends it around the tunnel.
+        assert_eq!(parse_proc_route(&beside(600), LOCAL, wg, wg), router);
+        let on_tunnel = Ipv4Addr::new(10, 8, 0, 2);
+        assert_eq!(parse_proc_route(&beside(600), on_tunnel, wg, wg), Some(Found::OffRoute));
+        assert_eq!(parse_proc_route(&beside(0), LOCAL, wg, none), router, "the tunnel is not preferred");
         // A line without a gateway carries the traffic, and the tunnel stands by.
         let standby = text.replace("0001\t0\t0\t0\t", "0001\t0\t0\t100\t")
             + "eth0\t00000000\t00000000\t0001\t0\t0\t50\t00000000\t0\t0\t0\n";
-        assert_eq!(parse_proc_route(&standby, LOCAL, wg), None);
+        assert_eq!(parse_proc_route(&standby, LOCAL, wg, none), None);
         let standby = standby + "wlan0\t00000000\t0101A8C0\t0003\t0\t0\t600\t00000000\t0\t0\t0\n";
-        assert_eq!(parse_proc_route(&standby, LOCAL, wg), router);
+        assert_eq!(parse_proc_route(&standby, LOCAL, wg, none), router);
     }
 
     #[test]
@@ -325,15 +348,15 @@ mod tests {
                     wlan0\t00000000\t0101A8C0\t0003\t0\t0\t600\t00000000\t0\t0\t0\n\
                     wlan0\t0001A8C0\t00000000\t0001\t0\t0\t600\t00FFFFFF\t0\t0\t0\n\
                     wg0\t0000080A\t00000000\t0001\t0\t0\t0\t00FFFFFF\t0\t0\t0\n";
-        assert_eq!(parse_proc_route(text, Ipv4Addr::new(10, 8, 0, 2), none), Some(Found::OffRoute));
+        assert_eq!(parse_proc_route(text, Ipv4Addr::new(10, 8, 0, 2), none, none), Some(Found::OffRoute));
         assert_eq!(
-            parse_proc_route(text, LOCAL, none),
+            parse_proc_route(text, LOCAL, none, none),
             Some(Found::Gateway(Ipv4Addr::new(192, 168, 1, 1)))
         );
         // No subnet route on the default interface (point to point): no evidence, no warning.
         let ppp = "Iface\tDestination\tGateway \tFlags\tRefCnt\tUse\tMetric\tMask\t\tMTU\tWindow\tIRTT\n\
                    ppp0\t00000000\t0100000A\t0003\t0\t0\t0\t00000000\t0\t0\t0\n";
-        assert!(matches!(parse_proc_route(ppp, LOCAL, none), Some(Found::Gateway(_))));
+        assert!(matches!(parse_proc_route(ppp, LOCAL, none, none), Some(Found::Gateway(_))));
     }
 
     #[test]

@@ -12,8 +12,9 @@
 # ones. The approach follows ArtCraft's packaging/linux/package.sh.
 #
 # Needs: cargo, python3, nfpm (deb, rpm, Arch), appimagetool and the AppImage runtime. In CI
-# install-build-deps.sh fetches these at pinned versions, checked by SHA-256; locally set NFPM, APPIMAGETOOL and
-# APPIMAGE_RUNTIME, or have nfpm and appimagetool on PATH (the runtime is then fetched).
+# install-build-deps.sh fetches these at pinned versions, checked by SHA-256; locally set NFPM,
+# APPIMAGETOOL and APPIMAGE_RUNTIME, or have nfpm and appimagetool on PATH (the runtime is then
+# fetched).
 #
 # Usage: packaging/linux/package.sh [--skip-build]
 set -euo pipefail

@@ -36,7 +36,7 @@ use super::helper_evidence::HelperWatch;
 use super::host::successor;
 use super::plan::{NetConfig, resolve};
 use super::session::{Pipes, Session};
-use super::view::Shared;
+use super::view::{Shared, View};
 use super::{Command, invites};
 use crate::diagnostics::{Problem, State, Step};
 use crate::model::{Action, CallStatus};
@@ -243,6 +243,7 @@ pub async fn run(
                 Due::Event(event) => Next::Event(event),
                 Due::LobbyAgain => {
                     session.show_lobby_again();
+                    shared.update(say_undecided);
                     Next::Flow(Flow::Stay)
                 }
                 Due::StayWithRelay => {
@@ -396,7 +397,9 @@ async fn ask(session: &mut Session, action: &Action) {
 /// unlimited stream of events into this deque. Overflow ends the call without skipping keys.
 const HELD_EVENTS: usize = veil_call::EVENT_BACKLOG;
 const HELD_CHAT: usize = 64;
-const UNDECIDED: &str = "Still connecting to others, so your lobby choice was not sent. Choose again.";
+/// Said when the row is back, never before: until then there is nobody to choose.
+const UNDECIDED: &str =
+    "Your lobby choice was not sent, because Veil was still connecting to others. Choose again.";
 const LINK_UP_OVERLOAD: &str =
     "The call became too busy while connecting. Join again with a new invite.";
 
@@ -412,7 +415,9 @@ struct Held {
     asks: VecDeque<Action>,
     /// A moderator's Admit or Decline was dropped, so the lobby must show who still waits.
     /// It is never sent later: a request names only the device, and by then the host may have
-    /// answered that knock and the same device knocked again.
+    /// answered that knock and the same device knocked again. The same can happen to a Remove,
+    /// which is sent late: that is accepted, because removing someone twice is the safe way to
+    /// be wrong, and letting in someone who was refused is not.
     undecided: bool,
     /// Only the newest Available to host choice matters.
     available: Option<bool>,
@@ -477,15 +482,10 @@ impl Held {
         Ok(())
     }
 
-    /// Keeps what [`is_ask`] accepts. A lobby decision is dropped and said so.
-    fn ask(&mut self, action: Action, shared: Option<&Shared>) {
+    /// Keeps what [`is_ask`] accepts. A lobby decision is dropped (see `undecided`).
+    fn ask(&mut self, action: Action) {
         match action {
-            Action::Admit(_) | Action::Decline(_) => {
-                self.undecided = true;
-                if let Some(shared) = shared {
-                    shared.update(|view| view.handover.notice = Some(UNDECIDED.into()));
-                }
-            }
+            Action::Admit(_) | Action::Decline(_) => self.undecided = true,
             // Withdrawing an ask that has not left yet needs no message, and no free place.
             Action::AnswerVerify(id, false) if self.asks.contains(&Action::AskVerify(id)) => {
                 self.asks.retain(|a| *a != Action::AskVerify(id));
@@ -494,6 +494,13 @@ impl Held {
             _ if self.asks.len() < HELD_CHAT => self.asks.push_back(action),
             _ => {}
         }
+    }
+}
+
+/// Asks a moderator to choose again, if someone is back in the lobby to choose.
+fn say_undecided(view: &mut View) {
+    if !view.lobby.is_empty() {
+        view.handover.notice = Some(UNDECIDED.into());
     }
 }
 
@@ -606,7 +613,7 @@ async fn link_up(
                         shared.update(|view| view.handover.relay_ask = None);
                     }
                 }
-                Some(Command::Act(action)) if is_ask(&action) => held.ask(action, evidence),
+                Some(Command::Act(action)) if is_ask(&action) => held.ask(action),
                 // Only the host decides the rest.
                 Some(Command::Act(_)) => {}
             },

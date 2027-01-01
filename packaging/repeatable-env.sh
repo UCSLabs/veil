@@ -1,7 +1,8 @@
 # shellcheck shell=bash
 # Settings that make a build give the same bytes on any computer (docs/RELEASING.md,
 # "Repeatable builds"). Sourced by packaging/linux/package.sh and packaging/macos/package.sh
-# after they set ROOT and CARGO_TARGET_DIR. packaging/repeatable-env.ps1 is the same for Windows and Android.
+# after they set ROOT and CARGO_TARGET_DIR. packaging/repeatable-env.ps1 is the same for Windows
+# and Android.
 #
 # - SOURCE_DATE_EPOCH: the time of the commit being built, for every time a package records.
 # - Build folders are replaced in the programs: Rust panic messages and C's __FILE__ hold them.

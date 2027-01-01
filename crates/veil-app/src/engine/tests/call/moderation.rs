@@ -53,7 +53,8 @@ async fn a_guest_without_the_role_can_do_neither() {
     let id = gil.id_of("Ana").await;
     gil.engine.act(Action::Remove(id));
     gil.engine.act(Action::Mute(id));
-    // Sent after them on the same link, so once it arrives both were handled.
+    // Gil's own side drops both, so this says nothing about the host. Its rule has a test of its
+    // own: `the_host_takes_requests_from_moderators_only_and_cannot_be_removed`.
     gil.call.send("still here?", Instant::now());
     gil.act_on_outbox();
     for side in [&mut host, &mut ana] {

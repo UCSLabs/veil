@@ -143,8 +143,8 @@ packaging/linux/package.sh
 (cd dist && sha256sum *)
 ```
 
-Compare the result with the `SHA256SUMS.txt` of the release, or of the draft before you publish it. To see where two builds differ, run
-`python3 tools/compare_builds.py folder-a folder-b`.
+Compare the result with the `SHA256SUMS.txt` of the release, or of the draft before you publish
+it. To see where two builds differ, run `python3 tools/compare_builds.py folder-a folder-b`.
 
 Known limits, any of which can make an honest rebuild differ:
 

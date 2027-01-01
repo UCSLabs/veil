@@ -2,6 +2,8 @@
 
 use std::time::Instant;
 
+use eframe::egui::{Key, Modifiers, PointerButton, pos2};
+
 use super::{Page, live, waiting};
 use crate::app::Screen;
 use crate::data_use::DataUse;
@@ -75,6 +77,19 @@ fn the_phone_asks_before_your_relay_changes() {
         assert_eq!(page.asked(), [Action::RelayChange(stay)]);
         page.expect_none("Your relay changes");
     }
+}
+
+#[test]
+fn a_slip_on_the_phone_does_not_answer_the_relay_question() {
+    let mut page = on_phone(live(false, &["Ana"]));
+    page.view().call.handover.relay_ask = Some("Ana".into());
+    page.settle();
+    page.expect_none("Close (Esc)");
+    page.click_at(pos2(4.0, 4.0), PointerButton::Primary);
+    page.press(Modifiers::NONE, Key::Escape);
+    page.settle();
+    assert_eq!(page.asked(), []);
+    page.expect("Your relay changes");
 }
 
 #[test]

@@ -5220,6 +5220,7 @@ name = "veil-portmap"
 version = "0.1.20"
 dependencies = [
  "getrandom 0.4.3",
+ "if-addrs",
  "tokio",
  "ureq",
 ]

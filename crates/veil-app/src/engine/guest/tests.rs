@@ -6,6 +6,7 @@ use std::time::Duration;
 
 use tokio::sync::mpsc::{Sender, UnboundedSender, channel, unbounded_channel};
 
+use super::super::view::Knocker;
 use super::*;
 
 type Channels = (
@@ -170,15 +171,33 @@ async fn link_up_with(actions: Vec<Action>, shared: Option<&Shared>) -> Held {
 }
 
 #[tokio::test]
-async fn a_lobby_choice_is_never_sent_late_and_the_person_is_told() {
+async fn a_lobby_choice_is_never_sent_late_and_says_nothing_before_the_row_is_back() {
     for choice in [Action::Admit(4), Action::Decline(4)] {
         let shared = Shared::new(eframe::egui::Context::default());
         let held = link_up_with(vec![choice, Action::Mute(2)], Some(&shared)).await;
         assert_eq!(held.asks, [Action::Mute(2)]);
         assert!(held.undecided);
-        let notice = crate::media::lock(&shared.view).handover.notice.clone();
-        assert_eq!(notice.as_deref(), Some(UNDECIDED));
+        assert!(crate::media::lock(&shared.view).handover.notice.is_none());
     }
+}
+
+#[test]
+fn choose_again_is_said_only_with_someone_to_choose() {
+    let shared = Shared::new(eframe::egui::Context::default());
+    let notice = || crate::media::lock(&shared.view).handover.notice.clone();
+    shared.update(say_undecided);
+    assert_eq!(notice(), None);
+    shared.update(|view| {
+        view.lobby.push(Knocker {
+            id: 4,
+            device: veil_security::PublicId([4; 32]),
+            name: "Bo".into(),
+            safety: String::new(),
+            since: std::time::Instant::now(),
+        });
+    });
+    shared.update(say_undecided);
+    assert_eq!(notice().as_deref(), Some(UNDECIDED));
 }
 
 #[tokio::test]

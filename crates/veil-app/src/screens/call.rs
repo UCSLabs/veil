@@ -255,7 +255,7 @@ impl CallView {
         if app.phone {
             let stay = crate::mobile::call(self, app, ui) && verify_stay;
             crate::handover_ui::tell(self, ui.ctx());
-            crate::handover_ui::relay_question(self, ui.ctx());
+            crate::handover_ui::relay_question(self, ui.ctx(), true);
             if self.call.is_host && !self.call.demo {
                 crate::invite_qr::show(ui.ctx(), &self.call.invite_full);
             }

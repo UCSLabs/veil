@@ -3,7 +3,8 @@
 //!
 //! A dialog is a card over the dimmed page, as in a Mac sheet: a close button at the top left
 //! beside a centred title, then one centred column of a fixed width that scrolls when the
-//! window is short. Escape and a click outside close it.
+//! window is short. Escape and a click outside close it, except in a [`question`], which only
+//! its own buttons answer.
 //!
 //! Invariants:
 //! - The column never grows wider than the window allows ([`width`]), so the card stays inside
@@ -48,12 +49,35 @@ pub fn show(
     width: f32,
     add: impl FnOnce(&mut Ui),
 ) -> bool {
+    dialog(ctx, id, title, width, true, add)
+}
+
+/// The same with no way to close it: a stray tap beside it, or Escape, does nothing. `add`
+/// must draw the buttons that answer it.
+pub fn question(
+    ctx: &egui::Context,
+    id: &str,
+    title: &str,
+    width: f32,
+    add: impl FnOnce(&mut Ui),
+) {
+    dialog(ctx, id, title, width, false, add);
+}
+
+fn dialog(
+    ctx: &egui::Context,
+    id: &str,
+    title: &str,
+    width: f32,
+    closable: bool,
+    add: impl FnOnce(&mut Ui),
+) -> bool {
     let window = ctx.content_rect().size();
     let modal = Modal::new(egui::Id::unique(("veil-dialog", id)))
         .frame(card())
         .show(ctx, |ui| {
             ui.set_width(width);
-            let close = title_row(ui, title, width);
+            let close = title_row(ui, title, width, closable);
             ui.add_space(GAP);
             egui::ScrollArea::vertical()
                 .id_salt(("veil-dialog-scroll", id))
@@ -68,12 +92,12 @@ pub fn show(
                 });
             close
         });
-    !(modal.inner || modal.should_close())
+    !(closable && (modal.inner || modal.should_close()))
 }
 
-/// The close button at the left and the title centred over the column. Returns true when the
-/// close button was clicked.
-fn title_row(ui: &mut Ui, title: &str, width: f32) -> bool {
+/// The title centred over the column, with the close button at the left if it is `closable`.
+/// Returns true when the close button was clicked.
+fn title_row(ui: &mut Ui, title: &str, width: f32, closable: bool) -> bool {
     let (rect, _) = ui.allocate_exact_size(vec2(width, TITLE_H), Sense::hover());
     let mut centre = ui.new_child(
         egui::UiBuilder::new()
@@ -81,6 +105,9 @@ fn title_row(ui: &mut Ui, title: &str, width: f32) -> bool {
             .layout(Layout::centered_and_justified(egui::Direction::TopDown)),
     );
     centre.label(RichText::new(title).font(theme::bold(18.0)));
+    if !closable {
+        return false;
+    }
     let corner = egui::Rect::from_min_size(rect.left_top(), vec2(TITLE_H, TITLE_H));
     let mut corner = ui.new_child(
         egui::UiBuilder::new()
