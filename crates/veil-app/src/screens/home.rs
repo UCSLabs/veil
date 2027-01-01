@@ -182,13 +182,13 @@ fn home(app: &mut VeilApp, ui: &mut Ui, state: &mut State, update: Option<&updat
             if editing {
                 your_name(app, ui, state);
             }
-            nearby(app, ui);
+            nearby(app, ui, state);
             invite_field(app, ui, state);
             let keys = crate::media::lock(&app.keys).problem.clone();
             if let Some(problem) = keys {
                 text::coloured(ui, &problem, Type::Small, theme::WARN);
             }
-            new_call(app, ui);
+            new_call(app, ui, state);
         }
     });
 }
@@ -200,9 +200,9 @@ fn desktop(app: &mut VeilApp, ui: &mut Ui, state: &mut State) {
             return;
         }
         you(app, ui, state);
-        new_call(app, ui);
+        new_call(app, ui, state);
         invite_field(app, ui, state);
-        nearby(app, ui);
+        nearby(app, ui, state);
     });
 }
 
@@ -323,16 +323,22 @@ fn your_name(app: &mut VeilApp, ui: &mut Ui, state: &mut State) {
     }
 }
 
-fn new_call(app: &mut VeilApp, ui: &mut Ui) {
+fn new_call(app: &mut VeilApp, ui: &mut Ui, state: &mut State) {
     let button = Button::primary("New call")
         .icon(Icon::Video)
         .hint(NEW_CALL)
         .size(Size::Screen)
         .wide();
     if button.show(ui).clicked() {
-        app.demo = false;
-        start(app, true);
+        begin(app, state, true);
     }
+}
+
+/// Starts a call, or joins one. If the name is missing, its input takes the keyboard.
+fn begin(app: &mut VeilApp, state: &mut State, host: bool) {
+    app.demo = false;
+    start(app, host);
+    state.focus_name = app.home_error.as_deref() == Some(NO_NAME);
 }
 
 /// The invite link, with Join inside it, and what is wrong with the last one. While the phone's
@@ -395,14 +401,11 @@ fn join(app: &mut VeilApp, state: &mut State) {
     match check_invite(&app.invite) {
         Ok(invite) => {
             app.joining = Some(invite);
-            app.demo = false;
-            start(app, false);
+            begin(app, state, false);
         }
-        Err(mut problem) => {
-            if matches!(app.updates.status(), updater::Status::Available(_)) {
-                problem.push(' ');
-                problem.push_str("It may be from a newer Veil: update above, then try again.");
-            }
+        Err(refusal) => {
+            let newer = matches!(app.updates.status(), updater::Status::Available(_));
+            let problem = refusal.said(newer);
             state.refused = Some(Refused {
                 link: app.invite.clone(),
                 problem: problem.clone(),
@@ -412,13 +415,12 @@ fn join(app: &mut VeilApp, state: &mut State) {
     }
 }
 
-fn nearby(app: &mut VeilApp, ui: &mut Ui) {
+fn nearby(app: &mut VeilApp, ui: &mut Ui, state: &mut State) {
     let keys = app.keys.clone();
     let verified = move |key: &veil_security::PublicId| crate::media::lock(&keys).is_verified(key);
     if let Some(invite) = app.nearby.ui(ui, verified) {
         app.joining = Some(invite);
-        app.demo = false;
-        start(app, false);
+        begin(app, state, false);
     }
 }
 
