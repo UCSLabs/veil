@@ -12,6 +12,7 @@ use eframe::egui::{
     Color32, CornerRadius, Frame, Id, Rect, Response, Role, Sense, Stroke, Ui, WidgetInfo, vec2,
 };
 
+use super::hint;
 use super::layout::{
     Lane, column, fill_for, focus_ring_inside, form, paint_chevron, paint_tick, rtl,
 };
@@ -272,10 +273,11 @@ impl<'a> Row<'a> {
         }
         match (self.hint.is_empty(), cut) {
             (true, false) => response,
-            (true, true) => response.on_hover_text(format!("{} {}", self.label, self.value)),
-            (false, false) => response.on_hover_text(self.hint),
+            (true, true) => hint::on(response, &format!("{} {}", self.label, self.value)),
+            (false, false) => hint::on(response, self.hint),
             (false, true) => {
-                response.on_hover_text(format!("{} {}\n{}", self.label, self.value, self.hint))
+                let all = format!("{} {}\n{}", self.label, self.value, self.hint);
+                hint::on(response, &all)
             }
         }
     }
