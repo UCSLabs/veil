@@ -11,10 +11,11 @@ use eframe::egui::{
 };
 use veil_media::screen::ScreenChoice;
 
-use super::{Clicked, SharePicker};
+use super::{Clicked, SharePicker, Shown};
 use crate::icons::Icon;
 use crate::layout::contain;
 use crate::parts::layout::{Lane, across, column, fill_for, focus_ring, rtl};
+use crate::parts::notice;
 use crate::parts::text::{self, Place};
 use crate::theme::{self, MUTED, R_MD, R_XS, S1, S2, S3, S5, S6, TEXT, Type};
 
@@ -33,11 +34,11 @@ impl SharePicker {
     pub(super) fn grid(
         &self,
         ui: &mut Ui,
-        choices: Option<&[ScreenChoice]>,
+        all: &Shown,
         height: f32,
         clicked: &mut Clicked,
     ) {
-        let Some(choices) = choices else {
+        let Some(choices) = &all.choices else {
             return line(ui, "Looking…", height);
         };
         let shown: Vec<&ScreenChoice> = choices
@@ -45,7 +46,11 @@ impl SharePicker {
             .filter(|c| self.tab.holds(c.source))
             .collect();
         if shown.is_empty() {
-            return line(ui, "Nothing here to share", height);
+            // Not "nothing here" when the list could not be read, such as without permission.
+            return match &all.error {
+                Some(error) => failed(ui, error, height),
+                None => line(ui, "Nothing here to share", height),
+            };
         }
         ScrollArea::vertical()
             .id_salt(("share-sources", self.tab == super::Tab::Screen))
@@ -133,6 +138,16 @@ impl SharePicker {
         }
         focus_ring(ui, response, tile, R_MD);
     }
+}
+
+/// Why there is no grid, in its place.
+fn failed(ui: &mut Ui, error: &str, height: f32) {
+    let size = vec2(ui.available_width(), height);
+    ui.allocate_ui_with_layout(size, column(rtl(ui)), |ui| {
+        ui.set_min_height(height);
+        ui.add_space(height / 3.0);
+        notice::error(ui, error);
+    });
 }
 
 /// One quiet line in place of the grid.

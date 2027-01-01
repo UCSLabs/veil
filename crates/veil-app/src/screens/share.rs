@@ -9,8 +9,9 @@
 //! `share_bar.rs`.
 //!
 //! Invariants:
-//! - Nothing goes to the call until a source is chosen and Share is pressed. Closing the picker
-//!   by any other way changes nothing.
+//! - Nothing goes to the call until a source is chosen and Share is pressed. A double press on a
+//!   thumbnail does both. Closing the picker by any other way changes nothing.
+//! - Only a source you can see can be shared: changing tab, or the source closing, drops it.
 //! - While you share, the picker changes the source only when you press Switch.
 //! - The crop is held as fractions of the source (`veil_media::screen::Crop`).
 //! - "Computer sound" starts off for each new share, and keeps the current choice when you
@@ -37,7 +38,7 @@ mod sources;
 mod stage;
 #[cfg(all(test, windows))]
 mod tests;
-pub(super) mod what;
+pub(crate) mod what;
 
 pub use stage::stage;
 
@@ -95,6 +96,14 @@ struct Shown {
     sound: Option<SoundSupport>,
 }
 
+impl Shown {
+    /// The list has been read, and holds nothing for `tab`.
+    fn nothing(&self, tab: Tab) -> bool {
+        let holds = |all: &Vec<ScreenChoice>| all.iter().any(|c| tab.holds(c.source));
+        self.choices.as_ref().is_some_and(|all| !holds(all))
+    }
+}
+
 pub struct SharePicker {
     tab: Tab,
     step: Step,
@@ -134,6 +143,27 @@ impl SharePicker {
             with_sound: app.share.is_sharing() && app.share.sound.state().is_on(),
             around: 0.0,
         }
+    }
+
+    /// Whether the chosen source is on the open tab and still in the list. One picked in the
+    /// desktop's own chooser is in no list, and a list that could not be read proves nothing.
+    fn still_there(&self, shown: &Shown) -> bool {
+        let Some(source) = self.selected else {
+            return true;
+        };
+        if matches!(source, ScreenSource::Picked(_)) {
+            return true;
+        }
+        let listed = shown.choices.as_ref().is_none_or(|all| {
+            (all.is_empty() && shown.error.is_some()) || all.iter().any(|c| c.source == source)
+        });
+        self.tab.holds(source) && listed
+    }
+
+    fn forget_source(&mut self) {
+        self.selected = None;
+        self.crop = None;
+        self.drag_from = None;
     }
 
     fn upload(&mut self, app: &VeilApp, ctx: &egui::Context) {
@@ -194,6 +224,10 @@ impl SharePicker {
     /// One frame of the picker: what was pressed, and false once it was closed.
     fn draw(&mut self, ui: &Ui, shown: &Shown) -> (Clicked, bool) {
         let mut clicked = Clicked::default();
+        if self.step == Step::SelectArea && !self.still_there(shown) {
+            self.forget_source();
+            clicked.step = Some(Step::Choose);
+        }
         let room = ui.ctx().content_rect().height() - 2.0 * S6 - DIALOG_CHROME;
         let height = (room - self.around).clamp(LEAST_H, sources::TWO_ROWS);
         let width = if self.step == Step::Desktop {
@@ -215,7 +249,10 @@ impl SharePicker {
                 match self.step {
                     Step::Choose => {
                         self.tabs(ui);
-                        self.grid(ui, shown.choices.as_deref(), height, &mut clicked);
+                        if !self.still_there(shown) {
+                            self.forget_source();
+                        }
+                        self.grid(ui, shown, height, &mut clicked);
                     }
                     Step::Desktop => {
                         text::centred(
@@ -227,7 +264,10 @@ impl SharePicker {
                     }
                     Step::SelectArea => self.picture(ui, height),
                 }
-                if let Some(error) = &shown.error {
+                // An empty grid has the error in its place.
+                if let Some(error) = &shown.error
+                    && !(self.step == Step::Choose && shown.nothing(self.tab))
+                {
                     notice::error(ui, error);
                 }
                 ui.add_space(S2);

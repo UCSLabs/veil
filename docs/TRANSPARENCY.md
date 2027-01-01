@@ -214,7 +214,8 @@ and a full relay can replace the longest-idle session of the address that holds 
 relay does not tell the members when it does this. A link still using a session keeps it unless
 the relay is full.
 
-**Screen sharing** starts only when you choose a screen or window and press Share. While it
+**Screen sharing** starts only when you choose a screen or window and press Share, or press its
+thumbnail twice, which does both. While it
 runs, the call shows what you are sending and a small bar over your other apps says so. On
 Windows that bar is kept out of captures, so those watching do not see it. The
 picker's thumbnails and preview stay on your device. While the picker is open, and for half a
@@ -252,7 +253,7 @@ as black. "Include phone sound" uses Android's playback capture with the same ch
 mute and stream as computer sound below. It needs the microphone permission, leaves out Veil's
 own app and call sound, and stays silent for apps that do not allow capture.
 
-**Computer sound with a share** is off for every new share. Only if you tick "Include computer
+**Computer sound with a share** is off for every new share. Only if you turn on "Computer
 sound" in the picker, and only while that share runs, Veil reads what your computer plays and
 sends it as its own Opus stream beside your microphone, sealed end to end the same way. Veil's
 own playback of the call is left out, so nobody hears themselves echoed back: on Windows by
