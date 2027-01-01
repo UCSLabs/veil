@@ -1,4 +1,5 @@
-//! The first run: a name is all Veil needs. Shown while there is no name, until Continue.
+//! The first run: a name is all Veil needs. Shown until Continue, once: on the desktop it starts
+//! with the computer's name for you, and the name you confirm is saved.
 
 use eframe::egui::{Rect, Sense, Ui, UiBuilder, vec2};
 
