@@ -74,7 +74,8 @@ pub(super) fn slot(ui: &mut Ui, shown: &Shown<'_>) -> Option<Pressed> {
         if let Some(problem) = shown.problem {
             let line = text::centred(ui, problem.say, Type::Small, theme::DANGER_TEXT);
             announce(&line);
-            line.on_hover_text(&problem.why);
+            // On screen, as a tooltip cannot be reached by keyboard or by touch.
+            text::centred(ui, &problem.why, Type::Small, MUTED);
         }
         pressed
     };
@@ -119,10 +120,11 @@ fn find(ui: &mut Ui) -> Option<Pressed> {
     let words = width_of(ui, "Find nearby calls");
     let pressed = middle(ui, MARK + words + 2.0 * S2, |ui| {
         let size = vec2(MARK, ui.available_height());
-        let (rect, icon) = ui.allocate_exact_size(size, Sense::CLICK);
+        let (rect, _) = ui.allocate_exact_size(size, Sense::hover());
         Icon::Signal.paint(ui.painter(), rect.center(), MARK, theme::LINK);
-        let words = link(ui, "Find nearby calls").on_hover_text(SEARCH_HINT);
-        words.clicked() || icon.clicked()
+        link(ui, "Find nearby calls")
+            .on_hover_text(SEARCH_HINT)
+            .clicked()
     });
     pressed.then_some(Pressed::Find)
 }
@@ -219,7 +221,9 @@ pub(super) fn code(
         let (cancel, get) = pair(
             ui,
             Button::secondary("Cancel"),
-            Button::primary("Get invite").enabled(code.is_some()),
+            Button::primary("Get invite")
+                .enabled(code.is_some())
+                .hint("Type all six digits of the code on the host's screen."),
         );
         if cancel.clicked() {
             answer = Some(Answer::No);
@@ -232,8 +236,8 @@ pub(super) fn code(
     if open { answer } else { Some(Answer::No) }
 }
 
-/// Says whether the person verified this host, and asks before joining it.
-pub(super) fn confirm(ui: &Ui, verified: bool) -> Option<Answer<()>> {
+/// Says which call this is and whether the person verified its host, and asks before joining it.
+pub(super) fn confirm(ui: &Ui, found: &Found, verified: bool) -> Option<Answer<()>> {
     let mut answer = None;
     let open = overlay(
         ui,
@@ -251,6 +255,7 @@ pub(super) fn confirm(ui: &Ui, verified: bool) -> Option<Answer<()>> {
             let (rect, _) = ui.allocate_exact_size(row, Sense::hover());
             sign.paint(ui.painter(), rect.center(), SIGN, colour);
             ui.add_space(S1);
+            text::centred(ui, &title(found), Type::Secondary, MUTED);
             let hint = if verified {
                 let line = text::centred_heading(ui, "Verified host", Type::Bar);
                 announce(&line);

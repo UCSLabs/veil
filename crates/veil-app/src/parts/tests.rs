@@ -49,7 +49,7 @@ fn everything(ui: &mut Ui) {
         Row::new("Version").value("0.2").fact(ui);
         Row::new("Remove").icon(Icon::Delete).danger(ui);
     });
-    chip::status(ui, "Default", Meaning::Good, "Internet and local");
+    chip::status(ui, false, "Default", Meaning::Good, "Internet and local");
     chip::warning(ui, "Demo", "Other people are simulated");
     person::avatar(ui, 40.0, "Ana Silva", b"1");
 }
