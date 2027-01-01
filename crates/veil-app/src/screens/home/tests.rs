@@ -145,4 +145,18 @@ fn a_failed_install_keeps_its_reason_and_can_be_tried_again() {
     named(&found, "Update failed.");
     named(&found, "GitHub answered 503");
     named(&found, "Install and restart");
+    // With the dialog closed, the chip explains it.
+    assert!(update.hint().starts_with("GitHub answered 503\n"));
+}
+
+#[test]
+fn only_a_link_that_cannot_be_read_suggests_an_update() {
+    let said = |link, update_out| check_invite(link).err().map(|bad| bad.said(update_out));
+    let suggests = |link, out| said(link, out).is_some_and(|words| words.contains("update Veil"));
+    assert_eq!(
+        said(" ", true).as_deref(),
+        Some("Paste the invite link you were sent.")
+    );
+    assert!(suggests("veil:not-an-invite", true));
+    assert!(!suggests("veil:not-an-invite", false));
 }

@@ -58,7 +58,11 @@ fn trouble_is_said_in_words_and_explained() {
     let found = summary(&store);
     assert_eq!(found.label, "Check settings · Default · Internet + local");
     assert_eq!(found.meaning, Meaning::Warn);
-    assert_eq!(found.hint, "Nothing was saved.");
+    assert!(found.hint.starts_with("Nothing was saved.\n"), "{found:?}");
+    // Trouble does not take the warning about your address away.
+    assert!(found.hint.contains(ADDRESS_SEEN), "{found:?}");
+    store.saved.hide_address = true;
+    assert!(!summary(&store).hint.contains(ADDRESS_SEEN));
 }
 
 #[test]

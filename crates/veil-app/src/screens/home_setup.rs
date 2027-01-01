@@ -80,33 +80,32 @@ fn summary(store: &Store) -> Summary {
     if let Some(trouble) = trouble {
         label = format!("{trouble} · {label}");
     }
-    let hint = problem.unwrap_or_else(|| {
-        let hidden = matches!(&config, Ok(config) if config.relay_only);
-        let joining = if hidden {
-            "Address hidden"
-        } else {
-            "Direct allowed"
-        };
-        let mut lines = vec![
-            ("Joining", joining),
-            ("Servers", servers),
-            ("Hosting", "Not verified"),
-        ]
-        .into_iter()
-        .map(|(what, state)| format!("{}: {}", what, state))
-        .collect::<Vec<_>>();
-        if !hidden {
-            lines.push(ADDRESS_SEEN.to_owned());
-        }
-        lines.join("\n")
-    });
+    let hidden = match &config {
+        Ok(config) => config.relay_only,
+        Err(_) => store.saved.hide_address,
+    };
+    let joining = if hidden {
+        "Address hidden"
+    } else {
+        "Direct allowed"
+    };
+    let facts = [
+        ("Joining", joining),
+        ("Servers", servers),
+        ("Hosting", "Not verified"),
+    ];
+    let mut lines = Vec::from_iter(problem);
+    lines.extend(facts.map(|(what, state)| format!("{what}: {state}")));
+    if !hidden {
+        lines.push(ADDRESS_SEEN.to_owned());
+    }
     Summary {
         label,
         meaning: match trouble {
             Some(_) => Meaning::Warn,
             None => Meaning::Good,
         },
-        hint,
+        hint: lines.join("\n"),
     }
 }
 
@@ -149,7 +148,7 @@ pub(super) fn sheet(ui: &Ui, store: &Store) -> (bool, Option<Action>) {
     (open, action)
 }
 
-/// A row for each saved setup. Pressing the one in use changes nothing.
+/// A row for each saved setup. Pressing the one in use only tries a save that failed again.
 fn setups(ui: &mut Ui, store: &Store) -> Option<Action> {
     let mut action = None;
     for setup in store.setups() {
@@ -222,8 +221,9 @@ fn server_status(store: &Store, config: &NetConfig) -> &'static str {
 
 pub(super) fn apply(app: &mut crate::app::VeilApp, action: Action) {
     match action {
-        // Pressing the setup in use saves nothing again.
-        Action::Activate(id) if id == app.connection.active_id() => {}
+        // The setup in use is saved again only if the last save did not reach the disk.
+        Action::Activate(id)
+            if id == app.connection.active_id() && app.connection.problem.is_none() => {}
         Action::Activate(id) => match app.connection.activate(id) {
             Ok(()) => {
                 app.nearby.stop();
