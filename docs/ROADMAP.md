@@ -821,8 +821,8 @@ rates from a handful of manual calls.
 
 **Outcome:** Hostile bytes from a network peer, helper, invite or file cannot crash, hang or
 corrupt a Veil device.
-**Status:** Planned; added 27/11/2026 after the Signal comparison. Bounded parsers and negative
-tests exist; no fuzz targets exist. **Target:** 0.2.0. **Depends on:** TRUST-02.
+**Status:** Added 27/11/2026 after the Signal comparison. Three fuzz targets (frames, app
+messages, UPnP answers) run in CI since PR #125. The other targets and rules are still open. **Target:** 0.2.0. **Depends on:** TRUST-02.
 
 - Add `cargo-fuzz` targets for each parser that reads untrusted input: `veil-net` control
   framing, full and short invites, rendezvous messages, roster tickets and forwarder
@@ -843,8 +843,8 @@ Record the run time and corpus size per target. Fuzzing does not replace the TRU
 ### SUPPLY-01 Check dependencies and licences in CI
 
 **Outcome:** A risky, duplicated or wrongly licensed dependency cannot reach a release unnoticed.
-**Status:** Planned; added 27/11/2026. Licences are recorded by `tools/licences.py`; no
-advisory, duplicate-version or source check runs in CI. **Target:** 0.2.0. **Depends on:** BASE-01.
+**Status:** Added 27/11/2026. `cargo-deny` checks advisories, bans and sources in CI since
+PR #123, and `tools/licences.py` checks licences. The other deliverables are still open. **Target:** 0.2.0. **Depends on:** BASE-01.
 
 - Add `cargo-deny` to CI: RustSec advisories, the licence allow-list (matching
   [DEPENDENCIES.md](DEPENDENCIES.md)), banned crates, crates.io-only sources and duplicate
@@ -861,7 +861,8 @@ release.
 
 **Outcome:** A person sharing a screen can choose to include their computer's sound, and set
 or mute its level during the share.
-**Status:** Requested 25 November 2026. Screen sharing sends video only today. Design:
+**Status:** Requested 25 November 2026. Merged in PR #92 and released in 0.1.14. Listening
+results on real hardware are still open, so the gate is not met. Design:
 [ADR 0007](adr/0007-share-sound-is-a-separate-opt-in-stream.md). **Target:** 0.2.0.
 **Depends on:** BASE-01.
 
@@ -885,8 +886,8 @@ in the picker rather than failing silently.
 
 **Outcome:** A person on Android can share their screen into a call, with the same controls
 as desktop.
-**Status:** Requested 25 November 2026. The Android preview can receive shared screens but
-cannot send one. Design: [ADR 0007](adr/0007-share-sound-is-a-separate-opt-in-stream.md).
+**Status:** Requested 25 November 2026. Merged in PR #95 and released in 0.1.14. Recorded
+results on a real Android phone are still open, so the gate is not met. Design: [ADR 0007](adr/0007-share-sound-is-a-separate-opt-in-stream.md).
 **Target:** 0.2.0. **Depends on:** AND-02.
 
 - Use Android MediaProjection, with the system consent prompt for every share and a
@@ -907,8 +908,8 @@ Android version. iPhone sharing remains IOS-01 scope.
 
 **Outcome:** A person can load a colour look-up table (LUT) as a camera effect, and set how
 strongly any effect is applied.
-**Status:** Requested 25 November 2026. Four built-in colour filters and background blur
-exist, with no strength control and no loadable LUTs. Design:
+**Status:** Requested 25 November 2026. Merged in PR #93 and released in 0.1.14. Checks on
+macOS, Linux and a phone are still open, so the gate is not met. Design:
 [ADR 0008](adr/0008-lut-effects-and-effect-strength.md). **Target:** 0.2.0. **Depends on:** BASE-01.
 
 - Import standard `.cube` 3D LUT files on desktop and Android. Copy each into app-private
@@ -933,7 +934,8 @@ within the camera's frame budget on the tested devices.
 one primary action per screen, short labels, and no permanent rails, badges or banners.
 **Status:** Requested 07/12/2026. The redesign is drawn for every screen, desktop beside phone,
 in [docs/design/ui-concept/](design/ui-concept/) with a slide show at
-`docs/design/ui-concept/slideshow/index.html`. The app still uses the previous look. Tracked in
+`docs/design/ui-concept/slideshow/index.html`. The shared parts and the Call ended screen are in
+review in PR #218; the app on `main` still uses the previous look. Tracked in
 epic [#183](https://github.com/UCSLabs/veil/issues/183), one issue per flow. **Target:** 0.2.0. **Depends on:** AND-02.
 
 - Build one shared set of parts first: colours, type sizes, corner radii, buttons, switches,
@@ -1059,7 +1061,7 @@ copies/scaling/encoding only against a measured bottleneck and preserve safety c
 **Outcome:** A "Persistent call" continues when its host leaves on purpose. The leaving host
 can pick an available member to take over; otherwise Veil picks the one with the best connection.
 **Status:** Design in [ADR 0010](adr/0010-persistent-call-planned-host-handover.md), approved
-by Jeremy on 27/11/2026. Implemented on branch `claude/host-01-handover` (not merged): group
+by Jeremy on 27/11/2026. Merged in PR #105 and released in 0.1.17: group
 authority, host and member actors, the successor's take-over, the desktop switches and leave
 dialog. Tested over loopback links (`crates/veil-call/tests/handover.rs`) and in unit tests.
 Real-device evidence on a LAN and over the internet is still open, so the gate is not met.
