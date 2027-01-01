@@ -125,6 +125,8 @@ pub fn overlay(
         .show(ctx, |ui| {
             // A pop-up remembers its last height; without this the content could never grow.
             ui.set_max_height(screen.height());
+            // The same for the width: a mirrored column would fill the room and sit off-centre.
+            ui.set_max_width(inner.max(1.0));
             ui.with_layout(column(mirrored), |ui| {
                 ui.set_width(inner.max(1.0));
                 ui.spacing_mut().item_spacing.y = S3;

@@ -189,7 +189,7 @@ pub async fn run(
         // call, so stop here and say what to do rather than run a call nobody can join.
         return Err(String::from(
             "The rendezvous server in Settings > Connection does not let this device host. \
-             Send its owner your device key (Copy device key on Home).",
+             Send its owner your device key (Copy device key in Settings).",
         ));
     }
     // The presence keeps retrying a rendezvous that is down (`veil-call/src/presence.rs`).

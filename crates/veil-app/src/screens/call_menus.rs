@@ -11,6 +11,10 @@
 //!   lost. That is why the menus first shipped broken in 0.1.6.
 //! - Every control reports a label and its state to screen readers.
 
+// shortcut: the redesign (UI-01) leaves these old controls without users one screen at a time.
+// The clean-up at the end of its stack removes them, and this line with them.
+#![allow(dead_code)]
+
 use eframe::egui::{
     self, Align2, Color32, CornerRadius, FontId, Rect, Response, Role, Sense, Stroke, StrokeKind,
     Ui, WidgetInfo, pos2, vec2,

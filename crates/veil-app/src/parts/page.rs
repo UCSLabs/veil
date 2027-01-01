@@ -3,6 +3,8 @@
 //! Invariants:
 //! - A start screen has one centred column. On the phone its actions sit at the bottom, where
 //!   a thumb reaches; on the desktop they follow the words.
+//! - A wide desktop window has two columns, a narrow one and the phone have one. Both come from
+//!   [`columns`], so what is read first is always drawn first.
 //! - Content that does not fit scrolls. The phone's actions stay in view.
 //! - A side panel is beside the call on the desktop and over it on the phone. It closes with a
 //!   button in its head on both.
@@ -16,12 +18,16 @@ use super::icon_button::{IconButton, Place as Corner};
 use super::layout::{self, Form, Lane, bar, column, focus_ring, form, paint_chevron, rtl};
 use super::text::{self, Place};
 use crate::icons::Icon;
-use crate::theme::{self, MUTED, PAGE, R_MD, R_XS, S1, S2, S3, S4, S5, S6, SURFACE, Type};
+use crate::theme::{self, MUTED, PAGE, R_MD, R_XS, S1, S2, S3, S4, S5, S6, S8, SURFACE, Type};
 
 /// The start column's width on the desktop (LAY-01). The phone uses its own width.
 pub const COLUMN: f32 = 320.0;
-/// The width of a page of settings on the desktop.
+/// The width of a page with one column on the desktop.
 pub const PAGE_WIDTH: f32 = 600.0;
+/// The width of a desktop page that uses [`columns`].
+pub const WIDE: f32 = 960.0;
+/// The least width [`columns`] needs to stand side by side.
+const TWO: f32 = 760.0;
 /// The side panel's width, without the margins around it.
 pub const PANEL: f32 = 344.0;
 
@@ -32,6 +38,50 @@ pub enum Part {
     Body,
     /// The buttons.
     Actions,
+}
+
+/// Which of two columns is being drawn.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Half {
+    First,
+    Second,
+}
+
+/// Whether [`columns`] has room in `width` for both side by side.
+pub fn is_wide(ui: &Ui, width: f32) -> bool {
+    form(ui.ctx()) == Form::Desktop && width >= TWO
+}
+
+/// Two columns side by side where there is room, otherwise the second under the first. `share`
+/// is how much of the width the first takes. `draw` is called once for each [`Half`], so it can
+/// borrow the app for both. Side by side, the second gets the first one's height as its room, so
+/// a card in it can match.
+pub fn columns(ui: &mut Ui, share: f32, mut draw: impl FnMut(&mut Ui, Half)) {
+    let whole = ui.available_rect_before_wrap();
+    if !is_wide(ui, whole.width()) {
+        draw(ui, Half::First);
+        ui.add_space(S2);
+        draw(ui, Half::Second);
+        return;
+    }
+    let mut lane = Lane::new(ui, whole, 0.0);
+    let first = lane.start((whole.width() - S8) * share);
+    lane.start(S8);
+    let gap = ui.spacing().item_spacing;
+    let mut half = |ui: &mut Ui, rect: Rect, which: Half| {
+        let build = UiBuilder::new()
+            .id_salt(("veil-half", which == Half::First))
+            .max_rect(rect)
+            .layout(column(rtl(ui)));
+        let mut inner = ui.new_child(build);
+        inner.spacing_mut().item_spacing = gap;
+        draw(&mut inner, which);
+        inner.min_rect().height()
+    };
+    let left = half(ui, first, Half::First);
+    let second = Rect::from_min_size(lane.rest().min, vec2(lane.rest().width(), left));
+    let right = half(ui, second, Half::Second);
+    ui.allocate_space(vec2(whole.width(), left.max(right)));
 }
 
 /// A start screen: one column `width` wide in the middle of the page. `draw` is called once
@@ -113,8 +163,16 @@ pub fn top_space(available: f32, content: f32) -> f32 {
 }
 
 /// A page with a title that scrolls, such as Settings. `back` is where the arrow goes, such as
-/// "Home". Returns true when it was pressed.
-pub fn page(ui: &mut Ui, id: &str, title: &str, back: &str, add: impl FnOnce(&mut Ui)) -> bool {
+/// "Home". `width` is [`PAGE_WIDTH`], or [`WIDE`] for a page of [`columns`]. Returns true when it
+/// was pressed.
+pub fn page(
+    ui: &mut Ui,
+    id: &str,
+    title: &str,
+    back: &str,
+    width: f32,
+    add: impl FnOnce(&mut Ui),
+) -> bool {
     let mirrored = rtl(ui);
     let form = form(ui.ctx());
     CentralPanel::default()
@@ -126,7 +184,7 @@ pub fn page(ui: &mut Ui, id: &str, title: &str, back: &str, add: impl FnOnce(&mu
                     .id_salt(("veil-page", id))
                     .auto_shrink([false, false])
                     .show(ui, |ui| {
-                        let width = form.pick(PAGE_WIDTH, f32::INFINITY);
+                        let width = form.pick(width, f32::INFINITY);
                         centred_column(ui, mirrored, width, S2, |ui| {
                             text::heading(ui, title, Type::Screen);
                             ui.add_space(S2);

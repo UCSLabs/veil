@@ -131,7 +131,7 @@ pub fn labels<'a>(
 /// `name` without trailing words that look like a key prefix ("aabbccdd", "(aabbccdd)",
 /// "· aabbccdd"), and without the separators left in front of them. A name with no such word
 /// keeps its punctuation: "Ana-" stays "Ana-".
-fn without_key_tail(name: &str) -> &str {
+pub(crate) fn without_key_tail(name: &str) -> &str {
     let separator = |c: char| c.is_whitespace() || "·-|,:".contains(c);
     let mut name = name.trim();
     loop {

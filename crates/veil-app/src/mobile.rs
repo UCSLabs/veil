@@ -1,5 +1,10 @@
 //! Android layouts share the desktop call state, security panels and media engine. One file
 //! per screen or sheet under `mobile/`; the page, bar and row helpers they share are here.
+
+// shortcut: the redesign (UI-01) leaves these old controls without users one screen at a time.
+// The clean-up at the end of its stack removes them, and this line with them.
+#![allow(dead_code)]
+
 mod call;
 mod call_bar;
 mod effects;

@@ -32,7 +32,8 @@ Drawings: [`../ui-concept/`](../ui-concept/) and its [slide show](../ui-concept/
 | Call | Workspace (LAY-03) | none: Leave is the danger action |
 | People, Chat, Security | Side panel (LAY-04) | Admit, Send, none |
 | Effects, audio, video, More | Menus (MEN-01) | none |
-| Settings, Connection, Connection check | Page (LAY-02) | none |
+| Settings, Connection | Page (LAY-02), in two columns. One column in a narrow window | none |
+| Connection check | Page (LAY-02) | none |
 | Leave the call, Update, Nearby code | Dialog (LAY-05) | Hand over and leave, Update, Join |
 | Call ended, Removed, Not let in | Start, two choices (STA-02) | Rejoin or Home |
 

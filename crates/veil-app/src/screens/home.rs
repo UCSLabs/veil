@@ -23,12 +23,6 @@ pub(super) enum HomeHelp {
     Name,
     NewCall,
     Join,
-    Demo,
-    Connection,
-    DeviceKey,
-    NewKey,
-    Logs,
-    Updates,
     SetupSelector,
     SetupCalls(bool),
     SetupJoining(bool),
@@ -92,30 +86,6 @@ impl HomeHelp {
                 "Join with an invite",
                 "Paste the invite link you were sent. Veil checks it before opening your camera or connecting. You can check your camera and microphone before joining the host's lobby.",
             ),
-            Self::Demo => (
-                "Try a demo call",
-                "Explore the interface with simulated people. Nothing is sent, and you do not need anyone else to join.",
-            ),
-            Self::Connection => (
-                "Connection",
-                "Choose Local only and nearby discovery, your own servers, a fixed call port, or address privacy. These settings apply to your next call.",
-            ),
-            Self::DeviceKey => (
-                "Your device key",
-                "Copy this public key to share with someone who runs a veil-node, so they can let you host calls through it. It identifies this device and cannot be used to sign in as you.",
-            ),
-            Self::NewKey => (
-                "Replace your device key",
-                "A new key means people who verified you see a new device. Use it if you think your key was copied. The first click asks for confirmation; the second replaces the key.",
-            ),
-            Self::Logs => (
-                "Logs",
-                "Open the folder with Veil's log files. If something goes wrong, use veil.log, or veil.previous.log if Veil froze or closed. They hold states, timings and errors: no names, chat or invite links.",
-            ),
-            Self::Updates => (
-                "Check for updates",
-                "Asks GitHub once per start whether a newer Veil is out. GitHub sees your IP address. Nothing is downloaded unless you choose Install.",
-            ),
         }
     }
 }
@@ -134,6 +104,8 @@ pub fn show(app: &mut VeilApp, ui: &mut egui::Ui) {
     egui::CentralPanel::default()
         .frame(egui::Frame::new().fill(theme::PAGE).inner_margin(32))
         .show(ui, |ui| {
+            let corner =
+                egui::Rect::from_min_size(ui.max_rect().min, egui::vec2(ui.available_width(), 40.0));
             // The update banner takes room from the form, so the page goes compact with it.
             let compact_height = ui.available_height() < 800.0
                 || matches!(app.updates.status(), crate::update::Status::Available(_));
@@ -196,10 +168,6 @@ pub fn show(app: &mut VeilApp, ui: &mut egui::Ui) {
                                     }
                                 });
                             }
-                            ui.add_space(20.0);
-                            ui.label(RichText::new("Tools").font(theme::bold(16.0)));
-                            ui.add_space(4.0);
-                            crate::screens::home_tools::show(app, ui, width, &mut help_state);
                             // Draw help after all controls have reported hover/focus, in
                             // the space reserved alongside the form. No frame of delay.
                             if let Some(rect) = helper_rect {
@@ -227,6 +195,7 @@ pub fn show(app: &mut VeilApp, ui: &mut egui::Ui) {
                     ui.ctx().request_repaint();
                 }
             });
+            super::settings::gear(app, ui, corner);
         });
 }
 

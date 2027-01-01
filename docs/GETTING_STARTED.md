@@ -26,7 +26,7 @@ Android phones install `veil-<version>-android-arm64.apk` from the same page.
 2. If you host on Windows and see **Allow guests**, use it to add Veil's inbound UDP rule.
    The MSI installer already adds this rule. Windows asks for administrator permission.
 3. For calls outside your network, Veil can ask to open temporary ports on your router.
-   Allow this if you want it to try; the choice is also in **Connection** on Home. If your
+   Allow this if you want it to try; the choice is also in **Settings > Connection**. If your
    provider shares your public address, use a public node chosen by you instead; see
    [Self-hosting](SELF_HOSTING.md).
 4. Start the call and copy its invite from People. Send it privately to one guest.
@@ -34,7 +34,7 @@ Android phones install `veil-<version>-android-arm64.apk` from the same page.
    your lobby. Each invite is single use: copy a fresh link for the next guest.
 
 The host decides who joins, even when a device is already marked verified. Leaving as the
-host ends the call for everyone. **Demo call** on Home shows simulated people without a
+host ends the call for everyone. **Demo call** in Settings shows simulated people without a
 network call; it does not verify that another device can reach you.
 
 ## Save and check connection setups

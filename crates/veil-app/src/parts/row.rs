@@ -193,7 +193,9 @@ impl<'a> Row<'a> {
         };
         let icon_width = if self.icon.is_some() { ICON + S3 } else { 0.0 };
         let room = (width - 2.0 * pad - end_width - icon_width).max(1.0);
-        let value = text::line(ui, self.value, role, room * 0.5);
+        // The value gets what the label leaves, and at least half.
+        let natural = text::line(ui, self.label, role, f32::INFINITY).size().x;
+        let value = text::line(ui, self.value, role, (room - natural - S2).max(room * 0.5));
         let value_width = if self.value.is_empty() {
             0.0
         } else {
@@ -251,7 +253,8 @@ impl<'a> Row<'a> {
                 icon.paint(ui.painter(), at, ICON, quiet);
                 lane.start(S3);
             }
-            paint_end(ui, &mut lane, end, enabled);
+            let lit = press && enabled && response.hovered();
+            paint_end(ui, &mut lane, end, enabled, lit);
             if value_width > 0.0 {
                 text::paint(ui, lane.end(value_width), value, Place::End, MUTED);
             }
@@ -278,7 +281,7 @@ impl<'a> Row<'a> {
     }
 }
 
-fn paint_end(ui: &Ui, lane: &mut Lane, end: End, enabled: bool) {
+fn paint_end(ui: &Ui, lane: &mut Lane, end: End, enabled: bool, lit: bool) {
     match end {
         End::Nothing => {}
         End::More => {
@@ -294,7 +297,7 @@ fn paint_end(ui: &Ui, lane: &mut Lane, end: End, enabled: bool) {
         }
         End::Switch(on) => {
             let track = Rect::from_center_size(lane.end(SWITCH.x).center(), SWITCH);
-            paint_switch(ui, track, on, enabled);
+            paint_switch(ui, track, on, enabled, lit);
             lane.end(S3);
         }
     }

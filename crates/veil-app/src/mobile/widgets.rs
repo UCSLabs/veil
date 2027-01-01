@@ -1,4 +1,9 @@
 //! Phone controls. Touch targets stay 48 points while labels use the shared type scale.
+
+// shortcut: the redesign (UI-01) leaves these old controls without users one screen at a time.
+// The clean-up at the end of its stack removes them, and this line with them.
+#![allow(dead_code)]
+
 use crate::{icons::Icon, theme, widgets::Tone};
 use eframe::egui::{
     self, Align2, Color32, FontFamily, FontId, Rect, Response, Role, Sense, Stroke, StrokeKind,
