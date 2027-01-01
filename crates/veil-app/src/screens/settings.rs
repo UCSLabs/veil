@@ -100,6 +100,7 @@ fn calls(app: &mut VeilApp, ui: &mut Ui) {
         let connection = Row::new("Connection").value(&setup).hint(CONNECTION_HINT);
         if connection.nav(ui).clicked() {
             app.nearby.stop();
+            app.confirm_new_key = false;
             app.screen = Screen::Connection(Box::new(Connection::from_settings(&app.connection)));
         }
         let hint = REPORT_HINT;
