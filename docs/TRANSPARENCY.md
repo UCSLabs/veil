@@ -148,7 +148,7 @@ guest fetches from those addresses with a throwaway key and does not check the s
 because the link has no room for it. The invite is encrypted and signed, so a wrong server
 cannot read or change it, but whoever answers at those addresses sees the guest's IP address
 and can refuse to give the invite. This happens even if the guest set a rendezvous of their
-own. "Copy full link" avoids the fetch.
+own. "Full link" avoids the fetch.
 
 **A guest's own rendezvous.** A guest who set a rendezvous registers there, not on the one
 in the invite. If that node has no room for the call (the host runs the call on another
@@ -314,7 +314,7 @@ on Linux):
   Secret Service keyring (GNOME Keyring or KWallet) on Linux, as an item named "Veil:
   protects your device key". A copy of the file on another computer gives nothing. Anyone
   who controls your signed-in account, or can unlock your keychain, can still use it.
-  "New device key" on the home screen replaces it.
+  "New device key" in Settings replaces it.
 - `verified.keys`: the device keys you marked as verified, sealed the same way. Verified is
   a label for the host; it never lets anyone in.
 - On Linux without a Secret Service (some minimal desktops and headless sessions), or when
@@ -358,7 +358,7 @@ on Linux):
 - If a newer version is out, the home screen shows "Update available" with a link to the
   release page. The link is built from the version number alone, never taken from GitHub's
   answer.
-- Untick "Check for updates" on the home screen and no request is made at all, now or on
+- Turn off "Check for updates" in Settings and no request is made at all, now or on
   later starts.
 
 **Installing an update** (desktop app, from 17/11/2026, `veil-app/src/update/apply.rs`):

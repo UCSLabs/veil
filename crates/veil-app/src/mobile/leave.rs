@@ -1,6 +1,8 @@
 //! Leaving from the phone: the question Android's back gesture asks before it ends your call.
 //!
-//! Invariant: closing the question, or pressing back again, stays in the call.
+//! Invariants:
+//! - Closing the question, or pressing back again, stays in the call.
+//! - The question goes with the call it was about ([`forget`]).
 
 use eframe::egui;
 
@@ -9,6 +11,21 @@ use crate::parts::button::{Button, pair};
 use crate::parts::overlay::{DIALOG, overlay};
 use crate::parts::text;
 use crate::theme::{MUTED, Type};
+
+fn asking() -> egui::Id {
+    egui::Id::unique("mobile-leave")
+}
+
+/// Android's back was pressed in a call: ask.
+#[cfg(any(target_os = "android", test))]
+pub fn ask(ctx: &egui::Context) {
+    ctx.data_mut(|data| data.insert_temp(asking(), true));
+}
+
+/// The call is over, so there is nothing left to ask.
+pub fn forget(ctx: &egui::Context) {
+    ctx.data_mut(|data| data.remove::<bool>(asking()));
+}
 
 /// Whether the person chose to leave. A host is told what leaving does to everyone else.
 pub fn confirmed_for(ui: &egui::Ui, call: &Call) -> bool {
@@ -30,9 +47,8 @@ fn what_happens(call: &Call) -> &'static str {
 }
 
 fn asked(ui: &egui::Ui, happens: &str) -> bool {
-    let asking = egui::Id::unique("mobile-leave");
     let ctx = ui.ctx();
-    if !ctx.data(|data| data.get_temp(asking)).unwrap_or(false) {
+    if !ctx.data(|data| data.get_temp(asking())).unwrap_or(false) {
         return false;
     }
     let (mut leave, mut stay) = (false, false);
@@ -55,7 +71,7 @@ fn asked(ui: &egui::Ui, happens: &str) -> bool {
         },
     );
     if leave || stay || !open {
-        ctx.data_mut(|data| data.remove::<bool>(asking));
+        forget(ctx);
     }
     leave
 }

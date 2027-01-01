@@ -1,24 +1,24 @@
 //! A persistent call's handover (ADR 0010 §5, §7, §8 and §9): the host's leave dialog, the
 //! member's Available to host switch, the relay question and the one-line notices. The dialogs
-//! draw as sheets on the phone, but the phone call does not open them yet: its plain Leave
-//! counts as Automatic.
+//! are sheets on the phone, where plain Leave counts as Automatic and asks nothing.
 //!
 //! Invariants:
 //! - Automatic (best connection) is the default pick, and the list shows names and a
 //!   Good/OK/Poor word only.
 //! - The dialog says whether the call goes on or ends for everyone before anything is pressed.
 //! - Ending the call for everyone while others could take over is asked twice.
-//! - Closing the relay question leaves the call: silence never shows someone your address.
+//! - Closing the relay question leaves the call: silence never shows someone your address. So a
+//!   press beside it does nothing: it opens unasked, perhaps under a press meant for a button.
 //! - Available to host is off by default and disabled while Hide my address is on.
 //! - Admitting someone removed earlier in this call takes a second click.
 
-use eframe::egui::{self, Rect, ScrollArea, Sense, Ui, UiBuilder, vec2};
+use eframe::egui::{self, Rect, ScrollArea, Sense, Ui, vec2};
 
 use crate::icons::Icon;
 use crate::model::handover::{Handover, Stage};
 use crate::parts::button::{Button, danger_link, pair};
 use crate::parts::layout::{Form, form};
-use crate::parts::overlay::{DIALOG, overlay};
+use crate::parts::overlay::{DIALOG, overlay, question};
 use crate::parts::row::{Row, inset_group};
 use crate::parts::text;
 use crate::screens::call::CallView;
@@ -84,26 +84,20 @@ pub fn row(view: &mut CallView, ui: &mut egui::Ui) {
 }
 
 /// Shows whatever handover dialog or notice is due this frame.
-pub fn show(view: &mut CallView, ctx: &egui::Context) {
+pub fn show(view: &mut CallView, ui: &Ui) {
     if let Some(notice) = view.call.handover.notice.take() {
         view.notify(&notice);
     }
     if view.leave_dialog.is_some() && !view.call.is_host {
         view.leave_dialog = None;
     }
-    if view.leave_dialog.is_none() && view.call.handover.relay_ask.is_none() {
-        return;
-    }
-    // The parts want a page to stand on. The dialog has its own layer, so this one is empty.
-    let nowhere = UiBuilder::new().max_rect(Rect::from_min_size(egui::Pos2::ZERO, vec2(0.0, 0.0)));
-    let ui = Ui::new(ctx.clone(), egui::Id::unique("handover-dialogs"), nowhere);
     if let Some(name) = view.call.handover.relay_ask.clone()
-        && let Some(stay) = relay_question(&ui, &name)
+        && let Some(stay) = relay_question(ui, &name)
     {
         view.call.answer_relay(stay);
     }
     if let Some(mut state) = view.leave_dialog {
-        let pressed = leave_dialog(&ui, &mut state, &view.call.handover);
+        let pressed = leave_dialog(ui, &mut state, &view.call.handover);
         view.leave_dialog = act(view, state, pressed);
     }
 }
@@ -123,6 +117,10 @@ fn act(view: &mut CallView, state: LeaveDialog, pressed: Option<Pressed>) -> Opt
         }
         // While handing over, closing the dialog does not stop it.
         Some(Pressed::Close) => {
+            // Staying after one failed, so it can be tried again.
+            if view.call.handover.stage == Stage::Failed {
+                view.call.stay_host();
+            }
             matches!(view.call.handover.stage, Stage::Handing(_)).then_some(state)
         }
     }
@@ -180,10 +178,11 @@ fn pick(
     handover: &Handover,
 ) -> Option<Pressed> {
     line(ui, "Pick who hosts next, so the call goes on.");
+    line(ui, LINKS);
     // The list scrolls by itself, so the buttons stay in view however many can take over.
     ScrollArea::vertical()
         .id_salt("hand-over-list")
-        .max_height((room - 330.0).max(120.0))
+        .max_height((room - 360.0).max(120.0))
         .auto_shrink([false, true])
         .show(ui, |ui| {
             inset_group(ui, |ui| {
@@ -203,7 +202,7 @@ fn pick(
         });
     ui.add_space(S2);
     let hand_over = Button::primary("Hand over and leave")
-        .hint("The call goes on with the new host. Earlier invite links no longer work.");
+        .hint("The call goes on with the new host.");
     let mut pressed = None;
     let go = match form {
         Form::Desktop => {
@@ -247,8 +246,8 @@ fn handing(ui: &mut Ui, name: &str) {
     egui::Spinner::new()
         .color(theme::LINK)
         .paint_at(ui, Rect::from_center_size(row.center(), vec2(S8, S8)));
-    let said = text::centred(ui, &words, Type::Body, TEXT);
-    said.on_hover_text(LINKS);
+    text::centred(ui, &words, Type::Body, TEXT);
+    line(ui, LINKS);
     ui.add_space(S2);
 }
 
@@ -261,7 +260,7 @@ fn line(ui: &mut Ui, words: &str) {
 /// `Some(false)` to leave, which is also what closing means.
 fn relay_question(ui: &Ui, name: &str) -> Option<bool> {
     let mut answer = None;
-    let open = overlay(
+    let open = question(
         ui,
         "relay-change",
         "Your relay changes",

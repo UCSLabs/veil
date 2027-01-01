@@ -5,7 +5,8 @@
 //! A person needs the few words of it that help, and the rest one hover away.
 //!
 //! Invariants:
-//! - A reason this file does not know is shown in full, as it came. Nothing is ever hidden.
+//! - A reason this file does not know is shown in full, as it came. Nothing is ever hidden. It
+//!   looks like a fault, and nothing is claimed about whether you were in the call.
 //! - Where words of the engine's are left off the screen, [`Said::hint`] has them all.
 //! - Being removed and being turned away never look like an ordinary end (WRD-10).
 //! - The sentences here are the engine's own. A test looks each one up in its source.
@@ -45,6 +46,9 @@ const NO_HOST: &str = "Couldn't reach the host";
 type Known = (&'static str, Badge, &'static str, &'static str);
 const SAME: &str = "=";
 
+/// Above a reason this file does not know.
+pub(super) const UNKNOWN: &str = "The call stopped";
+
 /// Reasons that end a call you were in.
 pub(super) const DURING: &[Known] = &[
     ("You left the call", Badge::Logo, "You left the call", ""),
@@ -82,7 +86,7 @@ pub(super) const DURING: &[Known] = &[
         "The call became too busy while connecting. Join again with a new invite.",
         Badge::Warn(Icon::Warn),
         "The call became too busy",
-        NEW_LINK,
+        "It happened while connecting. Ask the host for a new link.",
     ),
     (
         "The call became too busy to keep up. Start a new call.",
@@ -265,11 +269,11 @@ pub fn said(reason: &str) -> Said<'_> {
         (known, joined)
     } else {
         return Said {
-            badge: Badge::Logo,
-            title: "Call ended",
+            badge: Badge::Warn(Icon::Warn),
+            title: UNKNOWN,
             detail: reason,
             hint: "",
-            joined: true,
+            joined: false,
         };
     };
     let (_, badge, title, detail) = known;
