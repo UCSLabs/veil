@@ -1,6 +1,6 @@
 //! What can be set about your microphone, speaker and camera: which one, how loud, and how it
-//! is cleaned up. The call shows them in side panels ([`audio_panel`], [`video_panel`]), so the
-//! picture stays clear. Pre-join has a row for each device, whose menu uses the same pieces
+//! is cleaned up. The call opens them from the arrows beside Mute and Stop video
+//! ([`audio_panel`], [`video_panel`]). Pre-join has a row for each device, whose menu uses the same pieces
 //! (`prejoin/devices.rs`).
 //!
 //! Invariants:

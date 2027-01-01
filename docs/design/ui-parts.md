@@ -169,7 +169,7 @@ Paths are under `crates/veil-app/src/`. Frames are the files under `ui-concept/`
 | #177 Joining and invites | start 17 to 20, F08 to F10 | M25 to M28, Fm07 to Fm09 | `screens/joining.rs`, `screens/joining/`, `screens/invite.rs`, `screens/invite/`, `screens/host_status.rs`, `invite_qr.rs`, `mobile/waiting.rs`, `mobile/invite.rs` |
 | #178 The call | `3 Call`, calendar 7, incall 04 and 10 to 12, F06, F07 | M29 to M31, M41, M46, M47, Fm06 | `screens/call.rs`, `screens/call/`, `screens/call_top.rs`, `screens/controls.rs`, `screens/bento.rs`, `screens/cover.rs`, `screens/speaker.rs`, `screens/stats.rs`, `widgets/tile.rs`, `layout.rs`, `layout/`, `lobby_reminder.rs`, `mobile/call.rs`, `mobile/call_bar.rs`, `mobile/focus.rs` |
 | #179 Side panels | `4 People`, panels 1 to 4, incall 05 and 06, F01 to F05 | M32 to M36, M42, Fm01 to Fm05 | `screens/panels.rs`, `screens/panels/`, `screens/chat_panel.rs`, `screens/chat_panel/`, `screens/security_panel.rs`, `screens/security_panel/`, `screens/group_check.rs`, `screens/verify_ask.rs`, `screens/effects.rs`, `screens/swatches.rs`, `lobby_gate.rs`, `mobile/panel.rs`, `mobile/people.rs`, `mobile/effects.rs` |
-| #180 Bar menus | panels 5, incall 01 to 03 | M37 to M40 | `screens/bar_menus.rs`, `screens/person_menu.rs`, `mobile/more.rs` |
+| #180 Bar menus | panels 5, incall 01 to 03 | M37 to M40 | `screens/bar_menus.rs`, `screens/device_settings.rs`, `screens/person_menu.rs`, `mobile/more.rs` |
 | #181 Sharing | incall 07 to 09 | M43 to M45 | `screens/share.rs`, `screens/share/`, `screens/share_bar.rs`, `screens/share_bar/`, `screens/share_sound.rs`, `screens/share_sound/`, `mobile/share.rs`, `mobile/share/` |
 | #182 Leaving | `7 Call ended`, incall 13 to 17 | M48 to M53 | `screens/ended.rs`, `screens/ended/`, `handover_ui.rs`, `handover_ui/`, `mobile/leave.rs`, `mobile/leave/` |
 
@@ -197,7 +197,9 @@ Keep the signature of a function another flow calls. These are the meeting point
 |---|---|---|
 | `bar_menus::audio`, `video`, `more`, `effects::button` | #180, #179 | `controls.rs` (#178) |
 | `person_menu` | #180 | tiles (#178), People (#179) |
-| `more::button`, `more::data_menu` | #180 | `mobile/call.rs` (#178), `mobile/prejoin.rs` (#176) |
+| `more::button`, `more::data_menu` | #180 | `mobile/call.rs` (#178) |
+| `bar_menus::mirror`, `data_use` | #180 | `screens/prejoin/options.rs`, `mobile/prejoin.rs` (#176) |
+| `device_settings::*` | #180 | `screens/prejoin/devices.rs` (#176) |
 | `call::flip` | #178 | `mobile/prejoin.rs` (#176) |
 | `effects::MIRROR_HINT`, `effects::FRAMING_HINT` | #179 | `mobile/prejoin.rs` (#176), `mobile/more.rs` (#180) |
 | `share::current`, `remember`, `strip` in `mobile/share.rs` | #181 | `mobile/call_bar.rs` (#178) |

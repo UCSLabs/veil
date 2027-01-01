@@ -1,7 +1,7 @@
 //! The call bar's menus: Audio and Video (each opened by the arrow beside its button), Effects and
 //! More. What the first three hold is in `device_settings.rs` and `effects.rs`, and the bar's
-//! buttons are in `controls.rs`. Pre-join, the phone's More sheet (`mobile/more.rs`) and the menu
-//! on a person (`person_menu.rs`) use the pieces here.
+//! buttons are in `controls.rs`. Pre-join uses the pieces here, on the desktop
+//! and the phone.
 //!
 //! Invariants:
 //! - The device lists are read again each time an arrow is clicked, so a headset plugged in

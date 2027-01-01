@@ -29,7 +29,8 @@ use crate::parts::field::Field;
 use crate::parts::layout::{Lane, column, rtl};
 use crate::parts::page;
 use crate::parts::text;
-use crate::screens::{bar_menus, effects, firewall_note};
+use crate::screens::firewall_note::{self, Place};
+use crate::screens::{bar_menus, effects};
 use crate::theme::{self, MUTED, S1, S2, S3, S4, S5, S6, S8, Type};
 use preview::Devices;
 
@@ -119,17 +120,22 @@ pub(crate) fn draw(
                 }
             });
         });
+    let typing = ui.ctx().text_edit_focused();
+    ui.data_mut(|d| d.insert_temp(typing_key(), typing));
+}
+
+/// Where the page keeps whether a field had the keyboard when the last frame ended.
+fn typing_key() -> Id {
+    Id::unique("prejoin-typing")
 }
 
 /// Whether Escape asks to go back. A menu, the connection report or the name being typed takes
-/// it first. egui lets go of a field before the page sees the key, so that is remembered, and
-/// this comes before the menu is drawn, so `Context::any_popup_open` would not know of it yet.
+/// it first. egui lets go of a field before the page sees the key, so `draw` remembers that as
+/// each frame ends, and this comes before the menu is drawn, so `Context::any_popup_open` would
+/// not know of it yet.
 fn escape(ui: &Ui) -> bool {
-    let key = Id::unique("prejoin-typing");
     let ctx = ui.ctx();
-    let typing = ctx.text_edit_focused();
-    let was_typing =
-        ctx.data_mut(|d| std::mem::replace(d.get_temp_mut_or_default::<bool>(key), typing));
+    let was_typing = ctx.data(|d| d.get_temp(typing_key())).unwrap_or(false);
     let dialog = ctx.memory(|m| m.top_modal_layer()).is_some();
     ui.input(|i| i.key_pressed(egui::Key::Escape))
         && !(was_typing || dialog || egui::Popup::is_any_open(ctx))
@@ -292,13 +298,8 @@ fn notes(app: &mut VeilApp, ui: &mut Ui, shown: &Shown) -> bool {
         router::question(app, ui);
         ui.add_space(S1);
     }
-    if let Some((state, profile)) = shown
-        .firewall
-        .filter(|(state, _)| firewall_note::says(state))
-    {
-        ui.add_space(S3);
-        let pressed = firewall_note::note(ui, state, *profile, true);
-        firewall_note::act(&app.firewall, pressed, ui.ctx());
+    if let Some((state, profile)) = shown.firewall {
+        firewall_note::show(&app.firewall, ui, state, *profile, Place::Page);
     }
     ui.cursor().top() > top
 }
