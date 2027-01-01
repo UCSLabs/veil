@@ -8,7 +8,7 @@ use veil_security::PublicId;
 
 pub mod review;
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
 
 pub const MAX_PEERS: usize = 128;
 const MAX_ENDPOINTS: usize = 16;
