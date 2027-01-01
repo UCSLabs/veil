@@ -288,12 +288,13 @@ async fn repeated_signed_plans_cannot_grow_a_slow_members_event_queue() {
     }
     let member = call.parties[1].member.as_mut().unwrap();
     within(member.link().quic().closed()).await;
-    assert_eq!(member.events.len(), veil_call::EVENT_BACKLOG + 1);
+    // The link closes just before the last event is queued, so wait for each event rather than
+    // count them here. Exactly the backlog, the overload and the end is the same limit.
     for _ in 0..veil_call::EVENT_BACKLOG {
-        assert!(matches!(member.events.recv().await, Some(MemberEvent::Routes(_))));
+        assert!(matches!(within(member.events.recv()).await, Some(MemberEvent::Routes(_))));
     }
-    assert!(matches!(member.events.recv().await, Some(MemberEvent::Overloaded)));
-    assert!(member.events.recv().await.is_none());
+    assert!(matches!(within(member.events.recv()).await, Some(MemberEvent::Overloaded)));
+    assert!(within(member.events.recv()).await.is_none());
 }
 
 /// A correctly signed host proposal still has to satisfy the member's privacy policy.
