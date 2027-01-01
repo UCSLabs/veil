@@ -1,77 +1,50 @@
-//! The phone call: the header, the stage and what sits on it. The control bar is
-//! `call_bar.rs`, the options menu `more.rs`, the open panel `panel.rs`.
+//! The phone call: one quiet line at the top, the stage and what sits on it. The bar is
+//! `call_bar.rs`, the options sheet `more.rs`, the open panel `panel.rs`, and the notes over the
+//! stage are the desktop's own (`screens/call/notes.rs`).
+//!
+//! Invariants:
+//! - The header says the same as the desktop's (VEIL-04), with Share and Flip at its end.
+//! - Trouble with the connection shows above an open panel too, which covers the stage.
 
-use super::{action, call_bar, focus, invite, sheet, waiting, widgets as w};
+use super::{call_bar, focus, invite, sheet, waiting};
 use crate::app::VeilApp;
 use crate::icons::Icon;
-use crate::model::CallStatus;
-use crate::screens::{
-    call::{CallView, View},
-    panels::Panel,
-};
-use crate::theme;
-use crate::widgets::Tone;
-use eframe::egui::{self, Align, Layout, Margin, Sense, vec2};
-use std::time::Duration;
+use crate::parts::icon_button::{IconButton, Place};
+use crate::parts::layout::{across, bar, rtl};
+use crate::parts::text;
+use crate::screens::call::{CallView, View, notes};
+use crate::screens::{bento, call_top, panels::Panel};
+use crate::theme::{LINK, PAGE, S1, S2, S3, S4, S12, Type};
+use eframe::egui::{self, Frame, Margin, Sense, vec2};
+use std::time::Instant;
+
+/// The header's row: a phone target with a little air.
+const HEADER: f32 = 52.0;
 
 pub fn show(view: &mut CallView, app: &mut VeilApp, ui: &mut egui::Ui) -> bool {
+    let now = Instant::now();
     let mut stay = !super::leave::confirmed_for(ui, &view.call);
     egui::Panel::top("mobile-call-bar")
-        .frame(egui::Frame::new().fill(theme::PAGE).inner_margin(Margin {
-            left: 16,
-            right: 12,
-            top: 8,
-            bottom: 8,
+        .show_separator_line(false)
+        .frame(Frame::new().fill(PAGE).inner_margin(Margin {
+            top: S2 as i8,
+            ..Margin::symmetric(S4 as i8, 0)
         }))
-        .show(ui, |ui| {
-            ui.horizontal(|ui| {
-                let width = (ui.available_width() - 168.0).max(1.0);
-                ui.allocate_ui_with_layout(vec2(width, 48.0), Layout::top_down(Align::Min), |ui| {
-                    ui.set_min_width(width);
-                    ui.spacing_mut().item_spacing.y = 2.0;
-                    w::label(ui, "Veil call", 20.0, true, theme::TEXT);
-                    let status = match view.call.status {
-                        CallStatus::Connecting => "Connecting…",
-                        CallStatus::Lobby => "Waiting for host",
-                        CallStatus::Reconnecting => "Reconnecting…",
-                        _ => "Encrypted",
-                    };
-                    w::label(ui, status, 12.0, false, theme::MUTED);
-                });
-                let people = w::icon(
-                    ui,
-                    Icon::People,
-                    "People and lobby",
-                    view.panel == Some(Panel::People),
-                );
-                w::badge(ui, &people, view.call.lobby.len());
-                if people.clicked() {
-                    view.panel = if view.panel == Some(Panel::People) {
-                        None
-                    } else {
-                        Some(Panel::People)
-                    };
-                }
-                let chat = w::icon(ui, Icon::Chat, "Chat", view.panel == Some(Panel::Chat));
-                w::badge(ui, &chat, view.call.unread);
-                if chat.clicked() {
-                    view.panel = if view.panel == Some(Panel::Chat) {
-                        None
-                    } else {
-                        Some(Panel::Chat)
-                    };
-                }
-                super::more::button(view, app, ui);
-            });
-        });
+        .show(ui, |ui| header(view, app, ui, now));
     if !call_bar::show(view, app, ui) {
         stay = false;
     }
     egui::CentralPanel::default()
-        .frame(egui::Frame::new().fill(theme::PAGE).inner_margin(12))
+        .frame(Frame::new().fill(PAGE))
         .show(ui, |ui| {
             if let Some(panel) = view.panel {
-                super::panel::show(view, app, ui, panel);
+                ui.spacing_mut().item_spacing.y = S2;
+                Frame::new()
+                    .inner_margin(Margin::symmetric(S3 as i8, S2 as i8))
+                    .show(ui, |ui| {
+                        standing(view, ui);
+                        super::panel::show(view, app, ui, panel);
+                    });
                 return;
             }
             if view.mobile_invite && view.call.is_host {
@@ -80,23 +53,7 @@ pub fn show(view: &mut CallView, app: &mut VeilApp, ui: &mut egui::Ui) -> bool {
                     invite::invitation(view, ui);
                 });
             }
-            if !view.call.lobby.is_empty() {
-                if action(
-                    ui,
-                    Some(Icon::People),
-                    &format!("{} waiting", view.call.lobby.len()),
-                    Tone::Primary,
-                ) {
-                    view.panel = Some(Panel::People);
-                }
-                ui.add_space(8.0);
-            }
-            if let Some((message, at)) = &view.notice
-                && at.elapsed() < Duration::from_secs(3)
-            {
-                w::label(ui, message, 13.0, false, w::ON_SELECTED);
-            }
-            stage(view, app, ui);
+            stage(view, app, ui, now);
         });
     if view.panel == Some(Panel::Chat) {
         view.call.unread = 0;
@@ -104,18 +61,53 @@ pub fn show(view: &mut CallView, app: &mut VeilApp, ui: &mut egui::Ui) -> bool {
     stay
 }
 
-fn stage(view: &mut CallView, app: &VeilApp, ui: &mut egui::Ui) {
+fn header(view: &mut CallView, app: &mut VeilApp, ui: &mut egui::Ui, now: Instant) {
+    bar(ui, HEADER, |ui| {
+        // Two buttons at the end, each 44 wide.
+        let ends = 2.0 * 44.0 + 2.0 * S2;
+        let room = ui.available_width() - ends;
+        call_top::facts(view, ui, now, room);
+        ui.with_layout(across(!rtl(ui)), |ui| {
+            ui.spacing_mut().item_spacing.x = S2;
+            let turn = IconButton::new(Icon::Refresh, "Flip").place(Place::Corner);
+            if turn.show(ui).clicked() {
+                flip(app);
+            }
+            call_bar::share_button(view, app, ui);
+        });
+    });
+}
+
+/// Where the connection stands, in a line of its own.
+fn standing(view: &CallView, ui: &mut egui::Ui) {
+    if let Some(line) = notes::standing(&view.call) {
+        ui.with_layout(across(rtl(ui)), |ui| {
+            ui.add(egui::Spinner::new().size(18.0).color(LINK));
+            text::muted(ui, line, Type::Secondary);
+        });
+    }
+}
+
+fn stage(view: &mut CallView, app: &VeilApp, ui: &mut egui::Ui, now: Instant) {
     let size = ui.available_size();
     let (area, _) = ui.allocate_exact_size(vec2(size.x, size.y.max(1.0)), Sense::hover());
-    if view.call.participants.iter().all(|person| person.is_you) {
-        waiting::show(view, app, ui, area);
+    let inset = area.shrink2(vec2(S4, S1));
+    let focused = view.view == View::Focus && !view.sharing(app);
+    let alone = view.call.participants.iter().all(|person| person.is_you);
+    if alone {
+        waiting::show(view, app, ui, inset);
+    } else if focused {
+        focus::show(view, app, ui, area);
     } else {
-        if view.view == View::Focus && !view.sharing(app) {
-            focus::show(view, app, ui, area);
-        } else {
-            crate::screens::bento::show(view, app, ui, area, false);
-        }
+        bento::show(view, app, ui, inset, false);
     }
+    if view.stats {
+        view.show_stats(app, ui, area);
+    }
+    // In Focus the speaker's name is at the top, so the notes go under it.
+    let down = if focused && !alone { S12 } else { S3 };
+    notes::show(view, ui, area, down, !alone);
+    notes::news(view, ui, area.bottom(), now);
 }
 
 pub fn flip(app: &mut VeilApp) {

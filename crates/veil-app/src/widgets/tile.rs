@@ -1,16 +1,22 @@
-//! One person's media card: the picture or an avatar, the name tag, mute and hand marks, and
-//! the ring while speaking. Shared by the call, pre-join and the phone.
+//! One person's media card: the picture or an avatar, the name label, mute and hand marks, and
+//! the ring while speaking (VEIL-05, VEIL-06). Shared by the call, pre-join and the phone.
 //!
-//! Invariant: the card rule below is the same on every screen, so nobody's card looks
-//! different from place to place.
+//! Invariants:
+//! - The card rule below is the same on every screen, so nobody's card looks different from
+//!   place to place.
+//! - Cards are drawn at video rate. Everything here is painted from cached text, and a label is
+//!   only copied when "(You)" is added to it.
+
+use std::borrow::Cow;
 
 use eframe::egui::{
-    self, Color32, CornerRadius, FontId, Rect, Stroke, StrokeKind, TextureId, Ui, pos2, vec2,
+    self, Align, Color32, CornerRadius, Rect, Stroke, StrokeKind, TextureId, Ui, pos2, vec2,
 };
 
-use super::avatar;
 use crate::icons::Icon;
-use crate::theme::{self, TEXT};
+use crate::parts::layout::Lane;
+use crate::parts::{person, text};
+use crate::theme::{self, ON_FILL, OVERLAY_LABEL, R_MD, R_XS, S1, S2, S3, Type};
 
 /// What one video tile shows.
 pub struct Tile<'a> {
@@ -23,95 +29,124 @@ pub struct Tile<'a> {
     pub is_you: bool,
 }
 
-/// Paints a tile: the picture or an avatar, the name tag, mute and hand marks, and a ring
-/// while speaking.
-pub fn tile(ui: &Ui, rect: Rect, tile: &Tile<'_>) {
-    tile_card(ui, rect, tile);
-}
-
 /// The corner radius of every video card, on every screen.
-pub const CARD_RADIUS: u8 = 16;
+pub const CARD_RADIUS: u8 = R_MD;
 
-/// The card rule, shared by every video on every screen (the phone's look): the picture is
-/// the card, with [`CARD_RADIUS`] corners, a thin edge and the name on the picture. Here the
-/// whole picture shows and the card hugs it inside `rect`; tiles that crop to fill use
-/// `screens::cover`. With no video, the card fills `rect` around an avatar. Returns the
-/// card rect, for controls laid over it.
+/// The card rule, shared by every video on every screen: the picture is the card, with
+/// [`CARD_RADIUS`] corners and the name on the picture. Here the whole picture shows and the
+/// card hugs it inside `rect`; tiles that crop to fill use `screens::cover`. With no video, the
+/// card fills `rect` around an avatar. Returns the card rect, for controls laid over it.
 pub fn tile_card(ui: &Ui, rect: Rect, tile: &Tile<'_>) -> Rect {
-    let painter = ui.painter_at(rect.expand(3.0));
     let radius = CornerRadius::same(CARD_RADIUS);
     let card = match tile.video {
         Some((texture, size)) => {
             let picture = crate::layout::contain(size, rect);
-            painter.add(
+            ui.painter().add(
                 egui::epaint::RectShape::filled(picture, radius, Color32::WHITE)
                     .with_texture(texture, Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0))),
             );
             picture
         }
         None => {
-            painter.rect_filled(rect, radius, theme::TILE);
-            let r = (rect.height() * 0.2).clamp(14.0, 64.0);
-            avatar(&painter, rect.center(), r, tile.name);
+            ui.painter().rect_filled(rect, radius, theme::TILE);
+            tile.paint_avatar(ui, rect, tile.name.as_bytes());
             rect
         }
     };
-    card_marks(&painter, card, tile, tile.speaking, true);
+    card_marks(ui, card, tile, tile.speaking, Some(Align::Max));
     card
 }
 
-/// What sits on a card: a thin edge, a ring while speaking (`ring`), the raised hand and,
-/// with `name`, the name tag.
-pub fn card_marks(painter: &egui::Painter, card: Rect, tile: &Tile<'_>, ring: bool, name: bool) {
-    let radius = CornerRadius::same(CARD_RADIUS);
-    let edge = Stroke::new(1.0, Color32::from_white_alpha(24));
-    painter.rect_stroke(card, radius, edge, StrokeKind::Inside);
-    if ring {
-        let ring = Stroke::new(2.5, theme::SPEAKING);
-        painter.rect_stroke(card, radius, ring, StrokeKind::Inside);
-    }
-    if name {
-        name_tag(painter, card, tile);
-    }
-    if tile.hand_raised {
-        let mark = Rect::from_min_size(pos2(card.left() + 8.0, card.top() + 8.0), vec2(30.0, 26.0));
-        painter.rect_filled(mark, CornerRadius::same(6), theme::WARN);
-        Icon::Hand.paint(painter, mark.center(), 15.0, theme::PAGE);
+impl Tile<'_> {
+    /// The avatar in the middle of a card with no picture, in one of the sizes avatars come in.
+    /// `id` picks the colour: the person's ID, or their name where there is none yet.
+    pub fn paint_avatar(&self, ui: &Ui, card: Rect, id: &[u8]) {
+        person::paint_avatar(ui, card.center(), avatar_size(card), self.name, id);
     }
 }
 
-/// The name tag in the bottom-left corner of `rect`, with a mute mark when muted.
-pub fn name_tag(painter: &egui::Painter, rect: Rect, tile: &Tile<'_>) {
-    let small = rect.height() < 120.0;
+fn avatar_size(card: Rect) -> f32 {
+    let least = card.width().min(card.height());
+    [112.0, 84.0, 64.0]
+        .into_iter()
+        .find(|size| *size <= least * 0.37)
+        .unwrap_or_else(|| 36.0_f32.min(least * 0.6))
+}
+
+/// What sits on a card: a ring while speaking (`ring`), the raised hand, and the name label at
+/// the top or the bottom (`name`), or no label.
+pub fn card_marks(ui: &Ui, card: Rect, tile: &Tile<'_>, ring: bool, name: Option<Align>) {
+    let painter = ui.painter();
+    if ring {
+        let ring = Stroke::new(2.0, theme::SPEAKING);
+        painter.rect_stroke(card, CARD_RADIUS, ring, StrokeKind::Inside);
+    }
+    let inset = inset(card);
+    if let Some(at) = name {
+        name_label(ui, card, tile, at, inset);
+    }
+    if tile.hand_raised {
+        // Small enough on a tiny card to leave the face or initials in view.
+        let (inset, size, glyph) = if card.width() < 120.0 {
+            (S1, vec2(22.0, 20.0), 12.0)
+        } else {
+            (inset, vec2(30.0, 26.0), 16.0)
+        };
+        let row = Rect::from_min_size(card.min + vec2(0.0, inset), vec2(card.width(), size.y));
+        let mark = Lane::new(ui, row, inset).end(size.x);
+        painter.rect_filled(mark, R_XS, theme::WARN);
+        Icon::Hand.paint(painter, mark.center(), glyph, theme::PAGE);
+    }
+}
+
+/// How far marks stand from a card's edge: closer on a small card.
+fn inset(card: Rect) -> f32 {
+    if card.width() < 240.0 { S2 } else { S3 }
+}
+
+/// The name in a corner of the card, at the reading edge, with a crossed microphone when muted.
+/// A long name is cut to the card.
+fn name_label(ui: &Ui, card: Rect, tile: &Tile<'_>, at: Align, inset: f32) {
+    let painter = ui.painter();
+    let mark = if tile.muted { 20.0 } else { 0.0 };
+    let room = card.width() - 2.0 * inset - 2.0 * S2 - mark;
+    if room < S2 {
+        return;
+    }
     let label = if tile.is_you {
-        format!("{} (You)", tile.name)
+        Cow::Owned(format!("{name} (You)", name = tile.name))
     } else {
-        tile.name.to_string()
+        Cow::Borrowed(tile.name)
     };
-    let font = FontId::proportional(if small { 11.0 } else { 13.0 });
-    let galley = painter.layout_no_wrap(label, font, TEXT);
-    let mut tag_w = galley.size().x + 16.0;
+    let words = text::line(ui, &label, Type::Small, room);
+    let height = 24.0_f32.max(words.size().y + S1);
+    let top = match at {
+        Align::Min => card.top() + inset,
+        _ => card.bottom() - inset - height,
+    };
+    let row = Rect::from_min_size(pos2(card.left(), top), vec2(card.width(), height));
+    let label = Lane::new(ui, row, inset).start(words.size().x + 2.0 * S2 + mark);
+    painter.rect_filled(label, R_XS, OVERLAY_LABEL);
+    let mut lane = Lane::new(ui, label, S2);
     if tile.muted {
-        tag_w += 20.0;
+        let slot = Lane::new(ui, lane.start(mark), 0.0).start(14.0);
+        Icon::MicOff.paint(painter, slot.center(), 13.0, ON_FILL);
     }
-    let tag = Rect::from_min_size(
-        pos2(rect.left() + 8.0, rect.bottom() - 8.0 - 24.0),
-        vec2(tag_w.min(rect.width() - 16.0), 24.0),
-    );
-    painter.rect_filled(tag, CornerRadius::same(6), Color32::from_black_alpha(160));
-    let mut x = tag.left() + 8.0;
-    if tile.muted {
-        Icon::MicOff.paint(
-            painter,
-            pos2(x + 7.0, tag.center().y),
-            12.0,
-            theme::DANGER_TEXT,
-        );
-        x += 20.0;
+    let at = pos2(lane.rest().left(), label.center().y - words.size().y / 2.0);
+    painter.galley_with_override_text_color(at, words, ON_FILL);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn avatars_come_in_the_drawn_sizes_and_never_fill_a_small_card() {
+        let size = |w, h| avatar_size(Rect::from_min_size(pos2(0.0, 0.0), vec2(w, h)));
+        assert_eq!(size(964.0, 628.0), 112.0);
+        assert_eq!(size(400.0, 300.0), 84.0);
+        assert_eq!(size(174.0, 208.0), 64.0);
+        assert_eq!(size(75.0, 75.0), 36.0);
+        assert!(size(30.0, 30.0) < 20.0);
     }
-    painter.galley(
-        pos2(x, tag.center().y - galley.size().y / 2.0),
-        galley,
-        TEXT,
-    );
 }

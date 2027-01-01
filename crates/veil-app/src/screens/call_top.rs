@@ -1,223 +1,123 @@
-//! The bar across the top of a call: name, time and the encryption badge on the left;
-//! people, Invite, stats and the view switch on the right.
-//!
-//! Purpose: a calm header as in Teams. Short labels, the detail in tooltips.
+//! The quiet line across the top of a call (VEIL-04): title, lock, time and, in a demo, the Demo
+//! chip. The desktop adds a chip when a meeting is due, the phone its Share and Flip buttons.
 //!
 //! Invariants:
-//! - Icons are painted with `Icon::paint`, never as text: the icon font is not in the text
-//!   fonts, so a glyph in a label shows as an empty box.
-//! - Every clickable piece reports a label to screen readers.
+//! - The lock is always there and always opens Security. It is green only once the call's keys
+//!   are in use, never while still on the way in (WRD-10).
+//! - Everything else about the call is on the bar, under More or in a panel.
 
 use std::time::Instant;
 
-use eframe::egui::{
-    self, Align, Align2, Color32, CornerRadius, FontId, Layout, Rect, Response, Role, Sense,
-    Stroke, StrokeKind, Ui, WidgetInfo, pos2, vec2,
-};
+use eframe::egui::{Color32, Frame, Margin, Panel as Edge, Role, Sense, Ui, WidgetInfo, vec2};
 
 use crate::icons::Icon;
-use crate::model::clock;
-use crate::screens::call::{CallView, View, toggle};
-use crate::screens::invite;
+use crate::model::{CallStatus, clock};
+use crate::parts::chip;
+use crate::parts::layout::{Form, bar, fill_for, focus_ring, form};
+use crate::parts::text::{self, Place};
+use crate::screens::call::{CallView, toggle};
 use crate::screens::panels::Panel;
-use crate::shortcuts;
-use crate::theme::{self, LINE, MUTED, RAISED, RAISED_HOVER, SPEAKING, SURFACE, TEXT};
-use crate::widgets;
+use crate::theme::{self, MUTED, PAGE, R_SM, S3, S4, S6, SPEAKING, TEXT, Type};
 
-const CHIP_H: f32 = 30.0;
+const HEIGHT: f32 = 64.0;
+/// The least of a long title that still shows.
+const TITLE: f32 = 48.0;
 
-pub fn show(view: &mut CallView, app: &mut crate::app::VeilApp, ui: &mut Ui, now: Instant) {
-    egui::Panel::top("call_top")
-        .exact_size(52.0)
+pub fn show(view: &mut CallView, ui: &mut Ui, now: Instant) {
+    Edge::top("call_top")
+        .exact_size(HEIGHT)
+        .show_separator_line(false)
         .frame(
-            egui::Frame::new()
-                .fill(SURFACE)
-                .stroke(Stroke::new(1.0, LINE))
-                .inner_margin(egui::Margin::symmetric(16, 8)),
+            Frame::new()
+                .fill(PAGE)
+                .inner_margin(Margin::symmetric(S6 as i8, 0)),
         )
         .show(ui, |ui| {
-            ui.horizontal_centered(|ui| {
-                ui.spacing_mut().item_spacing.x = 10.0;
-                ui.label(egui::RichText::new(&view.call.title).font(theme::bold(15.0)));
-                divider(ui);
-                time(ui, &clock(view.call.elapsed(now)));
-                let open = view.panel == Some(Panel::Security);
-                let green = Look {
-                    fg: SPEAKING,
-                    fill: SPEAKING.gamma_multiply(0.14),
-                    hover: SPEAKING.gamma_multiply(0.24),
-                    ring: open,
-                };
-                let hint =
-                    "End-to-end encrypted. Show safety numbers and how each person is connected.";
-                if chip(ui, Some(Icon::Lock), "Encrypted", green)
-                    .on_hover_text(hint)
-                    .clicked()
-                {
-                    view.panel = toggle(view.panel, Panel::Security);
-                }
-                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    right_side(view, app, ui);
-                });
+            bar(ui, HEIGHT, |ui| {
+                let room = ui.available_width();
+                facts(view, ui, now, room);
             });
         });
 }
 
-fn right_side(view: &mut CallView, app: &mut crate::app::VeilApp, ui: &mut Ui) {
-    let report = shortcuts::label(ui.ctx(), "Connection report", &shortcuts::REPORT);
-    if widgets::icon_button(ui, Icon::Info, &report).clicked() {
-        app.diagnostics.open();
+/// Title, lock, time and Demo, from the reading edge, in `room`. The title gives way first.
+pub fn facts(view: &mut CallView, ui: &mut Ui, now: Instant, room: f32) {
+    let gap = std::mem::take(&mut ui.spacing_mut().item_spacing.x);
+    let clock = clock(view.call.elapsed(now));
+    let line = |text: &str, role| text::line(ui, text, role, f32::INFINITY).size().x;
+    let mut rest = form(ui.ctx()).target() + line(&widest(&clock), Type::Body);
+    if view.call.demo {
+        // The gap before the chip and the space inside it.
+        rest += S4 + 2.0 * S3 + line("Demo", Type::Small);
     }
-    let (icon, label, next) = match view.view {
-        View::Group => (
-            Icon::SpeakerView,
-            "Focus: the person speaking fills the stage",
-            View::Focus,
-        ),
-        View::Focus => (Icon::Grid, "Group: see everyone at once", View::Group),
+    title(ui, &view.call.title, (room - rest).max(TITLE));
+    if lock(ui, &view.call.status, view.panel == Some(Panel::Security)) {
+        view.panel = toggle(view.panel, Panel::Security);
+    }
+    time(ui, &clock);
+    if view.call.demo {
+        ui.add_space(S4);
+        chip::warning(ui, "Demo", "Other people are simulated.");
+    }
+    ui.spacing_mut().item_spacing.x = gap;
+}
+
+/// The call's name on one line. A long one is cut, and its tooltip has all of it.
+fn title(ui: &mut Ui, title: &str, room: f32) {
+    let role = match form(ui.ctx()) {
+        Form::Desktop => Type::Bar,
+        Form::Phone => Type::Sheet,
     };
-    if widgets::icon_button(ui, icon, label).clicked() {
-        view.view = next;
-    }
-    let tip = shortcuts::label(
-        ui.ctx(),
-        "Call stats: delay, loss, bit rate",
-        &shortcuts::STATS,
-    );
-    if widgets::icon_button(ui, Icon::Signal, &tip).clicked() {
-        view.stats = !view.stats;
-    }
-    divider(ui);
-    if view.call.is_host && !view.call.demo {
-        let lifetime = invite::lifetime_text(&view.call, invite::now_unix());
-        let invite = chip(ui, Some(Icon::Link), "Invite", Look::quiet(false))
-            .on_hover_text(format!("Copy the invite link. {lifetime}"));
-        if invite.clicked() {
-            view.copy_invite(ui.ctx());
-        }
-    }
-    let count = view.call.participants.len();
-    let open = view.panel == Some(Panel::People);
-    if chip(
-        ui,
-        Some(Icon::People),
-        &count.to_string(),
-        Look::quiet(open),
-    )
-    .on_hover_text(people_text(count))
-    .clicked()
-    {
-        view.panel = toggle(view.panel, Panel::People);
+    let words = text::line(ui, title, role, room);
+    let (rect, response) = ui.allocate_exact_size(words.size(), Sense::hover());
+    response.widget_info(|| WidgetInfo::labeled(Role::Heading, true, title));
+    let cut = words.elided;
+    text::paint(ui, rect, words, Place::Start, TEXT);
+    if cut {
+        response.on_hover_text(title);
     }
 }
 
-/// "1 person" or "3 people", for the People chip's tooltip.
-fn people_text(count: usize) -> String {
-    if count == 1 {
-        String::from("1 person in the call")
+/// The lock. True when pressed.
+fn lock(ui: &mut Ui, status: &CallStatus, open: bool) -> bool {
+    let secure = matches!(status, CallStatus::Live | CallStatus::Reconnecting);
+    let (name, hint, ink) = if secure {
+        (
+            "Encrypted",
+            "End-to-end encrypted. Show safety numbers and how each person is connected.",
+            SPEAKING,
+        )
     } else {
-        format!("{count} people in the call")
-    }
-}
-
-/// The call time in a fixed-width box, so the badge beside it does not move as digits change.
-fn time(ui: &mut Ui, text: &str) {
-    let font = FontId::proportional(13.5);
-    let widest: String = text
-        .chars()
-        .map(|c| if c.is_ascii_digit() { '0' } else { c })
-        .collect();
-    let w = ui
-        .painter()
-        .layout_no_wrap(widest, font.clone(), MUTED)
-        .size()
-        .x;
-    let (rect, response) = ui.allocate_exact_size(vec2(w + 2.0, CHIP_H), Sense::hover());
-    response.widget_info(|| WidgetInfo::labeled(Role::Label, true, format!("Call time {text}")));
-    ui.painter()
-        .text(rect.left_center(), Align2::LEFT_CENTER, text, font, MUTED);
-}
-
-/// A short upright line between groups.
-fn divider(ui: &mut Ui) {
-    let (rect, _) = ui.allocate_exact_size(vec2(1.0, 20.0), Sense::hover());
-    ui.painter().rect_filled(rect, 0, LINE);
-}
-
-/// How a chip is coloured.
-#[derive(Clone, Copy)]
-struct Look {
-    fg: Color32,
-    fill: Color32,
-    hover: Color32,
-    /// Its panel is open: an outline in the text colour.
-    ring: bool,
-}
-
-impl Look {
-    fn quiet(open: bool) -> Self {
-        Self {
-            fg: TEXT,
-            fill: if open { RAISED_HOVER } else { RAISED },
-            hover: RAISED_HOVER,
-            ring: false,
-        }
-    }
-}
-
-/// A rounded button with an optional icon and a short label.
-fn chip(ui: &mut Ui, icon: Option<Icon>, label: &str, look: Look) -> Response {
-    let font = FontId::proportional(13.0);
-    let galley = ui
-        .painter()
-        .layout_no_wrap(label.to_string(), font, look.fg);
-    let icon_w = if icon.is_some() { 20.0 } else { 0.0 };
-    let size = vec2(galley.size().x + icon_w + 24.0, CHIP_H);
-    let (rect, response) = ui.allocate_exact_size(size, Sense::click());
-    response.widget_info(|| WidgetInfo::labeled(Role::Button, true, label));
-    if !ui.is_rect_visible(rect) {
-        return response;
-    }
-    let painter = ui.painter();
-    let radius = CornerRadius::same((CHIP_H / 2.0) as u8);
-    let fill = if response.hovered() {
-        look.hover
-    } else {
-        look.fill
+        ("Security", "Safety numbers and connections", MUTED)
     };
-    painter.rect_filled(rect, radius, fill);
-    if look.ring {
-        painter.rect_stroke(rect, radius, Stroke::new(1.0, look.fg), StrokeKind::Inside);
-    }
-    if response.has_focus() {
-        let ring = Rect::from_center_size(rect.center(), rect.size() + vec2(4.0, 4.0));
-        painter.rect_stroke(
-            ring,
-            radius,
-            Stroke::new(2.0, theme::LINK),
-            StrokeKind::Outside,
-        );
-    }
-    let mut x = rect.left() + 12.0;
-    if let Some(icon) = icon {
-        icon.paint(painter, pos2(x + 7.0, rect.center().y), 14.0, look.fg);
-        x += icon_w;
-    }
-    painter.galley(
-        pos2(x, rect.center().y - galley.size().y / 2.0),
-        galley,
-        look.fg,
-    );
-    response
+    let side = form(ui.ctx()).target();
+    let (rect, response) = ui.allocate_exact_size(vec2(side, side), Sense::click());
+    response.widget_info(|| WidgetInfo::selected(Role::Button, ui.is_enabled(), open, name));
+    let rest = if open {
+        theme::RAISED_HOVER
+    } else {
+        Color32::TRANSPARENT
+    };
+    let fill = fill_for(&response, rest, theme::RAISED_HOVER, theme::RAISED_PRESSED);
+    ui.painter().rect_filled(rect, R_SM, fill);
+    Icon::Lock.paint(ui.painter(), rect.center(), 16.0, ink);
+    focus_ring(ui, &response, rect, R_SM);
+    response.on_hover_text(hint).clicked()
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
+/// The call time in a box as wide as its widest digits, so what follows does not move.
+fn time(ui: &mut Ui, time: &str) {
+    let size = text::line(ui, &widest(time), Type::Body, f32::INFINITY).size();
+    let (rect, response) = ui.allocate_exact_size(size, Sense::hover());
+    response.widget_info(|| {
+        let spoken = format!("Call time {time}");
+        WidgetInfo::labeled(Role::Label, true, spoken)
+    });
+    let words = text::line(ui, time, Type::Body, f32::INFINITY);
+    text::paint(ui, rect, words, Place::Start, MUTED);
+}
 
-    #[test]
-    fn people_count_reads_naturally() {
-        assert_eq!(people_text(1), "1 person in the call");
-        assert_eq!(people_text(3), "3 people in the call");
-    }
+fn widest(time: &str) -> String {
+    let zero = |c: char| if c.is_ascii_digit() { '0' } else { c };
+    time.chars().map(zero).collect()
 }

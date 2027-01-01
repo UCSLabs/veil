@@ -49,7 +49,8 @@ Groups, left to right: **media** (microphone, camera, share screen, reactions) �
 |---|---|
 | VEIL-01 | Microphone off: `danger-tint` fill with the crossed microphone in `danger-text`. |
 | VEIL-02 | Chat unread: `link` dot. Someone in the lobby: `warn` dot on People. |
-| VEIL-03 | Effects and data use live in the camera and More menus, not on the bar. |
+| VEIL-03 | The arrows beside the microphone and the camera, and Effects, each open a menu. Data use is in the Video menu and in More. |
+| VEIL-09 | Nothing is laid over a picture that can stand beside it. On Pre-join the preview has nothing on it but what is wrong with it; in a call, only names, the notes and the menu on a person. |
 
 ## Call view
 
@@ -105,14 +106,11 @@ Where `veil-app` does not yet match the core and this profile:
 - `interact_size.y` is 34 (core: inputs 44 to 52, rows 52) and `FORM_WIDTH` is 512 (core start
   column: 320) on the screens not yet redrawn.
 - Motion timings are not in the code.
-- Avatars use the core's five colours, but tiles and People still hash the display name, not the
-  person's ID (`avatar_colour`).
+- Avatars use the core's five colours, picked by the person's ID on tiles, People and Security. The
+  lobby, chat, pre-join and asks to verify still pick by the display name.
 - The phone's `PRIMARY`, `SELECTED`, `ON_SELECTED` and `LINK` in `mobile/widgets.rs` are now other
   names for core tokens. They go when the last phone screen moves to the parts.
-- Demo calls draw a full-width banner (`screens/call.rs`), not the Demo chip (VEIL-08).
-- The call header also holds the connection report, the group and focus switch, stats, Invite
-  and People (`screens/call_top.rs`). VEIL-04 and LAY-03 allow only title, lock, timer and the
-  Demo chip.
+- The phone's call header also holds Share and Flip (`mobile/call.rs`), beyond VEIL-04.
 - Dark only. `theme/tokens.rs` has no light values and there is no System · Light · Dark
   setting (COL-06). The logo is fixed white (`LOGO`), so it would vanish in light (COL-07).
 - The concept drawings in `ui-concept/` are dark only. Draw light versions of the key screens

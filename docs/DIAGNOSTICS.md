@@ -1,7 +1,6 @@
 # Local connection reports
 
-Open **Connection report** in Settings, after a call ends, or from the call toolbar (desktop)
-or **More** menu (Android). Desktop also supports **Ctrl+Shift+E**. In Connection settings,
+Open **Connection report** in Settings, after a call ends, or from **More** in a call. Desktop also supports **Ctrl+Shift+E**. In Connection settings,
 run **Test these settings**, then **Connection report**. A check uses a temporary
 identity; it does not start a call, register a room or change hosting permission.
 

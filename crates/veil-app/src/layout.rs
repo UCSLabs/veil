@@ -1,8 +1,10 @@
 //! Aspect-aware bento geometry shared by desktop and mobile call stages.
 //! A featured participant or share gets the primary cell; every member stays visible.
 //! Pictures fit inside their cells without cropping. Motion is keyed by session identity.
+mod even;
 mod motion;
 use eframe::egui::{Rect, pos2, vec2};
+pub use even::even;
 pub use motion::Motion;
 pub const ASPECT: f32 = 16.0 / 9.0;
 
@@ -155,8 +157,18 @@ pub fn bento(aspects: &[f32], featured: usize, area: Rect, gap: f32) -> Vec<Rect
     best
 }
 
-/// The shape of the Focus strip's tiles, width over height.
-const STRIP_SHAPE: f32 = 4.0 / 3.0;
+/// The shapes of the Focus strip's tiles, width over height: beside a wide stage, and under a
+/// tall one.
+const COLUMN_SHAPE: f32 = 5.0 / 3.0;
+const ROW_SHAPE: f32 = 4.0 / 3.0;
+
+/// `rects` turned round inside `area`, for a language read from the right.
+pub fn mirror(rects: &mut [Rect], area: Rect) {
+    for rect in rects {
+        let left = area.left() + area.right() - rect.right();
+        *rect = Rect::from_min_size(pos2(left, rect.top()), rect.size());
+    }
+}
 
 /// Focus view: the featured cell fills the stage and everyone else sits small in one strip,
 /// along the bottom on a tall area and down the right on a wide one. Input order is kept.
@@ -178,26 +190,28 @@ pub fn focus(aspects: &[f32], featured: usize, area: Rect, gap: f32) -> Vec<Rect
             Rect::from_min_max(pos2(area.left(), edge), area.max),
         )
     } else {
-        let edge = area.right() - (area.width() * 0.2).min(240.0);
+        // No wider than its tiles, which a low window makes small.
+        let n = (count - 1) as f32;
+        let widest = ((area.height() - gap * (n - 1.0)) / n * COLUMN_SHAPE).max(0.0);
+        let edge = area.right() - (area.width() * 0.2).min(248.0).min(widest);
         (
             Rect::from_min_max(area.min, pos2(edge - gap, area.bottom())),
             Rect::from_min_max(pos2(edge, area.top()), area.max),
         )
     };
-    // One centred row (or column) of 4:3 tiles that crop to fill, so a picture of any shape
-    // makes the same calm strip. A big group shrinks rather than wrapping over the stage.
+    // One row (or column) of equal tiles that crop to fill, so a picture of any shape makes
+    // the same calm strip. A big group shrinks rather than wrapping over the stage.
     let n = (count - 1) as f32;
     let (along, across) = if tall {
         (strip.width(), strip.height())
     } else {
         (strip.height(), strip.width())
     };
-    let shape = if tall { STRIP_SHAPE } else { 1.0 / STRIP_SHAPE };
+    let shape = if tall { ROW_SHAPE } else { 1.0 / COLUMN_SHAPE };
     let length = (across * shape).min((along - gap * (n - 1.0)) / n).max(0.0);
     let thick = length / shape;
-    let start = (along - (length * n + gap * (n - 1.0))) / 2.0;
     let mut others = (0..count - 1).map(|i| {
-        let offset = start + i as f32 * (length + gap);
+        let offset = i as f32 * (length + gap);
         if tall {
             let min = pos2(strip.left() + offset, strip.center().y - thick / 2.0);
             Rect::from_min_size(min, vec2(length, thick))
@@ -207,7 +221,13 @@ pub fn focus(aspects: &[f32], featured: usize, area: Rect, gap: f32) -> Vec<Rect
         }
     });
     (0..count)
-        .filter_map(|i| if i == featured { Some(hero) } else { others.next() })
+        .filter_map(|i| {
+            if i == featured {
+                Some(hero)
+            } else {
+                others.next()
+            }
+        })
         .collect()
 }
 
@@ -219,7 +239,12 @@ pub fn focus(aspects: &[f32], featured: usize, area: Rect, gap: f32) -> Vec<Rect
 /// the list would take the whole stage and crush everyone else into a thin row.
 pub fn justified(aspects: &[f32], area: Rect, gap: f32) -> Option<Vec<Rect>> {
     let count = aspects.len();
-    if count == 0 || count > JUSTIFY_MAX || !area.is_finite() || area.width() <= 0.0 || area.height() <= 0.0 {
+    if count == 0
+        || count > JUSTIFY_MAX
+        || !area.is_finite()
+        || area.width() <= 0.0
+        || area.height() <= 0.0
+    {
         return None;
     }
     let aspects: Vec<f32> = aspects.iter().map(|a| a.clamp(0.25, 4.0)).collect();
@@ -228,7 +253,10 @@ pub fn justified(aspects: &[f32], area: Rect, gap: f32) -> Option<Vec<Rect>> {
     for mask in 0u32..(1 << (count - 1)) {
         let rows = row_lengths(mask, count);
         let (scale, area_shown) = fit(&aspects, &rows, area, gap);
-        if best.as_ref().is_none_or(|(shown, _, _)| area_shown > *shown) {
+        if best
+            .as_ref()
+            .is_none_or(|(shown, _, _)| area_shown > *shown)
+        {
             best = Some((area_shown, rows, scale));
         }
     }
@@ -335,6 +363,35 @@ mod tests {
         let one = Rect::from_min_size(pos2(0.0, 0.0), vec2(100.0, 100.0));
         assert_eq!(focus(&[1.0], 0, one, 12.0), vec![one]);
         assert!(focus(&[], 0, one, 12.0).is_empty());
+    }
+
+    #[test]
+    fn four_beside_the_speaker_fill_the_column_as_drawn() {
+        let stage = Rect::from_min_size(pos2(28.0, 72.0), vec2(1240.0, 632.0));
+        let cells = focus(&[ASPECT; 5], 1, stage, 12.0);
+        assert_eq!(
+            cells[1].top(),
+            cells[0].top(),
+            "the column starts at the top"
+        );
+        assert!((cells[4].bottom() - stage.bottom()).abs() < 2.0);
+        assert!((cells[0].width() - 248.0).abs() < 1.0);
+    }
+
+    #[test]
+    fn a_mirrored_stage_keeps_every_size_and_stays_inside() {
+        let area = Rect::from_min_size(pos2(20.0, 10.0), vec2(600.0, 400.0));
+        let cells = focus(&[ASPECT; 3], 0, area, 12.0);
+        let mut turned = cells.clone();
+        mirror(&mut turned, area);
+        assert!(
+            turned[0].left() > turned[1].right(),
+            "the speaker is on the right"
+        );
+        for (a, b) in cells.iter().zip(&turned) {
+            assert!((a.size() - b.size()).length() < 0.01);
+            assert!(area.expand(0.01).contains_rect(*b));
+        }
     }
 
     #[test]

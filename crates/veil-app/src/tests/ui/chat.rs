@@ -13,7 +13,7 @@ fn chatting() -> Page {
     let mut call = live(false, &["Ana"]);
     call.receive("Ana".into(), Some(7), "Good morning".into(), Instant::now());
     page.show_call(call);
-    page.click("Chat");
+    page.click("Chat, unread");
     page
 }
 
@@ -24,7 +24,7 @@ fn opening_chat_shows_the_message_and_clears_unread() {
     call.receive("Ana".into(), Some(7), "Good morning".into(), Instant::now());
     page.show_call(call);
     assert_eq!(page.view().call.unread, 1);
-    page.click("Chat");
+    page.click("Chat, unread");
     assert_eq!(page.view().panel, Some(Panel::Chat));
     page.expect("Good morning");
     page.expect("Ana · 00:00");
@@ -113,6 +113,6 @@ fn a_long_word_stays_inside_the_panel() {
     call.receive("Ana".into(), Some(7), long.clone(), Instant::now());
     call.send(&long, Instant::now());
     page.show_call(call);
-    page.click("Chat");
+    page.click("Chat, unread");
     page.fits();
 }

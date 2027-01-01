@@ -1,7 +1,7 @@
 //! The call bar's menus: Audio and Video (each opened by the arrow beside its button), Effects and
-//! Data use. What they hold is in `device_settings.rs` and `effects.rs`, and the buttons are in
-//! `controls.rs`. Pre-join, the phone's More sheet (`mobile/more.rs`) and the menu on a person
-//! (`person_menu.rs`) use the pieces here.
+//! More. What the first three hold is in `device_settings.rs` and `effects.rs`, and the bar's
+//! buttons are in `controls.rs`. Pre-join, the phone's More sheet (`mobile/more.rs`) and the menu
+//! on a person (`person_menu.rs`) use the pieces here.
 //!
 //! Invariants:
 //! - The device lists are read again each time an arrow is clicked, so a headset plugged in
@@ -10,23 +10,25 @@
 //! - While Auto is saving data, every data use control says so in words.
 //! - Escape closes the menu, and gives the keyboard back to its button.
 
-use eframe::egui::{
-    self, CornerRadius, Frame, Key, Margin, Popup, Response, Sense, Stroke, Ui, pos2, vec2,
-};
+use eframe::egui::vec2;
+use eframe::egui::{self, Frame, Key, Margin, Popup, Response, Sense, Stroke, Ui};
 
 use crate::app::VeilApp;
 use crate::data_use::DataUse;
 use crate::icons::Icon;
-use crate::parts::layout::{Lane, bar};
+use crate::parts::icon_button::{self, IconButton, Place};
+use crate::parts::layout::{Lane, bar, fill_for, focus_ring, rtl};
 use crate::parts::row::Row;
 use crate::parts::switch::{level, segmented};
 use crate::parts::{menu, text};
+use crate::screens::call::{CallView, View};
 use crate::screens::{call_menus, device_settings, effects};
+use crate::shortcuts;
 use crate::theme::{self, MUTED, RAISED, RAISED_HOVER, S1, S3, Type};
-use crate::widgets::{ControlState, chevron, control};
+use crate::widgets::chevron;
 
 /// Width of the arrow beside Mute and Stop video. It joins its button with no gap.
-pub const MENU_W: f32 = 22.0;
+const ARROW_W: f32 = 22.0;
 /// As wide as the same controls in a side panel.
 const PANEL_W: f32 = 320.0;
 /// Shown under the data use choice while Auto saves data because the connection is slow.
@@ -38,36 +40,60 @@ const AUTO_SAVING_HINT: &str = "Your connection is slow, so Veil sends and asks 
 
 /// The arrow beside Mute, and the Audio menu it opens.
 pub fn audio(app: &mut VeilApp, ui: &mut Ui) {
-    let button = menu_button(ui, "Audio settings", "Microphone, speaker and volume");
+    let (label, hint) = ("Audio settings", "Microphone, speaker and volume");
+    let button = arrow(ui, label, hint);
     reload_on_open(app, &button);
-    open(ui, &button, "Audio settings", PANEL_W, |ui| {
+    open(ui, &button, label, PANEL_W, |ui| {
         device_settings::audio_panel(app, ui);
     });
 }
 
 /// The arrow beside Stop video, and the Video menu it opens.
 pub fn video(app: &mut VeilApp, ui: &mut Ui) {
-    let button = menu_button(ui, "Video settings", "Choose a camera");
+    let (label, hint) = ("Video settings", "Choose a camera");
+    let button = arrow(ui, label, hint);
     reload_on_open(app, &button);
-    open(ui, &button, "Video settings", PANEL_W, |ui| {
+    open(ui, &button, label, PANEL_W, |ui| {
         device_settings::video_panel(app, ui);
     });
 }
 
-/// The Effects button, and what the Effects panel holds in a menu.
+/// The bar's Effects button, and the menu it opens.
 pub fn effects(app: &mut VeilApp, ui: &mut Ui) {
-    let hint = "Filters, background blur and mirror";
-    let button = control(ui, Icon::Effects, "Effects", hint, ControlState::default());
+    let button = IconButton::new(Icon::Effects, "Effects")
+        .hint("Filters, background blur and mirror")
+        .place(Place::Bar)
+        .show(ui);
     open(ui, &button, "Effects", PANEL_W, |ui| effects::panel(app, ui));
 }
 
-/// The bar's last menu button: Data use today.
-pub fn more(app: &mut VeilApp, ui: &mut Ui) {
-    let hint = "How much picture and sound Veil sends and asks for";
-    let button = control(ui, Icon::Signal, "Data use", hint, ControlState::default());
-    open(ui, &button, "Data use", menu::WIDTH, |ui| {
+/// The bar's More button in a call, whose menu also changes the layout.
+pub fn more_in_call(view: &mut CallView, app: &mut VeilApp, ui: &mut Ui) {
+    more_button(app, view, ui);
+}
+
+fn more_button(app: &mut VeilApp, view: &mut CallView, ui: &mut Ui) {
+    let button = IconButton::new(Icon::More, "More")
+        .place(Place::Bar)
+        .show(ui);
+    open(ui, &button, "More", menu::WIDTH, |ui| {
         menu::heading(ui, "Data use");
         data_use(app, ui);
+        menu::heading(ui, "Layout");
+        layout(view, ui);
+        menu::separator(ui);
+        let tip = shortcuts::label(
+            ui.ctx(),
+            "Call stats: delay, loss, bit rate",
+            &shortcuts::STATS,
+        );
+        Row::new("Call stats")
+            .hint(&tip)
+            .switch(ui, &mut view.stats);
+        if Row::new("Connection report").nav(ui).clicked() {
+            app.diagnostics.open();
+            ui.close();
+        }
     });
 }
 
@@ -171,6 +197,19 @@ pub(crate) fn data_use(app: &mut VeilApp, ui: &mut Ui) -> bool {
     shown
 }
 
+/// Everyone at once, or the person speaking large. True when the choice changed.
+pub(crate) fn layout(view: &mut CallView, ui: &mut Ui) -> bool {
+    const VIEWS: [View; 2] = [View::Group, View::Focus];
+    let mut index = usize::from(view.view == View::Focus);
+    let changed = padded(ui, S1, |ui| {
+        segmented(ui, "Layout", &["Group", "Focus"], &mut index)
+    });
+    if changed {
+        view.view = VIEWS[index];
+    }
+    changed
+}
+
 /// A volume: a level, after `icon` where nothing beside it says what it is of, with the
 /// percentage in the tooltip. True when it moved.
 pub(crate) fn volume(
@@ -208,39 +247,22 @@ pub(crate) fn padded<R>(ui: &mut Ui, above: f32, add: impl FnOnce(&mut Ui) -> R)
         .inner
 }
 
-/// The arrow beside a control that opens its device menu: the right half of a split
-/// button, joined to the control just drawn (`ControlState::split` leaves no gap after it).
-fn menu_button(ui: &mut egui::Ui, label: &str, hint: &str) -> egui::Response {
-    let (rect, response) = ui.allocate_exact_size(vec2(MENU_W, 58.0), Sense::click());
+/// The arrow beside a control, which opens its menu above the bar: the trailing half of a pair, the same
+/// height as the button it joins ([`IconButton::joined`]).
+fn arrow(ui: &mut Ui, label: &str, hint: &str) -> Response {
+    let height = icon_button::side(ui.ctx(), Place::Bar);
+    let (rect, response) = ui.allocate_exact_size(vec2(ARROW_W, height), Sense::click());
     let response = response.on_hover_text(hint);
     response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, label));
     if ui.is_rect_visible(rect) {
+        let fill = fill_for(&response, RAISED, RAISED_HOVER, theme::RAISED_PRESSED);
         let painter = ui.painter();
-        let fill = if response.hovered() {
-            RAISED_HOVER
-        } else {
-            RAISED
-        };
-        let corners = CornerRadius {
-            nw: 0,
-            sw: 0,
-            ne: theme::RADIUS,
-            se: theme::RADIUS,
-        };
-        painter.rect_filled(rect, corners, fill);
-        painter.line_segment(
-            [
-                pos2(rect.left(), rect.top() + 14.0),
-                pos2(rect.left(), rect.bottom() - 14.0),
-            ],
-            Stroke::new(1.0, theme::LINE),
-        );
-        if response.has_focus() {
-            let stroke = Stroke::new(2.0, theme::LINK);
-            painter.rect_stroke(rect, corners, stroke, egui::StrokeKind::Inside);
-        }
-        // An upward chevron, centred on the divider: the menu opens above the bar.
-        chevron(painter, rect.center(), true, theme::MUTED);
+        painter.rect_filled(rect, icon_button::joined_corners(ui, false), fill);
+        let edge = if rtl(ui) { rect.right() } else { rect.left() };
+        let line = rect.shrink2(vec2(0.0, 12.0)).y_range();
+        painter.vline(edge, line, Stroke::new(1.0, theme::LINE));
+        chevron(painter, rect.center(), true, MUTED);
+        focus_ring(ui, &response, rect, theme::R_SM);
     }
     response
 }

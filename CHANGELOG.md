@@ -24,6 +24,9 @@ All notable changes to Veil. Dates are dd/mm/yyyy.
 - **People, Chat and Security are redrawn.** Each has its main button at the foot, in reach of a
   thumb on the phone. Invite, the lobby and everyone in the call are short lists.
 - **The sharing bar says what you share** and whether your computer's sound goes with it.
+- **The call has a quiet header and equal tiles**, and says over the stage who is waiting or when it
+  is reconnecting. The control bar holds only what you use in a call. Data use, the layout, call
+  stats and the connection report are in More.
 - **While you wait to get in, your own picture is the stage**, with one line that says where joining
   stands. The QR code shows its Copy button without scrolling.
 - **Before a call, the picture is large with nothing over it.** The devices and settings are beside
@@ -39,10 +42,11 @@ All notable changes to Veil. Dates are dd/mm/yyyy.
 
 ### Fixed
 
-- **Someone removed earlier in a call is let back in only after a second Admit** on the phone too.
-  One tap was enough there.
+- **Someone removed earlier in a call is let back in only after a second Admit** in the "Still
+  waiting" reminder and on the phone too. One click was enough there.
 - **The invite card shows less of the link.** It showed the start of a short link's secret, which
   someone could read in a shared screen. It was never enough to join with.
+- **A person has one colour** on their tile and in People and Security.
 - **A guest who stops waiting, or whom a moderator declines, leaves the lobby.** The row used
   to stay on the host's screen. Their name is forgotten too.
 - **A member whose address changed is still reached directly.** A helper kept telling others

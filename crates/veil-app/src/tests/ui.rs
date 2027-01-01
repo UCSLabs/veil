@@ -12,6 +12,7 @@
 // the UI-01 stack, and this line goes with the last of them.
 #![allow(dead_code)]
 
+mod call;
 mod chat;
 mod connection;
 mod effects;
