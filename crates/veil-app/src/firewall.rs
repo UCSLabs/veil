@@ -25,7 +25,7 @@
 
 mod posix;
 
-#[cfg(test)]
+#[cfg(all(test, windows))]
 pub(crate) use posix::Blocker;
 pub use posix::{Ports, guide};
 
