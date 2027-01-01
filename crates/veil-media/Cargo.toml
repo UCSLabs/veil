@@ -86,8 +86,8 @@ sha2 = "0.11.0"
 
 [target.'cfg(target_os = "linux")'.dependencies]
 # Lobby notifications over D-Bus (src/freedesktop.rs). Already in the tree through ashpd, with
-# the same runtime. 6.9.0 is the first zbus 6 release fixed for RUSTSEC-2026-0724.
-zbus = { version = "6.9.0", default-features = false, features = ["default-rt"] }
+# the same runtime. 6.12.0 is the first zbus 6 release fixed for RUSTSEC-2026-0752.
+zbus = { version = "6.12.0", default-features = false, features = ["default-rt"] }
 v4l = "0.14.0"
 zune-jpeg = "0.5.15"
 # Screen sharing on Wayland through the desktop's portal and PipeWire (src/screen/wayland.rs).
