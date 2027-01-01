@@ -52,9 +52,10 @@ fn host(view: &mut CallView, ui: &mut egui::Ui) {
 pub(super) const COPY_HINT: &str =
     "Anyone with the invite can ask to join. You still decide who gets in.";
 
-/// Puts the full invite on the clipboard and says so.
+/// Puts the invite link on the clipboard and says so. It is the short one when there is one, as
+/// on the desktop; the QR code always holds the full invitation.
 pub(super) fn copy(view: &mut CallView, ctx: &egui::Context) {
-    super::copy(ctx, &view.call.invite_full);
+    super::copy(ctx, &view.call.invite);
     view.notify("Invite copied");
 }
 
