@@ -1,6 +1,8 @@
 # The one Rust version Veil is built, tested and released with. rustup reads this file, and
 # release.yml and repeatable.yml take the version from it.
-# Copies that cannot read it (other workflows, mobile/android/toolchain.json, the docs) are
-# checked against it in CI: python tools/repeatable.py check-pins
+# Copies that cannot read it (other workflows, mobile/android/toolchain.json, README.md,
+# CONTRIBUTING.md and mobile/README.md) are checked against it in CI:
+# python tools/repeatable.py check-pins
+# Nothing checks docs/: docs/HANDOFF.md names the version too, so change it by hand.
 [toolchain]
 channel = "1.98.1"

@@ -41,7 +41,7 @@ form wants full URLs: add `https://github.com/UCSLabs/veil/blob/main/` to a file
 | `documentation_quick_start` | MUST | Met | [GETTING_STARTED.md](GETTING_STARTED.md#make-your-first-call) |
 | `documentation_current` | MUST | Unmet | [CONTRIBUTING.md](../CONTRIBUTING.md#what-a-good-pull-request-has) asks for it, but the README still says Windows files are unsigned and names SignPath, against [CODE_SIGNING.md](CODE_SIGNING.md). [RELEASING.md](RELEASING.md#verify-the-draft) expects nine packages and leaves out Android; 0.1.20 has ten |
 | `documentation_achievements` | MUST | Met | Badges at the top of the [README](../README.md) |
-| `accessibility_best_practices` | SHOULD | Unmet | Controls carry screen-reader labels through AccessKit (for example `crates/veil-app/src/screens/call_menus.rs`), but no accessibility review or screen-reader test is recorded |
+| `accessibility_best_practices` | SHOULD | Unmet | Controls carry screen-reader labels through AccessKit, and the tests in `crates/veil-app/src/tests/ui.rs` find controls by those names. No accessibility review by a person, and no test with a real screen reader, is recorded |
 | `internationalization` | SHOULD | Unmet | Interface text is English and written in the code |
 | `sites_password_security` | MUST | N/A | The project's sites are on GitHub. Veil stores no passwords for users |
 

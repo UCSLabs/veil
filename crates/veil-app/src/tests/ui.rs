@@ -21,7 +21,7 @@ mod start;
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use eframe::egui::accesskit::{Node, NodeId, Role, Toggled, TreeUpdate};
 use eframe::egui::{self, Event, Modifiers, OutputCommand, PointerButton, Pos2, Vec2, vec2};
@@ -29,6 +29,17 @@ use eframe::egui::{self, Event, Modifiers, OutputCommand, PointerButton, Pos2, V
 use crate::app::{Screen, VeilApp};
 use crate::model::{Action, Call, CallStatus, LinkPath, Participant, Waiting};
 use crate::screens::call::CallView;
+
+/// The time `seconds` ago. Just after the computer starts there is no such `Instant`, and a plain
+/// subtraction would panic, so this waits until there is one.
+fn ago(seconds: u64) -> Instant {
+    loop {
+        if let Some(then) = Instant::now().checked_sub(Duration::from_secs(seconds)) {
+            return then;
+        }
+        std::thread::sleep(Duration::from_millis(200));
+    }
+}
 
 /// Seconds between frames: longer than egui's animations, so each frame is settled.
 const STEP: f64 = 0.5;

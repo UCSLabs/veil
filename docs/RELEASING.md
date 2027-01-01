@@ -104,7 +104,7 @@ and in `packaging/repeatable.json`, with the reason.
 |---|---|---|
 | `veil-X.Y.Z-linux-x64.AppImage` | Yes | |
 | `veil-X.Y.Z-linux-x64.deb` | Yes | |
-| `veil-X.Y.Z-linux-x64.rpm` | Yes | The build computer's name is always `veil-release` |
+| `veil-X.Y.Z-linux-x64.rpm` | Yes | `packaging/linux/nfpm.yaml` records the build computer's name as `veil-release`, so yours does not matter |
 | `veil-X.Y.Z-linux-x64.pkg.tar.zst` | Yes | |
 | `veil-X.Y.Z-linux-x64.tar.gz` | Yes | |
 | `veil-X.Y.Z-windows-x64.msi` | Yes | Unsigned only |

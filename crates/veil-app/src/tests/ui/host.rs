@@ -1,10 +1,8 @@
 //! What a host decides: the lobby, the invite's life, removing people and handing over.
 
-use std::time::{Duration, Instant};
-
 use eframe::egui::{Key, Modifiers};
 
-use super::{Page, live, waiting};
+use super::{Page, ago, live, waiting};
 use crate::app::Screen;
 use crate::model::handover::{Bar, Stage, Successor};
 use crate::model::{Action, Call, Reachable, RouterPort};
@@ -163,7 +161,7 @@ fn guests_apart_is_said_once() {
 fn a_long_wait_brings_up_a_reminder() {
     let mut call = live(true, &["Ana"]);
     let mut guest = waiting(8, "Priya");
-    guest.since = Instant::now() - Duration::from_secs(31);
+    guest.since = ago(31);
     call.lobby.push(guest);
     let mut page = Page::desktop();
     page.show_call(call);
@@ -178,7 +176,7 @@ fn a_long_wait_brings_up_a_reminder() {
 fn a_reminder_closed_with_escape_does_not_return() {
     let mut call = live(true, &["Ana"]);
     let mut guest = waiting(8, "Priya");
-    guest.since = Instant::now() - Duration::from_secs(31);
+    guest.since = ago(31);
     call.lobby.push(guest);
     let mut page = Page::desktop();
     page.show_call(call);

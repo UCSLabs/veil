@@ -1,12 +1,10 @@
 //! Home and the screen after a call: starting, joining, the tools and the ways back.
 
-use std::time::Duration;
-
 use eframe::egui::{Key, Modifiers, vec2};
 use veil_security::Identity;
 use veil_security::invite::Invite;
 
-use super::{Page, live};
+use super::{Page, ago, live};
 use crate::app::Screen;
 use crate::connection::Settings;
 use crate::model::CallStatus;
@@ -169,7 +167,7 @@ fn manage_connections_opens_the_settings() {
 fn when_the_host_ends_the_call_you_see_why_and_how_long() {
     let mut page = Page::desktop();
     let mut call = live(false, &["Ana"]);
-    call.started -= Duration::from_secs(65);
+    call.started = ago(65);
     call.status = CallStatus::Ended("The host ended the call".into());
     page.show_call(call);
     page.expect("The host ended the call");

@@ -1,10 +1,10 @@
 //! The call screen itself: banners, the top bar, views, notices, stats and leaving.
 
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 use eframe::egui::pos2;
 
-use super::{Page, live};
+use super::{Page, ago, live};
 use crate::app::Screen;
 use crate::model::{Action, CallStatus, WayIn};
 use crate::screens::call::View;
@@ -111,7 +111,7 @@ fn a_notice_goes_after_three_seconds() {
     page.view().notify("Something happened");
     page.settle();
     page.expect("Something happened");
-    page.view().notice = Some(("Old news".into(), Instant::now() - Duration::from_secs(4)));
+    page.view().notice = Some(("Old news".into(), ago(4)));
     page.settle();
     page.expect_none("Old news");
     assert!(page.view().notice.is_none());
