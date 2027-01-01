@@ -41,6 +41,19 @@ fn data_use_is_chosen_in_the_sheet_and_escape_closes_it() {
 }
 
 #[test]
+fn a_sheet_left_open_does_not_open_over_the_next_call() {
+    let mut page = on_phone(live(false, &["Ana"]));
+    page.click("Call options");
+    page.expect("Data use, Saver");
+    page.app.screen = Screen::Home;
+    page.settle();
+    page.show_call(live(false, &["Bo"]));
+    page.expect_none("Data use, Saver");
+    page.click("Call options");
+    page.expect("Data use, Saver");
+}
+
+#[test]
 fn data_use_is_chosen_before_joining() {
     let mut page = Page::phone();
     page.app.screen = Screen::PreJoin { host: true };

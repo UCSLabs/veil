@@ -1,6 +1,6 @@
 //! The menus and panels of the bar by keyboard alone, in a small window, and with large text.
 
-use eframe::egui::accesskit::{Node, Role};
+use eframe::egui::accesskit::{HasPopup, Node, Role};
 use eframe::egui::{FontId, Key, Modifiers, PointerButton, Rect, TextStyle, pos2, vec2};
 
 use super::super::{Page, live, name_of, on_phone};
@@ -64,6 +64,27 @@ fn all_the_bar_opens_works_and_closes_by_keyboard() {
             "{button} has the keyboard back"
         );
     }
+}
+
+#[test]
+fn the_arrow_keys_move_a_volume_slider() {
+    let mut page = in_call(false);
+    page.click("Audio settings");
+    let start = page.app.media.mic_volume();
+    tab_to(&mut page, "Mic volume");
+    key(&mut page, Key::ArrowLeft);
+    let lower = page.app.media.mic_volume();
+    assert!(lower < start, "{lower} after {start}");
+    key(&mut page, Key::ArrowRight);
+    assert!(page.app.media.mic_volume() > lower);
+}
+
+#[test]
+fn a_person_says_that_they_open_a_menu() {
+    let page = in_call(false);
+    let opens = |name| page.node(name).expect("a tile").has_popup();
+    assert_eq!(opens("Bo"), Some(HasPopup::Menu));
+    assert_eq!(opens("Jo (You), muted"), None);
 }
 
 #[test]

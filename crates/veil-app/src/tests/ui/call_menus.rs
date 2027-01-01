@@ -96,14 +96,13 @@ fn the_sound_switches_change_the_sound_settings() {
 }
 
 #[test]
-fn a_volume_slider_follows_a_click_and_the_arrow_keys() {
+fn a_volume_slider_follows_a_click() {
     let mut page = in_call(false);
     page.click("Audio settings");
     let start = page.centre("Mic volume");
     page.click_at(start - vec2(30.0, 0.0), PointerButton::Primary);
     let clicked = page.app.media.mic_volume();
     assert!(clicked < crate::volume::MIC_MAX / 2.0);
-    // Clicking does not focus a slider; Tab does.
     page.click_at(start, PointerButton::Primary);
     let middle = page.app.media.mic_volume();
     assert!(middle > clicked);
@@ -123,7 +122,7 @@ fn a_camera_is_remembered_while_it_is_off() {
 }
 
 #[test]
-fn audio_only_is_saved_and_turns_the_camera_choice_off() {
+fn audio_only_is_chosen_in_more_and_saved() {
     let mut page = in_call(false);
     page.click("More");
     page.click("Data use, Audio");
