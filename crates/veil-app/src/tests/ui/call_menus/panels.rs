@@ -3,7 +3,7 @@
 
 use std::time::{Duration, Instant};
 
-use eframe::egui::{Key, PointerButton};
+use eframe::egui::{Event, Key, Modifiers, PointerButton};
 
 use super::super::{Page, draw_desktop, live, waiting};
 use super::reach::{has_keyboard, key, tab_to};
@@ -47,6 +47,26 @@ fn escape_closes_a_panel_opened_with_the_pointer() {
         key(&mut page, Key::Escape);
         assert_eq!(page.view().panel, None, "{button}");
     }
+}
+
+#[test]
+fn escape_right_after_a_click_on_a_field_only_leaves_the_field() {
+    let mut page = in_call(true);
+    page.click("Chat");
+    let pos = page.centre("Type a message");
+    page.frame(vec![Event::PointerMoved(pos)]);
+    for pressed in [true, false] {
+        page.frame(vec![Event::PointerButton {
+            pos,
+            button: PointerButton::Primary,
+            pressed,
+            modifiers: Modifiers::NONE,
+        }]);
+    }
+    key(&mut page, Key::Escape);
+    assert_eq!(page.view().panel, Some(Panel::Chat));
+    key(&mut page, Key::Escape);
+    assert_eq!(page.view().panel, None);
 }
 
 #[test]

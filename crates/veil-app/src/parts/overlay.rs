@@ -69,18 +69,25 @@ pub fn take_back(ctx: &egui::Context) -> bool {
 }
 
 /// Whether Escape is for the page itself: to go back, or to close its side panel. A menu, an
-/// overlay or a field being typed in takes it first. egui lets go of a field before the page sees
-/// the key, so that is remembered under `page`. Call it once a frame, before the page is drawn: a
-/// menu that the key closes still counts as open then.
+/// overlay or a field being typed in takes it first. Call it before the page is drawn: a menu that the key
+/// closes still counts as open then. Call [`page_drawn`] after the page is drawn.
 pub fn escape(ui: &Ui, page: &str) -> bool {
-    let key = Id::unique(("veil-typing", page));
     let ctx = ui.ctx();
-    let typing = ctx.text_edit_focused();
-    let was_typing =
-        ctx.data_mut(|d| std::mem::replace(d.get_temp_mut_or_default::<bool>(key), typing));
+    let was_typing = ctx.data(|d| d.get_temp(typing(page))).unwrap_or(false);
     let dialog = ctx.memory(|m| m.top_modal_layer()).is_some();
     ui.input(|i| i.key_pressed(egui::Key::Escape))
         && !(was_typing || dialog || egui::Popup::is_any_open(ctx))
+}
+
+/// Remembers for [`escape`] whether a field of `page` has the keyboard as the frame ends. egui
+/// lets go of a field before the next frame sees the key.
+pub fn page_drawn(ui: &Ui, page: &str) {
+    let now = ui.ctx().text_edit_focused();
+    ui.data_mut(|d| d.insert_temp(typing(page), now));
+}
+
+fn typing(page: &str) -> Id {
+    Id::unique(("veil-typing", page))
 }
 
 /// Records that the overlay `id` is open, and whether back was pressed for it.

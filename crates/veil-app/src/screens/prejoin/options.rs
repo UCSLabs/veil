@@ -2,14 +2,14 @@
 //! the call uses, and for a host whether it goes on without them. The desktop shows them on the page; the phone puts its own in
 //! sheets. Both use the controls of the call's menus (`screens/bar_menus.rs`).
 
-use eframe::egui::{Frame, Margin, Rect, Sense, Stroke, Ui, UiBuilder, vec2};
+use eframe::egui::{Frame, Margin, Rect, Sense, Ui, UiBuilder, vec2};
 
 use crate::app::VeilApp;
 use crate::parts::layout::{Lane, column, rtl};
-use crate::parts::row::{Row, group};
+use crate::parts::row::{Row, group, join_rows};
 use crate::parts::text;
 use crate::screens::{bar_menus, effects};
-use crate::theme::{LINE, S1, S5, TEXT, Type};
+use crate::theme::{S1, S5, TEXT, Type};
 
 /// The least height of the Data use row, as the row under it.
 const ROW: f32 = 52.0;
@@ -23,12 +23,7 @@ pub fn settings(app: &mut VeilApp, ui: &mut Ui, host: bool) {
         let label = text::line(ui, "Data use", Type::Body, f32::INFINITY);
         let height = ROW.max(label.size().y + S5);
         let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), height), Sense::hover());
-        // The hairline of the rows round it (`parts::row`).
-        let mut line = Lane::new(ui, rect, 0.0);
-        line.start(S5);
-        let along = line.rest().x_range();
-        ui.painter()
-            .hline(along, rect.top(), Stroke::new(1.0, LINE));
+        join_rows(ui, rect);
         let mut lane = Lane::new(ui, rect, 0.0);
         lane.end(S1 * 2.0);
         let choices = lane.end(CHOICES);

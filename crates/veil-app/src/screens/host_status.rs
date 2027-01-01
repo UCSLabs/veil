@@ -7,6 +7,7 @@ use eframe::egui::Ui;
 use crate::model::{Reachable, RouterPort};
 use crate::parts::text;
 use crate::screens::call::CallView;
+use crate::screens::firewall_note::{self, Place};
 use crate::theme::{MUTED, S1, Type, WARN};
 
 /// One quiet line, amber when it needs a look, with `tip` (may be empty).
@@ -71,7 +72,8 @@ pub(crate) fn host_status(view: &CallView, ui: &mut Ui) {
         && let Some(firewall) = &view.firewall
         && firewall.behind_rendezvous()
     {
-        crate::screens::firewall_note::show(firewall, ui);
+        let (state, profile) = (firewall.state(), firewall.profile());
+        firewall_note::show(firewall, ui, &state, profile, Place::Panel);
     }
     router(ui, &view.call.router);
     apart(ui, view.call.members_apart, &view.call.router);
