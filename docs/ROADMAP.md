@@ -136,7 +136,7 @@ temporary connection identifiers require separate designs and measured overhead.
 | Distribution | Desktop packages and signed release manifests; local debug APKs | Reproducible Android CI, upgrade identity tests, OS signing and offline-verifiable installation guidance |
 
 Adapters must be evaluated behind these roles rather than making a new transport the product's
-identity. The Iroh comparison was done by reading on 27/12/2026: Veil keeps its own connection
+identity. The iroh comparison was done by reading on 27/12/2026: Veil keeps its own connection
 layer and looks at iroh again after its 2.0 release, under the conditions in
 [ADR 0011](adr/0011-keep-own-transport-revisit-iroh.md). Any candidate must demonstrate
 no mandatory public discovery/default relay, preserved pinned identities, Local only enforcement, bounded behaviour and acceptable
@@ -558,8 +558,8 @@ Signal added post-quantum key agreement (PQXDH) and a post-quantum ratchet to it
 - Transport: enable hybrid TLS 1.3 key exchange (X25519MLKEM768) in rustls for every QUIC
   hop, so control traffic and invite fetches gain the same protection. noq's pure-Rust ML-KEM
   for ring is one candidate; [ADR 0011](adr/0011-keep-own-transport-revisit-iroh.md)
-  lists two checks: no silent fallback to classical-only peers, and a port knock that survives
-  a repeated ClientHello.
+  lists two checks: no silent fallback to classical-only peers, and no HelloRetryRequest between
+  new and old versions, because the port knock refuses a repeated ClientHello.
 - Negotiate the suite by protocol version. An older client fails clearly, never falls back
   silently to a classical-only call when both ends support the hybrid.
 - Record post-quantum signatures as a later step; harvest-now-decrypt-later affects key

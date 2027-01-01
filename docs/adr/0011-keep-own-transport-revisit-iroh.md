@@ -51,14 +51,21 @@ in place of quinn, and learning from iroh's relay for NET-01.
 
 - **NET-01:** iroh's relay carries traffic over HTTPS on TCP 443, upgraded to a WebSocket. Compare
   that design in the transport ADR, and turn its relay advisories into test cases: ping floods,
-  clients that never read, empty and oversized frames, and a login challenge not bound to the relay.
+  clients that never read, empty and oversized frames, a login challenge not bound to the relay,
+  a batch frame whose segment size exceeds the receive buffer
+  ([GHSA-7cq4-mhxw-xw78](https://github.com/n0-computer/iroh/security/advisories/GHSA-7cq4-mhxw-xw78)),
+  and a relay that never finishes closing
+  ([GHSA-9cgq-f6jg-g7w6](https://github.com/n0-computer/iroh/security/advisories/GHSA-9cgq-f6jg-g7w6)).
+  Test the client against a hostile relay as well as the relay against a hostile client.
 - **CC-01:** include noq's BBR3 in the prototype beside quinn's BBR and a custom media controller.
 - **PQ-01:** noq offers X25519MLKEM768 on the ring backend, with ML-KEM in pure Rust. This covers
   transport only; MLS still needs its own hybrid suite. Two checks for any hybrid change:
   - iroh accepts older classical-only peers by default. PQ-01 forbids a silent fallback, so do not
     copy that default.
-  - The port knock refuses a repeated ClientHello. If the two sides' key-exchange groups differ, a
-    HelloRetryRequest repeats it and the call fails. Test new and old versions together.
+  - The port knock refuses a repeated ClientHello. A HelloRetryRequest repeats it when the listener
+    picks a group the dialler sent no key share for, for example if the new group list drops P-384,
+    which older versions offer first. Choose the list so no retry is sent, and test new and old
+    versions together, dialling both ways.
 
 Testing noq is a candidate task, not approved work. It has not been compiled against Veil, and its
 multipath support is described by its authors as young.
@@ -70,7 +77,7 @@ Reopen this decision when all of these are true:
 1. iroh 2.0 is released, its identity format is final, and its compatibility policy is published.
 2. Relay-only mode has shipped, and an application can withhold direct addresses until it has
    checked the peer.
-3. Issues 4783 and 4691 are closed.
+3. The faults in issues 4783 and 4691 are fixed in a released version, not only closed.
 4. A stable API lets Veil enforce Local only on actual sends and receives.
 
 Then build a small prototype outside the app and measure it against the five conditions, including
