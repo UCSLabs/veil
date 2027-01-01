@@ -52,7 +52,7 @@ readers and in the tooltip: an exception to BAR-02. Share is in the phone's head
 | VEIL-01 | Microphone off: `danger-tint` fill with the crossed microphone in `danger-text`. |
 | VEIL-02 | Chat unread: `link` dot. Someone in the lobby: `warn` dot on People. |
 | VEIL-03 | The arrows beside the microphone and the camera, and Effects, each open a menu. Effects is on the bar because people change it during a call, and no menu may open from inside another. Data use is in the Video menu and in More. |
-| VEIL-09 | Nothing is laid over a picture that can stand beside it. On Pre-join the preview has nothing on it but what is wrong with it; in a call, only names, the notes and the menu on a person. |
+| VEIL-09 | Nothing is laid over a picture that can stand beside it. On Pre-join the preview has nothing on it but what is wrong with it; in a call, only names, the notes, the menu on a person and, while it is turned on, the call stats table. |
 
 ## Call view
 
