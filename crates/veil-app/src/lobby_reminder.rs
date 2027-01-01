@@ -129,7 +129,11 @@ pub fn show(view: &mut CallView, ui: &egui::Ui, now: Instant) {
         // It asks once more, in the dialog, so the call's own notice of it would say it twice.
         Some(true) => view.notice = None,
         Some(false) => view.call.decline(id),
-        None if !open => view.reminder.dismiss(),
+        None if !open => {
+            // The next Admit for them is a first one again.
+            view.confirm_admit = None;
+            view.reminder.dismiss();
+        }
         None => {}
     }
 }

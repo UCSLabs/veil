@@ -204,7 +204,7 @@ pub(crate) fn show(
                     egui::Id::unique(("person-menu", placement.key)),
                     egui::Sense::click(),
                 );
-                cover::describe(&tile, person);
+                cover::describe(&tile, person, !person.is_you);
                 focus_ring(&child, &tile, placement.rect, widgets::CARD_RADIUS);
                 if let Some(chosen) =
                     super::person_menu::attach(&child, &tile, &view.call, &playback, person)

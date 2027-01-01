@@ -25,7 +25,7 @@ use eframe::egui::{self, Color32, Frame, Margin, Rect, Stroke, pos2, vec2};
 use crate::engine::screen_key;
 use crate::engine::stats::{LinkRow, Stats, VideoRow};
 use crate::model::{Call, LinkPath};
-use crate::parts::layout::column;
+use crate::parts::layout::{column, rtl};
 use crate::parts::overlay::{DIALOG, overlay as over};
 use crate::parts::text;
 use crate::theme::{LINE, MUTED, R_MD, S2, S3, S4, SURFACE, TEXT, Type};
@@ -43,12 +43,14 @@ pub struct Shown<'a> {
 }
 
 pub fn overlay(ui: &egui::Ui, area: Rect, shown: &Shown<'_>) {
-    let pos = if crate::parts::layout::rtl(ui) {
+    // The area below starts with a direction of its own.
+    let mirrored = rtl(ui);
+    let pos = if mirrored {
         pos2(area.right() - S3, area.top() + S3)
     } else {
         area.min + vec2(S3, S3)
     };
-    let pivot = if crate::parts::layout::rtl(ui) {
+    let pivot = if mirrored {
         egui::Align2::RIGHT_TOP
     } else {
         egui::Align2::LEFT_TOP
@@ -64,17 +66,18 @@ pub fn overlay(ui: &egui::Ui, area: Rect, shown: &Shown<'_>) {
                 .stroke(Stroke::new(1.0, LINE))
                 .corner_radius(R_MD)
                 .inner_margin(Margin::same(S4 as i8))
-                .show(ui, |ui| table(ui, shown, HEADERS.len()));
+                .show(ui, |ui| table(ui, shown, HEADERS.len(), mirrored));
         });
 }
 
 /// The phone's sheet: how each person's link does, without the columns a narrow screen has no
 /// room for. Returns false once it is closed.
 pub fn sheet(ui: &egui::Ui, shown: &Shown<'_>) -> bool {
+    let mirrored = rtl(ui);
     over(ui, "call-stats", "Call stats", "Done", DIALOG, |ui| {
         egui::ScrollArea::horizontal()
             .id_salt("call-stats-table")
-            .show(ui, |ui| table(ui, shown, LINK_COLUMNS));
+            .show(ui, |ui| table(ui, shown, LINK_COLUMNS, mirrored));
         let up = rate_for(sent(shown.stats));
         text::centred(ui, &format!("You send {up}"), Type::Small, MUTED);
     })
@@ -132,9 +135,8 @@ fn cell(ui: &mut egui::Ui, words: &str, role: Type, colour: Color32) {
     ui.add(egui::Label::new(egui::RichText::new(words).font(font).color(colour)).extend());
 }
 
-/// The first `columns` columns for everyone.
-fn table(ui: &mut egui::Ui, shown: &Shown<'_>, columns: usize) {
-    let rtl = crate::parts::layout::rtl(ui);
+/// The first `columns` columns for everyone. `mirrored` is the screen's direction.
+fn table(ui: &mut egui::Ui, shown: &Shown<'_>, columns: usize, mirrored: bool) {
     if shown.call.demo {
         let line = "Stats need a real call; this one is simulated.";
         text::muted(ui, line, Type::Small);
@@ -154,12 +156,12 @@ fn table(ui: &mut egui::Ui, shown: &Shown<'_>, columns: usize) {
             .spacing(vec2(S4, S2))
             .min_row_height(0.0)
             .show(ui, |ui| {
-                for idx in column_order(columns, rtl) {
+                for idx in column_order(columns, mirrored) {
                     cell(ui, HEADERS[idx], Type::Section, MUTED);
                 }
                 ui.end_row();
                 for cells in &rows {
-                    for idx in column_order(columns, rtl) {
+                    for idx in column_order(columns, mirrored) {
                         if idx == 0 {
                             name_cell(ui, &cells[0], names);
                         } else {

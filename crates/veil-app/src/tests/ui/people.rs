@@ -57,6 +57,31 @@ fn the_reminder_asks_twice_about_someone_removed_earlier() {
 }
 
 #[test]
+fn a_first_click_on_admit_is_forgotten_when_the_reminder_closes_or_they_leave() {
+    let mut call = live(true, &["Ana"]);
+    let mut long_ago = waiting(8, "Priya");
+    long_ago.since = std::time::Instant::now()
+        .checked_sub(crate::lobby_reminder::AFTER * 2)
+        .expect("this computer has been on for a minute");
+    call.lobby.push(long_ago);
+    call.handover.removed_earlier = vec![8];
+    let mut page = Page::desktop();
+    page.show_call(call);
+    page.click("Admit");
+    assert_eq!(page.view().confirm_admit, Some(8));
+    page.click("Close");
+    page.expect_none("Still waiting");
+    assert_eq!(page.view().confirm_admit, None);
+
+    page.view().confirm_admit = Some(8);
+    page.settle();
+    assert_eq!(page.view().confirm_admit, Some(8), "still waiting");
+    page.view().call.lobby.clear();
+    page.settle();
+    assert_eq!(page.view().confirm_admit, None);
+}
+
+#[test]
 fn a_guest_sees_no_lobby_and_no_remove() {
     let mut call = live(false, &["Ana", "Bo"]);
     call.lobby.push(waiting(8, "Priya"));

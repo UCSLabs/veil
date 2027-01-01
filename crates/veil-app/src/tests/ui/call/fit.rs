@@ -6,15 +6,17 @@ use super::{Page, live, waiting};
 
 const LONG: &str =
     "Bartholomew Featherstonehaugh-Cholmondeley of the Northern Regional Planning Team";
-const DESKTOP: [&str; 9] = [
+const DESKTOP: [&str; 11] = [
     "Unmute",
     "Audio settings",
     "Start video",
     "Video settings",
     "Share",
     "Raise",
+    "Effects",
     "Chat",
     "People",
+    "More",
     "Leave",
 ];
 const PHONE: [&str; 9] = [
@@ -114,7 +116,7 @@ fn long_names_are_cut_and_never_push_a_control_off() {
         call.title = LONG.to_owned();
         call.lobby.push(waiting(8, LONG));
         page.show_call(call);
-        page.expect_apart(controls.split_last().expect("some").1);
+        page.expect_apart(controls);
         page.expect_apart(&["Encrypted", "Admit", "Leave"]);
         assert!(page.node(LONG).is_some(), "the whole title is spoken");
     }
@@ -123,11 +125,12 @@ fn long_names_are_cut_and_never_push_a_control_off() {
 #[test]
 fn large_text_keeps_the_header_and_the_bar_whole() {
     let mut page = sized(Page::desktop(), vec2(1280.0, 800.0));
-    page.ctx.set_zoom_factor(1.4);
     let mut call = live(true, &["Ana", "Bo"]);
     call.title = LONG.to_owned();
     page.show_call(call);
+    page.larger_text(1.4);
     page.expect_apart(&["Encrypted", "Unmute", "Leave"]);
+    page.expect_apart(&DESKTOP);
 }
 
 #[test]
@@ -204,4 +207,27 @@ fn the_phones_stats_fit_a_narrow_screen() {
     page.settle();
     let name = crate::screens::stats::short_name(LONG);
     page.expect_apart(&[&name, "Punched, IPv6", "1234 ms", "12.5%"]);
+}
+
+#[cfg(windows)]
+#[test]
+fn the_stats_table_reads_in_the_direction_of_the_screen() {
+    use crate::parts::layout::Form;
+    use crate::parts::testing::{Bench, named};
+    for mirrored in [false, true] {
+        let call = live(false, &["Ana"]);
+        let mut bench = Bench::new(Form::Desktop, mirrored);
+        let found = bench.nodes(|ui| {
+            let shown = crate::screens::stats::Shown {
+                call: &call,
+                stats: &crate::engine::stats::Stats::default(),
+                levels: &std::collections::HashMap::new(),
+                mic: None,
+                sharing: false,
+            };
+            crate::screens::stats::overlay(ui, ui.max_rect(), &shown);
+        });
+        let (path, sound) = (named(&found, "Path").rect, named(&found, "Sound").rect);
+        assert_eq!(path.left() < sound.left(), !mirrored);
+    }
 }
