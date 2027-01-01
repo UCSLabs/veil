@@ -33,6 +33,8 @@ All notable changes to Veil. Dates are dd/mm/yyyy.
   stats and the connection report are in More.
 - **While you wait to get in, your own picture is the stage**, with one line that says where joining
   stands. The QR code shows its Copy button without scrolling.
+- **Copy link on the phone copies the short link**, as on desktop. The QR code still holds the full
+  invitation.
 - **Before a call, the picture is large with nothing over it.** The devices and settings are beside
   it, and the effects under it. A narrow or low window has one column that scrolls. The switch for
   a persistent call is now called "Keep going if I leave".
