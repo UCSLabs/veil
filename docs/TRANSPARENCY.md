@@ -323,9 +323,11 @@ on Linux):
   item is deleted, the old files never open again: they are kept as `*.unreadable` and a new
   key is made. Changing to a desktop with a different keyring has the same effect.
   Sealing code: `crates/veil-app/src/keyseal.rs`.
-- Connection fields, Data use, device and effect preferences, LUTs, logs and the
-  update-check opt-out are saved in the same folder on every desktop system. They are not
+- The name you chose, Connection fields, Data use, device and effect preferences, LUTs, logs
+  and the update-check opt-out are saved in the same folder on every desktop system. They are not
   sealed.
+- The first time, Veil fills in your computer's user name as a suggestion. It is not saved, and
+  no call can start with it, until you press Continue or start the demo.
 - Veil never writes over a saved file it could not open. One that does not open for your
   user (or with your keychain's key) is kept as `*.unreadable` (then `.unreadable.2` and on); one that cannot be read at
   all, for example while it is locked, is left as it is, and that run's key or list is not
@@ -355,7 +357,7 @@ on Linux):
 - Once per start the app asks `api.github.com` for Veil's latest release, over HTTPS. It
   sends the User-Agent `veil-app/<version>` and nothing about you; GitHub sees your IP
   address and that a copy of Veil started, as it would for any website.
-- If a newer version is out, the home screen shows "Update available" with a link to the
+- If a newer version is out, the home screen shows "Veil <version> is out" with a link to the
   release page. The link is built from the version number alone, never taken from GitHub's
   answer.
 - Turn off "Check for updates" in Settings and no request is made at all, now or on
