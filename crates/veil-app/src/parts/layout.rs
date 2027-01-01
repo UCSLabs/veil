@@ -61,7 +61,7 @@ fn covered_id() -> egui::Id {
 
 /// Says how much of each edge of the window the system covers: Android's bars and its keyboard.
 /// `app.rs` keeps the page clear of them, and [`clear_rect`] does it for what is over the page.
-#[cfg(any(test, target_os = "android"))]
+#[cfg(any(all(test, windows), target_os = "android"))]
 pub fn set_covered(ctx: &egui::Context, covered: egui::epaint::MarginF32) {
     ctx.data_mut(|data| data.insert_temp(covered_id(), covered));
 }

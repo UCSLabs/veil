@@ -71,7 +71,7 @@ so one screen can serve both. In a test, `set_form(ctx, Form::Phone)` draws the 
 | `danger_link(ui, label)` | A destructive choice under a pair, such as End call for everyone. Ask again before it acts |
 | `IconButton::new(Icon, name)` | An icon with its name as the tooltip |
 | `IconButton::device(Icon, name, on)` | Microphone and camera. Off is crossed on the danger tint (VEIL-01) |
-| `.place(Place)` `.selected(bool)` `.dot(Option<(Meaning, words)>)` `.hint(&str)` `.enabled(bool)` `.show(ui)` | `Place` is `Bar` 46, `Corner` 40 or `Inline` 32 (phone 48, 44, 44). The words of a dot are spoken with the name (VEIL-02) |
+| `.place(Place)` `.selected(bool)` `.dot(Option<(Meaning, words)>)` `.hint(&str)` `.show(ui)` | `Place` is `Bar` 46, `Corner` 40 or `Inline` 32 (phone 48, 44, 44). The words of a dot are spoken with the name (VEIL-02) |
 
 ### Choices: `parts::switch`, `parts::field`
 
