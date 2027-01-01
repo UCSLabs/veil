@@ -6,6 +6,7 @@
 //! Invariants:
 //! - The value holds digits only, six at most.
 //! - Typing always goes on at the end: the marked box is where the next digit lands.
+//! - A whole code that arrives at once, as from a paste, takes the place of what was there.
 //! - The boxes run left to right in a mirrored layout too, as numbers do. This is the one
 //!   place here that does not follow the reading direction.
 
@@ -27,6 +28,7 @@ const PASTE: usize = 32;
 /// Draws the boxes for `typed` and takes the keyboard while `focus` is true. True when Enter was
 /// pressed with every box filled.
 pub(super) fn show(ui: &mut Ui, typed: &mut String, focus: &mut bool) -> bool {
+    let before = typed.chars().filter(char::is_ascii_digit).count();
     let digit = text::line(ui, "0", Type::Panel, f32::INFINITY).size();
     let height = form(ui.ctx()).pick(56.0, 60.0).max(digit.y + 2.0 * S3);
     let (row, _) = ui.allocate_exact_size(vec2(ui.available_width(), height), Sense::hover());
@@ -48,6 +50,9 @@ pub(super) fn show(ui: &mut Ui, typed: &mut String, focus: &mut bool) -> bool {
         .desired_width(whole.width());
     let response = inside.add_sized(whole.size(), edit);
     typed.retain(|c| c.is_ascii_digit());
+    if typed.len().saturating_sub(before) >= DIGITS {
+        typed.drain(..before);
+    }
     typed.truncate(DIGITS);
     if let Some(mut state) = TextEdit::load_state(ui.ctx(), response.id) {
         let end = CCursorRange::one(CCursor::new(typed.len()));
