@@ -288,7 +288,7 @@ fn a_host_alone_can_copy_or_show_the_invite() {
     page.expect("Each link lets one person in.");
     page.expect("Nearby code 123 456");
     page.click("Copy link");
-    assert_eq!(page.copied(), Some("veil:full-invite"));
+    assert_eq!(page.copied(), Some("veil:short"));
     page.view().call.invite_full.clear();
     page.settle();
     page.expect("Preparing invite…");
@@ -320,7 +320,7 @@ fn the_phones_sheet_has_the_code_the_switch_the_warning_and_copy() {
         page.click("Until the call ends");
         assert_eq!(page.asked(), [Action::InviteUntilEnd(true)]);
         page.click("Copy link");
-        assert_eq!(page.copied(), Some("veil:full-invite"));
+        assert_eq!(page.copied(), Some("veil:short"));
     }
 }
 
