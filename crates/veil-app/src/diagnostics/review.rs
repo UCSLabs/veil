@@ -24,6 +24,8 @@ mod tests;
 const WIDTH: f32 = 560.0;
 /// Everything in the overlay that is not the rows: its edges and title, and the actions.
 const AROUND_ROWS: f32 = 260.0;
+/// The choice between the call and the check over the rows, when there are both.
+const SOURCE_ROW: f32 = 52.0;
 const PREVIEW_ROWS: usize = 12;
 const SENDS_NOTHING: &str = "Recorded on this device. Opening this report sends nothing.";
 const NEVER_INCLUDED: &str =
@@ -123,7 +125,9 @@ impl Review {
             text::muted(ui, SENDS_NOTHING, Type::Small);
             return;
         };
-        let height = ui.ctx().content_rect().height() - AROUND_ROWS;
+        let both = self.call.is_some() && self.check.is_some();
+        let around = AROUND_ROWS + if both { SOURCE_ROW } else { 0.0 };
+        let height = ui.ctx().content_rect().height() - around;
         ScrollArea::vertical()
             .id_salt("report-rows")
             .max_height(height.max(120.0))

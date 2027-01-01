@@ -63,6 +63,23 @@ fn back_leaves_unchanged_settings_alone_and_shows_no_save() {
 }
 
 #[test]
+fn a_failed_save_scrolls_to_the_field() {
+    let mut page = settings();
+    page.click("New setup from Default");
+    page.type_text("Office");
+    page.click("Call port, Any");
+    page.type_text("70000");
+    page.click("Call port, 70000");
+    page.size = vec2(500.0, 420.0);
+    page.settle();
+    let row = |page: &Page| page.node("Call port, 70000").and_then(|node| node.bounds());
+    assert!(row(&page).is_some_and(|row| row.y0 > 420.0), "below the fold");
+    page.click("Save changes");
+    page.settle();
+    assert!(row(&page).is_some_and(|row| row.y0 > 0.0 && row.y1 < 420.0));
+}
+
+#[test]
 fn from_home_the_way_back_is_home() {
     let mut page = settings();
     page.app.screen = Screen::Connection(Box::new(Form::new(&page.app.connection)));
