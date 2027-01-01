@@ -19,7 +19,7 @@ use eframe::egui::{
 
 mod tile;
 
-pub use tile::{CARD_RADIUS, Tile, card_marks, tile, tile_card};
+pub use tile::{CARD_RADIUS, Tile, card_marks, tile_card};
 
 use crate::icons::Icon;
 use crate::theme::{self, ACCENT, DANGER, MUTED, RADIUS, RAISED, RAISED_HOVER, TEXT};

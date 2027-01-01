@@ -106,8 +106,8 @@ see this:
 | Your router | With "Open a port on my router" on, while you host: this computer's LAN address, the ports opened for the call, and that a program called "Veil" asked for them (section 3). With IPv6, also this computer's public IPv6 address, in PCP requests to let the call's port through the router's firewall and, when Veil runs its own rendezvous, that rendezvous's port too |
 | Anyone holding an invite link | The host's device key and the addresses in it: the host's LAN address and port, the router's public address and port when the router opened one, the host's public IPv6 address and port when it has one, and any public address set in `VEIL_ADVERTISE`. If the host runs its own rendezvous, also that rendezvous's LAN address and port, its public port when the router opened one, and the host's public IPv6 address with the rendezvous's port when the host has one (not in Local only). The desktop app puts these in every invite so a guest can dial directly. Through the rendezvous they can also learn the host's public address, since joiners punch through to the host. They cannot learn any other member's address: a member accepts an introduction only from peers its current routes link to |
 
-**Persistent calls (unreleased, ADR 0010).** Off unless the host switches on **Persistent
-call** before starting. In such a call:
+**Persistent calls (unreleased, ADR 0010).** Off unless the host switches on **Keep
+going if I leave** before starting. In such a call:
 
 - **Available to host** is off by default, and cannot be on with Hide my address. While it
   is on, your Veil sends the current host, and nobody else, a small report every 10 seconds

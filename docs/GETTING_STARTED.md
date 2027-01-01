@@ -63,7 +63,7 @@ until a different setup or mode is saved; internet tests stay disabled until the
   device choices, effects and volumes between runs. Standard Linux/macOS runs currently keep
   these choices only while Veil stays open. Muting or stopping the camera closes that device.
 - Noise suppression on your microphone is on by default. Turn it off in Audio settings
-  when you want to transmit music or other background sound. **Remove noise from others**
+  when you want to transmit music or other background sound. **Remove others' noise**
   is optional and off by default. Both run on your device.
 - Choose **Share**, pick a screen or application, optionally select an area, then press
   **Share**. A preview and a small sharing bar show what is being sent. Stop sharing from
