@@ -312,6 +312,11 @@ impl Engine {
         view.lobby.iter().map(|k| (k.id, k.name.clone())).collect()
     }
 
+    /// Whether the call has ended, without copying the rest of the view.
+    pub fn over(&self) -> bool {
+        matches!(lock(&self.shared.view).status, CallStatus::Ended(_))
+    }
+
     /// Copies the engine's view of the call into `call`.
     pub fn sync(&self, call: &mut Call, now: Instant) {
         let (view, notice): (View, _) = {

@@ -75,8 +75,9 @@ fn row(ui: &mut Ui, form: &mut Editing, setting: Setting, locked: bool) {
         return;
     }
     let row = row.nav(ui);
-    let mut open = form.open.contains(&setting);
-    if row.clicked() {
+    let wrong = form.problems.iter().any(|(field, _)| *field == setting);
+    let mut open = wrong || form.open.contains(&setting);
+    if row.clicked() && !wrong {
         form.open.retain(|other| *other != setting);
         open = !open;
         if open {
@@ -102,7 +103,7 @@ fn row(ui: &mut Ui, form: &mut Editing, setting: Setting, locked: bool) {
         if entered.response.changed() {
             form.problems.retain(|(field, _)| *field != setting);
         }
-        if entered.submitted {
+        if entered.submitted && !wrong {
             form.open.retain(|other| *other != setting);
         }
         text::muted(ui, help, Type::Small);

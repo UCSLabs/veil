@@ -3,13 +3,16 @@
 //! Purpose: Share opens a short sheet with the phone sound choice and what Android will not
 //! capture, then Android's own consent prompt, which picks the whole screen or one app where
 //! the phone supports that. While you share, a strip above the control bar says so and whether
-//! phone sound goes with it, with its level and mute, and stops the share. The share itself runs on the desktop share path (`share.rs`), so
-//! encoding, sealing and the wire format are the same as desktop.
+//! phone sound goes with it, with its level and mute, and stops the share. The share itself runs
+//! on the desktop share path (`share.rs`), so encoding, sealing and the wire format are the same
+//! as desktop.
 //!
 //! Invariants:
 //! - Nothing is shared until Android's consent prompt says yes. Saying no changes nothing.
 //! - "Include phone sound" starts off for every share and is greyed out, with the reason,
 //!   where it cannot work.
+//! - Android does not say whether you picked the screen or one app, so the strip does not claim
+//!   either.
 //! - Stop on the strip, Stop share on the bar, Stop sharing in the notification and Android's own indicator all
 //!   end the share. Leaving the call ends it too (`app.rs`).
 
@@ -24,6 +27,7 @@ use crate::parts::row::{Row, inset_group};
 use crate::parts::{menu, overlay, switch, text};
 use crate::screens::call::CallView;
 use crate::screens::share::dock::button_width;
+use crate::screens::share::what::What;
 use crate::screens::share_bar::{live, quiet};
 use crate::share::{SoundState, SoundSupport};
 use crate::theme::{self, MUTED, R_LG, S1, S2, S3, Type};
@@ -117,7 +121,8 @@ fn asking(ui: &Ui, with_sound: &mut bool, why: Option<&str>) -> Asked {
             Icon::Share.paint(ui.painter(), rect.center(), 30.0, theme::LINK);
             let line = text::centred(
                 ui,
-                "Android asks next: the whole screen or one app. Some apps block capture.",
+                "Android asks next: the whole screen, or one app where your phone offers it. \
+                 Some apps block capture.",
                 Type::Secondary,
                 MUTED,
             );
@@ -195,7 +200,7 @@ fn sharing(ui: &mut Ui, sound: Option<Sound>) -> Option<Pressed> {
                     .ceil(),
             };
             let room = (ui.available_width() - stop - sound_w - 2.0 * S3).max(target);
-            let words = "Sharing screen";
+            let words = What::Unknown.words();
             let wrapped = text::wrapped(ui, words, Type::Button, room - 2.0 * S3);
             let height = target.max(wrapped.size().y + S2);
             bar(ui, height, |ui| {

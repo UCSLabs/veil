@@ -11,6 +11,7 @@
 use eframe::egui::{Context, CornerRadius, Response, Role, Sense, Ui, WidgetInfo, pos2, vec2};
 
 use super::chip::{Meaning, paint_dot};
+use super::hint;
 use super::layout::{Lane, fill_for, focus_ring, form, rtl};
 use crate::icons::Icon;
 use crate::theme::{self, MUTED, R_SM, RAISED, TEXT};
@@ -202,6 +203,6 @@ impl<'a> IconButton<'a> {
             }
             focus_ring(ui, &response, rect, R_SM);
         }
-        response.on_hover_text(self.hint)
+        hint::on(response, self.hint)
     }
 }

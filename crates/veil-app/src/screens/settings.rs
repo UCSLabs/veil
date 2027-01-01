@@ -32,8 +32,10 @@ const AUTO_HINT: &str = "Turns your voice up or down to a steady level, so a qui
      microphone is easy to hear. Learns only from speech.";
 const ALERTS_HINT: &str = "When someone starts waiting, your system shows a notification with their name and plays its sound, and Veil's taskbar button flashes.";
 
-/// Opens Settings. An error left on Home, such as a bad invite link, stays behind.
+/// Opens Settings. An error left on Home, such as a bad invite link, stays behind, and a search
+/// for nearby calls stops, as it does on every way out of Home.
 pub fn open(app: &mut VeilApp) {
+    app.nearby.stop();
     app.home_error = None;
     app.confirm_new_key = false;
     app.screen = Screen::Settings;

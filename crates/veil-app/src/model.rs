@@ -171,6 +171,8 @@ pub enum Action {
     /// Host of a persistent call: hand over to this person, or `None` for the best
     /// connection, then leave (`model/handover.rs`).
     HandOver(Option<u32>),
+    /// Host: stay the host after a handover that failed, so it can be tried again.
+    StayHost,
     /// Host: end the call for everyone, also in a persistent call.
     EndCall,
     /// Member of a persistent call: the Available to host switch.
