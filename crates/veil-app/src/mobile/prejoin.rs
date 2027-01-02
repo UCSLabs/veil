@@ -3,11 +3,11 @@
 //! The camera preview takes all the space the controls leave, so the screen never scrolls.
 //! Below it sit four round controls (mute, video, mirror, data use) and the main action.
 //! Nothing explains itself on screen: detail lives in tooltips. Spacing keeps an 8/16 rhythm.
-use super::{EDGE, action, app_bar, data_menu, flip, widgets as w};
+use super::{EDGE, action, app_bar, call::flip, more::data_menu, widgets as w};
 use crate::app::VeilApp;
 use crate::data_use::DataUse;
 use crate::icons::Icon;
-use crate::screens::controls;
+use crate::screens::{controls, effects};
 use crate::theme;
 use crate::widgets::{self as shared, Tile, Tone};
 use eframe::egui::{self, Margin, Rect, Sense, UiBuilder, vec2};
@@ -121,7 +121,7 @@ fn controls_row(app: &mut VeilApp, ui: &mut egui::Ui) {
             false,
             false,
         )
-        .on_hover_text(controls::MIRROR_HINT)
+        .on_hover_text(effects::MIRROR_HINT)
         .clicked()
         {
             app.media.set_mirror(!mirrored);

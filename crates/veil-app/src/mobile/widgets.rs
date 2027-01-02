@@ -6,17 +6,16 @@ use eframe::egui::{
 };
 
 pub const TARGET: f32 = 48.0;
-pub const PRIMARY: Color32 = Color32::from_rgb(0x62, 0x5C, 0xDB);
-pub const SELECTED: Color32 = Color32::from_rgb(0x32, 0x2E, 0x53);
-pub const ON_SELECTED: Color32 = Color32::from_rgb(0xDE, 0xDA, 0xFF);
-/// Accent text on the dark page, for links and inline actions. Lighter than PRIMARY so it
-/// reads as text at 13 to 16 points.
-pub const LINK: Color32 = Color32::from_rgb(0x9C, 0x98, 0xFF);
+/// The phone's own names for the shared tokens, kept for the screens not yet moved to
+/// `crate::parts`.
+pub const PRIMARY: Color32 = theme::ACCENT;
+pub const SELECTED: Color32 = theme::RAISED_HOVER;
+pub const ON_SELECTED: Color32 = theme::LINK;
+pub const LINK: Color32 = theme::LINK;
 
 pub fn font(ui: &egui::Ui, size: f32, bold: bool) -> FontId {
-    let scale = egui::TextStyle::Body.resolve(ui.style()).size / 16.0;
     FontId::new(
-        size * scale,
+        size * theme::text_scale(ui),
         if bold {
             FontFamily::Name("bold".into())
         } else {
@@ -60,7 +59,7 @@ pub fn action(
     let (fill, ink) = match tone {
         Tone::Primary => (
             if response.hovered() {
-                theme::ACCENT
+                theme::ACCENT_HOVER
             } else {
                 PRIMARY
             },

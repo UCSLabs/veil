@@ -2,6 +2,7 @@
 
 use super::home::{HomeHelp, HomeHelpState, helper_text, track_help};
 use crate::connection::{Field, Store};
+use crate::parts::layout::chosen_edge;
 use crate::theme::{self, MUTED};
 use eframe::egui::{self, Align, Layout, RichText};
 
@@ -60,7 +61,11 @@ pub(super) fn summary(
             .selected_text(store.active_name())
             .show_ui(ui, |ui| {
                 for setup in store.setups() {
+                    let chosen = selected == setup.id;
                     let option = ui.selectable_value(&mut selected, setup.id, &setup.name);
+                    if chosen {
+                        chosen_edge(ui.painter(), option.rect, theme::RADIUS);
+                    }
                     track_help(&option, HomeHelp::SetupSelector, help);
                 }
             })
@@ -138,11 +143,8 @@ pub(super) fn summary(
         } else {
             "Manage connections"
         };
-        ui.add_space(4.0);
         let manage = ui.add(egui::Link::new(
-            RichText::new(manage_label)
-                .color(theme::ACCENT_HOVER)
-                .underline(),
+            RichText::new(manage_label).color(theme::LINK).underline(),
         ));
         track_help(&manage, HomeHelp::SetupManage, help);
         let manage = if show_tooltips {
@@ -428,5 +430,35 @@ mod tests {
                 "helper overflow: {topic:?}, {measured}"
             );
         }
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn only_the_active_setup_has_an_edge_in_the_open_list() {
+        use crate::parts::layout::Form;
+        use crate::parts::testing::{Bench, chosen_edges, painted};
+
+        let mut store = Store::open(None);
+        let work = crate::connection::Settings::default();
+        assert!(store.save_setup(None, "Work", work).is_ok());
+        let mut bench = Bench::new(Form::Desktop, false);
+        // A list that is fading in paints its edge half clear.
+        bench.ctx.all_styles_mut(|style| style.animation_time = 0.0);
+        let mut help = HomeHelpState::default();
+        let mut draw = |ui: &mut egui::Ui| {
+            summary(ui, &store, &mut help, false);
+        };
+        let found = bench.nodes(&mut draw);
+        let list = found.iter().find(|node| node.role == egui::Role::ComboBox);
+        bench.click(list.expect("the list of setups").rect.center());
+        for _ in 0..3 {
+            bench.frame(&mut draw);
+        }
+        let output = bench.frame(&mut draw);
+        let edges = chosen_edges(&output);
+        assert_eq!(edges.len(), 1, "{edges:?}");
+        let edge = edges[0];
+        let other = painted(&output, "Default").expect("the other setup");
+        assert!(!edge.intersects(other) && edge.top() > other.top(), "{edge:?} {other:?}");
     }
 }

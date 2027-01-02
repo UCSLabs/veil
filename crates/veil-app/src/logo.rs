@@ -24,11 +24,14 @@ const WAVES: usize = 3;
 /// Geometry in units of the half-width, as in `tools/make-icons.py`.
 const DISC: f32 = 0.533;
 const RING_WIDTH: f32 = 0.109;
+/// The rings of the mark at rest: radius and opacity.
+const STILL: [(f32, f32); 2] = [(0.739, 0.65), (0.946, 0.38)];
 const V: [(f32, f32); 3] = [(-0.207, -0.152), (0.0, 0.207), (0.207, -0.152)];
 const V_WIDTH: f32 = 0.185;
-/// Where a wave's centre line starts and ends.
-const WAVE_FROM: f32 = DISC + RING_WIDTH * 0.5;
-const WAVE_TO: f32 = 1.0 - RING_WIDTH * 0.5;
+/// Where a wave's inner edge starts and ends: epaint draws the stroke outside the radius. So a wave
+/// leaves the disc's edge and stops at the edge of the logo.
+const WAVE_FROM: f32 = DISC;
+const WAVE_TO: f32 = 1.0 - RING_WIDTH;
 /// A wave's strongest opacity.
 const WAVE_ALPHA: f32 = 0.65;
 
@@ -51,6 +54,25 @@ pub fn animated(ui: &egui::Ui, rect: egui::Rect, behind: Color32) {
             Stroke::new(RING_WIDTH * unit, LOGO.gamma_multiply(alpha)),
         );
     }
+    disc(&painter, centre, unit, behind);
+    ui.ctx().request_repaint_after(Duration::from_millis(33));
+}
+
+/// Draws the mark at rest in `rect`, with its two rings, where nothing is going on.
+pub fn still(ui: &egui::Ui, rect: egui::Rect, behind: Color32) {
+    let painter = ui.painter_at(rect.expand(1.0));
+    let unit = rect.width().min(rect.height()) / 2.0;
+    for (radius, alpha) in STILL {
+        let ring = Stroke::new(RING_WIDTH * unit, LOGO.gamma_multiply(alpha));
+        // epaint draws a circle's stroke outside its radius (`tessellate_circle`), not centred on
+        // it. `STILL` gives the middle of the ring.
+        painter.circle_stroke(rect.center(), (radius - RING_WIDTH / 2.0) * unit, ring);
+    }
+    disc(&painter, rect.center(), unit, behind);
+}
+
+/// The disc with the V cut out of it.
+fn disc(painter: &egui::Painter, centre: Pos2, unit: f32, behind: Color32) {
     painter.circle_filled(centre, DISC * unit, LOGO);
     let points: Vec<Pos2> = V.iter().map(|&(x, y)| centre + vec2(x, y) * unit).collect();
     let width = V_WIDTH * unit;
@@ -59,7 +81,6 @@ pub fn animated(ui: &egui::Ui, rect: egui::Rect, behind: Color32) {
         // Round caps and a round join, as in the icon.
         painter.circle_filled(point, width / 2.0, behind);
     }
-    ui.ctx().request_repaint_after(Duration::from_millis(33));
 }
 
 /// Each wave's radius and opacity at `time` seconds. A wave fades in just off the disc,
@@ -85,6 +106,36 @@ mod tests {
                 assert!((WAVE_FROM..=WAVE_TO).contains(&radius), "radius {radius}");
                 assert!((0.0..=WAVE_ALPHA).contains(&alpha), "alpha {alpha}");
             }
+        }
+    }
+
+    #[test]
+    fn the_still_rings_are_centred_on_their_radii() {
+        let ctx = egui::Context::default();
+        let rect = egui::Rect::from_min_size(Pos2::ZERO, vec2(200.0, 200.0));
+        let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
+            still(ui, rect, Color32::BLACK)
+        });
+        output.textures_delta.clear();
+        let radii: Vec<f32> = ctx
+            .tessellate(output.shapes, 1.0)
+            .into_iter()
+            .filter_map(|part| match part.primitive {
+                egui::epaint::Primitive::Mesh(mesh) => Some(mesh.vertices),
+                _ => None,
+            })
+            .flatten()
+            .map(|vertex| vertex.pos.distance(rect.center()) / 100.0)
+            .collect();
+        for (radius, _) in STILL {
+            // The rings do not touch each other or the disc, so this finds one ring's edges.
+            let near = radii.iter().filter(|r| (**r - radius).abs() < 0.09);
+            let (inner, outer) = near.fold((f32::MAX, 0.0_f32), |(a, b), r| (a.min(*r), b.max(*r)));
+            assert!(
+                ((inner + outer) / 2.0 - radius).abs() < 0.01,
+                "{inner} {outer}"
+            );
+            assert!((outer - inner - RING_WIDTH).abs() < 0.02, "{inner} {outer}");
         }
     }
 

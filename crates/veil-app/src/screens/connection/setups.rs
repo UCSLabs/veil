@@ -1,6 +1,7 @@
 //! Editing a saved connection never activates it before Save changes.
 
 use super::*;
+use crate::parts::layout::chosen_edge;
 
 pub(super) fn controls(
     ui: &mut egui::Ui,
@@ -31,7 +32,12 @@ pub(super) fn controls(
                                 } else {
                                     setup.name.clone()
                                 };
-                                ui.selectable_value(&mut selected, Some(setup.id), label);
+                                let chosen = selected == Some(setup.id);
+                                let option =
+                                    ui.selectable_value(&mut selected, Some(setup.id), label);
+                                if chosen {
+                                    chosen_edge(ui.painter(), option.rect, theme::RADIUS);
+                                }
                             }
                         })
                         .response
@@ -75,7 +81,7 @@ pub(super) fn controls(
                 ui.label(RichText::new("Remove this setup?").small());
                 if ui
                     .add(
-                        egui::Button::new(RichText::new("Remove").color(theme::DANGER_HOVER))
+                        egui::Button::new(RichText::new("Remove").color(theme::DANGER_TEXT))
                             .min_size(egui::vec2(88.0, 32.0)),
                     )
                     .clicked()
@@ -144,5 +150,39 @@ fn track_setup_help(response: &egui::Response, help: &mut HelpState<Help>, show_
     help.track(response, Help::Setup);
     if show_tooltips {
         response.clone().on_hover_text(Help::Setup.text().1);
+    }
+}
+
+#[cfg(all(test, windows))]
+#[allow(clippy::expect_used)]
+mod tests {
+    use super::*;
+    use crate::parts::layout::Form as Shape;
+    use crate::parts::testing::{Bench, chosen_edges, painted};
+
+    #[test]
+    fn only_the_loaded_setup_has_an_edge_in_the_open_list() {
+        let mut store = Store::open(None);
+        let work = crate::connection::Settings::default();
+        assert!(store.save_setup(None, "Work", work).is_ok());
+        let mut bench = Bench::new(Shape::Desktop, false);
+        // A list that is fading in paints its edge half clear.
+        bench.ctx.all_styles_mut(|style| style.animation_time = 0.0);
+        let mut form = Form::new(&store);
+        let mut help = HelpState::default();
+        let mut draw = |ui: &mut egui::Ui| controls(ui, &mut form, &mut store, &mut help, false);
+        let found = bench.nodes(&mut draw);
+        let list = found.iter().find(|node| node.role == egui::Role::ComboBox);
+        bench.click(list.expect("the list of setups").rect.center());
+        for _ in 0..3 {
+            bench.frame(&mut draw);
+        }
+        let output = bench.frame(&mut draw);
+        let edges = chosen_edges(&output);
+        assert_eq!(edges.len(), 1, "{edges:?}");
+        let edge = edges[0];
+        let (chosen, other) = (painted(&output, "Work · Active"), painted(&output, "Default"));
+        assert!(edge.contains_rect(chosen.expect("the loaded setup")));
+        assert!(!edge.intersects(other.expect("the other setup")));
     }
 }

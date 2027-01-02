@@ -11,7 +11,10 @@
 //! - A refused file leaves the current look as it was and shows the reason in the menu.
 //! - Nothing here opens a pop-up inside the call menu (see `call_menus.rs`).
 
-use eframe::egui::{self, Align2, FontId, Sense, Ui, vec2};
+use eframe::egui::{
+    self, Align2, Color32, CornerRadius, FontId, Rect, Role, Sense, Stroke, StrokeKind, Ui,
+    WidgetInfo, pos2, vec2,
+};
 use veil_media::effects::FULL;
 use veil_media::lut::MAX_FILE;
 use veil_media::pick::{self, Outcome};
@@ -21,9 +24,11 @@ use crate::app::VeilApp;
 use crate::icons::Icon;
 use crate::luts::Library;
 use crate::media::LocalMedia;
-use crate::screens::call_menus;
+use crate::parts::layout::chosen_edge;
+use crate::screens::{bar_menus, call_menus};
 use crate::screens::swatches::{self, Action, Paint, Swatch};
-use crate::theme::{self, MUTED};
+use crate::theme::{self, ACCENT, MUTED, RAISED, RAISED_HOVER, TEXT};
+use crate::widgets::{ControlState, control};
 
 /// Tooltip for the look's strength.
 pub const LOOK_STRENGTH_HINT: &str =
@@ -33,6 +38,46 @@ pub const BLUR_STRENGTH_HINT: &str =
     "How much of the blurred background replaces the real one. 0% is no blur.";
 const IMPORT_HINT: &str =
     "Add a colour look from a .cube LUT file. Veil keeps its own copy on this device.";
+
+/// Shown wherever mirroring can be turned on or off.
+pub const MIRROR_HINT: &str =
+    "Flips your camera left to right, for you and everyone in the call. Your choice is remembered.";
+
+/// Shown wherever face framing can be turned on or off.
+pub const FRAMING_HINT: &str = "Keeps faces in view when a tile crops a picture to fill it. \
+     Faces are found on this device and nothing is sent. Off keeps every crop centred.";
+
+/// The bar's Effects button and the menu it opens.
+pub fn button(app: &mut VeilApp, ui: &mut Ui) {
+    let effects = control(
+        ui,
+        Icon::Effects,
+        "Effects",
+        "Filters, background blur and mirror",
+        ControlState::default(),
+    );
+    bar_menus::menu(&effects, |ui| effects_menu(app, ui));
+}
+
+fn effects_menu(app: &mut VeilApp, ui: &mut Ui) {
+    call_menus::section(ui, Icon::Effects, "Background blur");
+    blur_menu(app, ui);
+    call_menus::divider(ui);
+    call_menus::section(ui, Icon::Effects, "Filter");
+    look_menu(app, ui);
+    call_menus::divider(ui);
+    let mirrored = app.media.mirror();
+    let mirror = call_menus::toggle_button(ui, Icon::Mirror, "Mirror my camera", mirrored);
+    if mirror.on_hover_text(MIRROR_HINT).clicked() {
+        app.media.set_mirror(!mirrored);
+    }
+    ui.add_space(4.0);
+    let framing = app.framing.enabled();
+    let button = call_menus::toggle_button(ui, Icon::People, "Face framing", framing);
+    if button.on_hover_text(FRAMING_HINT).clicked() {
+        app.framing.set_enabled(!framing);
+    }
+}
 
 /// Opens the system's file chooser for a `.cube` file. Does nothing if one is open.
 pub fn start_import(luts: &Library) {
@@ -199,7 +244,7 @@ pub fn look_menu(app: &VeilApp, ui: &mut Ui) {
 
 /// The Effects menu's blur section: Off, Light and Strong, then its strength.
 pub fn blur_menu(app: &VeilApp, ui: &mut Ui) {
-    call_menus::blur_switch(ui, &app.media);
+    blur_switch(ui, &app.media);
     if app.media.blur() != Blur::Off
         && let Some(p) = strength(
             ui,
@@ -215,6 +260,90 @@ pub fn blur_menu(app: &VeilApp, ui: &mut Ui) {
 /// Why the last import or removal failed, in small red text, until the next try.
 pub fn notice(ui: &mut Ui, luts: &Library) {
     if let Some(why) = luts.notice() {
-        ui.label(egui::RichText::new(why).small().color(theme::DANGER_HOVER));
+        ui.label(egui::RichText::new(why).small().color(theme::DANGER_TEXT));
+    }
+}
+
+/// Off, Light and Strong side by side; the chosen one filled. Sets blur when another is
+/// clicked, and shows the notice if blur turned itself off.
+pub fn blur_switch(ui: &mut Ui, media: &LocalMedia) {
+    let current = media.blur();
+    let (rect, frame) = ui.allocate_exact_size(vec2(ui.available_width(), 34.0), Sense::hover());
+    frame.on_hover_text(
+        "Blur is not a privacy guarantee: edges and hair can show what is behind you.",
+    );
+    ui.painter()
+        .rect_filled(rect, CornerRadius::same(8), RAISED);
+    let w = (rect.width() - 6.0) / Blur::ALL.len() as f32;
+    for (i, blur) in Blur::ALL.into_iter().enumerate() {
+        let part = Rect::from_min_size(
+            pos2(rect.left() + 3.0 + i as f32 * w, rect.top() + 3.0),
+            vec2(w, rect.height() - 6.0),
+        );
+        let label = blur_label(blur);
+        let chosen = blur == current;
+        let response = ui.interact(part, ui.scope_id().with(("blur", i)), Sense::click());
+        response.widget_info(|| WidgetInfo::selected(Role::RadioButton, true, chosen, label));
+        let painter = ui.painter();
+        let fill = if chosen {
+            ACCENT
+        } else if response.hovered() {
+            RAISED_HOVER
+        } else {
+            Color32::TRANSPARENT
+        };
+        painter.rect_filled(part, CornerRadius::same(6), fill);
+        if chosen {
+            chosen_edge(painter, part, 6);
+        }
+        if response.has_focus() {
+            painter.rect_stroke(part, 6, Stroke::new(2.0, TEXT), StrokeKind::Inside);
+        }
+        painter.text(
+            part.center(),
+            Align2::CENTER_CENTER,
+            label,
+            FontId::proportional(13.0),
+            if chosen { Color32::WHITE } else { TEXT },
+        );
+        if response.clicked() && !chosen {
+            media.set_blur(blur);
+        }
+    }
+    if let Some(notice) = media.blur_notice() {
+        ui.add_space(4.0);
+        ui.label(
+            egui::RichText::new(notice)
+                .small()
+                .color(theme::DANGER_TEXT),
+        )
+        .on_hover_text("Turn the camera on again when fewer apps are running, or turn blur off.");
+    }
+}
+
+#[cfg(all(test, windows))]
+mod tests {
+    use super::*;
+    use crate::parts::layout::Form;
+    use crate::parts::testing::{Bench, chosen_edges, painted};
+    use crate::screens::share::dock::sound_switch;
+
+    #[test]
+    fn only_what_is_chosen_has_an_edge() {
+        let mut bench = Bench::new(Form::Desktop, false);
+        let media = LocalMedia::new(bench.ctx.clone());
+        media.set_blur(Blur::Strong);
+        let output = bench.frame(|ui| blur_switch(ui, &media));
+        let words = painted(&output, blur_label(Blur::Strong));
+        let found = chosen_edges(&output);
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(words.is_some_and(|words| found[0].contains_rect(words)));
+        for on in [false, true] {
+            let output = bench.frame(|ui| {
+                call_menus::toggle_button(ui, Icon::Mirror, "Mirror my camera", on);
+                sound_switch(ui, on, vec2(124.0, 40.0));
+            });
+            assert_eq!(chosen_edges(&output).len(), if on { 2 } else { 0 });
+        }
     }
 }

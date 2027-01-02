@@ -29,7 +29,7 @@ use crate::screens::panels::{self, Panel};
 use crate::screens::security_panel::Verifying;
 use crate::screens::share::SharePicker;
 use crate::screens::share_bar;
-use crate::screens::{call_top, controls, invite, stats};
+use crate::screens::{bar_menus, call_top, controls, invite, joining, stats};
 use crate::theme::{self, GAP, MUTED, PAGE, SURFACE};
 use crate::widgets::{ControlState, Tone, control, pill};
 
@@ -373,19 +373,10 @@ impl CallView {
 impl CallView {
     /// The line across the top of the stage, if the call needs one.
     fn banner_text(&self) -> Option<(&'static str, Color32)> {
-        let alone = self.call.participants.len() < 2;
         match &self.call.status {
             _ if self.call.demo => Some(("Demo: other people are simulated.", theme::WARN)),
-            CallStatus::Connecting if self.call.is_host => Some(("Starting the call…", MUTED)),
-            // Direct, then hole punching, then the relay: up to about 30 s over the internet.
-            CallStatus::Connecting => {
-                Some(("Reaching the host. This can take up to 30 seconds.", MUTED))
-            }
-            CallStatus::Lobby => Some(("Waiting for the host to let you in.", MUTED)),
             CallStatus::Reconnecting => Some(("Reconnecting to the host…", MUTED)),
-            CallStatus::Live if alone && self.call.is_host => None,
-            CallStatus::Live if alone => Some(("Connecting to the others…", MUTED)),
-            CallStatus::Live | CallStatus::Ended(_) => None,
+            _ => joining::line(&self.call).map(|line| (line, MUTED)),
         }
     }
 }
@@ -438,7 +429,7 @@ fn control_bar(view: &mut CallView, app: &mut VeilApp, ui: &mut egui::Ui) -> boo
             // The arrows join their buttons, so they add no gaps.
             let gaps = (buttons - 1) as f32;
             let controls_w =
-                buttons as f32 * 68.0 + controls::MENUS as f32 * controls::MENU_W + gaps * 6.0;
+                buttons as f32 * 68.0 + controls::MENUS as f32 * bar_menus::MENU_W + gaps * 6.0;
             let start = ((ui.available_width() - controls_w) / 2.0).max(0.0);
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing.x = 6.0;

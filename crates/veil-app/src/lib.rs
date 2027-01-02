@@ -43,6 +43,7 @@ mod media;
 mod mobile;
 mod model;
 mod nearby;
+mod parts;
 mod preferences;
 mod screens;
 mod share;

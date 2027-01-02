@@ -11,6 +11,13 @@ All notable changes to Veil. Dates are dd/mm/yyyy.
   name is sent when the guest asks to join. Nobody checks it, so compare the safety number.
   Copies up to 0.1.20 send no name and show as "Guest" and the key prefix.
 
+### Changed
+
+- **Clearer colours, and a calmer Call ended screen.** The first step of the new design. White
+  text on the purple and red buttons, red error text and links are now easier to read. Text on
+  the desktop is slightly larger. The screen after a call shows the logo, why the call ended and
+  one button, and on the phone that button is within reach of your thumb.
+
 ### Fixed
 
 - **A guest who stops waiting, or whom a moderator declines, leaves the lobby.** The row used

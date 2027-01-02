@@ -17,7 +17,7 @@ use crate::app::VeilApp;
 use crate::icons::Icon;
 use crate::screens::call_menus;
 use crate::share::SoundState;
-use crate::theme::{ACCENT, MUTED, TEXT};
+use crate::theme::{LINK, MUTED, TEXT};
 use crate::volume::{SPEAKER_MAX, ShareLevel};
 use crate::widgets::{Tone, pill};
 
@@ -83,7 +83,7 @@ fn yours(ui: &mut egui::Ui, sound: &SoundState) {
     let (label, colour) = if muted {
         ("Sound muted", MUTED)
     } else {
-        ("Sending sound", ACCENT)
+        ("Sending sound", LINK)
     };
     ui.label(RichText::new(label).small().color(colour))
         .on_hover_text("Your computer's sound goes out with your share. Call sound is left out.");

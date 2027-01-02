@@ -10,8 +10,12 @@
 
 use eframe::egui::{
     self, Align2, Color32, CornerRadius, FontId, Rect, Response, Role, Sense, Stroke, StrokeKind,
-    TextureId, Ui, WidgetInfo, pos2, vec2,
+    Ui, WidgetInfo, pos2, vec2,
 };
+
+mod tile;
+
+pub use tile::{CARD_RADIUS, Tile, card_marks, tile, tile_card};
 
 use crate::icons::Icon;
 use crate::theme::{self, ACCENT, DANGER, MUTED, RADIUS, RAISED, RAISED_HOVER, TEXT};
@@ -88,9 +92,9 @@ pub fn control(ui: &mut Ui, icon: Icon, label: &str, hint: &str, state: ControlS
         let corners = control_corners(state.split);
         painter.rect_filled(rect, corners, fill);
         if response.has_focus() {
-            painter.rect_stroke(rect, corners, Stroke::new(2.0, ACCENT), StrokeKind::Inside);
+            painter.rect_stroke(rect, corners, Stroke::new(2.0, theme::LINK), StrokeKind::Inside);
         }
-        let colour = if state.off { theme::DANGER_HOVER } else { TEXT };
+        let colour = if state.off { theme::DANGER_TEXT } else { TEXT };
         let center = pos2(rect.center().x, rect.top() + 22.0);
         if state.off {
             icon.paint_off(painter, center, 20.0, colour, fill);
@@ -107,7 +111,7 @@ pub fn control(ui: &mut Ui, icon: Icon, label: &str, hint: &str, state: ControlS
         if state.selected {
             let bar =
                 Rect::from_center_size(pos2(rect.center().x, rect.bottom() - 2.0), vec2(22.0, 3.0));
-            painter.rect_filled(bar, CornerRadius::same(2), ACCENT);
+            painter.rect_filled(bar, CornerRadius::same(2), theme::LINK);
         }
         if state.badge > 0 {
             badge(
@@ -343,110 +347,6 @@ pub fn avatar(painter: &egui::Painter, center: egui::Pos2, radius: f32, name: &s
     );
 }
 
-/// What one video tile shows.
-pub struct Tile<'a> {
-    pub name: &'a str,
-    /// The picture to draw and its size in pixels.
-    pub video: Option<(TextureId, [usize; 2])>,
-    pub muted: bool,
-    pub speaking: bool,
-    pub hand_raised: bool,
-    pub is_you: bool,
-}
-
-/// Paints a tile: the picture or an avatar, the name tag, mute and hand marks, and a ring
-/// while speaking.
-pub fn tile(ui: &Ui, rect: Rect, tile: &Tile<'_>) {
-    tile_card(ui, rect, tile);
-}
-
-/// The corner radius of every video card, on every screen.
-pub const CARD_RADIUS: u8 = 16;
-
-/// The card rule, shared by every video on every screen (the phone's look): the picture is
-/// the card, with [`CARD_RADIUS`] corners, a thin edge and the name on the picture. Here the
-/// whole picture shows and the card hugs it inside `rect`; tiles that crop to fill use
-/// `screens::cover`. With no video, the card fills `rect` around an avatar. Returns the
-/// card rect, for controls laid over it.
-pub fn tile_card(ui: &Ui, rect: Rect, tile: &Tile<'_>) -> Rect {
-    let painter = ui.painter_at(rect.expand(3.0));
-    let radius = CornerRadius::same(CARD_RADIUS);
-    let card = match tile.video {
-        Some((texture, size)) => {
-            let picture = crate::layout::contain(size, rect);
-            painter.add(
-                egui::epaint::RectShape::filled(picture, radius, Color32::WHITE)
-                    .with_texture(texture, Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0))),
-            );
-            picture
-        }
-        None => {
-            painter.rect_filled(rect, radius, theme::TILE);
-            let r = (rect.height() * 0.2).clamp(14.0, 64.0);
-            avatar(&painter, rect.center(), r, tile.name);
-            rect
-        }
-    };
-    card_marks(&painter, card, tile, tile.speaking, true);
-    card
-}
-
-/// What sits on a card: a thin edge, a ring while speaking (`ring`), the raised hand and,
-/// with `name`, the name tag.
-pub fn card_marks(painter: &egui::Painter, card: Rect, tile: &Tile<'_>, ring: bool, name: bool) {
-    let radius = CornerRadius::same(CARD_RADIUS);
-    let edge = Stroke::new(1.0, Color32::from_white_alpha(24));
-    painter.rect_stroke(card, radius, edge, StrokeKind::Inside);
-    if ring {
-        let ring = Stroke::new(2.5, theme::SPEAKING);
-        painter.rect_stroke(card, radius, ring, StrokeKind::Inside);
-    }
-    if name {
-        name_tag(painter, card, tile);
-    }
-    if tile.hand_raised {
-        let mark = Rect::from_min_size(pos2(card.left() + 8.0, card.top() + 8.0), vec2(30.0, 26.0));
-        painter.rect_filled(mark, CornerRadius::same(6), theme::WARN);
-        Icon::Hand.paint(painter, mark.center(), 15.0, theme::PAGE);
-    }
-}
-
-/// The name tag in the bottom-left corner of `rect`, with a mute mark when muted.
-pub fn name_tag(painter: &egui::Painter, rect: Rect, tile: &Tile<'_>) {
-    let small = rect.height() < 120.0;
-    let label = if tile.is_you {
-        format!("{} (You)", tile.name)
-    } else {
-        tile.name.to_string()
-    };
-    let font = FontId::proportional(if small { 11.0 } else { 13.0 });
-    let galley = painter.layout_no_wrap(label, font, TEXT);
-    let mut tag_w = galley.size().x + 16.0;
-    if tile.muted {
-        tag_w += 20.0;
-    }
-    let tag = Rect::from_min_size(
-        pos2(rect.left() + 8.0, rect.bottom() - 8.0 - 24.0),
-        vec2(tag_w.min(rect.width() - 16.0), 24.0),
-    );
-    painter.rect_filled(tag, CornerRadius::same(6), Color32::from_black_alpha(160));
-    let mut x = tag.left() + 8.0;
-    if tile.muted {
-        Icon::MicOff.paint(
-            painter,
-            pos2(x + 7.0, tag.center().y),
-            12.0,
-            theme::DANGER_HOVER,
-        );
-        x += 20.0;
-    }
-    painter.galley(
-        pos2(x, tag.center().y - galley.size().y / 2.0),
-        galley,
-        TEXT,
-    );
-}
-
 /// A row of segments lighting up with the microphone level, 0 to 1.
 pub fn level_meter(ui: &mut Ui, level: f32, width: f32) -> Response {
     named_level_meter(ui, level, width, "Microphone level")
@@ -488,7 +388,7 @@ pub fn device_error(ui: &mut Ui, error: Option<String>) {
         ui.label(
             egui::RichText::new(error)
                 .small()
-                .color(theme::DANGER_HOVER),
+                .color(theme::DANGER_TEXT),
         );
     }
 }

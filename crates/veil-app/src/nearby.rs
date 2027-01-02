@@ -282,7 +282,7 @@ impl Nearby {
             ui.label("Requesting the invitation…");
         }
         if let Some(error) = self.error.lock().ok().and_then(|error| error.clone()) {
-            ui.label(RichText::new(error).small().color(theme::DANGER_HOVER));
+            ui.label(RichText::new(error).small().color(theme::DANGER_TEXT));
         }
         if searching || self.fetching {
             ui.ctx().request_repaint_after(Duration::from_millis(250));
@@ -464,7 +464,7 @@ impl Nearby {
             } else {
                 (
                     "You have not verified this host. Anyone on this network can announce a call.",
-                    theme::DANGER_HOVER,
+                    theme::DANGER_TEXT,
                 )
             };
             ui.label(RichText::new(text).small().color(colour));

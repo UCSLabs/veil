@@ -12,15 +12,16 @@
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 use eframe::egui::{self, TextureHandle, TextureOptions};
 
 use crate::engine::{Engine, Role};
 use crate::keystore::{self, KeyStore};
 use crate::media::LocalMedia;
-use crate::model::{Call, CallStatus};
+use crate::model::Call;
 use crate::screens::call::CallView;
+use crate::screens::ended::Ended;
 
 pub enum Screen {
     Home,
@@ -30,11 +31,7 @@ pub enum Screen {
     Call(Box<CallView>),
     /// Settings > Connection, with the fields being edited.
     Connection(Box<crate::screens::connection::Form>),
-    Ended {
-        title: String,
-        lasted: Duration,
-        reason: String,
-    },
+    Ended(Ended),
 }
 
 pub struct VeilApp {
@@ -181,7 +178,7 @@ impl VeilApp {
         self.media.set_mic(self.want_mic && mic_ready);
         // A public rendezvous set in Settings makes every flow start outbound (hole punching
         // or its relay) while it answers. If it does not, guests dial the host directly, so
-        // the check still runs and the call shows its answer then (`panels::host_status`).
+        // the check still runs and the call shows its answer then (`host_status.rs`).
         let config = self.connection.config();
         if host && !self.demo {
             let ports = crate::firewall::Ports::for_host(
@@ -283,15 +280,7 @@ impl VeilApp {
         self.media.set_camera(false);
         self.media.set_mic(false);
         self.remote.clear();
-        let reason = match &call.status {
-            CallStatus::Ended(reason) => reason.clone(),
-            _ => String::from("You left the call"),
-        };
-        self.screen = Screen::Ended {
-            title: call.title.clone(),
-            lasted: call.elapsed(Instant::now()),
-            reason,
-        };
+        self.screen = Screen::Ended(Ended::of(call, Instant::now()));
     }
 
     fn stop_sharing(&mut self) {
@@ -507,7 +496,14 @@ impl eframe::App for VeilApp {
             }
         }
         #[cfg(target_os = "android")]
-        if veil_media::ffi::android::back_requested() {
+        let back_is_the_pages = {
+            use crate::parts::overlay::{back_left, take_back};
+            // The last frame's press first: a new one replaces it.
+            let left = back_left(&ctx);
+            (veil_media::ffi::android::back_requested() && !take_back(&ctx)) || left
+        };
+        #[cfg(target_os = "android")]
+        if back_is_the_pages {
             if self.diagnostics.open {
                 self.diagnostics.open = false;
             } else {
@@ -554,21 +550,9 @@ impl eframe::App for VeilApp {
                     self.screen = Screen::Connection(form);
                 }
             }
-            Screen::Ended {
-                title,
-                lasted,
-                reason,
-            } => {
-                self.screen = Screen::Ended {
-                    title,
-                    lasted,
-                    reason,
-                };
-                if cfg!(target_os = "android") {
-                    crate::mobile::ended(self, ui);
-                } else {
-                    crate::screens::home::ended(self, ui);
-                }
+            Screen::Ended(ended) => {
+                self.screen = Screen::Ended(ended);
+                crate::screens::ended::show(self, ui);
             }
         }
         if ctx.input_mut(|i| i.consume_shortcut(&crate::shortcuts::REPORT)) {

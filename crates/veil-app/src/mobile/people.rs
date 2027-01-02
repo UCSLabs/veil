@@ -11,7 +11,7 @@
 use super::widgets as w;
 use crate::icons::Icon;
 use crate::model::{Action, Participant, clock};
-use crate::screens::{call::CallView, invite, panels, person_menu};
+use crate::screens::{call::CallView, invite, person_menu};
 use crate::theme;
 use crate::volume::Playback;
 use crate::widgets::{Tone, avatar};
@@ -60,7 +60,7 @@ pub(super) fn show(view: &mut CallView, playback: &Playback, ui: &mut egui::Ui, 
             }
         });
         lobby_warning(view, ui.ctx());
-        panels::host_status(view, ui);
+        crate::screens::host_status::host_status(view, ui);
     } else if w::link(ui, Some(Icon::Copy), "Copy invite link")
         .on_hover_text("A new link is made after each use.")
         .clicked()
@@ -267,7 +267,7 @@ fn row(
 fn mic(ui: &mut egui::Ui, person: &Participant) {
     let (rect, _) = ui.allocate_exact_size(vec2(24.0, 24.0), Sense::hover());
     if person.muted {
-        Icon::MicOff.paint(ui.painter(), rect.center(), 18.0, theme::DANGER_HOVER);
+        Icon::MicOff.paint(ui.painter(), rect.center(), 18.0, theme::DANGER_TEXT);
     } else {
         let ink = if person.speaking {
             theme::SPEAKING

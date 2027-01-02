@@ -323,7 +323,7 @@ pub fn show(app: &mut VeilApp, ui: &mut egui::Ui, form: &mut Form) -> bool {
                                 },
                             );
                             if let Some(problem) = &form.save_error {
-                                ui.label(RichText::new(problem).small().color(theme::DANGER_HOVER));
+                                ui.label(RichText::new(problem).small().color(theme::DANGER_TEXT));
                             } else if form.dirty() {
                                 ui.label(RichText::new("Unsaved changes").small().color(MUTED));
                             }
@@ -380,7 +380,7 @@ pub fn show(app: &mut VeilApp, ui: &mut egui::Ui, form: &mut Form) -> bool {
                 for row in rows {
                     let colour = match row.outcome {
                         check::Outcome::Passed => theme::SPEAKING,
-                        check::Outcome::Failed => theme::DANGER_HOVER,
+                        check::Outcome::Failed => theme::DANGER_TEXT,
                         check::Outcome::Note => MUTED,
                     };
                     ui.label(RichText::new(row.label).font(theme::bold(14.0)));
@@ -629,14 +629,14 @@ fn check_controls(ui: &mut egui::Ui, form: &mut Form, saved_local: bool) {
             .filter(|row| row.outcome == check::Outcome::Failed)
             .count();
         let (summary, colour) = if failed > 0 {
-            (format!("{failed} issue(s) found"), theme::DANGER_HOVER)
+            (format!("{failed} issue(s) found"), theme::DANGER_TEXT)
         } else {
             (String::from("Checks complete"), theme::SPEAKING)
         };
         ui.label(RichText::new(summary).small().color(colour));
         if ui
             .add(
-                egui::Button::new(RichText::new("View results").color(theme::ACCENT_HOVER))
+                egui::Button::new(RichText::new("View results").color(theme::LINK))
                     .frame(false),
             )
             .clicked()
@@ -746,7 +746,7 @@ fn settings(
                         "Choose either Local only or Hide my address. Local only has no relay.",
                     )
                     .small()
-                    .color(theme::DANGER_HOVER),
+                    .color(theme::DANGER_TEXT),
                 );
             }
             ui.add_space(12.0);
@@ -838,7 +838,7 @@ fn field_input(
         );
     }
     for (_, problem) in form.problems.iter().filter(|(f, _)| *f == field) {
-        ui.label(RichText::new(problem).small().color(theme::DANGER_HOVER));
+        ui.label(RichText::new(problem).small().color(theme::DANGER_TEXT));
     }
 }
 

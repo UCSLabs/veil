@@ -1,5 +1,4 @@
-//! The first screen (your name, start a call, join one with an invite link, or try the demo)
-//! and the screen after a call ends.
+//! The first screen: your name, start a call, join one with an invite link, or try the demo.
 //!
 //! Invariants:
 //! - An invite is checked here (signature, expiry) before any device or network starts, so a
@@ -13,11 +12,8 @@ use veil_security::short_invite::InviteLink;
 
 use crate::app::VeilApp;
 use crate::icons::Icon;
-use crate::model::clock;
 use crate::theme::{self, FORM_CONTROL_WIDTH, FORM_WIDTH, HELP_WIDTH, MUTED, PAGE_COLUMN_GAP};
 use crate::widgets::{Tone, card, pill};
-
-const COLUMN: f32 = 440.0;
 
 /// Help follows the control in use without changing any call or device state.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -272,7 +268,7 @@ fn home_form(
             join_section(app, ui, help, show_tooltips);
             if let Some(error) = &app.home_error {
                 ui.add_space(8.0);
-                ui.label(RichText::new(error).color(theme::DANGER_HOVER));
+                ui.label(RichText::new(error).color(theme::DANGER_TEXT));
             }
             let keys = app.keys.clone();
             let verified = move |key: &veil_security::PublicId| {
@@ -379,7 +375,7 @@ fn update_banner(app: &mut VeilApp, ui: &mut egui::Ui, width: f32) {
     let install = app.updates.install_state();
     // One row, so the form below stays in view without scrolling. Detail is in tooltips.
     card()
-        .stroke(egui::Stroke::new(1.5, theme::ACCENT))
+        .stroke(egui::Stroke::new(1.5, theme::LINK))
         .inner_margin(egui::Margin::symmetric(16, 8))
         .show(ui, |ui| {
             // `width` assumes the card's usual 20 px side margin; this one uses 16.
@@ -464,64 +460,8 @@ pub(crate) fn start(app: &mut VeilApp, host: bool) {
     app.go_pre_join(host);
 }
 
-/// After leaving: how long the call lasted, and the way back.
-pub fn ended(app: &mut VeilApp, ui: &mut egui::Ui) {
-    let crate::app::Screen::Ended {
-        title,
-        lasted,
-        reason,
-    } = &app.screen
-    else {
-        return;
-    };
-    let (title, lasted, reason) = (title.clone(), *lasted, reason.clone());
-    page(ui, "ended", |ui| {
-        ui.label(RichText::new(reason).font(theme::bold(28.0)));
-        ui.label(RichText::new(format!("{title} · {}", clock(lasted))).color(MUTED));
-        ui.add_space(20.0);
-        if pill(ui, None, "Back to home", Tone::Primary, 220.0).clicked() {
-            app.go_home();
-        }
-        if ui.link("Connection report").clicked() {
-            app.diagnostics.open();
-        }
-    });
-}
-
-/// A column on the page background, centred both ways. `id` names the screen: the column's
-/// height is remembered from the last frame, so a screen settles one frame after it first
-/// shows or changes height.
-pub fn page(ui: &mut egui::Ui, id: &str, add: impl FnOnce(&mut egui::Ui)) {
-    egui::CentralPanel::default()
-        .frame(egui::Frame::new().fill(theme::PAGE))
-        .show(ui, |ui| {
-            let key = ui.make_persistent_id(("page", id));
-            let last: f32 = ui.ctx().data(|d| d.get_temp(key)).unwrap_or(0.0);
-            ui.add_space(top_space(ui.available_height(), last));
-            let height = ui
-                .with_layout(Layout::top_down(Align::Center), |ui| {
-                    ui.set_max_width(COLUMN);
-                    add(ui);
-                })
-                .response
-                .rect
-                .height();
-            if (height - last).abs() > 0.5 {
-                ui.ctx().data_mut(|d| d.insert_temp(key, height));
-                ui.ctx().request_repaint();
-            }
-        });
-}
-
-/// Space above a column `content` high on a page `available` high: a little above centre,
-/// which reads as centred, and never less than a small margin.
-fn top_space(available: f32, content: f32) -> f32 {
-    ((available - content) * 0.45).max(24.0)
-}
-
 #[cfg(test)]
 mod tests {
-    use super::top_space;
     use super::{HomeHelp, HomeHelpState, track_help};
     use eframe::egui;
 
@@ -579,16 +519,5 @@ mod tests {
             HomeHelp::Join
         );
         assert_eq!(help_frame(&ctx, None, true).0, HomeHelp::Name);
-    }
-
-    #[test]
-    fn a_short_column_sits_just_above_centre() {
-        // 800 high page, 400 high column: 200 each side if centred, a little less above.
-        assert_eq!(top_space(800.0, 400.0), 180.0);
-    }
-
-    #[test]
-    fn a_tall_column_keeps_a_small_margin() {
-        assert_eq!(top_space(500.0, 900.0), 24.0);
     }
 }

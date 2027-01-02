@@ -246,7 +246,7 @@ impl SharePicker {
                 let rect = response.rect;
                 if on {
                     let y = rect.bottom() + 5.0;
-                    let line = Stroke::new(2.0, theme::ACCENT);
+                    let line = Stroke::new(2.0, theme::LINK);
                     ui.painter().hline(rect.x_range(), y, line);
                 }
                 if response.on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
@@ -332,7 +332,7 @@ impl SharePicker {
             }
         }
         let ring = match (on, lit) {
-            (true, _) => Some(Stroke::new(2.5, theme::ACCENT)),
+            (true, _) => Some(Stroke::new(2.5, theme::LINK)),
             (false, true) => Some(Stroke::new(1.0, theme::LINE)),
             (false, false) => None,
         };
@@ -410,7 +410,7 @@ impl SharePicker {
         ] {
             painter.rect_filled(dark, 0.0, shade);
         }
-        let line = Stroke::new(2.0, theme::ACCENT);
+        let line = Stroke::new(2.0, theme::LINK);
         painter.rect_stroke(part, 0.0, line, egui::StrokeKind::Outside);
     }
 }

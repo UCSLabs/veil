@@ -8,17 +8,20 @@ Drawings: [`../ui-concept/`](../ui-concept/) and its [slide show](../ui-concept/
 
 - `accent`: core value.
 - Logo: the real asset from `tools/make-icons.py`, one colour, drawn in `text` (white in dark, near black in light, COL-07).
-- Theme code: `crates/veil-app/src/theme.rs` maps core tokens as below.
+- Theme code: `crates/veil-app/src/theme/tokens.rs` maps core tokens as below. The parts built on
+  them are in [`../ui-parts.md`](../ui-parts.md).
 
-| Core token | `theme.rs` name |
+| Core token | Name in `theme` |
 |---|---|
-| `page`, `surface`, `raised`, `raised-hover`, `line` | `PAGE`, `SURFACE`, `RAISED`, `RAISED_HOVER`, `LINE` |
+| `page`, `surface`, `raised`, `raised-hover`, `raised-pressed`, `line` | `PAGE`, `SURFACE`, `RAISED`, `RAISED_HOVER`, `RAISED_PRESSED`, `LINE` |
 | `inset` | `TILE` |
-| `text`, `muted` | `TEXT`, `MUTED` |
-| `link` | `ACCENT_HOVER` today (no separate `LINK` yet) |
-| `accent-hover` | none yet: `ACCENT_HOVER` is lighter, the core's is darker |
-| `accent`, `danger`, `danger-hover`, `warn` | `ACCENT`, `DANGER`, `DANGER_HOVER`, `WARN` |
-| `success` | `SPEAKING` |
+| `text`, `muted`, `link`, `on-fill`, `danger-text` | `TEXT`, `MUTED`, `LINK`, `ON_FILL`, `DANGER_TEXT` |
+| `accent`, `accent-hover`, `accent-pressed` | `ACCENT`, `ACCENT_HOVER`, `ACCENT_PRESSED` |
+| `danger`, `danger-hover`, `danger-pressed` | `DANGER`, `DANGER_HOVER`, `DANGER_PRESSED` |
+| `success`, `warn` | `SPEAKING`, `WARN` |
+| `danger-tint`, `warn-tint`, `switch-off` | `DANGER_TINT`, `WARN_TINT`, `SWITCH_OFF` |
+| `person-1` to `person-5` | `PEOPLE`, chosen by `person_colour` |
+| `scrim`, `overlay-label` | `SCRIM`, `OVERLAY_LABEL` |
 
 ## Screens
 
@@ -95,25 +98,20 @@ Groups, left to right: **media** (microphone, camera, share screen, reactions) �
 
 Where `veil-app` does not yet match the core and this profile:
 
-- `theme.rs` has one `RADIUS` of 8. The core uses 6, 10, 12, 14 and 16 by shape.
-- No `LINK`, `danger-text`, `danger-tint`, `warn-tint`, `switch-off`, `person-*`, `scrim` or `overlay-label` tokens in
-  `theme.rs` yet; `ACCENT`, `ACCENT_HOVER`, `DANGER` and `DANGER_HOVER` still hold the older
-  values that fail contrast;
-  the new ones live only in the core.
-- Focus ring, pressed colours and motion timings are new in the core; the app does not match yet
-  (egui's active fill uses `LINE`).
-- Type and sizes: `TextStyle::Body` is 14 and `TextStyle::Small` 12 (core: 15 and 13);
-  `interact_size.y` is 34 (core: inputs 44 to 52, rows 52); `FORM_WIDTH` is 512 (core start
-  column: 320).
-- Avatars: `avatar_colour` in `theme.rs` hashes the display name into eight colours of its own.
-  The core hashes the person's ID into `person-1` to `person-5`.
-- The phone UI has a private palette in `mobile/widgets.rs` (`PRIMARY`, `SELECTED`,
-  `ON_SELECTED`, `LINK`) that maps to no core token and bypasses `theme.rs`.
+- Only the Call ended screen uses the shared parts. Every other screen has the new colours but
+  still the older shapes: `RADIUS` for every corner, focus rings of their own, and no pressed state.
+- `interact_size.y` is 34 (core: inputs 44 to 52, rows 52) and `FORM_WIDTH` is 512 (core start
+  column: 320) on the screens not yet redrawn.
+- Motion timings are not in the code.
+- Avatars use the core's five colours, but tiles and People still hash the display name, not the
+  person's ID (`avatar_colour`).
+- The phone's `PRIMARY`, `SELECTED`, `ON_SELECTED` and `LINK` in `mobile/widgets.rs` are now other
+  names for core tokens. They go when the last phone screen moves to the parts.
 - Demo calls draw a full-width banner (`screens/call.rs`), not the Demo chip (VEIL-08).
 - The call header also holds the connection report, the group and focus switch, stats, Invite
   and People (`screens/call_top.rs`). VEIL-04 and LAY-03 allow only title, lock, timer and the
   Demo chip.
-- Dark only. `theme.rs` has no light values, no `on-fill` token, and no System · Light · Dark
+- Dark only. `theme/tokens.rs` has no light values and there is no System · Light · Dark
   setting (COL-06). The logo is fixed white (`LOGO`), so it would vanish in light (COL-07).
 - The concept drawings in `ui-concept/` are dark only. Draw light versions of the key screens
   before building the light theme.

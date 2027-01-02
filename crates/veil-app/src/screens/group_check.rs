@@ -121,7 +121,7 @@ fn outcome(checks: &[GroupCheck], members: &[Member]) -> Outcome {
                  listening: leave the call.",
                 names(&different)
             ),
-            theme::DANGER_HOVER,
+            theme::DANGER_TEXT,
         ));
     }
     if old {
@@ -268,7 +268,7 @@ mod tests {
         let out = outcome(&[GroupCheck::Different("33333".into())], &group());
         assert!(out.verify.is_empty());
         assert!(out.lines[0].0.starts_with("Sam does not match."));
-        assert_eq!(out.lines[0].1, theme::DANGER_HOVER);
+        assert_eq!(out.lines[0].1, theme::DANGER_TEXT);
     }
 
     #[test]
