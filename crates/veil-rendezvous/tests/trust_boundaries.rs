@@ -377,8 +377,14 @@ async fn a_registration_cannot_send_on_another_rooms_relay() {
         .write_all(&veil_rendezvous::protocol::stream_header(session, 5).unwrap())
         .await
         .unwrap();
-    stream.write_all(b"other").await.unwrap();
-    stream.finish().unwrap();
+    // The server may refuse the stream as soon as it reads the header. Its stop then races these
+    // calls, so a stop is a refusal too. Any other error, such as a lost connection, is a failure.
+    let sent = stream.write_all(b"other").await;
+    assert!(
+        matches!(sent, Ok(()) | Err(quinn::WriteError::Stopped(_))),
+        "{sent:?}"
+    );
+    let _ = stream.finish();
     assert!(
         tokio::time::timeout(
             Duration::from_millis(200),
