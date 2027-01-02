@@ -39,7 +39,13 @@ pub fn slider(ui: &mut Ui, gain: &mut f32, max: f32, width: f32, label: &str) ->
 /// [`slider`] with its own height, for the phone's larger touch target.
 pub fn slider_sized(ui: &mut Ui, gain: &mut f32, max: f32, size: Vec2, label: &str) -> Response {
     let mirrored = rtl(ui);
-    let (rect, mut response) = ui.allocate_exact_size(size, Sense::click_and_drag());
+    let enabled = ui.is_enabled();
+    let sense = if enabled {
+        Sense::click_and_drag()
+    } else {
+        Sense::hover()
+    };
+    let (rect, mut response) = ui.allocate_exact_size(size, sense);
     let track = Rect::from_min_max(
         pos2(rect.left() + KNOB, rect.center().y - 2.0),
         pos2(rect.right() - KNOB, rect.center().y + 2.0),
@@ -70,7 +76,7 @@ pub fn slider_sized(ui: &mut Ui, gain: &mut f32, max: f32, size: Vec2, label: &s
         response.mark_changed();
     }
     let value = f64::from(percent(*gain));
-    response.widget_info(|| WidgetInfo::slider(true, value, label));
+    response.widget_info(|| WidgetInfo::slider(enabled, value, label));
     if !ui.is_rect_visible(rect) {
         return response;
     }
@@ -87,7 +93,8 @@ pub fn slider_sized(ui: &mut Ui, gain: &mut f32, max: f32, size: Vec2, label: &s
         track.left()
     };
     let filled = Rect::from_two_pos(pos2(from, track.min.y), pos2(x, track.max.y));
-    painter.rect_filled(filled, CornerRadius::same(2), ACCENT);
+    let fill = if enabled { ACCENT } else { MUTED };
+    painter.rect_filled(filled, CornerRadius::same(2), fill);
     if max > 1.0 {
         let normal = at(1.0 / max);
         painter.line_segment(
@@ -98,9 +105,10 @@ pub fn slider_sized(ui: &mut Ui, gain: &mut f32, max: f32, size: Vec2, label: &s
             Stroke::new(1.5, MUTED),
         );
     }
-    let active = response.hovered() || response.dragged();
+    let active = enabled && (response.hovered() || response.dragged());
     let knob = pos2(x, rect.center().y);
-    painter.circle_filled(knob, if active { KNOB + 1.0 } else { KNOB }, TEXT);
+    let ink = if enabled { TEXT } else { MUTED };
+    painter.circle_filled(knob, if active { KNOB + 1.0 } else { KNOB }, ink);
     if response.has_focus() {
         painter.circle_stroke(knob, KNOB + 3.0, Stroke::new(2.0, theme::LINK));
     }

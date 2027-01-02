@@ -19,9 +19,8 @@ pub const ON_SELECTED: Color32 = theme::LINK;
 pub const LINK: Color32 = theme::LINK;
 
 pub fn font(ui: &egui::Ui, size: f32, bold: bool) -> FontId {
-    let scale = egui::TextStyle::Body.resolve(ui.style()).size / theme::Type::Body.size();
     FontId::new(
-        size * scale,
+        size * theme::text_scale(ui),
         if bold {
             FontFamily::Name("bold".into())
         } else {

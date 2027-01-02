@@ -28,7 +28,8 @@ use crate::theme::{self, LINE, R_MD, R_XL, S2, S3, S5, S6, SCRIM, SURFACE, TEXT,
 /// The usual width of a dialog, with its margins.
 pub const DIALOG: f32 = 440.0;
 
-/// The overlay on top, and the frame it was last drawn in.
+/// An overlay that is open, and the frame it was last drawn in. They are kept with the one on top
+/// last.
 #[derive(Clone, Copy)]
 struct Open {
     id: Id,
@@ -56,27 +57,36 @@ fn back_key() -> Id {
 pub fn take_back(ctx: &egui::Context) -> bool {
     let frame = ctx.cumulative_frame_nr();
     ctx.data_mut(|data| {
+        let open = data.get_temp::<Vec<Open>>(open_key()).unwrap_or_default();
         // Drawn in the last frame, or already in this one.
-        let open = data
-            .get_temp::<Open>(open_key())
-            .filter(|open| open.frame + 1 >= frame);
-        if let Some(Open { id, .. }) = open {
-            data.insert_temp(back_key(), Back { id, frame });
+        let top = open.iter().rev().find(|open| open.frame + 1 >= frame);
+        if let Some(Open { id, .. }) = top {
+            data.insert_temp(back_key(), Back { id: *id, frame });
         }
-        open.is_some()
+        top.is_some()
     })
 }
 
-/// Records that the overlay `id` is open, and whether back was pressed for it.
-fn went_back(ctx: &egui::Context, id: Id, on_top: bool) -> bool {
+/// Whether back was pressed for the overlay `id` in this frame.
+fn went_back(ctx: &egui::Context, id: Id) -> bool {
+    let frame = ctx.cumulative_frame_nr();
+    ctx.data(|data| data.get_temp::<Back>(back_key()))
+        .is_some_and(|back| back.id == id && back.frame == frame)
+}
+
+/// Records whether the overlay `id` stays open after this frame. One that closes is forgotten at
+/// once, or it would take the next press of back from the page, or from the overlay under it.
+fn record(ctx: &egui::Context, id: Id, stays: bool, on_top: bool) {
     let frame = ctx.cumulative_frame_nr();
     ctx.data_mut(|data| {
-        if on_top {
-            data.insert_temp(open_key(), Open { id, frame });
+        let mut open = data.get_temp::<Vec<Open>>(open_key()).unwrap_or_default();
+        open.retain(|open| open.id != id && open.frame + 1 >= frame);
+        if stays {
+            let place = if on_top { open.len() } else { 0 };
+            open.insert(place, Open { id, frame });
         }
-        data.get_temp::<Back>(back_key())
-            .is_some_and(|back| back.id == id && back.frame == frame)
-    })
+        data.insert_temp(open_key(), open);
+    });
 }
 
 /// Shows `add` over the screen under `title`. `close` is the word for closing it, such as
@@ -176,9 +186,11 @@ fn shown(
             })
             .inner
         });
-    let back = went_back(ctx, id, modal.is_top_modal);
+    let back = went_back(ctx, id);
     let ignored = !outside && modal.backdrop_response.clicked();
-    !(modal.inner || back || (!ignored && modal.should_close()))
+    let stays = !(modal.inner || back || (!ignored && modal.should_close()));
+    record(ctx, id, stays, modal.is_top_modal);
+    stays
 }
 
 /// The title in the middle, with the way to close: at the start on the desktop, and as a word
