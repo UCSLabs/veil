@@ -9,7 +9,7 @@ use super::super::{Page, draw_desktop, live, waiting};
 use super::reach::{has_keyboard, key, tab_to};
 use super::{device, in_call};
 use crate::devices::DeviceLists;
-use crate::parts::layout::column;
+use crate::parts::layout::{column, set_rtl};
 use crate::screens::panels::Panel;
 
 const ALL: [(&str, Panel); 6] = [
@@ -130,6 +130,7 @@ fn a_tiles_menu_opens_in_the_reading_direction() {
         let mut page = in_call(false);
         if mirrored {
             page.draw = |app, ui| {
+                set_rtl(ui.ctx(), true);
                 ui.with_layout(column(true), |ui| draw_desktop(app, ui));
             };
             page.settle();

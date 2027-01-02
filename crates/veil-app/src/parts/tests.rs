@@ -17,6 +17,8 @@ use super::{menu, notice, overlay, page, person, text};
 use crate::icons::Icon;
 use crate::theme::{self, LINK, Type, WARN};
 
+mod states;
+
 const FORMS: [Form; 2] = [Form::Desktop, Form::Phone];
 
 /// One of everything that can be pressed or read.
@@ -49,7 +51,7 @@ fn everything(ui: &mut Ui) {
         Row::new("Version").value("0.2").fact(ui);
         Row::new("Remove").icon(Icon::Delete).danger(ui);
     });
-    chip::status(ui, false, "Default", Meaning::Good, "Internet and local");
+    chip::status(ui, "Default", Meaning::Good, "Internet and local");
     chip::warning(ui, "Demo", "Other people are simulated");
     person::avatar(ui, 40.0, "Ana Silva", b"1");
 }
@@ -536,7 +538,6 @@ fn a_short_column_sits_just_above_centre_and_a_tall_one_keeps_a_margin() {
 #[test]
 fn androids_back_closes_only_an_overlay_that_is_open() {
     let mut bench = Bench::new(Form::Phone, false);
-    let mut shown = true;
     let mut taken = Vec::new();
     // One frame each: is the sheet asked for, and is back pressed before it is drawn?
     for (wanted, back) in [
@@ -544,17 +545,21 @@ fn androids_back_closes_only_an_overlay_that_is_open() {
         (true, false),
         (true, false),
         (true, true),
-        (false, false),
+        // Right after it closed, back is the page's again.
         (false, true),
         (true, false),
     ] {
+        let mut shown = None;
         bench.frame(|ui| {
             if back {
                 taken.push(overlay::take_back(ui.ctx()));
             }
-            shown = !wanted || overlay::overlay(ui, "leave", "Leave?", "Close", 440.0, |_| {});
+            if wanted {
+                let open = overlay::overlay(ui, "leave", "Leave?", "Close", 440.0, |_| {});
+                shown = Some(open);
+            }
         });
-        assert_eq!(shown, !(wanted && back), "wanted {wanted}, back {back}");
+        assert_eq!(shown, wanted.then_some(!back), "wanted {wanted}, back {back}");
     }
     assert_eq!(taken, [false, true, false]);
 }

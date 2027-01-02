@@ -214,9 +214,8 @@ fn desktop(app: &mut VeilApp, ui: &mut Ui, state: &mut State) {
 
 /// The connection setup at the end of the column, and the menu it opens.
 fn setup(app: &mut VeilApp, ui: &mut Ui) {
-    let mirrored = rtl(ui);
     let chip = ui
-        .vertical_centered(|ui| home_setup::chip(ui, mirrored, &app.connection))
+        .vertical_centered(|ui| home_setup::chip(ui, &app.connection))
         .inner;
     if let Some(action) = home_setup::menu(ui, &chip, &app.connection) {
         home_setup::apply(app, action);
@@ -233,7 +232,7 @@ fn you(app: &mut VeilApp, ui: &mut Ui, state: &mut State) {
 /// Settings, a newer Veil and, on the phone, the connection setup in the top corners, in a strip
 /// over the page.
 fn corners(app: &mut VeilApp, ui: &mut Ui, state: &mut State, update: Option<&update::Update>) {
-    let (form, mirrored) = (form(ui.ctx()), rtl(ui));
+    let form = form(ui.ctx());
     let edge = vec2(form.pick(S6, S4), form.pick(S6, S2));
     let height = form.pick(CORNER, 44.0);
     // The phone has the update under the other two.
@@ -260,21 +259,21 @@ fn corners(app: &mut VeilApp, ui: &mut Ui, state: &mut State, update: Option<&up
             lane.end(height + S3);
             // Narrow enough to stay clear of the mark in a small window.
             let mut place = at_end(ui, lane.end(200.0));
-            if update.is_some_and(|u| update::chip(&mut place, mirrored, u).clicked()) {
+            if update.is_some_and(|u| update::chip(&mut place, u).clicked()) {
                 state.over = Some(Over::Update);
             }
         }
         Form::Phone => {
             lane.start(height + S2);
             let mut place = at_end(ui, lane.rest());
-            if home_setup::chip(&mut place, mirrored, &app.connection).clicked() {
+            if home_setup::chip(&mut place, &app.connection).clicked() {
                 state.over = Some(Over::Setups);
             }
             if let Some(update) = update {
                 let below = strip.translate(vec2(0.0, height + S2));
                 let middle = Layout::top_down(egui::Align::Center);
                 let mut place = ui.new_child(UiBuilder::new().max_rect(below).layout(middle));
-                if update::chip(&mut place, mirrored, update).clicked() {
+                if update::chip(&mut place, update).clicked() {
                     state.over = Some(Over::Update);
                 }
             }

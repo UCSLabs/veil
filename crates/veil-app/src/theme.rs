@@ -178,6 +178,11 @@ pub fn bold(size: f32) -> FontId {
     FontId::new(size, FontFamily::Name("bold".into()))
 }
 
+/// The person's own text scale. Every size is its role's times this.
+pub fn text_scale(ui: &egui::Ui) -> f32 {
+    TextStyle::Body.resolve(ui.style()).size / Type::Body.size()
+}
+
 /// Dark visuals and Veil's spacing.
 pub fn apply(ctx: &egui::Context) {
     let mut visuals = Visuals::dark();

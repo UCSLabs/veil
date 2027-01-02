@@ -28,9 +28,10 @@ const RING_WIDTH: f32 = 0.109;
 const STILL: [(f32, f32); 2] = [(0.739, 0.65), (0.946, 0.38)];
 const V: [(f32, f32); 3] = [(-0.207, -0.152), (0.0, 0.207), (0.207, -0.152)];
 const V_WIDTH: f32 = 0.185;
-/// Where a wave's centre line starts and ends.
-const WAVE_FROM: f32 = DISC + RING_WIDTH * 0.5;
-const WAVE_TO: f32 = 1.0 - RING_WIDTH * 0.5;
+/// Where a wave's inner edge starts and ends: epaint draws the stroke outside the radius. So a wave
+/// leaves the disc's edge and stops at the edge of the logo.
+const WAVE_FROM: f32 = DISC;
+const WAVE_TO: f32 = 1.0 - RING_WIDTH;
 /// A wave's strongest opacity.
 const WAVE_ALPHA: f32 = 0.65;
 

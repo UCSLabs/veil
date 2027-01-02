@@ -15,17 +15,17 @@ mod prejoin;
 mod share;
 mod waiting;
 
-#[cfg(target_os = "android")]
+#[cfg(any(all(test, windows), target_os = "android"))]
 use crate::theme;
 use eframe::egui;
-#[cfg(target_os = "android")]
+#[cfg(any(all(test, windows), target_os = "android"))]
 use eframe::egui::vec2;
 
 pub use call::show as call;
 pub use home::home;
 pub use prejoin::prejoin;
 
-#[cfg(target_os = "android")]
+#[cfg(any(all(test, windows), target_os = "android"))]
 pub fn apply_style(ctx: &egui::Context, scale: f32) {
     ctx.global_style_mut(|style| {
         style.spacing.item_spacing = vec2(8.0, 8.0);
