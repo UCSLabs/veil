@@ -79,9 +79,11 @@ impl Nearby {
         self.stop = Some(Arc::new(AtomicBool::new(false)));
     }
 
-    #[cfg(test)]
+    /// Whether a search is running now, not one that has ended by itself.
     pub(crate) fn listening(&self) -> bool {
-        self.stop.is_some()
+        self.stop
+            .as_ref()
+            .is_some_and(|stop| !stop.load(Ordering::Relaxed))
     }
 
     fn search(&mut self, ctx: egui::Context) {
@@ -212,10 +214,7 @@ impl Nearby {
         verified: impl Fn(&veil_security::PublicId) -> bool,
     ) -> Option<InviteLink> {
         self.take_answer();
-        let searching = self
-            .stop
-            .as_ref()
-            .is_some_and(|stop| !stop.load(Ordering::Relaxed));
+        let searching = self.listening();
         let calls = self.calls();
         let problem = self.error.lock().ok().and_then(|error| error.clone());
         // It ran to its end: pressing Cancel or leaving Home takes `stop` away.
