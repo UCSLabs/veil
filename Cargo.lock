@@ -580,6 +580,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d2f6c7dbe95a6ed67ad9f18e57daf93a2f034c524b99fd2b76d18fdfeb6660aa"
 dependencies = [
  "hybrid-array",
+ "zeroize",
 ]
 
 [[package]]
@@ -1135,6 +1136,7 @@ dependencies = [
  "const-oid",
  "crypto-common",
  "ctutils",
+ "zeroize",
 ]
 
 [[package]]
@@ -4014,6 +4016,18 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d6f6ff9a378485b298a5286656da665ba74413d36db0979633275d2e708145d4"
 
 [[package]]
+name = "region"
+version = "4.1.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1c6b216748ac93b11507cf7556a279c98097527a5041d39dff106380e7be67c6"
+dependencies = [
+ "bitflags 2.13.2",
+ "libc",
+ "mach2",
+ "windows-sys 0.52.0",
+]
+
+[[package]]
 name = "renderdoc-sys"
 version = "1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4895,6 +4909,25 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b6f5e870be6c3b371b77fe0ee0bafb859fa4964b4404c27de1d380043c4dda20"
 
 [[package]]
+name = "ucslabs-asr-core"
+version = "0.5.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c47d5d25aa4265d97f6de1258d20877b8ed2a4b78ce32ec976fa7f1fafe87c80"
+
+[[package]]
+name = "ucslabs-asr-memory"
+version = "0.5.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "22ea34a164fb3eb22a35331f1544a1996a9d9f6c818bdd46777f0e6522b642ca"
+dependencies = [
+ "region",
+ "rustix 1.1.6",
+ "subtle",
+ "ucslabs-asr-core",
+ "zeroize",
+]
+
+[[package]]
 name = "uds_windows"
 version = "1.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5264,6 +5297,7 @@ dependencies = [
  "rand_core",
  "serde",
  "sha2",
+ "ucslabs-asr-memory",
  "zeroize",
 ]
 

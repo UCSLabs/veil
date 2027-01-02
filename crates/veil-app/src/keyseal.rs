@@ -14,8 +14,8 @@
 //!   none. An existing one is never replaced, so earlier files keep opening.
 //! - The file's label is bound as associated data, so the key file and the verified list
 //!   cannot be swapped for each other.
-//! - The wrapping key is kept in memory for the process, so saving the verified list does
-//!   not ask the keychain (or the person, through an unlock prompt) again.
+//! - The wrapping key is kept in `veil_security`'s locked memory for the process, so saving
+//!   the verified list does not ask the keychain (or the person, through an unlock prompt) again.
 
 /// Why a sealed file did not open.
 #[derive(Debug, PartialEq, Eq)]
@@ -70,13 +70,13 @@ pub fn unseal(bytes: &[u8], label: &[u8]) -> Result<Vec<u8>, Unseal> {
 pub fn seal(bytes: &[u8], label: &[u8]) -> Result<Vec<u8>, String> {
     let key = os::wrapping_key(true)?
         .ok_or_else(|| String::from("the keychain did not keep the new key"))?;
-    wrap(&key, label, bytes)
+    wrap(key.expose(), label, bytes)
 }
 
 #[cfg(any(target_os = "linux", target_os = "macos"))]
 pub fn unseal(sealed: &[u8], label: &[u8]) -> Result<Vec<u8>, Unseal> {
     match os::wrapping_key(false) {
-        Ok(Some(key)) => open(&key, label, sealed).ok_or(Unseal::WrongKey),
+        Ok(Some(key)) => open(key.expose(), label, sealed).ok_or(Unseal::WrongKey),
         // A file sealed under a key this keychain no longer has never opens again.
         Ok(None) => Err(Unseal::WrongKey),
         Err(e) => Err(Unseal::Unavailable(e)),
@@ -100,6 +100,7 @@ mod os {
     use std::sync::{Arc, Mutex, PoisonError};
 
     use keyring_core::{CredentialStore, Entry, Error};
+    use veil_security::memory::KeyBuf;
     use zeroize::Zeroize;
 
     const SERVICE: &str = "Veil";
@@ -107,12 +108,12 @@ mod os {
 
     /// What the keychain said this run: its key, or why it could not be used.
     enum Cached {
-        Key([u8; 32]),
+        Key(Arc<KeyBuf>),
         Failed(String),
     }
 
-    // shortcut: the cached key is a plain array that lives until the process ends, like the
-    // device key it protects. Wipe it on exit if Veil ever keeps running after sign-out.
+    // shortcut: a static is never dropped, so this key lives until the process ends. Wipe it
+    // on exit if Veil ever keeps running after sign-out.
     static CACHE: Mutex<Option<Cached>> = Mutex::new(None);
 
     #[cfg(target_os = "linux")]
@@ -133,16 +134,17 @@ mod os {
     ///
     /// A failure is kept for the rest of the run, so a refused unlock is asked once, not once
     /// per file.
-    pub(super) fn wrapping_key(create: bool) -> Result<Option<[u8; 32]>, String> {
+    pub(super) fn wrapping_key(create: bool) -> Result<Option<Arc<KeyBuf>>, String> {
         let mut cache = CACHE.lock().unwrap_or_else(PoisonError::into_inner);
         match &*cache {
-            Some(Cached::Key(key)) => return Ok(Some(*key)),
+            Some(Cached::Key(key)) => return Ok(Some(Arc::clone(key))),
             Some(Cached::Failed(why)) => return Err(why.clone()),
             None => {}
         }
         match ask(create) {
             Ok(Some(key)) => {
-                *cache = Some(Cached::Key(key));
+                let key = Arc::new(key);
+                *cache = Some(Cached::Key(Arc::clone(&key)));
                 Ok(Some(key))
             }
             // Not cached: a later save may still make the key.
@@ -154,25 +156,25 @@ mod os {
         }
     }
 
-    fn ask(create: bool) -> Result<Option<[u8; 32]>, String> {
+    fn ask(create: bool) -> Result<Option<KeyBuf>, String> {
         let entry = entry().map_err(|e| unavailable(&e))?;
         match read(&entry) {
             Err(Error::NoEntry) if create => {}
             Err(Error::NoEntry) => return Ok(None),
             other => return other.map(Some).map_err(|e| unavailable(&e)),
         }
-        let mut key = [0u8; 32];
-        getrandom::fill(&mut key).map_err(|e| e.to_string())?;
-        entry.set_secret(&key).map_err(|e| unavailable(&e))?;
-        key.zeroize();
+        let mut key = KeyBuf::zeroed();
+        getrandom::fill(key.expose_mut()).map_err(|e| e.to_string())?;
+        entry.set_secret(key.expose()).map_err(|e| unavailable(&e))?;
+        drop(key);
         // Read back rather than trust our own copy: another Veil starting at the same moment
         // may have stored its key last, and both must seal with the one the keychain keeps.
         read(&entry).map(Some).map_err(|e| unavailable(&e))
     }
 
-    fn read(entry: &Entry) -> Result<[u8; 32], Error> {
+    fn read(entry: &Entry) -> Result<KeyBuf, Error> {
         let mut bytes = entry.get_secret()?;
-        let key = <[u8; 32]>::try_from(bytes.as_slice());
+        let key = <&[u8; 32]>::try_from(bytes.as_slice()).map(KeyBuf::copy_of);
         bytes.zeroize();
         key.map_err(|_| {
             Error::Invalid(
@@ -200,7 +202,7 @@ const NONCE_LEN: usize = 12;
 
 /// Seals `bytes` under `key`, binding `label`.
 #[cfg(any(target_os = "linux", target_os = "macos", test))]
-fn wrap(key: &[u8; 32], label: &[u8], bytes: &[u8]) -> Result<Vec<u8>, String> {
+fn wrap(key: &[u8], label: &[u8], bytes: &[u8]) -> Result<Vec<u8>, String> {
     use chacha20poly1305::aead::{Aead, KeyInit, Payload};
     use chacha20poly1305::{ChaCha20Poly1305, Nonce};
 
@@ -225,7 +227,7 @@ fn wrap(key: &[u8; 32], label: &[u8], bytes: &[u8]) -> Result<Vec<u8>, String> {
 
 /// Opens a file sealed by [`wrap`], or `None` if it does not open under `key` and `label`.
 #[cfg(any(target_os = "linux", target_os = "macos", test))]
-fn open(key: &[u8; 32], label: &[u8], sealed: &[u8]) -> Option<Vec<u8>> {
+fn open(key: &[u8], label: &[u8], sealed: &[u8]) -> Option<Vec<u8>> {
     use chacha20poly1305::aead::{Aead, KeyInit, Payload};
     use chacha20poly1305::{ChaCha20Poly1305, Nonce};
 

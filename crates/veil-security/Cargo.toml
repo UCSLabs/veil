@@ -7,16 +7,21 @@ publish.workspace = true
 license.workspace = true
 
 [dependencies]
+# Holds secret keys in locked, wiped memory (ADR 0011). It has had no independent review, so the
+# version is exact: read its changes before raising it. Its `guarded-memory` feature, which
+# compiles unsafe code, stays off.
+asr-memory = { package = "ucslabs-asr-memory", version = "=0.5.0" }
 # Scalar engine only: SIMD (`simd-unsafe`) is unsafe code and gains nothing on invite links of 2 KB at most.
 base64 = { version = "0.23.1", default-features = false, features = ["std"] }
-chacha20poly1305 = "0.11.0"
+# `zeroize` here and on sha2: a cipher or hash wipes its copy of a key on drop. Off by default.
+chacha20poly1305 = { version = "0.11.0", features = ["zeroize"] }
 ed25519-dalek = "3.0.0"
 getrandom = { version = "0.4.3", features = ["sys_rng"] }
 hkdf = "0.13.0"
 postcard = { version = "1.0.10", default-features = false, features = ["alloc"] }
 rand_core = "0.10.1"
 serde = { version = "1.0.210", features = ["derive"] }
-sha2 = "0.11.0"
+sha2 = { version = "0.11.0", features = ["zeroize"] }
 zeroize = "1.8.1"
 
 [lints]

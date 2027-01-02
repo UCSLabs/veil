@@ -9,7 +9,7 @@ license.workspace = true
 # Licences checked 16/11/2026. openmls, openmls_traits and openmls_memory_storage are MIT.
 # `hpke` is MIT or Apache-2.0. openmls_rust_crypto is not used: it pulls hpke-rs (MPL-2.0).
 [dependencies]
-chacha20poly1305 = "0.11.0"
+chacha20poly1305 = { version = "0.11.0", features = ["zeroize"] }
 ed25519-dalek = "3.0.0"
 getrandom = { version = "0.4.3", features = ["sys_rng"] }
 hkdf = "0.13.0"

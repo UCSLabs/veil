@@ -112,7 +112,7 @@ impl HostHandle {
         let (commands, commands_rx) = mpsc::channel(COMMANDS);
         let (internal, internal_rx) = mpsc::channel(COMMANDS);
         let (allowed_tx, allowed) = watch::channel(Allowed::default());
-        let identity = Identity::from_secret(&identity.secret_bytes());
+        let identity = identity.clone();
         let mut actor = Actor::new(identity, group, room_id, events, internal, allowed_tx);
         setup(&mut actor);
         tokio::spawn(actor.run(commands_rx, internal_rx));

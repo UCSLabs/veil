@@ -188,7 +188,7 @@ impl Session {
         tick.set_missed_tick_behavior(MissedTickBehavior::Skip);
         Self {
             media,
-            identity: Identity::from_secret(&identity.secret_bytes()),
+            identity: identity.clone(),
             me: identity.public(),
             host,
             ids: Ids::default(),

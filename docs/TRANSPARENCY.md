@@ -315,6 +315,15 @@ on Linux):
   protects your device key". A copy of the file on another computer gives nothing. Anyone
   who controls your signed-in account, or can unlock your keychain, can still use it.
   "New device key" on the home screen replaces it.
+  While Veil runs, the device key, each call's media keys and the key from your keychain are
+  held in memory by [ASR](https://github.com/UCSLabs/asr), a UCS Labs library that has had no
+  independent review. It keeps them out of swap where the system allows it. If it cannot do that
+  for the device key, `veil.log` says so; nothing reports the other keys. It wipes the device key
+  and media keys when Veil drops them. The key from your keychain stays in memory until Veil
+  closes, and is not wiped then. ASR does not hide keys from
+  an administrator, a debugger, a crash dump or a hibernation image. Keys inside the MLS and
+  TLS libraries, and invite secrets, are not covered.
+  Code: `crates/veil-security/src/memory.rs`.
 - `verified.keys`: the device keys you marked as verified, sealed the same way. Verified is
   a label for the host; it never lets anyone in.
 - On Linux without a Secret Service (some minimal desktops and headless sessions), or when
@@ -542,7 +551,10 @@ own `unsafe` code, and Veil's code that uses them has none. On macOS, lobby noti
 through `objc2-user-notifications`, which also holds its own `unsafe` code, and a share's
 computer sound through `objc2-screen-capture-kit`. On Linux it goes through the `pipewire`
 crate, which calls the system's PipeWire library. MJPEG camera pictures on Linux are
-decoded by `zune-jpeg`, which is pure Rust.
+decoded by `zune-jpeg`, which is pure Rust. `asr-memory`, which holds Veil's keys, locks them in
+RAM through the `region` crate, whose own `unsafe` code calls `mlock` and `munlock`
+(`VirtualLock` and `VirtualUnlock` on Windows). Veil builds `asr-memory` without the feature
+that has `unsafe` code of its own.
 
 **Fonts and icons:** no text font is bundled. `veil-app` reads the system's own UI, symbol,
 emoji and icon fonts at start-up (Segoe UI and Segoe Fluent Icons or Segoe MDL2 Assets on

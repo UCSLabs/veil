@@ -195,7 +195,7 @@ impl CallNode {
         }
         Self {
             node,
-            identity: Identity::from_secret(&identity.secret_bytes()),
+            identity: identity.clone(),
             room_id,
             presence,
             refusal,

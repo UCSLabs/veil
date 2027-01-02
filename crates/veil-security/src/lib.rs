@@ -6,7 +6,8 @@
 //!
 //! Invariants:
 //! - No function here panics. Every failure is a [`SecurityError`].
-//! - Raw key bytes live in `Zeroizing` buffers and are wiped on drop.
+//! - Keys that are kept live in [`memory::KeyBuf`]: locked in RAM where the system allows it,
+//!   and wiped on drop. Passing copies live in `Zeroizing` buffers.
 //! - A (key, nonce) pair is never reused: every sender has its own key id per epoch, and a
 //!   sender's frame counter refuses to wrap.
 //! - Inputs from the network are bounded before they are parsed.
@@ -26,6 +27,7 @@ pub mod group_code;
 pub mod identity;
 pub mod invite;
 pub mod layer;
+pub mod memory;
 pub mod safety;
 pub mod short_invite;
 

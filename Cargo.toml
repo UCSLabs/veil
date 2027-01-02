@@ -33,3 +33,7 @@ panic = "deny"
 unimplemented = "deny"
 todo = "deny"
 unreachable = "deny"
+
+# ASR asks for overflow checks in release builds, and Cargo does not take that from a library.
+[profile.release.package.ucslabs-asr-memory]
+overflow-checks = true

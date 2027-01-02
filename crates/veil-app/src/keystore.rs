@@ -16,7 +16,8 @@
 //!   kept in memory only. The reason is kept for the home screen.
 //! - Files are written to a temporary name, flushed to disk and renamed, so a crash never
 //!   leaves half a key.
-//! - Opened key bytes are wiped once copied into the store.
+//! - The device key is held once, in `veil_security`'s locked memory. Opened key bytes are wiped
+//!   once copied there.
 //! - With no data folder, or on a system [`crate::keyseal`] cannot seal for (see
 //!   [`key_dir`]), nothing is saved: the key lasts one run. Other settings still use
 //!   [`default_dir`].
@@ -78,9 +79,11 @@ fn dir_for(os: &str, var: impl Fn(&str) -> Option<PathBuf>) -> Option<PathBuf> {
     }
 }
 
+const NOT_LOCKED: &str = "The device key could not be locked in RAM, so it may reach swap";
+
 pub struct KeyStore {
     dir: Option<PathBuf>,
-    secret: [u8; 32],
+    identity: Identity,
     trusted: BTreeSet<PublicId>,
     /// False while a key file Veil could not read is still in place: saving would replace it.
     save_key: bool,
@@ -101,8 +104,8 @@ impl KeyStore {
     /// Opens the store in `dir`, making a device key on first use.
     pub fn open(dir: Option<PathBuf>) -> Self {
         let mut problem = None;
-        let (secret, save_key) = match dir.as_deref().map(load_key) {
-            Some(Ok(secret)) => (secret, true),
+        let (saved, save_key) = match dir.as_deref().map(load_key) {
+            Some(Ok(saved)) => (saved, true),
             None => (None, true),
             Some(Err(p)) => {
                 problem = Some(p.message);
@@ -117,35 +120,47 @@ impl KeyStore {
                 (BTreeSet::new(), !p.in_place)
             }
         };
+        let is_new = saved.is_none();
         let mut store = Self {
             dir,
-            secret: [0; 32],
+            identity: saved.unwrap_or_else(Identity::generate),
             trusted,
             save_key,
             save_trusted,
             problem,
         };
-        match secret {
-            Some(secret) => store.secret = secret,
-            None => store.renew(),
+        if is_new {
+            store.save_identity();
         }
+        store.note_if_not_locked();
         store
     }
 
-    /// A copy of your device key, for one call.
+    /// Your device key, for one call. It shares the store's copy in memory.
     pub fn identity(&self) -> Identity {
-        Identity::from_secret(&self.secret)
+        self.identity.clone()
     }
 
     pub fn public(&self) -> PublicId {
-        self.identity().public()
+        self.identity.public()
     }
 
     /// Makes a new device key and saves it. People who verified the old one see you as new.
     /// While an unreadable key file is in place the new key is kept for this run only.
     pub fn renew(&mut self) {
-        let fresh = Identity::generate();
-        self.secret = *fresh.secret_bytes();
+        self.identity = Identity::generate();
+        self.note_if_not_locked();
+        self.save_identity();
+    }
+
+    /// Call for every new `identity`: locking is best effort, so the log must say if it failed.
+    fn note_if_not_locked(&self) {
+        if !self.identity.is_locked() {
+            crate::log::note(NOT_LOCKED);
+        }
+    }
+
+    fn save_identity(&mut self) {
         let Some(dir) = &self.dir else { return };
         if !self.save_key {
             // Keep the first, more specific, reason if there is one.
@@ -157,7 +172,7 @@ impl KeyStore {
             });
             return;
         }
-        if let Err(e) = save(dir, KEY_FILE, &self.secret, KEY_LABEL) {
+        if let Err(e) = save(dir, KEY_FILE, self.identity.secret_bytes().as_ref(), KEY_LABEL) {
             self.problem = Some(format!("Your device key could not be saved: {e}"));
         }
     }
@@ -193,22 +208,15 @@ impl KeyStore {
     }
 }
 
-impl Drop for KeyStore {
-    fn drop(&mut self) {
-        // Best effort: the key also sits in the identity copies handed to calls.
-        self.secret.zeroize();
-    }
-}
-
 /// `Ok(None)` when there is no key yet.
-fn load_key(dir: &Path) -> Result<Option<[u8; 32]>, Problem> {
+fn load_key(dir: &Path) -> Result<Option<Identity>, Problem> {
     let Some(mut bytes) = load(dir, KEY_FILE, KEY_LABEL)? else {
         return Ok(None);
     };
-    let secret = <[u8; 32]>::try_from(bytes.as_slice());
+    let identity = <&[u8; 32]>::try_from(bytes.as_slice()).map(Identity::from_secret);
     bytes.zeroize();
-    match secret {
-        Ok(secret) => Ok(Some(secret)),
+    match identity {
+        Ok(identity) => Ok(Some(identity)),
         Err(_) => Err(set_aside(dir, KEY_FILE, "has the wrong length")),
     }
 }
@@ -290,6 +298,57 @@ fn save(dir: &Path, name: &str, bytes: &[u8], label: &[u8]) -> Result<(), String
     file.sync_all().map_err(|e| e.to_string())?;
     drop(file);
     fs::rename(&temp, dir.join(name)).map_err(|e| e.to_string())
+}
+
+/// Needs no sealing, so it runs on every system.
+#[cfg(test)]
+mod memory_tests {
+    use super::*;
+
+    #[test]
+    fn a_call_keeps_its_key_when_the_store_makes_a_new_one() {
+        let mut store = KeyStore::open(None);
+        assert!(store.problem.is_none());
+        let call = store.identity();
+        assert_eq!(call.public(), store.public());
+        store.renew();
+        assert_ne!(call.public(), store.public());
+        let signature = call.sign(b"hello");
+        drop(store);
+        assert_eq!(call.public().verify(b"hello", &signature), Ok(()));
+    }
+
+    /// Runs itself again with no locked memory allowed, and reads what that run logged.
+    #[cfg(target_os = "linux")]
+    #[test]
+    #[allow(clippy::unwrap_used)]
+    fn the_first_and_a_new_device_key_both_log_a_failed_lock() {
+        const CHILD: &str = "VEIL_TEST_NO_LOCKED_MEMORY";
+        const LOCKED: &str = "locked despite the limit";
+        if std::env::var_os(CHILD).is_some() {
+            let mut store = KeyStore::open(None);
+            if store.identity.is_locked() {
+                eprintln!("{LOCKED}");
+            }
+            store.renew();
+            return;
+        }
+        let name = std::thread::current().name().unwrap().to_owned();
+        let run = std::process::Command::new("sh")
+            .args(["-c", "ulimit -l 0 && exec \"$0\" \"$@\""])
+            .arg(std::env::current_exe().unwrap())
+            .args(["--exact", &name, "--nocapture"])
+            .env(CHILD, "1")
+            .output()
+            .unwrap();
+        let log = String::from_utf8_lossy(&run.stderr);
+        assert!(run.status.success(), "{log}");
+        if log.contains(LOCKED) {
+            eprintln!("skipped: this user may lock memory without a limit");
+            return;
+        }
+        assert_eq!(log.matches(NOT_LOCKED).count(), 2, "{log}");
+    }
 }
 
 #[cfg(all(test, windows))]
