@@ -24,6 +24,7 @@ use crate::app::VeilApp;
 use crate::icons::Icon;
 use crate::luts::Library;
 use crate::media::LocalMedia;
+use crate::parts::layout::chosen_edge;
 use crate::screens::{bar_menus, call_menus};
 use crate::screens::swatches::{self, Action, Paint, Swatch};
 use crate::theme::{self, ACCENT, MUTED, RAISED, RAISED_HOVER, TEXT};
@@ -293,7 +294,7 @@ pub fn blur_switch(ui: &mut Ui, media: &LocalMedia) {
         };
         painter.rect_filled(part, CornerRadius::same(6), fill);
         if chosen {
-            call_menus::chosen_edge(painter, part, 6);
+            chosen_edge(painter, part, 6);
         }
         if response.has_focus() {
             painter.rect_stroke(part, 6, Stroke::new(2.0, TEXT), StrokeKind::Inside);

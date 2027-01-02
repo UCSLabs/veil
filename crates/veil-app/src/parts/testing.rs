@@ -3,7 +3,7 @@
 
 use eframe::egui::{self, Event, Key, Modifiers, Pos2, Rect, Role, Ui, accesskit, pos2, vec2};
 
-use super::layout::{Form, column, set_form};
+use super::layout::{Form, column, set_form, set_rtl};
 
 /// One thing a screen reader can find.
 #[derive(Clone, Debug)]
@@ -33,6 +33,7 @@ impl Bench {
         crate::theme::apply(&ctx);
         ctx.enable_accesskit();
         set_form(&ctx, form);
+        set_rtl(&ctx, mirrored);
         let size = match form {
             Form::Desktop => vec2(1280.0, 800.0),
             Form::Phone => vec2(390.0, 844.0),
@@ -59,8 +60,13 @@ impl Bench {
         self.events.push(Event::Text(text.to_owned()));
     }
 
-    pub fn click(&mut self, at: Pos2) {
+    /// Rests the pointer at `at`.
+    pub fn point(&mut self, at: Pos2) {
         self.events.push(Event::PointerMoved(at));
+    }
+
+    pub fn click(&mut self, at: Pos2) {
+        self.point(at);
         for pressed in [true, false] {
             self.events.push(Event::PointerButton {
                 pos: at,
