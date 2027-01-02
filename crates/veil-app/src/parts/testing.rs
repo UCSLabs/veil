@@ -1,9 +1,12 @@
 //! Draws parts with no window, for the tests: a frame at a known size and form, what a screen
 //! reader would get from it, and where the words landed.
 
-use eframe::egui::{self, Event, Key, Modifiers, Pos2, Rect, Role, Ui, accesskit, pos2, vec2};
+use eframe::egui::{
+    self, Event, Key, Modifiers, Pos2, Rect, Role, Stroke, Ui, accesskit, pos2, vec2,
+};
 
 use super::layout::{Form, column, set_form, set_rtl};
+use crate::theme::LINK;
 
 /// One thing a screen reader can find.
 #[derive(Clone, Debug)]
@@ -141,6 +144,15 @@ pub fn named<'a>(nodes: &'a [Node], name: &str) -> &'a Node {
         [one] => one,
         _ => panic!("{} nodes named {name:?} in {nodes:#?}", found.len()),
     }
+}
+
+/// The edges in the mark colour, which show what is chosen without relying on its fill.
+pub fn chosen_edges(output: &egui::FullOutput) -> Vec<Rect> {
+    let edge = |shape: &egui::epaint::ClippedShape| match &shape.shape {
+        egui::Shape::Rect(rect) if rect.stroke == Stroke::new(1.5, LINK) => Some(rect.rect),
+        _ => None,
+    };
+    output.shapes.iter().filter_map(edge).collect()
 }
 
 /// Where the painted words `text` are, in any shape.
