@@ -2,7 +2,7 @@
 //! Veil, each a group of rows (LAY-02).
 //!
 //! Invariants:
-//! - A problem from a tool here is shown here too, not only once you are back on Home.
+//! - A problem from a tool here is shown here, and Home keeps its own.
 //! - Everything acts at once. Only Connection has a Save, on its own page.
 //!
 //! shortcut: no camera, microphone or speaker rows yet. Listing the devices here without first
@@ -32,11 +32,11 @@ const AUTO_HINT: &str = "Turns your voice up or down to a steady level, so a qui
      microphone is easy to hear. Learns only from speech.";
 const ALERTS_HINT: &str = "When someone starts waiting, your system shows a notification with their name and plays its sound, and Veil's taskbar button flashes.";
 
-/// Opens Settings. An error left on Home, such as a bad invite link, stays behind, and a search
-/// for nearby calls stops, as it does on every way out of Home.
+/// Opens Settings. An error on Home, such as a bad invite link, waits there, and a search for
+/// nearby calls stops, as it does on every way out of Home.
 pub fn open(app: &mut VeilApp) {
     app.nearby.stop();
-    app.home_error = None;
+    app.settings_error = None;
     app.confirm_new_key = false;
     app.screen = Screen::Settings;
 }
@@ -55,7 +55,7 @@ pub fn gear(app: &mut VeilApp, ui: &mut Ui, corner: Rect) {
 
 pub fn show(app: &mut VeilApp, ui: &mut Ui) {
     if let Some(Err(problem)) = app.log_opener.poll() {
-        app.home_error = Some(problem.clone());
+        app.settings_error = Some(problem);
     }
     let back = page::page(ui, "settings", "Settings", "Home", page::WIDE, |ui| {
         if form(ui.ctx()) == Form::Phone {
@@ -88,7 +88,7 @@ pub fn show(app: &mut VeilApp, ui: &mut Ui) {
 /// This device's tools, and what went wrong with the last one.
 fn device(app: &mut VeilApp, ui: &mut Ui) {
     home_tools::this_device(app, ui);
-    if let Some(problem) = &app.home_error {
+    if let Some(problem) = &app.settings_error {
         notice::error(ui, problem);
     }
 }

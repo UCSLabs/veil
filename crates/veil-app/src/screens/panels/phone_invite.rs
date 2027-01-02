@@ -28,9 +28,11 @@ pub fn invite(view: &mut CallView, ui: &mut Ui) {
 pub fn keep_links(view: &mut CallView, ui: &mut Ui) {
     let mut until_end = view.call.invite_until_end;
     let row = Row::new("Keep links working").hint(if view.call.lobby_on {
-        "Until the call ends. Each link still lets one person in, and you still admit them."
+        "Until the call ends. Each link still lets one person in, and you still admit them. \
+         Changing this makes a new link."
     } else {
-        "Until the call ends. Each link still lets one person in."
+        "Until the call ends. Each link still lets one person in. Changing this makes a new \
+         link."
     });
     if row.switch(ui, &mut until_end).changed() {
         view.call.invite_until_end = until_end;

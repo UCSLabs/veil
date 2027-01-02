@@ -71,6 +71,12 @@ pub fn show(view: &mut CallView, app: &mut VeilApp, ui: &mut egui::Ui) -> bool {
     egui::CentralPanel::default()
         .frame(egui::Frame::new().fill(theme::PAGE).inner_margin(12))
         .show(ui, |ui| {
+            // Above an open panel too: admitting and removing are done from one.
+            if let Some((message, at)) = &view.notice
+                && at.elapsed() < Duration::from_secs(3)
+            {
+                w::label(ui, message, 13.0, false, w::ON_SELECTED);
+            }
             if let Some(panel) = view.panel {
                 super::panel::show(view, app, ui, panel);
                 return;
@@ -91,11 +97,6 @@ pub fn show(view: &mut CallView, app: &mut VeilApp, ui: &mut egui::Ui) -> bool {
                     view.panel = Some(Panel::People);
                 }
                 ui.add_space(8.0);
-            }
-            if let Some((message, at)) = &view.notice
-                && at.elapsed() < Duration::from_secs(3)
-            {
-                w::label(ui, message, 13.0, false, w::ON_SELECTED);
             }
             stage(view, app, ui);
         });

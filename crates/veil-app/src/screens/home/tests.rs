@@ -156,6 +156,20 @@ fn only_a_link_that_cannot_be_read_suggests_an_update() {
         said(" ", true).as_deref(),
         Some("Paste the invite link you were sent.")
     );
+    let host = veil_security::Identity::generate();
+    let expired = veil_security::invite::Invite::new(
+        &host,
+        vec!["192.0.2.7:7710".into()],
+        None,
+        crate::screens::invite::now_unix() - 60,
+        &mut getrandom::rand_core::UnwrapErr(getrandom::SysRng),
+    );
+    let expired = expired.and_then(|invite| invite.to_link(&host));
+    let expired = expired.unwrap_or_default();
+    assert_eq!(
+        said(&expired, true).as_deref(),
+        Some("This link has expired. Ask for a new one.")
+    );
     assert!(suggests("veil:not-an-invite", true));
     assert!(!suggests("veil:not-an-invite", false));
 }
