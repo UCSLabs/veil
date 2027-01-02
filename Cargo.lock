@@ -319,6 +319,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "asr-core"
+version = "0.4.0"
+source = "git+https://github.com/UCSLabs/asr?rev=3381f9df0fc6a44b049c7073b8b4e70c2971c895#3381f9df0fc6a44b049c7073b8b4e70c2971c895"
+
+[[package]]
+name = "asr-memory"
+version = "0.4.0"
+source = "git+https://github.com/UCSLabs/asr?rev=3381f9df0fc6a44b049c7073b8b4e70c2971c895#3381f9df0fc6a44b049c7073b8b4e70c2971c895"
+dependencies = [
+ "asr-core",
+ "region",
+ "rustix 1.1.6",
+ "subtle",
+ "zeroize",
+]
+
+[[package]]
 name = "async-broadcast"
 version = "0.7.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -580,6 +597,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d2f6c7dbe95a6ed67ad9f18e57daf93a2f034c524b99fd2b76d18fdfeb6660aa"
 dependencies = [
  "hybrid-array",
+ "zeroize",
 ]
 
 [[package]]
@@ -1135,6 +1153,7 @@ dependencies = [
  "const-oid",
  "crypto-common",
  "ctutils",
+ "zeroize",
 ]
 
 [[package]]
@@ -4014,6 +4033,18 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d6f6ff9a378485b298a5286656da665ba74413d36db0979633275d2e708145d4"
 
 [[package]]
+name = "region"
+version = "4.1.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1c6b216748ac93b11507cf7556a279c98097527a5041d39dff106380e7be67c6"
+dependencies = [
+ "bitflags 2.13.2",
+ "libc",
+ "mach2",
+ "windows-sys 0.52.0",
+]
+
+[[package]]
 name = "renderdoc-sys"
 version = "1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5255,6 +5286,7 @@ dependencies = [
 name = "veil-security"
 version = "0.1.20"
 dependencies = [
+ "asr-memory",
  "base64",
  "chacha20poly1305",
  "ed25519-dalek",

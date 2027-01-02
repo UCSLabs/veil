@@ -2,6 +2,14 @@
 
 Where Veil stands, for the next session. Read `docs/ARCHITECTURE.md` first.
 
+## Keys in memory, 01/01/2027
+
+Branch `claude/ucs-labs-asr-memory-keys-e67bef`, not merged. Long-lived keys moved into
+`veil_security::memory::KeyBuf`, built on `asr-memory` from UCSLabs/asr (ADR 0011). Linux tests
+pass. Windows, macOS and Android are type-checked for `veil-security` only, so CI must build and
+test the app there. `cargo deny check advisories` fails on `main` too: the three zbus exceptions
+in `deny.toml` no longer match an advisory.
+
 ## Current work, 25/11/2026
 
 Primary checkout is `C:\Users\jerem\Apps\Veil`. The `main/` paths in the 24/11 notes below

@@ -34,10 +34,10 @@ use chacha20poly1305::aead::{Aead, KeyInit, Payload};
 use chacha20poly1305::{ChaCha20Poly1305, Nonce};
 use hkdf::Hkdf;
 use sha2::Sha256;
-use zeroize::Zeroizing;
 
 use crate::SecurityError;
 use crate::layer::{LAYER_LEN, Layer};
+use crate::memory::KeyBuf;
 
 /// Bytes of a frame's id: key id then counter. Unique per sealed frame within an epoch.
 pub const ID_LEN: usize = 16;
@@ -64,22 +64,29 @@ pub fn key_id(epoch: u64, sender_index: u32) -> Result<u64, SecurityError> {
     Ok((epoch << 16) | u64::from(sender_index))
 }
 
+/// Holds the key, not a cipher, so the kept copy is in a [`KeyBuf`].
 struct KeyMaterial {
-    cipher: ChaCha20Poly1305,
+    key: KeyBuf,
     salt: [u8; 12],
 }
 
-fn derive(epoch_secret: &[u8; 32], kid: u64) -> Result<KeyMaterial, SecurityError> {
+impl KeyMaterial {
+    /// A cipher for one frame, wiped on drop.
+    fn cipher(&self) -> Result<ChaCha20Poly1305, SecurityError> {
+        ChaCha20Poly1305::new_from_slice(self.key.expose()).map_err(|_| SecurityError::BadKey)
+    }
+}
+
+fn derive(epoch_secret: &[u8], kid: u64) -> Result<KeyMaterial, SecurityError> {
     let hk = Hkdf::<Sha256>::new(Some(SALT), epoch_secret);
     let kid_bytes = kid.to_be_bytes();
-    let mut key = Zeroizing::new([0u8; 32]);
-    hk.expand_multi_info(&[b"key", &kid_bytes], key.as_mut())
+    let mut key = KeyBuf::zeroed();
+    hk.expand_multi_info(&[b"key", &kid_bytes], key.expose_mut())
         .map_err(|_| SecurityError::BadKey)?;
     let mut salt = [0u8; 12];
     hk.expand_multi_info(&[b"salt", &kid_bytes], &mut salt)
         .map_err(|_| SecurityError::BadKey)?;
-    let cipher = ChaCha20Poly1305::new_from_slice(key.as_ref()).map_err(|_| SecurityError::BadKey)?;
-    Ok(KeyMaterial { cipher, salt })
+    Ok(KeyMaterial { key, salt })
 }
 
 /// A value unique to the epoch secret, under a label no frame key uses.
@@ -174,7 +181,7 @@ impl FrameSender {
         let head = header(self.kid, counter, layer);
         let sealed = self
             .keys
-            .cipher
+            .cipher()?
             .encrypt(
                 &nonce(&self.keys.salt, counter),
                 Payload {
@@ -263,7 +270,7 @@ struct Head<'p> {
 
 /// Opens frames from every sender in one epoch.
 pub struct FrameReceiver {
-    epoch_secret: Zeroizing<[u8; 32]>,
+    epoch_secret: KeyBuf,
     epoch: u64,
     binding: [u8; BINDING_LEN],
     senders: BTreeMap<u64, SenderState>,
@@ -275,7 +282,7 @@ impl FrameReceiver {
             return Err(SecurityError::Malformed("epoch"));
         }
         Ok(Self {
-            epoch_secret: Zeroizing::new(*epoch_secret),
+            epoch_secret: KeyBuf::copy_of(epoch_secret),
             epoch,
             binding: derive_binding(epoch_secret)?,
             senders: BTreeMap::new(),
@@ -350,7 +357,7 @@ impl FrameReceiver {
             return Ok(None);
         }
         Ok(Some(SenderState {
-            keys: derive(&self.epoch_secret, kid)?,
+            keys: derive(self.epoch_secret.expose(), kid)?,
             window: ReplayWindow::default(),
             signed: ReplayWindow::default(),
         }))
@@ -395,7 +402,7 @@ fn open(
     counter: u64,
     sealed: &[u8],
 ) -> Result<Vec<u8>, SecurityError> {
-    keys.cipher
+    keys.cipher()?
         .decrypt(
             &nonce(&keys.salt, counter),
             Payload {

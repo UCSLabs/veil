@@ -315,6 +315,13 @@ on Linux):
   protects your device key". A copy of the file on another computer gives nothing. Anyone
   who controls your signed-in account, or can unlock your keychain, can still use it.
   "New device key" on the home screen replaces it.
+  While Veil runs, the device key, each call's media keys and the key from your keychain are
+  held in memory by [ASR](https://github.com/UCSLabs/asr), a UCS Labs library that has had no
+  independent review. It wipes them after use and keeps them out of swap where the system
+  allows it; if the device key cannot be kept out, the log says so. It does not hide them from
+  an administrator, a debugger, a crash dump or a hibernation image. Keys inside the MLS and
+  TLS libraries, and invite secrets, are not covered.
+  Code: `crates/veil-security/src/memory.rs`.
 - `verified.keys`: the device keys you marked as verified, sealed the same way. Verified is
   a label for the host; it never lets anyone in.
 - On Linux without a Secret Service (some minimal desktops and headless sessions), or when

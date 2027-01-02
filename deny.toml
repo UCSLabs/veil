@@ -30,4 +30,7 @@ deny = [
 unknown-registry = "deny"
 unknown-git = "deny"
 allow-registry = ["https://github.com/rust-lang/crates.io-index"]
-allow-git = []
+allow-git = [
+    # asr-memory, pinned to a commit in crates/veil-security/Cargo.toml (ADR 0011).
+    "https://github.com/UCSLabs/asr",
+]

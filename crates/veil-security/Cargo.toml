@@ -7,16 +7,21 @@ publish.workspace = true
 license.workspace = true
 
 [dependencies]
+# ASR (UCS Labs, MIT): locked, wiped buffers for secret keys (src/memory.rs, ADR 0011). Not on
+# crates.io, so pinned to one reviewed commit (0.4.0). Its `guarded-memory` feature, which
+# compiles unsafe code, stays off.
+asr-memory = { git = "https://github.com/UCSLabs/asr", rev = "3381f9df0fc6a44b049c7073b8b4e70c2971c895" }
 # Scalar engine only: SIMD (`simd-unsafe`) is unsafe code and gains nothing on invite links of 2 KB at most.
 base64 = { version = "0.23.1", default-features = false, features = ["std"] }
-chacha20poly1305 = "0.11.0"
+# `zeroize` here and on sha2: a cipher or hash wipes its copy of a key on drop. Off by default.
+chacha20poly1305 = { version = "0.11.0", features = ["zeroize"] }
 ed25519-dalek = "3.0.0"
 getrandom = { version = "0.4.3", features = ["sys_rng"] }
 hkdf = "0.13.0"
 postcard = { version = "1.0.10", default-features = false, features = ["alloc"] }
 rand_core = "0.10.1"
 serde = { version = "1.0.210", features = ["derive"] }
-sha2 = "0.11.0"
+sha2 = { version = "0.11.0", features = ["zeroize"] }
 zeroize = "1.8.1"
 
 [lints]

@@ -26,6 +26,12 @@ All notable changes to Veil. Dates are dd/mm/yyyy.
 
 ### Security
 
+- **Keys in memory are locked and wiped.** The device key, each call's media keys and the
+  key that seals Veil's files on macOS and Linux now live in memory from
+  [ASR](https://github.com/UCSLabs/asr), which keeps them out of swap where the system allows it
+  and wipes them after use. The device key is in that memory once, not once for each part of a call.
+  If it cannot be locked, the log says so. ASR has had no independent review. Keys held inside
+  the MLS and TLS libraries are not covered (ADR 0011).
 - zbus 6.12.0 and 5.19.3 for RUSTSEC-2026-0740 and RUSTSEC-2026-0752, and zvariant 5.15.2 for
   RUSTSEC-2026-0741 (Linux). Another program in the same desktop session could cut Veil's D-Bus
   connection or make Veil use a lot of memory (0740). Untrusted D-Bus data could use up memory or
