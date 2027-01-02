@@ -115,6 +115,12 @@ impl CallView {
         }
     }
 
+    /// Whether the engine has ended the call. Current even while the interface is not drawn.
+    pub(crate) fn over(&self) -> bool {
+        let ended = self.engine.as_ref().is_some_and(Engine::over);
+        ended || matches!(self.call.status, CallStatus::Ended(_))
+    }
+
     /// Who is waiting in your lobby, by id and name, straight from the engine, so it is
     /// current even while the interface is not drawn. Empty unless you host.
     pub(crate) fn waiting(&self) -> Vec<(u32, String)> {
@@ -185,9 +191,8 @@ impl CallView {
             && self.call.participants.len() < 2
     }
 
-    /// Draws the call. Returns false when you leave.
-    pub fn show(&mut self, app: &mut VeilApp, ui: &mut egui::Ui) -> bool {
-        let now = Instant::now();
+    /// Hands the engine what you decided, and takes from it what the call looks like now.
+    pub(crate) fn follow(&mut self, app: &mut VeilApp, now: Instant) {
         if let Some(engine) = &self.engine {
             let was_live = matches!(
                 self.call.status,
@@ -222,6 +227,12 @@ impl CallView {
                 self.call.started = now;
             }
         }
+    }
+
+    /// Draws the call. Returns false when you leave.
+    pub fn show(&mut self, app: &mut VeilApp, ui: &mut egui::Ui) -> bool {
+        let now = Instant::now();
+        self.follow(app, now);
         if matches!(self.call.status, CallStatus::Ended(_)) {
             crate::invite_qr::clear(ui.ctx());
             return false;
@@ -271,7 +282,7 @@ impl CallView {
         app.lobby_alerts = self.lobby_alerts;
         crate::lobby_reminder::show(self, ui.ctx(), now);
         crate::lobby_gate::show(self, ui.ctx());
-        crate::handover_ui::show(self, ui.ctx());
+        crate::handover_ui::show(self, ui);
         egui::CentralPanel::default()
             .frame(
                 egui::Frame::new()

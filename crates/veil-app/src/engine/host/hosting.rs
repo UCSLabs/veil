@@ -226,10 +226,20 @@ impl Hosting {
                             None => self.start_handover(&mut handing, None, true),
                         }
                     }
-                    None | Some(Command::Leave) | Some(Command::Act(Action::EndCall)) => break Ok(()),
+                    None | Some(Command::Leave) => break Ok(()),
+                    Some(Command::Act(Action::EndCall)) => {
+                        // Chosen, so the report must not call it a fault.
+                        self.shared.diagnose(|report| report.end = Some(crate::diagnostics::End::Left));
+                        break Err(String::from("You ended the call for everyone."));
+                    }
                     Some(Command::Act(Action::HandOver(pick))) if self.persistent => {
                         self.start_handover(&mut handing, pick, false);
                     }
+                    Some(Command::Act(Action::StayHost)) => self.shared.update(|view| {
+                        if view.handover.stage == Stage::Failed {
+                            view.handover.stage = Stage::Idle;
+                        }
+                    }),
                     Some(Command::Act(said @ (Action::Chat(..) | Action::React(..)))) => {
                         self.session.say(&said).await;
                     }

@@ -11,7 +11,7 @@ mod effects;
 mod focus;
 mod home;
 mod invite;
-mod leave;
+pub(crate) mod leave;
 mod more;
 mod panel;
 mod people;
