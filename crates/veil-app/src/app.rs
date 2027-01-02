@@ -44,6 +44,8 @@ pub struct VeilApp {
     pub named: bool,
     pub invite: String,
     pub home_error: Option<String>,
+    /// What went wrong with a tool on Settings.
+    pub settings_error: Option<String>,
     pub log_opener: crate::log::FolderOpener,
     pub diagnostics: crate::diagnostics::review::Review,
     pub media: LocalMedia,
@@ -139,6 +141,7 @@ impl VeilApp {
             named,
             invite: String::new(),
             home_error: None,
+            settings_error: None,
             log_opener: crate::log::FolderOpener::default(),
             diagnostics: crate::diagnostics::review::Review::default(),
             media,
@@ -424,7 +427,8 @@ impl VeilApp {
             face_framing: Some(self.framing.enabled()),
             ..crate::preferences::Prefs::current(&self.media, &self.prefs.saved, &self.devices)
         };
-        if self.named {
+        // While you retype it the field can be empty, and an empty name was never confirmed.
+        if self.named && !self.name.trim().is_empty() {
             now.display_name = self.name.clone();
         }
         if self.prefs.observe(now, Instant::now()) {

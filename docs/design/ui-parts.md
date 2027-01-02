@@ -73,7 +73,9 @@ so one screen can serve both. In a test, `set_form(ctx, Form::Phone)` draws the 
 | `danger_link(ui, label)` | A destructive choice under a pair, such as End call for everyone. Ask again before it acts |
 | `IconButton::new(Icon, name)` | An icon with its name as the tooltip |
 | `IconButton::device(Icon, name, on)` | Microphone and camera. Off is crossed on the danger tint (VEIL-01) |
-| `.place(Place)` `.selected(bool)` `.dot(Option<(Meaning, words)>)` `.hint(&str)` `.show(ui)` | `Place` is `Bar` 46, `Corner` 40 or `Inline` 32 (phone 48, 44, 44). The words of a dot are spoken with the name (VEIL-02) |
+| `.place(Place)` `.selected(bool)` `.dot(Option<(Meaning, words)>)` `.hint(&str)` `.joined(bool)` `.show(ui)` | `Place` is `Bar` 46, `Corner` 40 or `Inline` 32 (phone 48, 44, 44). The words of a dot are spoken with the name (VEIL-02) |
+| `icon_button::side(ctx, Place)`, `icon_button::joined_corners(ui, leading)` | For a control that is drawn by hand beside an `IconButton`: its size, and the corners of each half of a joined pair |
+| `hint::on(response, text)` | The tooltip of anything drawn by hand. Use it in place of egui's `on_hover_text`, which the keyboard cannot open |
 
 ### Choices: `parts::switch`, `parts::slider`, `parts::field`
 
@@ -84,7 +86,7 @@ so one screen can serve both. In a test, `set_form(ctx, Form::Phone)` draws the 
 | `level(ui, name, &mut f32, max) -> Response` | A volume or a strength, as wide as its place. 1 is normal |
 | `slider(ui, &mut f32, max, width, label) -> Response`, `slider_sized(.., size, label)` | The same where a row sets its own width, or a height too. New screens use `level` |
 | `percent(f32) -> u16` | The whole percent to write beside a level. It is what a screen reader says |
-| `Field::new(&mut String, name)` `.hint` `.error(Option<&str>)` `.submit(label, enabled)` `.secret(bool)` `.limit(usize)` `.show(ui) -> Entered { response, submitted }` | A line of input, with its button inside and its error below |
+| `Field::new(&mut String, name)` `.hint` `.error(Option<&str>)` `.submit(label, enabled)` `.submit_hint(&str)` `.secret(bool)` `.limit(usize)` `.show(ui) -> Entered { response, submitted }` | A line of input, with its button inside and its error below |
 
 ### Lists and menus: `parts::row`, `parts::menu`
 

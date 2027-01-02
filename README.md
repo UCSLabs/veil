@@ -60,7 +60,7 @@ requirements for both standalone and embedded calls.
   waits in your lobby while you are in another app. Raised hands reach everyone in the call.
 - **No accounts, no telemetry.** Veil sends nothing to its authors. Every server address comes
   from you.
-- **Try it alone.** "Demo call" in Settings shows a simulated call with no network.
+- **Try it alone.** "Demo call" in Settings on a computer shows a simulated call with no network.
 
 | Home | Lobby and people | Safety numbers |
 |---|---|---|
