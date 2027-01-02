@@ -90,7 +90,8 @@ impl State {
         self.focus_name = true;
     }
 
-    /// Whether this is the first run. Typing the name there does not end it; Continue does.
+    /// Whether this is the first run. Typing the name there does not end it; confirming it or the
+    /// demo does.
     fn first_run(&mut self, name: &str, named: bool, form: Form) -> bool {
         if self.naming == Naming::Shown && (!named || name.trim().is_empty()) {
             self.naming = Naming::Welcome;
