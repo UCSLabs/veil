@@ -30,14 +30,15 @@ pub fn switch(ui: &mut Ui, on: &mut bool, name: &str) -> Response {
     }
     response.widget_info(|| WidgetInfo::selected(Role::Switch, ui.is_enabled(), *on, name));
     let track = Rect::from_center_size(rect.center(), SWITCH);
-    paint_switch(ui, track, *on, ui.is_enabled(), false);
+    let lit = ui.is_enabled() && response.hovered();
+    paint_switch(ui, track, *on, ui.is_enabled(), lit);
     focus_ring(ui, &response, track, 13);
     response
 }
 
 /// Paints a switch in `track`. The knob is at the end of the line when it is on. `on_hover` is
-/// whether its row is lit under the pointer: an off track is almost that colour, so it then has
-/// an edge.
+/// whether the pointer is on the switch or its row. A lit row is almost the colour of an off
+/// track, so the track then has an edge.
 pub fn paint_switch(ui: &Ui, track: Rect, on: bool, enabled: bool, on_hover: bool) {
     let fill = if on && enabled {
         theme::ACCENT
@@ -97,10 +98,12 @@ pub fn segmented(ui: &mut Ui, name: &str, options: &[&str], chosen: &mut usize) 
         let inner = part.shrink2(vec2(0.0, S1));
         if on {
             ui.painter().rect_filled(inner, R_XS, RAISED);
+        }
+        if on && ui.is_enabled() {
             chosen_edge(ui.painter(), inner, R_XS);
         }
         focus_ring_inside(ui, &response, inner, R_XS);
-        let ink = if on || response.hovered() {
+        let ink = if ui.is_enabled() && (on || response.hovered()) {
             TEXT
         } else {
             MUTED
