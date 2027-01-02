@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "revision": 43,
-  "updated_at": "2026-11-27T14:44:54+00:00",
+  "revision": 45,
+  "updated_at": "2026-12-27T18:16:16+00:00",
   "next_step": {
     "capability": "SHARE-01",
     "title": "Share computer sound with a screen",
@@ -305,9 +305,26 @@
       "started_at": "2026-11-27T14:16:50+00:00",
       "updated_at": "2026-11-27T14:44:54+00:00",
       "note": "HOST-01 steps 1-5 committed locally; next: Jeremy's real-device test, then push/PR on his yes"
+    },
+    "claude-iroh-review": {
+      "title": "Compare iroh with Veil and record ADR 0011",
+      "status": "idle",
+      "started_at": "2026-12-27T18:16:15+00:00",
+      "updated_at": "2026-12-27T18:16:16+00:00",
+      "note": "ADR 0011: iroh compared by reading; Veil keeps its own connection layer and rechecks after iroh 2.0. Testing noq is a candidate, not started. PR 213 awaits review."
     }
   },
   "activity": [
+    {
+      "at": "2026-12-27T18:16:16+00:00",
+      "session": "claude-iroh-review",
+      "note": "ADR 0011: iroh compared by reading; Veil keeps its own connection layer and rechecks after iroh 2.0. Testing noq is a candidate, not started. PR 213 awaits review."
+    },
+    {
+      "at": "2026-12-27T18:16:15+00:00",
+      "session": "claude-iroh-review",
+      "note": "Session opened: Compare iroh with Veil and record ADR 0011"
+    },
     {
       "at": "2026-11-27T14:44:54+00:00",
       "session": "host-01-handover-s2",

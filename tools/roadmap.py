@@ -65,6 +65,7 @@ class Handler(BaseHTTPRequestHandler):
         if route == '/AGENTS.md':
             candidate = (ROOT / 'AGENTS.md').resolve()
         allowed = {p.resolve() for p in (ROOT / 'docs').glob('*.md')}
+        allowed.update(p.resolve() for p in (ROOT / 'docs/adr').glob('*.md'))
         allowed.add((ROOT / 'mobile/README.md').resolve())
         allowed.add((ROOT / 'AGENTS.md').resolve())
         if candidate in allowed:

@@ -1,6 +1,6 @@
 # Veil roadmap
 
-Updated 23 November 2026. Proposed milestones for maintainer review; versions are planning
+Updated 2 January 2027. Proposed milestones for maintainer review; versions are planning
 targets, not release dates or changes to the current package version.
 
 **Modular. Agnostic. Shared.** Veil is a video and audio calling app and a reusable call
@@ -136,9 +136,10 @@ temporary connection identifiers require separate designs and measured overhead.
 | Distribution | Desktop packages and signed release manifests; local debug APKs | Reproducible Android CI, upgrade identity tests, OS signing and offline-verifiable installation guidance |
 
 Adapters must be evaluated behind these roles rather than making a new transport the product's
-identity. The earlier session raised an Iroh experiment; it remains a comparison/design task,
-not an adoption decision. Any candidate must demonstrate no mandatory public discovery/default
-relay, preserved pinned identities, Local only enforcement, bounded behaviour and acceptable
+identity. The iroh comparison was done by reading on 27/12/2026: Veil keeps its own connection
+layer and looks at iroh again after its 2.0 release, under the conditions in
+[ADR 0011](adr/0011-keep-own-transport-revisit-iroh.md). Any candidate must demonstrate
+no mandatory public discovery/default relay, preserved pinned identities, Local only enforcement, bounded behaviour and acceptable
 mobile/recovery performance before migration is considered.
 
 ## Product journeys and failure states
@@ -455,6 +456,8 @@ retrieval, control and media. A media-only tunnel fails if joining still needs U
 framing, cancellation, queue/byte limits, stale video dropping and audio/control priority.
 Test IPv4/IPv6 resolution and connection failures without an external DNS requirement in Local
 only mode. Revalidate platform/library choices when the transport ADR is written.
+Compare iroh's relay over TCP 443, and test against its published relay faults
+([ADR 0011](adr/0011-keep-own-transport-revisit-iroh.md)).
 
 **Rollout:** Initially permit an explicit restricted-network selection with clear trade-offs;
 add automatic fallback only after its timeout/resource/privacy behaviour is measured. Never
@@ -496,8 +499,9 @@ quality gap found in the comparison. **Target:** 0.3.0. **Depends on:** DIAG-01,
   as hard ceilings the estimate cannot exceed.
 - Through a forwarder, the forwarder runs its own estimate per receiver and chooses layers
   from it, without reading content. Senders get aggregated feedback, not per-receiver detail.
-- Compare quinn's BBR option against a custom media controller in a small prototype before
-  choosing; record the choice in an ADR.
+- Compare quinn's BBR option and a custom media controller in a small prototype before choosing,
+  and noq's BBR3 if a noq test is approved
+  ([ADR 0011](adr/0011-keep-own-transport-revisit-iroh.md)); record the choice in an ADR.
 
 **Complete when:** Under scripted bandwidth drops (for example 4 to 1 to 0.5 Mbit/s) and
 added delay, measured runs show speech staying intelligible, median video recovery after a
@@ -553,7 +557,11 @@ Signal added post-quantum key agreement (PQXDH) and a post-quantum ratchet to it
   X-Wing) once `openmls` and its crypto provider support it, keeping Ed25519 signatures for
   now. Check the provider stays on permissively licensed primitives.
 - Transport: enable hybrid TLS 1.3 key exchange (X25519MLKEM768) in rustls for every QUIC
-  hop, so control traffic and invite fetches gain the same protection.
+  hop, so control traffic and invite fetches gain the same protection. noq's pure-Rust ML-KEM
+  for ring is one candidate, though the crate has had no independent audit;
+  [ADR 0011](adr/0011-keep-own-transport-revisit-iroh.md) lists two checks: no silent fallback to
+  classical-only peers, and no HelloRetryRequest between new and old versions, because the port
+  knock refuses a repeated ClientHello.
 - Negotiate the suite by protocol version. An older client fails clearly, never falls back
   silently to a classical-only call when both ends support the hybrid.
 - Record post-quantum signatures as a later step; harvest-now-decrypt-later affects key
@@ -1259,7 +1267,7 @@ decision and updated tests, not quietly lowering the bar after a failed run.
 | Optional UI reuse | A toolkit-specific screen is not a universal embeddable widget | Choose launch-window versus host-rendered versus reusable component modes for the reference host |
 | Cross-app identity | Automatic key sharing expands impersonation and compromise scope | Scoped default stores; explicit shared-identity consent/key-custody design |
 | Platform integration permission | A named app may allow launching links but not replacing native calls | Check current documented APIs and authorisation before promising that adapter |
-| Transport replacement | A new networking library can add hidden public discovery/default services | Compare in isolation behind the role interface, inspect defaults and capture actual traffic |
+| Transport replacement | A new networking library can add hidden public discovery/default services | iroh compared by reading ([ADR 0011](adr/0011-keep-own-transport-revisit-iroh.md)). Before any adoption: a prototype behind the role interface, with defaults inspected and actual traffic captured |
 | Helper independence | Several addresses can still be one operator, one key or one failure domain | Distinct-key registration/failover design and practical outage test |
 | Forwarder majority versus everyone | Current majority transition may strand a minority; new guests may lack a path | Decide explicit refusal, mixed routes or bounded fallback; make actual reach visible |
 | Host continuity | MLS authority and partitions make handover a protocol change | Planned handover before unexpected failure/election; fence old authority |
@@ -1268,7 +1276,7 @@ decision and updated tests, not quietly lowering the bar after a failed run.
 | Carrier NAT fairness | One address block may represent many legitimate users; device keys are cheap to mint | Loaded-relay experiments before changing abuse controls |
 | Stored messages/history | New persistence and mailbox roles expand compromise, deletion and abuse scope | Separate opt-in storage/backup/retention threat model before implementation |
 | Enterprise adapters | Attestation, policy, recording and gateways can change who is trusted | Explicit role design and participant-visible policy/plaintext access |
-| Congestion controller choice | A custom controller is hard to get right; quinn's BBR may not suit media | CC-01 prototype comparing both on the same scripted links |
+| Congestion controller choice | A custom controller is hard to get right; quinn's BBR may not suit media | CC-01 prototype comparing quinn's BBR and a custom controller on the same scripted links, and noq's BBR3 if a noq test is approved ([ADR 0011](adr/0011-keep-own-transport-revisit-iroh.md)) |
 | Post-quantum library support | `openmls` hybrid suites and rustls hybrid groups may lag or change | Track upstream support; record versions and fallback rules in a PQ-01 ADR |
 | Padding cost | Padding protects activity patterns but costs data, which matters on phones | META-01 measured cost per option before offering it |
 

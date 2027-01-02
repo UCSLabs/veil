@@ -1,10 +1,14 @@
 """Regression checks for shared-state integrity and evidence-based next-step selection."""
 from concurrent.futures import ThreadPoolExecutor
+from http.client import HTTPConnection
+from http.server import ThreadingHTTPServer
 import json
 from pathlib import Path
 import tempfile
+import threading
 import unittest
 
+from roadmap import ROOT, Handler
 from roadmap_state import mutate, read_state, scaffold, set_capability
 
 
@@ -53,6 +57,36 @@ class RoadmapStateTests(unittest.TestCase):
         for cap, status in [('FAKE-01', 'planned'), ('AND-02', 'looks-done')]:
             with self.assertRaises(ValueError):
                 mutate(lambda s: set_capability(s, cap, status, 'note', []), 'bad', path=self.path)
+
+
+class PreviewAllowListTests(unittest.TestCase):
+    def setUp(self):
+        self.server = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
+        self.addCleanup(self.server.server_close)
+        self.addCleanup(self.server.shutdown)
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+
+    def get(self, path):
+        connection = HTTPConnection('127.0.0.1', self.server.server_port, timeout=5)
+        self.addCleanup(connection.close)
+        connection.request('GET', path)
+        return connection.getresponse()
+
+    def test_every_decision_record_opens_as_plain_text(self):
+        records = sorted((ROOT / 'docs/adr').glob('*.md'))
+        self.assertTrue(records)
+        for record in records:
+            with self.subTest(record=record.name):
+                response = self.get(f'/adr/{record.name}')
+                self.assertEqual(response.status, 200)
+                self.assertEqual(response.getheader('Content-Type'), 'text/plain; charset=utf-8')
+                self.assertEqual(response.read(), record.read_bytes())
+
+    def test_files_outside_the_documentation_stay_hidden(self):
+        for path in ('/adr/', '/adr/missing.md', '/adr/../../Cargo.toml', '/adr/%2e%2e/%2e%2e/README.md',
+                     '/roadmap-state.json', '/../tools/roadmap.py'):
+            with self.subTest(path=path):
+                self.assertEqual(self.get(path).status, 404)
 
 
 if __name__ == '__main__':
