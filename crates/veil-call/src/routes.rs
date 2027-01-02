@@ -151,7 +151,9 @@ mod tests {
 
     #[test]
     fn mesh_links_every_other_member() {
-        let nodes: Vec<Node> = (0..3).map(|i| node(i, NodeKind::Peer, true, 100_000)).collect();
+        let nodes: Vec<Node> = (0..3)
+            .map(|i| node(i, NodeKind::Peer, true, 100_000))
+            .collect();
         let plan = plan(&nodes, &[], &Policy::default()).unwrap();
         let Routes::Mesh { peers, .. } = routes(&plan, &directory(1, 3, None)).unwrap() else {
             panic!("small call should mesh");
@@ -162,7 +164,9 @@ mod tests {
 
     #[test]
     fn forwarded_plan_names_the_home_forwarder() {
-        let mut nodes: Vec<Node> = (0..3).map(|i| node(i, NodeKind::Peer, true, 100_000)).collect();
+        let mut nodes: Vec<Node> = (0..3)
+            .map(|i| node(i, NodeKind::Peer, true, 100_000))
+            .collect();
         nodes.push(node(9, NodeKind::SelfHosted, false, 1_000_000));
         let policy = Policy {
             mesh_max: 1,
@@ -170,7 +174,9 @@ mod tests {
         };
         let plan = plan(&nodes, &[], &policy).unwrap();
         let routed = routes(&plan, &directory(0, 3, Some(9))).unwrap();
-        assert!(matches!(routed, Routes::Forwarder { addr, .. } if addr.key == PublicId([0xF0; 32])));
+        assert!(
+            matches!(routed, Routes::Forwarder { addr, .. } if addr.key == PublicId([0xF0; 32]))
+        );
         assert!(matches!(
             routes(&plan, &directory(0, 3, None)),
             Err(CallError::Plan(_))
@@ -179,7 +185,9 @@ mod tests {
 
     #[test]
     fn a_participant_missing_from_the_directory_is_refused() {
-        let nodes: Vec<Node> = (0..2).map(|i| node(i, NodeKind::Peer, true, 100_000)).collect();
+        let nodes: Vec<Node> = (0..2)
+            .map(|i| node(i, NodeKind::Peer, true, 100_000))
+            .collect();
         let plan = plan(&nodes, &[], &Policy::default()).unwrap();
         assert!(matches!(
             routes(&plan, &directory(5, 2, None)),

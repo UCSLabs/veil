@@ -85,13 +85,21 @@ async fn full_handover_with_three_members() {
     host.availability(members[1].id.public(), report(2));
     let choices = host.choices();
     assert_eq!(choices.len(), 2);
-    assert_eq!(choices[0].device, members[1].id.public(), "more direct links wins");
+    assert_eq!(
+        choices[0].device,
+        members[1].id.public(),
+        "more direct links wins"
+    );
 
     let (reply, mut answer) = oneshot::channel();
     host.start_handover(None, reply);
     let request = offered(&mut members[1].inbox).expect("best member offered");
     let epoch = host.group.epoch();
-    host.ready(members[1].id.public(), request, Some(contact(&members[1].id, epoch + 1)));
+    host.ready(
+        members[1].id.public(),
+        request,
+        Some(contact(&members[1].id, epoch + 1)),
+    );
     assert_eq!(answer.try_recv().unwrap(), Ok(members[1].id.public()));
     assert!(!host.group.is_host());
     assert!(host.handover.stepped_aside());
@@ -103,7 +111,11 @@ async fn full_handover_with_three_members() {
             panic!("commit first");
         };
         member.group.apply(commit).unwrap();
-        let Some(Control::HandedOver { epoch: at, contact: sealed, .. }) = messages.get(1)
+        let Some(Control::HandedOver {
+            epoch: at,
+            contact: sealed,
+            ..
+        }) = messages.get(1)
         else {
             panic!("handed over after the commit");
         };
@@ -133,7 +145,11 @@ async fn the_host_s_pick_goes_first_and_a_failed_successor_is_skipped() {
         .find_map(|m| offered(&mut m.inbox).map(|r| (m.id.public(), r)))
         .expect("next offered");
     // A contact signed by someone else is a failure too.
-    host.ready(next.0, next.1, Some(contact(&members[2].id, host.group.epoch() + 1)));
+    host.ready(
+        next.0,
+        next.1,
+        Some(contact(&members[2].id, host.group.epoch() + 1)),
+    );
     let last = members
         .iter_mut()
         .take(2)
@@ -175,14 +191,20 @@ async fn nobody_available_and_plain_calls_are_refused() {
     let (mut host, _members) = persistent_call(2);
     let (reply, mut answer) = oneshot::channel();
     host.start_handover(None, reply);
-    assert_eq!(answer.try_recv().unwrap(), Err(HandoverFailure::NoOneAvailable));
+    assert_eq!(
+        answer.try_recv().unwrap(),
+        Err(HandoverFailure::NoOneAvailable)
+    );
 
     let identity = Identity::generate();
     let group = Group::create(&identity, ROOM).unwrap();
     let mut plain = actor_for(identity, group);
     let (reply, mut answer) = oneshot::channel();
     plain.start_handover(None, reply);
-    assert_eq!(answer.try_recv().unwrap(), Err(HandoverFailure::NotPersistent));
+    assert_eq!(
+        answer.try_recv().unwrap(),
+        Err(HandoverFailure::NotPersistent)
+    );
 }
 
 #[tokio::test]
@@ -211,7 +233,9 @@ async fn a_successor_that_does_not_answer_in_time_is_skipped() {
         .position(|m| offered(&mut m.inbox).is_some())
         .unwrap();
     if let Stage::Offering { until, .. } = &mut host.handover.stage {
-        *until = Instant::now() - Duration::from_millis(1);
+        *until = Instant::now()
+            .checked_sub(Duration::from_millis(1))
+            .unwrap();
     }
     host.handover_tick();
     assert!(offered(&mut members[1 - first].inbox).is_some());
@@ -249,7 +273,11 @@ async fn after_the_commit_joiners_get_host_changed_and_the_removal_ends_it() {
     host.start_handover(None, reply);
     let request = offered(&mut members[0].inbox).unwrap();
     let next_epoch = host.group.epoch() + 1;
-    host.ready(members[0].id.public(), request, Some(contact(&members[0].id, next_epoch)));
+    host.ready(
+        members[0].id.public(),
+        request,
+        Some(contact(&members[0].id, next_epoch)),
+    );
     assert_eq!(
         drain(&mut joiner_inbox).last(),
         Some(&Control::Refused(RefuseReason::HostChanged))
@@ -296,11 +324,17 @@ async fn the_old_host_closes_after_the_linger_without_a_removal() {
     host.start_handover(None, reply);
     let request = offered(&mut members[0].inbox).unwrap();
     let next_epoch = host.group.epoch() + 1;
-    host.ready(members[0].id.public(), request, Some(contact(&members[0].id, next_epoch)));
+    host.ready(
+        members[0].id.public(),
+        request,
+        Some(contact(&members[0].id, next_epoch)),
+    );
     host.handover_tick();
     assert_eq!(host.handover.finished(), None);
     if let Stage::Handed { until, .. } = &mut host.handover.stage {
-        *until = Instant::now() - Duration::from_millis(1);
+        *until = Instant::now()
+            .checked_sub(Duration::from_millis(1))
+            .unwrap();
     }
     host.handover_tick();
     assert_eq!(host.handover.finished(), Some(members[0].id.public()));
@@ -316,7 +350,11 @@ async fn the_successor_seeds_recovery_and_flags_removed_people() {
     host.start_handover(None, reply);
     let request = offered(&mut members[0].inbox).unwrap();
     let next_epoch = host.group.epoch() + 1;
-    host.ready(members[0].id.public(), request, Some(contact(&members[0].id, next_epoch)));
+    host.ready(
+        members[0].id.public(),
+        request,
+        Some(contact(&members[0].id, next_epoch)),
+    );
     for member in &mut members {
         for message in drain(&mut member.inbox) {
             if let Control::Commit(commit) = message {
@@ -384,7 +422,10 @@ async fn a_knock_from_someone_removed_earlier_always_waits_and_is_flagged() {
             name: "Ana".into(),
         },
     );
-    assert!(inbox.try_recv().is_err(), "not let straight in with the gate off");
+    assert!(
+        inbox.try_recv().is_err(),
+        "not let straight in with the gate off"
+    );
     assert!(matches!(
         rx.try_recv(),
         Ok(HostEvent::KnockRemovedEarlier(d, name)) if d == back.public() && name == "Ana"

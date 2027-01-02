@@ -96,7 +96,9 @@ impl fmt::Display for Failure {
                 f,
                 "the router's internet address {ip} is not public, so another NAT is in front of it"
             ),
-            Self::OffRoute => f.write_str("this computer's traffic leaves through a VPN, not the router"),
+            Self::OffRoute => {
+                f.write_str("this computer's traffic leaves through a VPN, not the router")
+            }
         }
     }
 }
@@ -266,9 +268,11 @@ async fn open_pcp(local: Ipv4Addr, gateway: Ipv4Addr, port: u16) -> Result<Lease
         .map_err(Fallback::Failed)?;
     match answer {
         // `parse` takes answers in the request's family only, so no IPv6 address comes back.
-        None | Some(pcp::Answer::Mapped { external: IpAddr::V6(_), .. }) => {
-            Err(Fallback::Failed(String::from("no answer")))
-        }
+        None
+        | Some(pcp::Answer::Mapped {
+            external: IpAddr::V6(_),
+            ..
+        }) => Err(Fallback::Failed(String::from("no answer"))),
         Some(pcp::Answer::NatPmpOnly) => Err(Fallback::NatPmp),
         Some(pcp::Answer::Refused(code)) => Err(Fallback::Failed(pcp::result_name(code).into())),
         Some(pcp::Answer::Mapped {

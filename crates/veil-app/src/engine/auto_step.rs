@@ -90,7 +90,13 @@ impl LinkState {
 
     /// Judges this second against what came before, then remembers it.
     fn judge(&mut self, row: &LinkRow, loss: f32) -> Verdict {
-        let baseline = self.rtts.iter().copied().min().unwrap_or(row.rtt).min(row.rtt);
+        let baseline = self
+            .rtts
+            .iter()
+            .copied()
+            .min()
+            .unwrap_or(row.rtt)
+            .min(row.rtt);
         let excess = row.rtt.saturating_sub(baseline);
         let rate = row.down_kbps.unwrap_or(0).max(row.up_kbps.unwrap_or(0));
         let count = u32::try_from(self.rates.len()).unwrap_or(u32::MAX);
@@ -236,7 +242,10 @@ mod tests {
     fn rising_loss_steps_down() {
         let mut auto = AutoStep::default();
         calm(&mut auto);
-        assert!(!feed(&mut auto, 2, &row(40, 8.0, 2_000)), "two bad seconds are not enough");
+        assert!(
+            !feed(&mut auto, 2, &row(40, 8.0, 2_000)),
+            "two bad seconds are not enough"
+        );
         assert!(feed(&mut auto, 1, &row(40, 8.0, 2_000)));
     }
 
@@ -250,7 +259,10 @@ mod tests {
     #[test]
     fn a_high_but_steady_round_trip_is_not_slow() {
         let mut auto = AutoStep::default();
-        assert!(!feed(&mut auto, 60, &row(600, 0.0, 2_000)), "satellite delay is its baseline");
+        assert!(
+            !feed(&mut auto, 60, &row(600, 0.0, 2_000)),
+            "satellite delay is its baseline"
+        );
     }
 
     #[test]
@@ -264,7 +276,10 @@ mod tests {
     fn falling_bit_rate_alone_does_not() {
         let mut auto = AutoStep::default();
         calm(&mut auto);
-        assert!(!feed(&mut auto, 20, &row(40, 0.0, 100)), "they may have turned video off");
+        assert!(
+            !feed(&mut auto, 20, &row(40, 0.0, 100)),
+            "they may have turned video off"
+        );
     }
 
     #[test]
@@ -292,7 +307,10 @@ mod tests {
         calm(&mut auto);
         assert!(feed(&mut auto, 3, &row(40, 10.0, 2_000)));
         assert!(feed(&mut auto, HOLD_MIN - 1, &row(40, 0.0, 200)));
-        assert!(feed(&mut auto, 1, &row(40, 2.0, 200)), "middling loss is not good");
+        assert!(
+            feed(&mut auto, 1, &row(40, 2.0, 200)),
+            "middling loss is not good"
+        );
         assert!(feed(&mut auto, HOLD_MIN - 1, &row(40, 0.0, 200)));
         assert!(!feed(&mut auto, 1, &row(40, 0.0, 200)));
     }
@@ -310,7 +328,10 @@ mod tests {
         assert!(!feed(&mut auto, HOLD_MIN, &good));
         assert!(!feed(&mut auto, SETTLED, &good));
         assert!(feed(&mut auto, 3, &bad));
-        assert!(!feed(&mut auto, HOLD_MIN, &good), "back to the short hold-down");
+        assert!(
+            !feed(&mut auto, HOLD_MIN, &good),
+            "back to the short hold-down"
+        );
     }
 
     #[test]

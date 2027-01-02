@@ -34,7 +34,10 @@ pub fn report(available: bool, reach: Reach, links: &[LinkRow]) -> Availability 
         .collect();
     let mut rtts: Vec<Duration> = direct.iter().map(|l| l.rtt).collect();
     rtts.sort();
-    let median = rtts.get(rtts.len() / 2).copied().unwrap_or(Duration::from_secs(1));
+    let median = rtts
+        .get(rtts.len() / 2)
+        .copied()
+        .unwrap_or(Duration::from_secs(1));
     let upload: u64 = links.iter().filter_map(|l| l.up_kbps).map(u64::from).sum();
     let reachable = match reach {
         Reach {

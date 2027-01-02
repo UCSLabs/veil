@@ -68,10 +68,15 @@ async fn a_cancelled_send_resets_its_stream_and_leaves_the_link_usable() {
     // The peer now reads: the cancelled frame is lost whole, and a later frame still arrives.
     link.send_frame(2, b"small").await.unwrap();
     let mut frames = FrameReader::new(&peer);
-    let (id, sealed) = tokio::time::timeout(Duration::from_secs(5), frames.recv()).await.unwrap().unwrap();
+    let (id, sealed) = tokio::time::timeout(Duration::from_secs(5), frames.recv())
+        .await
+        .unwrap()
+        .unwrap();
     assert_eq!((id, sealed.as_slice()), (2, &b"small"[..]));
     assert!(
-        tokio::time::timeout(Duration::from_millis(300), frames.recv()).await.is_err(),
+        tokio::time::timeout(Duration::from_millis(300), frames.recv())
+            .await
+            .is_err(),
         "no partial frame follows"
     );
 }

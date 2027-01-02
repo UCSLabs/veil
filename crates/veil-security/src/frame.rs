@@ -78,7 +78,8 @@ fn derive(epoch_secret: &[u8; 32], kid: u64) -> Result<KeyMaterial, SecurityErro
     let mut salt = [0u8; 12];
     hk.expand_multi_info(&[b"salt", &kid_bytes], &mut salt)
         .map_err(|_| SecurityError::BadKey)?;
-    let cipher = ChaCha20Poly1305::new_from_slice(key.as_ref()).map_err(|_| SecurityError::BadKey)?;
+    let cipher =
+        ChaCha20Poly1305::new_from_slice(key.as_ref()).map_err(|_| SecurityError::BadKey)?;
     Ok(KeyMaterial { cipher, salt })
 }
 
@@ -132,7 +133,11 @@ pub struct FrameSender {
 }
 
 impl FrameSender {
-    pub fn new(epoch_secret: &[u8; 32], epoch: u64, sender_index: u32) -> Result<Self, SecurityError> {
+    pub fn new(
+        epoch_secret: &[u8; 32],
+        epoch: u64,
+        sender_index: u32,
+    ) -> Result<Self, SecurityError> {
         let kid = key_id(epoch, sender_index)?;
         Ok(Self {
             kid,
@@ -226,7 +231,11 @@ impl ReplayWindow {
             }
             Some(highest) if counter > highest => {
                 let shift = counter - highest;
-                self.seen = if shift >= WINDOW { 0 } else { self.seen << shift };
+                self.seen = if shift >= WINDOW {
+                    0
+                } else {
+                    self.seen << shift
+                };
                 self.seen |= 1;
                 self.highest = Some(counter);
             }
@@ -465,8 +474,14 @@ mod tests {
         let mut rx = FrameReceiver::new(&SECRET, 0).unwrap();
         let mut packet = tx.encrypt(b"frame").unwrap();
         packet[ID_LEN] = 0x80;
-        assert!(matches!(rx.decrypt(&packet), Err(SecurityError::Malformed(_))));
-        assert_eq!(frame_layer(&tx.encrypt(b"audio").unwrap()).unwrap(), Layer::BASE);
+        assert!(matches!(
+            rx.decrypt(&packet),
+            Err(SecurityError::Malformed(_))
+        ));
+        assert_eq!(
+            frame_layer(&tx.encrypt(b"audio").unwrap()).unwrap(),
+            Layer::BASE
+        );
     }
 
     #[test]

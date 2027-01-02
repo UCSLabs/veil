@@ -50,7 +50,12 @@ fn run(program: &str, args: &[&std::ffi::OsStr]) -> Result<(), String> {
         return Ok(());
     }
     let stderr = String::from_utf8_lossy(&output.stderr);
-    let why = stderr.lines().rev().find(|l| !l.trim().is_empty()).unwrap_or("").trim();
+    let why = stderr
+        .lines()
+        .rev()
+        .find(|l| !l.trim().is_empty())
+        .unwrap_or("")
+        .trim();
     Err(format!("{program} failed ({}): {why}", output.status))
 }
 
@@ -99,12 +104,20 @@ fn stage(dmg: &Path, staged: &Path) -> Result<(), String> {
         ],
     )?;
     // ditto keeps the code signature, symbolic links and permissions.
-    let copied = run("/usr/bin/ditto", &[mount.join("Veil.app").as_os_str(), staged.as_os_str()]);
-    let _ = run("/usr/bin/hdiutil", &["detach".as_ref(), "-force".as_ref(), mount.as_os_str()]);
+    let copied = run(
+        "/usr/bin/ditto",
+        &[mount.join("Veil.app").as_os_str(), staged.as_os_str()],
+    );
+    let _ = run(
+        "/usr/bin/hdiutil",
+        &["detach".as_ref(), "-force".as_ref(), mount.as_os_str()],
+    );
     let _ = std::fs::remove_dir_all(work);
     copied.map_err(|e| {
         let _ = std::fs::remove_dir_all(staged);
-        let folder = staged.parent().map_or_else(String::new, |p| p.display().to_string());
+        let folder = staged
+            .parent()
+            .map_or_else(String::new, |p| p.display().to_string());
         format!("cannot write to {folder} ({e})")
     })
 }

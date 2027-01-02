@@ -72,11 +72,7 @@ pub(super) async fn act(
 }
 
 /// Carries out moderators' checked requests, then tells moderators who waits now.
-pub(super) async fn carry_out(
-    host: &HostHandle,
-    session: &mut Session,
-    knocks: &mut Knocks,
-) {
+pub(super) async fn carry_out(host: &HostHandle, session: &mut Session, knocks: &mut Knocks) {
     for request in session.take_requests() {
         match request {
             Moderation::Admit(device) | Moderation::Decline(device) => {

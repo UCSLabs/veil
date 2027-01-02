@@ -341,7 +341,11 @@ mod tests {
     async fn silent_udp_endpoint_reports_uncertain_no_reply_evidence() {
         let silent = std::net::UdpSocket::bind("127.0.0.1:0").expect("silent UDP endpoint");
         let node = Node::bind_any(&Identity::generate(), 0).expect("client");
-        let server = format!("{}@{}", veil_net::node_addr::key_text(&Identity::generate().public()), silent.local_addr().expect("address"));
+        let server = format!(
+            "{}@{}",
+            veil_net::node_addr::key_text(&Identity::generate().public()),
+            silent.local_addr().expect("address")
+        );
         let row = check_server(&node, "Rendezvous", server.parse().expect("server name")).await;
         assert_eq!(row.issue, Some(crate::diagnostics::Problem::NoUdpReply));
         assert!(row.detail.contains("does not prove"));
@@ -353,7 +357,10 @@ mod tests {
         use crate::diagnostics::{State, Step};
         let mut checker = Checker::default();
         checker.result = Some(vec![row("Rendezvous", Outcome::Passed, "verified")]);
-        checker.config = Some(NetConfig { local_only: true, ..Default::default() });
+        checker.config = Some(NetConfig {
+            local_only: true,
+            ..Default::default()
+        });
         let snapshot = checker.snapshot().expect("completed check");
         assert!(snapshot.report.scope.local_only);
         assert_eq!(snapshot.report.steps[Step::Helper as usize], State::Passed);

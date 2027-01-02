@@ -14,11 +14,11 @@
 //!   `LocalFree`, so an opened secret does not linger in freed memory.
 
 use windows::Win32::Foundation::{HLOCAL, LocalFree};
-use zeroize::Zeroize;
 use windows::Win32::Security::Cryptography::{
     CRYPT_INTEGER_BLOB, CRYPTPROTECT_UI_FORBIDDEN, CryptProtectData, CryptUnprotectData,
 };
 use windows::core::PCWSTR;
+use zeroize::Zeroize;
 
 use crate::MediaError;
 

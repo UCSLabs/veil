@@ -165,7 +165,15 @@ mod tests {
         let (host, next, successor, third, epoch) = handed();
         let sealed = contact(&next, epoch, None);
         assert_eq!(
-            decide(&successor, host.public(), ROOM, next.public(), epoch, &sealed, false),
+            decide(
+                &successor,
+                host.public(),
+                ROOM,
+                next.public(),
+                epoch,
+                &sealed,
+                false
+            ),
             Next::TakeOver
         );
         let me = Identity::generate().public();

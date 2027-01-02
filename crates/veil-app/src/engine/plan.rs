@@ -241,12 +241,10 @@ fn routed_ip() -> Option<IpAddr> {
 /// Connection if offline hotspots with virtual adapters turn out to be common.
 fn fallback_ip(candidates: &[IpAddr]) -> Option<IpAddr> {
     let v4 = || {
-        candidates
-            .iter()
-            .filter_map(|ip| match ip {
-                IpAddr::V4(v4) if !v4.is_loopback() && !v4.is_unspecified() => Some(*v4),
-                _ => None,
-            })
+        candidates.iter().filter_map(|ip| match ip {
+            IpAddr::V4(v4) if !v4.is_loopback() && !v4.is_unspecified() => Some(*v4),
+            _ => None,
+        })
     };
     v4().find(|ip| ip.is_private())
         .or_else(|| v4().next())
@@ -262,7 +260,13 @@ pub fn advertised(
     lan: Option<IpAddr>,
     port: u16,
 ) -> Vec<SocketAddr> {
-    advertised_with_candidates(config, v6, lan, port, &veil_net::local::local_candidates(port))
+    advertised_with_candidates(
+        config,
+        v6,
+        lan,
+        port,
+        &veil_net::local::local_candidates(port),
+    )
 }
 
 fn advertised_with_candidates(
@@ -408,8 +412,14 @@ mod tests {
         });
         assert!(config.local_only);
         assert!(!config.open_port);
-        assert!(config.relay_only, "Local only never turns Hide my address off");
-        assert!(config.conflict().is_some(), "the pair stops the call instead");
+        assert!(
+            config.relay_only,
+            "Local only never turns Hide my address off"
+        );
+        assert!(
+            config.conflict().is_some(),
+            "the pair stops the call instead"
+        );
         assert!(
             config.rendezvous.is_none()
                 && config.forwarder.is_none()
@@ -424,9 +434,15 @@ mod tests {
             .iter()
             .map(|ip| ip.parse().unwrap())
             .collect();
-        assert_eq!(super::fallback_ip(&ips), Some("192.168.1.139".parse().unwrap()));
+        assert_eq!(
+            super::fallback_ip(&ips),
+            Some("192.168.1.139".parse().unwrap())
+        );
         let only_link_local: Vec<IpAddr> = vec!["169.254.1.2".parse().unwrap()];
-        assert_eq!(super::fallback_ip(&only_link_local), Some(only_link_local[0]));
+        assert_eq!(
+            super::fallback_ip(&only_link_local),
+            Some(only_link_local[0])
+        );
         assert_eq!(super::fallback_ip(&["::1".parse().unwrap()]), None);
     }
 

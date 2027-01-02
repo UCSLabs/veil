@@ -363,7 +363,10 @@ impl MediaSession {
         ticket: &[u8],
     ) -> Vec<(PublicId, CallError)> {
         if self.relay_only {
-            return vec![(addr.key, CallError::Plan("this forwarding path cannot preserve Hide my address"))];
+            return vec![(
+                addr.key,
+                CallError::Plan("this forwarding path cannot preserve Hide my address"),
+            )];
         }
         // Keep the current routes and their introduction permissions while trying the new
         // forwarder. An unreachable or refusing forwarder must not destroy a working mesh.

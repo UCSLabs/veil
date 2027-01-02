@@ -23,8 +23,8 @@ use std::collections::HashSet;
 use std::net::SocketAddr;
 
 use serde::{Deserialize, Serialize};
-use veil_net::NodeAddr;
 use veil_forward::RosterTicket;
+use veil_net::NodeAddr;
 use veil_net::control::MAX_CONTROL_LEN;
 use veil_rendezvous::room_tag;
 use veil_security::{Identity, PublicId};
@@ -82,13 +82,16 @@ impl CallPlan {
                 let [forwarder] = forwarders.as_slice() else {
                     return Err(CallError::Plan("cascaded forwarders are not supported yet"));
                 };
-                if directory.members.keys().any(|id| home.get(id) != Some(forwarder)) {
+                if directory
+                    .members
+                    .keys()
+                    .any(|id| home.get(id) != Some(forwarder))
+                {
                     return Err(CallError::Plan("the plan gives a participant no forwarder"));
                 }
-                let addr = directory
-                    .forwarders
-                    .get(forwarder)
-                    .ok_or(CallError::Plan("the plan's forwarder is not in the directory"))?;
+                let addr = directory.forwarders.get(forwarder).ok_or(CallError::Plan(
+                    "the plan's forwarder is not in the directory",
+                ))?;
                 let ticket = RosterTicket {
                     room_tag: room_tag(&room_id),
                     host: host.public(),
@@ -147,7 +150,10 @@ impl CallPlan {
                     .any(|m| m.device == *me && !m.addrs.is_empty()),
             },
             Layout::Forwarded { key, addr, ticket } => Routes::Forwarder {
-                addr: NodeAddr { key: *key, addr: *addr },
+                addr: NodeAddr {
+                    key: *key,
+                    addr: *addr,
+                },
                 ticket: ticket.clone(),
             },
         })
@@ -297,11 +303,22 @@ mod tests {
         let directory = Directory {
             me: NodeId(0),
             members: (0..2u8)
-                .map(|i| (NodeId(i.into()), Peer { device: PublicId([i; 32]), addrs: Vec::new() }))
+                .map(|i| {
+                    (
+                        NodeId(i.into()),
+                        Peer {
+                            device: PublicId([i; 32]),
+                            addrs: Vec::new(),
+                        },
+                    )
+                })
                 .collect(),
             forwarders: BTreeMap::from([(
                 NodeId(9),
-                NodeAddr { key: PublicId([0xF0; 32]), addr: "192.0.2.9:4433".parse().unwrap() },
+                NodeAddr {
+                    key: PublicId([0xF0; 32]),
+                    addr: "192.0.2.9:4433".parse().unwrap(),
+                },
             )]),
         };
         let homed = |ids: &[u32]| Plan::Forwarded {

@@ -221,7 +221,9 @@ mod tests {
 
     #[test]
     fn an_ipv6_pinhole_asks_from_and_for_the_public_address() {
-        let me: Ipv6Addr = "2a00:23c5:1234:5600::1".parse().unwrap_or(Ipv6Addr::LOCALHOST);
+        let me: Ipv6Addr = "2a00:23c5:1234:5600::1"
+            .parse()
+            .unwrap_or(Ipv6Addr::LOCALHOST);
         let req = Request {
             client: me.into(),
             ..request()

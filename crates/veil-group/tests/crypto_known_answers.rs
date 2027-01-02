@@ -35,24 +35,50 @@ const SUITE: HpkeConfig = HpkeConfig(
 fn hash_family_is_fixed() {
     let c = VeilCrypto::new().unwrap();
     let prk = c.hkdf_extract(HashType::Sha2_256, b"salt", b"ikm").unwrap();
-    let okm = c.hkdf_expand(HashType::Sha2_256, prk.as_slice(), b"info", 42).unwrap();
+    let okm = c
+        .hkdf_expand(HashType::Sha2_256, prk.as_slice(), b"info", 42)
+        .unwrap();
     let mac = c.hmac(HashType::Sha2_256, b"key", b"message").unwrap();
     let digest = c.hash(HashType::Sha2_256, b"veil").unwrap();
-    assert_eq!(hex(prk.as_slice()), "6c1a16bbfd2d010d2b2508af08a0cfb6a6f8445e71e209e4daabbe6d1bebf402");
-    assert_eq!(hex(okm.as_slice()), "fe8f9615d2374c0d17f77d1aeaf408c2e75fe0466073d0def23c733e2f862dfd6814c9254418fa112fe8");
-    assert_eq!(hex(mac.as_slice()), "6e9ef29b75fffc5b7abae527d58fdadb2fe42e7219011976917343065f58ed4a");
-    assert_eq!(hex(&digest), "01979b66ee1794c473f53cafff0889e714aac28b2515e3572072424b919634f3");
+    assert_eq!(
+        hex(prk.as_slice()),
+        "6c1a16bbfd2d010d2b2508af08a0cfb6a6f8445e71e209e4daabbe6d1bebf402"
+    );
+    assert_eq!(
+        hex(okm.as_slice()),
+        "fe8f9615d2374c0d17f77d1aeaf408c2e75fe0466073d0def23c733e2f862dfd6814c9254418fa112fe8"
+    );
+    assert_eq!(
+        hex(mac.as_slice()),
+        "6e9ef29b75fffc5b7abae527d58fdadb2fe42e7219011976917343065f58ed4a"
+    );
+    assert_eq!(
+        hex(&digest),
+        "01979b66ee1794c473f53cafff0889e714aac28b2515e3572072424b919634f3"
+    );
 }
 
 #[test]
 fn aead_is_fixed() {
     let c = VeilCrypto::new().unwrap();
     let sealed = c
-        .aead_encrypt(AeadType::ChaCha20Poly1305, &[9; 32], b"plain", &[8; 12], b"aad")
+        .aead_encrypt(
+            AeadType::ChaCha20Poly1305,
+            &[9; 32],
+            b"plain",
+            &[8; 12],
+            b"aad",
+        )
         .unwrap();
     assert_eq!(hex(&sealed), "c5b7597c0d2e638bcb13dcc9a4f150a8927a5e10ee");
     let opened = c
-        .aead_decrypt(AeadType::ChaCha20Poly1305, &[9; 32], &sealed, &[8; 12], b"aad")
+        .aead_decrypt(
+            AeadType::ChaCha20Poly1305,
+            &[9; 32],
+            &sealed,
+            &[8; 12],
+            b"aad",
+        )
         .unwrap();
     assert_eq!(opened, b"plain");
 }
@@ -61,14 +87,20 @@ fn aead_is_fixed() {
 fn signature_is_fixed() {
     let c = VeilCrypto::new().unwrap();
     let sig = c.sign(SignatureScheme::ED25519, b"data", &[1; 32]).unwrap();
-    assert_eq!(hex(&sig), "2363f3b196876e83b08fd6a9d1718c462c2af748bfadc1154acf950350181e94031bbab04afb4deb379074dde649f97b91271544dfea2e4f1465337cbb67280c");
+    assert_eq!(
+        hex(&sig),
+        "2363f3b196876e83b08fd6a9d1718c462c2af748bfadc1154acf950350181e94031bbab04afb4deb379074dde649f97b91271544dfea2e4f1465337cbb67280c"
+    );
 }
 
 #[test]
 fn hpke_key_derivation_is_fixed() {
     let c = VeilCrypto::new().unwrap();
     let pair = c.derive_hpke_keypair(SUITE, &[7; 32]).unwrap();
-    assert_eq!(hex(&pair.public), "5fd47633b5e43fca7bad1bfbe424feacb175d9d4d4a30f166dbd30636f0b446b");
+    assert_eq!(
+        hex(&pair.public),
+        "5fd47633b5e43fca7bad1bfbe424feacb175d9d4d4a30f166dbd30636f0b446b"
+    );
     // hpke 0.15 stores the private key clamped, as RFC 9180 section 7.1.2 asks. hpke 0.13
     // stored the same scalar unclamped (`UNCLAMPED_PRIVATE`). X25519 clamps on use, so both
     // encodings are the same key: same public key, and both open the same ciphertexts (see
@@ -111,7 +143,9 @@ fn hpke_open_and_export_are_fixed() {
         kem_output: unhex(SEALED_KEM).into(),
         ciphertext: unhex(SEALED_CT).into(),
     };
-    let opened = c.hpke_open(SUITE, &sealed, &pair.private, b"info", b"aad").unwrap();
+    let opened = c
+        .hpke_open(SUITE, &sealed, &pair.private, b"info", b"aad")
+        .unwrap();
     assert_eq!(opened, b"hello");
     let secret = c
         .hpke_setup_receiver_and_export(SUITE, &unhex(EXPORT_ENC), &pair.private, b"i", b"ctx", 32)

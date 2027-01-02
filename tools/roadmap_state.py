@@ -98,9 +98,9 @@ def locked(path):
                     import fcntl
                     fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
                 break
-            except OSError:
+            except OSError as error:
                 if time.monotonic() > deadline:
-                    raise TimeoutError('Another roadmap writer holds the state lock; retry')
+                    raise TimeoutError('Another roadmap writer holds the state lock; retry') from error
                 time.sleep(.05)
         try:
             yield

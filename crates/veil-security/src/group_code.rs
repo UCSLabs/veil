@@ -182,7 +182,11 @@ mod tests {
         let checks = check_group(&n, &a, 7, &chat);
         assert_eq!(
             checks,
-            vec![GroupCheck::OwnCode, GroupCheck::Match(b), GroupCheck::Match(c)]
+            vec![
+                GroupCheck::OwnCode,
+                GroupCheck::Match(b),
+                GroupCheck::Match(c)
+            ]
         );
     }
 

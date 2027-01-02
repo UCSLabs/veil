@@ -17,7 +17,10 @@ fn windows_resources() {
     res.set("ProductName", "Veil")
         .set("FileDescription", "Veil probe: test client")
         .set("CompanyName", "Veil")
-        .set("LegalCopyright", "Copyright (c) the Veil authors. MIT OR Apache-2.0.")
+        .set(
+            "LegalCopyright",
+            "Copyright (c) the Veil authors. MIT OR Apache-2.0.",
+        )
         .set("OriginalFilename", "veil-probe.exe")
         .set("InternalName", "veil-probe");
     if let Err(e) = res.compile() {

@@ -334,16 +334,17 @@ impl Snapshot {
     pub fn problem(&self) -> Option<Problem> {
         // A capture problem says more than a missing Way in, which the host may have chosen.
         let found = self.report.problem.filter(|p| !p.way_in());
-        found.or_else(|| {
-            if [self.camera, self.microphone].contains(&Capture::PermissionDenied) {
-                Some(Problem::PermissionDenied)
-            } else if [self.camera, self.microphone].contains(&Capture::Unavailable) {
-                Some(Problem::DeviceUnavailable)
-            } else {
-                None
-            }
-        })
-        .or(self.report.problem)
+        found
+            .or_else(|| {
+                if [self.camera, self.microphone].contains(&Capture::PermissionDenied) {
+                    Some(Problem::PermissionDenied)
+                } else if [self.camera, self.microphone].contains(&Capture::Unavailable) {
+                    Some(Problem::DeviceUnavailable)
+                } else {
+                    None
+                }
+            })
+            .or(self.report.problem)
     }
     pub fn media_label(&self) -> &'static str {
         if self.peers.is_empty() {

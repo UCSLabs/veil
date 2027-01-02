@@ -108,7 +108,12 @@ impl Subscriptions {
 
     /// Whether this receiver gets `sender`'s frame in `layer`, and whether `sender` should be
     /// asked again for the keyframe a raise still waits for.
-    pub(crate) fn pass_at(&mut self, sender: &PublicId, layer: Layer, now: Instant) -> (bool, bool) {
+    pub(crate) fn pass_at(
+        &mut self,
+        sender: &PublicId,
+        layer: Layer,
+        now: Instant,
+    ) -> (bool, bool) {
         self.gates
             .get_mut(sender)
             .map_or((true, false), |gate| gate.pass(layer, now))
@@ -152,10 +157,19 @@ mod tests {
     #[test]
     fn raising_waits_for_a_keyframe() {
         let mut subs = Subscriptions::default();
-        assert!(subs.update(&[(ALICE, Wanted::THUMB)]).is_empty(), "lowering needs no keyframe");
+        assert!(
+            subs.update(&[(ALICE, Wanted::THUMB)]).is_empty(),
+            "lowering needs no keyframe"
+        );
         assert_eq!(subs.update(&[(ALICE, Wanted::ALL)]), [ALICE]);
-        assert!(!subs.pass(&ALICE, layer(2, 0, false)), "mid group of pictures");
-        assert!(subs.pass(&ALICE, layer(0, 0, true)), "key picture, base layer");
+        assert!(
+            !subs.pass(&ALICE, layer(2, 0, false)),
+            "mid group of pictures"
+        );
+        assert!(
+            subs.pass(&ALICE, layer(0, 0, true)),
+            "key picture, base layer"
+        );
         assert!(subs.pass(&ALICE, layer(2, 0, true)));
         assert!(subs.pass(&ALICE, layer(2, 3, false)));
     }
@@ -166,24 +180,63 @@ mod tests {
         subs.update(&[(ALICE, Wanted::THUMB)]);
         assert_eq!(subs.update(&[(ALICE, Wanted::ALL)]), [ALICE], "first ask");
         let t0 = Instant::now();
-        assert_eq!(subs.pass_at(&ALICE, Layer::BASE, t0), (true, false), "the clock starts");
-        let soon = t0 + ASK_AGAIN - Duration::from_millis(1);
+        assert_eq!(
+            subs.pass_at(&ALICE, Layer::BASE, t0),
+            (true, false),
+            "the clock starts"
+        );
+        let soon = (t0 + ASK_AGAIN)
+            .checked_sub(Duration::from_millis(1))
+            .unwrap();
         assert_eq!(subs.pass_at(&ALICE, Layer::BASE, soon), (true, false));
         let later = t0 + ASK_AGAIN;
-        assert_eq!(subs.pass_at(&ALICE, Layer::BASE, later), (true, true), "first ask lost");
-        assert_eq!(subs.pass_at(&ALICE, Layer::BASE, later), (true, false), "once per interval");
-        assert_eq!(subs.pass_at(&ALICE, layer(2, 0, true), later), (true, false), "raised");
+        assert_eq!(
+            subs.pass_at(&ALICE, Layer::BASE, later),
+            (true, true),
+            "first ask lost"
+        );
+        assert_eq!(
+            subs.pass_at(&ALICE, Layer::BASE, later),
+            (true, false),
+            "once per interval"
+        );
+        assert_eq!(
+            subs.pass_at(&ALICE, layer(2, 0, true), later),
+            (true, false),
+            "raised"
+        );
         let much_later = later + ASK_AGAIN * 4;
-        assert_eq!(subs.pass_at(&ALICE, layer(2, 3, false), much_later), (true, false));
+        assert_eq!(
+            subs.pass_at(&ALICE, layer(2, 3, false), much_later),
+            (true, false)
+        );
     }
 
     #[test]
     fn a_mixed_change_lowers_now_and_raises_at_the_keyframe() {
         let mut subs = Subscriptions::default();
-        subs.update(&[(ALICE, Wanted { spatial: 0, temporal: 3 })]);
-        subs.update(&[(ALICE, Wanted { spatial: 2, temporal: 0 })]);
-        assert!(!subs.pass(&ALICE, layer(0, 1, false)), "temporal lowered at once");
-        assert!(!subs.pass(&ALICE, layer(1, 0, false)), "spatial raise not yet");
+        subs.update(&[(
+            ALICE,
+            Wanted {
+                spatial: 0,
+                temporal: 3,
+            },
+        )]);
+        subs.update(&[(
+            ALICE,
+            Wanted {
+                spatial: 2,
+                temporal: 0,
+            },
+        )]);
+        assert!(
+            !subs.pass(&ALICE, layer(0, 1, false)),
+            "temporal lowered at once"
+        );
+        assert!(
+            !subs.pass(&ALICE, layer(1, 0, false)),
+            "spatial raise not yet"
+        );
         assert!(subs.pass(&ALICE, layer(0, 0, true)));
         assert!(subs.pass(&ALICE, layer(1, 0, false)));
         assert!(!subs.pass(&ALICE, layer(1, 1, false)));
@@ -192,7 +245,13 @@ mod tests {
     #[test]
     fn out_of_range_requests_are_clamped() {
         let mut subs = Subscriptions::default();
-        subs.update(&[(ALICE, Wanted { spatial: 200, temporal: 200 })]);
+        subs.update(&[(
+            ALICE,
+            Wanted {
+                spatial: 200,
+                temporal: 200,
+            },
+        )]);
         assert!(subs.pass(&ALICE, layer(2, 3, false)));
         assert_eq!(subs.gates[&ALICE].pending, None);
     }
@@ -209,6 +268,9 @@ mod tests {
             .collect();
         subs.update(&many);
         assert_eq!(subs.gates.len(), MAX_SUBSCRIPTIONS);
-        assert!(subs.pass(&many[MAX_SUBSCRIPTIONS].0, layer(2, 0, false)), "ignored entry stays open");
+        assert!(
+            subs.pass(&many[MAX_SUBSCRIPTIONS].0, layer(2, 0, false)),
+            "ignored entry stays open"
+        );
     }
 }

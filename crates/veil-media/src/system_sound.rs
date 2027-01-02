@@ -29,19 +29,19 @@ use std::time::{Duration, Instant};
 use crate::MediaError;
 use crate::audio::AudioSettings;
 
-#[cfg(any(target_os = "linux", test))]
-pub mod graph;
 #[cfg(target_os = "android")]
 mod android;
+#[cfg(any(target_os = "linux", test))]
+pub mod graph;
 #[cfg(target_os = "linux")]
 mod linux;
 
-#[cfg(target_os = "android")]
-pub use android::PhoneSound as SystemSound;
 #[cfg(target_os = "macos")]
 pub use crate::ffi::macos::SckAudio as SystemSound;
 #[cfg(windows)]
 pub use crate::ffi::windows::LoopbackCapture as SystemSound;
+#[cfg(target_os = "android")]
+pub use android::PhoneSound as SystemSound;
 #[cfg(target_os = "linux")]
 pub use linux::PipeWireSound as SystemSound;
 
@@ -71,7 +71,12 @@ pub fn support() -> Support {
     return linux::support();
     #[cfg(target_os = "android")]
     return android::support();
-    #[cfg(not(any(windows, target_os = "macos", target_os = "linux", target_os = "android")))]
+    #[cfg(not(any(
+        windows,
+        target_os = "macos",
+        target_os = "linux",
+        target_os = "android"
+    )))]
     Support::Unavailable("Not available on this device")
 }
 

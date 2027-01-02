@@ -8,13 +8,13 @@
 //! strength are `effects.rs`.
 
 pub(crate) mod bento;
-pub(crate) mod cover;
 pub mod call;
 pub mod call_menus;
 pub mod call_top;
 pub mod chat_panel;
 pub mod connection;
 pub mod controls;
+pub(crate) mod cover;
 pub mod dialog;
 pub mod effects;
 pub mod firewall_note;
@@ -27,10 +27,10 @@ pub mod panels;
 pub mod person_menu;
 pub mod prejoin;
 pub mod security_panel;
-pub mod verify_ask;
 pub mod share;
 pub mod share_bar;
 pub mod share_sound;
 pub(crate) mod speaker;
 pub mod stats;
 pub mod swatches;
+pub mod verify_ask;

@@ -85,7 +85,7 @@ impl SoundState {
     }
 
     /// The gain for the next frame: the level, or nothing while muted.
-        fn gain(&self) -> f32 {
+    fn gain(&self) -> f32 {
         if self.muted() { 0.0 } else { self.level() }
     }
 }

@@ -12,7 +12,7 @@ use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use rand_core::CryptoRng;
 use serde::{Deserialize, Serialize};
 
-use crate::{SecurityError, Identity, PublicId};
+use crate::{Identity, PublicId, SecurityError};
 
 pub const PREFIX: &str = "veil:";
 pub const VERSION: u8 = 1;

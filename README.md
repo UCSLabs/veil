@@ -150,7 +150,7 @@ longest side. 4K60, forwarder cascades and enterprise identity/policy are future
 
 ## Build from source
 
-You need Rust 1.98.1. Windows, Linux and macOS builds are supported; Linux needs the
+You need Rust 1.100.1. Windows, Linux and macOS builds are supported; Linux needs the
 development packages listed in [CI](.github/workflows/ci.yml). Real-device coverage varies
 by platform: see [TRANSPARENCY.md](docs/TRANSPARENCY.md#7-not-yet-tested).
 

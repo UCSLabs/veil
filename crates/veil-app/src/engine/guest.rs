@@ -304,7 +304,9 @@ pub async fn run(
             Next::Flow(flow) => flow,
             Next::Event(MemberEvent::HandoverOffer { request, epoch }) => {
                 let room = invite.room_id;
-                handover.offered(&identity, &config, &call, room, request, epoch, &member).await;
+                handover
+                    .offered(&identity, &config, &call, room, request, epoch, &member)
+                    .await;
                 Flow::Stay
             }
             Next::Event(MemberEvent::Promoted(promotion)) => {
@@ -326,17 +328,27 @@ pub async fn run(
                 return hosting.run(&mut commands).await;
             }
             Next::Event(MemberEvent::HostChanging { host, relay, ask }) => {
-                handover.changing(host, relay, ask, &call, &member, &mut session, &shared).await;
+                handover
+                    .changing(host, relay, ask, &call, &member, &mut session, &shared)
+                    .await;
                 Flow::Stay
             }
             Next::Event(MemberEvent::HostChanged(host)) => {
                 let name = session.name_for(&host);
                 crate::note!("call: {} is the host now", super::short(&host));
-                shared.update(|view| view.handover.notice = Some(format!("{name} is now the host.")));
+                shared
+                    .update(|view| view.handover.notice = Some(format!("{name} is now the host.")));
                 Flow::Stay
             }
             Next::Event(event) => {
-                on_event(event, &mut session, &mut member.events, &mut commands, &mut held).await?
+                on_event(
+                    event,
+                    &mut session,
+                    &mut member.events,
+                    &mut commands,
+                    &mut held,
+                )
+                .await?
             }
         };
         if flow == Flow::Leave {

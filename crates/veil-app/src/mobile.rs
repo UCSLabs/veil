@@ -339,7 +339,13 @@ pub fn call(view: &mut CallView, app: &mut VeilApp, ui: &mut egui::Ui) -> bool {
                         .id_salt(page_id)
                         .auto_shrink([false, false])
                         .show(ui, |ui| {
-                            panels::mobile_content(view, &app.media.playback(), ui, panel, Instant::now())
+                            panels::mobile_content(
+                                view,
+                                &app.media.playback(),
+                                ui,
+                                panel,
+                                Instant::now(),
+                            )
                         });
                 }
                 return;

@@ -239,7 +239,14 @@ impl CallNode {
         invite: &Invite,
         rendezvous: Option<NodeAddr>,
     ) -> Self {
-        Self::start_guest(identity, node, invite, rendezvous.map(RelayAddrs::from), None).await
+        Self::start_guest(
+            identity,
+            node,
+            invite,
+            rendezvous.map(RelayAddrs::from),
+            None,
+        )
+        .await
     }
 
     async fn start_guest(

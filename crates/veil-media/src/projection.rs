@@ -182,7 +182,10 @@ mod tests {
         let mut huge = vec![0; MAX_FRAME_BYTES + 1];
         huge[..4].copy_from_slice(&[0x80, 0x07, 0x38, 0x04]);
         assert!(unpack_frame(huge).is_err());
-        assert!(unpack_frame(packed(1_920, 1_080, MAX_PIXELS)).is_ok(), "the cap fits");
+        assert!(
+            unpack_frame(packed(1_920, 1_080, MAX_PIXELS)).is_ok(),
+            "the cap fits"
+        );
     }
 
     #[test]

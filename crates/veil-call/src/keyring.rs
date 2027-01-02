@@ -27,8 +27,8 @@
 
 use std::time::{Duration, Instant};
 
-use veil_security::{PublicId, SecurityError};
 use veil_security::frame::{BINDING_LEN, FrameReceiver, HEADER_LEN};
+use veil_security::{PublicId, SecurityError};
 
 use crate::app_msg::{AppError, AppMessage};
 
@@ -91,7 +91,11 @@ fn frame_sender(packet: &[u8]) -> Option<u32> {
 
 impl KeyRing {
     /// `roster` is the epoch's leaf index and device key of every member (`EpochKeys::roster`).
-    pub fn new(epoch: u64, receiver: FrameReceiver, roster: impl IntoIterator<Item = (u32, PublicId)>) -> Self {
+    pub fn new(
+        epoch: u64,
+        receiver: FrameReceiver,
+        roster: impl IntoIterator<Item = (u32, PublicId)>,
+    ) -> Self {
         Self {
             current: Epoch {
                 epoch,
@@ -255,10 +259,16 @@ mod tests {
         let later = old_sender.encrypt(b"sealed long before").unwrap();
         ring.rotate(2, new_receiver, roster(&[1, 2, 3]), start);
 
-        assert_eq!(ring.open(&late, start + GRACE / 2).unwrap(), (3, b"sealed before the change".to_vec()));
+        assert_eq!(
+            ring.open(&late, start + GRACE / 2).unwrap(),
+            (3, b"sealed before the change".to_vec())
+        );
         let fresh = new_sender.encrypt(b"new epoch").unwrap();
         assert_eq!(ring.open(&fresh, start).unwrap().1, b"new epoch");
-        assert_eq!(ring.open(&later, start + GRACE), Err(SecurityError::UnknownKey));
+        assert_eq!(
+            ring.open(&later, start + GRACE),
+            Err(SecurityError::UnknownKey)
+        );
     }
 
     #[test]
@@ -297,7 +307,12 @@ mod tests {
         let injected = removed.encrypt(b"sealed after removal").unwrap();
         ring.rotate(2, r2, roster(&[1, 2]), now);
         assert_eq!(ring.open(&injected, now), Err(SecurityError::UnknownKey));
-        assert_eq!(ring.open(&stays.encrypt(b"new epoch").unwrap(), now).unwrap().1, b"new epoch");
+        assert_eq!(
+            ring.open(&stays.encrypt(b"new epoch").unwrap(), now)
+                .unwrap()
+                .1,
+            b"new epoch"
+        );
     }
 
     #[test]
@@ -319,8 +334,16 @@ mod tests {
         let binding = *old_sender.binding();
         let mut ring = KeyRing::new(1, old_receiver, [(3, PublicId([1; 32]))]);
         let packet = old_sender.encrypt(b"epoch one").unwrap();
-        ring.rotate(2, new_receiver, [(5, PublicId([1; 32])), (3, PublicId([2; 32]))], now);
-        assert_eq!(ring.signer(&packet, 3, now), Some((PublicId([1; 32]), binding)));
+        ring.rotate(
+            2,
+            new_receiver,
+            [(5, PublicId([1; 32])), (3, PublicId([2; 32]))],
+            now,
+        );
+        assert_eq!(
+            ring.signer(&packet, 3, now),
+            Some((PublicId([1; 32]), binding))
+        );
         assert_eq!(ring.signer(&packet, 4, now), None, "no such leaf");
         assert_eq!(ring.signer(&packet, 3, now + GRACE), None, "epoch closed");
     }

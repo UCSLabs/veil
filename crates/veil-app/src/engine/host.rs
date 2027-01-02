@@ -380,7 +380,11 @@ async fn next_router(router: &mut Option<Router>) -> Event {
 /// (+2), so a firewall can allow one small range. 0 (any free port) when the call port is not
 /// fixed or the range would pass 65535.
 fn next_port(call: u16, by: u16) -> u16 {
-    if call == 0 { 0 } else { call.checked_add(by).unwrap_or(0) }
+    if call == 0 {
+        0
+    } else {
+        call.checked_add(by).unwrap_or(0)
+    }
 }
 
 #[derive(Clone, Copy)]
@@ -423,7 +427,10 @@ fn own_server(
         } else if dual {
             Node::bind_any(&identity, port)
         } else {
-            Node::bind(&identity, SocketAddr::new(Ipv4Addr::UNSPECIFIED.into(), port))
+            Node::bind(
+                &identity,
+                SocketAddr::new(Ipv4Addr::UNSPECIFIED.into(), port),
+            )
         }
     };
     let node = match bind(port) {
@@ -554,10 +561,12 @@ mod tests {
         let taken = std::net::UdpSocket::bind("0.0.0.0:0").unwrap();
         let port = taken.local_addr().unwrap().port();
         let host = Identity::generate();
-        let (addr, ..) = own_server(None, Own::Forwarder, &host, [0; 16], false, None, port).unwrap();
+        let (addr, ..) =
+            own_server(None, Own::Forwarder, &host, [0; 16], false, None, port).unwrap();
         assert_ne!(addr.addr.port(), port);
         drop(taken);
-        let (addr, ..) = own_server(None, Own::Forwarder, &host, [0; 16], false, None, port).unwrap();
+        let (addr, ..) =
+            own_server(None, Own::Forwarder, &host, [0; 16], false, None, port).unwrap();
         assert_eq!(addr.addr.port(), port, "free again: the fixed port is used");
     }
 

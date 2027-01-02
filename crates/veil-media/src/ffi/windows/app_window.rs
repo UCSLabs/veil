@@ -48,7 +48,11 @@ pub fn set_hidden_from_capture(title: &str, hidden: bool) -> bool {
     let Some(window) = own_window(title) else {
         return false;
     };
-    let affinity = if hidden { WDA_EXCLUDEFROMCAPTURE } else { WDA_NONE };
+    let affinity = if hidden {
+        WDA_EXCLUDEFROMCAPTURE
+    } else {
+        WDA_NONE
+    };
     // SAFETY: the window belongs to this process, as the call requires.
     unsafe { SetWindowDisplayAffinity(window, affinity) }.is_ok()
 }
@@ -59,8 +63,12 @@ pub fn is_app_window(id: u32) -> bool {
     let window = HWND(id as usize as *mut c_void);
     // SAFETY: both calls take a handle by value and only read window data. Windows checks the
     // handle and reports failure for one that is not, or is no longer, a window.
-    let (style, owner) =
-        unsafe { (GetWindowLongW(window, GWL_EXSTYLE), GetWindow(window, GW_OWNER)) };
+    let (style, owner) = unsafe {
+        (
+            GetWindowLongW(window, GWL_EXSTYLE),
+            GetWindow(window, GW_OWNER),
+        )
+    };
     is_app_style(WINDOW_EX_STYLE(style as u32), owner.is_ok())
 }
 

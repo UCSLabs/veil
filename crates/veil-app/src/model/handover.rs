@@ -137,7 +137,11 @@ mod tests {
         call.end_for_everyone();
         assert_eq!(
             call.outbox,
-            vec![Action::HandOver(Some(3)), Action::HandOver(None), Action::EndCall]
+            vec![
+                Action::HandOver(Some(3)),
+                Action::HandOver(None),
+                Action::EndCall
+            ]
         );
     }
 }

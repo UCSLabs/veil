@@ -45,9 +45,14 @@ pub(crate) struct DialBacks {
 impl DialBacks {
     /// Records that this node agreed to introduce itself to `peer`.
     pub fn agree(&mut self, peer: PublicId, now: Instant) {
-        self.agreed.retain(|_, at| now.duration_since(*at) < AGREED_FOR);
+        self.agreed
+            .retain(|_, at| now.duration_since(*at) < AGREED_FOR);
         if self.agreed.len() >= MAX_AGREED && !self.agreed.contains_key(&peer) {
-            let oldest = self.agreed.iter().min_by_key(|(_, at)| **at).map(|(key, _)| *key);
+            let oldest = self
+                .agreed
+                .iter()
+                .min_by_key(|(_, at)| **at)
+                .map(|(key, _)| *key);
             if let Some(oldest) = oldest {
                 self.agreed.remove(&oldest);
             }
@@ -59,10 +64,15 @@ impl DialBacks {
     /// agreement and counts as a dial-back.
     pub fn allow(&mut self, peer: PublicId, addrs: usize, now: Instant) -> bool {
         let agreed = self.agreed.remove(&peer);
-        if addrs > MAX_NOTICE_ADDRS || !agreed.is_some_and(|at| now.duration_since(at) < AGREED_FOR) {
+        if addrs > MAX_NOTICE_ADDRS || !agreed.is_some_and(|at| now.duration_since(at) < AGREED_FOR)
+        {
             return false;
         }
-        while self.recent.front().is_some_and(|(_, at)| now.duration_since(*at) >= WINDOW) {
+        while self
+            .recent
+            .front()
+            .is_some_and(|(_, at)| now.duration_since(*at) >= WINDOW)
+        {
             self.recent.pop_front();
         }
         if self.recent.len() >= MAX_IN_WINDOW || self.recent.iter().any(|(p, _)| *p == peer) {
@@ -213,7 +223,10 @@ mod tests {
         .map(parse)
         .collect();
         punch_targets(&mut addrs, Reach::Loopback);
-        assert_eq!(addrs, vec![parse("203.0.113.7:4433"), parse("[2001:db8::1]:4433")]);
+        assert_eq!(
+            addrs,
+            vec![parse("203.0.113.7:4433"), parse("[2001:db8::1]:4433")]
+        );
 
         let mut many = vec![parse("203.0.113.7:4433"); MAX_NOTICE_ADDRS + 3];
         punch_targets(&mut many, Reach::Internet);
@@ -239,15 +252,34 @@ mod tests {
             punch_targets(&mut addrs, helper);
             addrs.len()
         };
-        assert_eq!(kept(Reach::Internet), 1, "a public helper names public addresses only");
-        assert_eq!(kept(Reach::LocalNetwork), 5, "a LAN helper may name LAN addresses");
+        assert_eq!(
+            kept(Reach::Internet),
+            1,
+            "a public helper names public addresses only"
+        );
+        assert_eq!(
+            kept(Reach::LocalNetwork),
+            5,
+            "a LAN helper may name LAN addresses"
+        );
         assert_eq!(kept(Reach::Loopback), 8);
-        assert!(!is_shared("100.63.255.255".parse().unwrap_or(IpAddr::from([100, 64, 0, 0]))));
-        assert!(!is_shared("100.128.0.0".parse().unwrap_or(IpAddr::from([100, 64, 0, 0]))));
+        assert!(!is_shared(
+            "100.63.255.255"
+                .parse()
+                .unwrap_or(IpAddr::from([100, 64, 0, 0]))
+        ));
+        assert!(!is_shared(
+            "100.128.0.0"
+                .parse()
+                .unwrap_or(IpAddr::from([100, 64, 0, 0]))
+        ));
 
         let helper = |a: &[&str]| Reach::of_helper(&a.iter().map(|a| parse(a)).collect::<Vec<_>>());
         assert_eq!(helper(&["203.0.113.9:443"]), Reach::Internet);
-        assert_eq!(helper(&["203.0.113.9:443", "192.168.1.5:443"]), Reach::LocalNetwork);
+        assert_eq!(
+            helper(&["203.0.113.9:443", "192.168.1.5:443"]),
+            Reach::LocalNetwork
+        );
         assert_eq!(helper(&["127.0.0.1:443"]), Reach::Loopback);
         assert_eq!(helper(&[]), Reach::Internet);
     }

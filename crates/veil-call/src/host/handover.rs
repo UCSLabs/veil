@@ -74,7 +74,10 @@ enum Stage {
         reply: Reply,
     },
     /// Committed. Waiting for the new host's removal of this device.
-    Handed { successor: PublicId, until: Instant },
+    Handed {
+        successor: PublicId,
+        until: Instant,
+    },
     Done(PublicId),
 }
 
@@ -195,8 +198,7 @@ impl Actor {
             let _ = reply.send(Err(HandoverFailure::Busy));
             return;
         }
-        let mut order: VecDeque<PublicId> =
-            self.choices().into_iter().map(|c| c.device).collect();
+        let mut order: VecDeque<PublicId> = self.choices().into_iter().map(|c| c.device).collect();
         if let Some(pick) = pick
             && let Some(at) = order.iter().position(|d| *d == pick)
             && let Some(picked) = order.remove(at)
@@ -288,8 +290,7 @@ impl Actor {
             );
         }
         // Joiners waiting in this lobby cannot be admitted any more.
-        let members: HashSet<PublicId> =
-            self.group.members().into_iter().map(|(_, d)| d).collect();
+        let members: HashSet<PublicId> = self.group.members().into_iter().map(|(_, d)| d).collect();
         for joiner in self.lobby.seated() {
             if !members.contains(&joiner) {
                 self.refuse(&joiner, RefuseReason::HostChanged);

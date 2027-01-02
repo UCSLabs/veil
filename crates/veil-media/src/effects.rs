@@ -131,9 +131,16 @@ mod tests {
     #[test]
     fn mirror_flips_rows_and_keeps_padding_and_chroma_order() {
         // 4x2, stride 6: padding is 90 and 91 in luma, 92 and 93 in chroma.
-        let mut d = vec![1, 2, 3, 4, 90, 91, 5, 6, 7, 8, 90, 91, 10, 20, 30, 40, 92, 93];
+        let mut d = vec![
+            1, 2, 3, 4, 90, 91, 5, 6, 7, 8, 90, 91, 10, 20, 30, 40, 92, 93,
+        ];
         mirror(&mut d, 4, 2, 6);
-        assert_eq!(d, [4, 3, 2, 1, 90, 91, 8, 7, 6, 5, 90, 91, 30, 40, 10, 20, 92, 93]);
+        assert_eq!(
+            d,
+            [
+                4, 3, 2, 1, 90, 91, 8, 7, 6, 5, 90, 91, 30, 40, 10, 20, 92, 93
+            ]
+        );
         mirror(&mut d, 4, 2, 6);
         assert_eq!(d[..4], [1, 2, 3, 4], "twice gives the picture back");
     }

@@ -84,12 +84,22 @@ pub fn unseal(sealed: &[u8], label: &[u8]) -> Result<Vec<u8>, Unseal> {
 }
 
 // Never called: `CAN_SEAL` is false, so no key folder is given (keystore::key_dir).
-#[cfg(not(any(windows, target_os = "android", target_os = "linux", target_os = "macos")))]
+#[cfg(not(any(
+    windows,
+    target_os = "android",
+    target_os = "linux",
+    target_os = "macos"
+)))]
 pub fn seal(_: &[u8], _: &[u8]) -> Result<Vec<u8>, String> {
     Err(String::from("saving keys is not built for this system"))
 }
 
-#[cfg(not(any(windows, target_os = "android", target_os = "linux", target_os = "macos")))]
+#[cfg(not(any(
+    windows,
+    target_os = "android",
+    target_os = "linux",
+    target_os = "macos"
+)))]
 pub fn unseal(_: &[u8], _: &[u8]) -> Result<Vec<u8>, Unseal> {
     Err(Unseal::WrongKey)
 }
@@ -267,7 +277,11 @@ mod tests {
     fn it_does_not_open_with_another_key_label_or_change() {
         let sealed = wrap(&KEY, b"device", b"secret").unwrap();
         assert_eq!(open(&[8; 32], b"device", &sealed), None, "another key");
-        assert_eq!(open(&KEY, b"verified", &sealed), None, "files cannot be swapped");
+        assert_eq!(
+            open(&KEY, b"verified", &sealed),
+            None,
+            "files cannot be swapped"
+        );
         for i in 0..sealed.len() {
             let mut bad = sealed.clone();
             bad[i] ^= 1;
@@ -277,13 +291,21 @@ mod tests {
 
     #[test]
     fn short_or_foreign_files_do_not_open() {
-        for bad in [&b""[..], &[VERSION][..], &[VERSION; 20][..], b"copied from elsewhere"] {
+        for bad in [
+            &b""[..],
+            &[VERSION][..],
+            &[VERSION; 20][..],
+            b"copied from elsewhere",
+        ] {
             assert_eq!(open(&KEY, b"device", bad), None);
         }
     }
 
     #[test]
     fn each_seal_uses_a_fresh_nonce() {
-        assert_ne!(wrap(&KEY, b"d", b"x").unwrap(), wrap(&KEY, b"d", b"x").unwrap());
+        assert_ne!(
+            wrap(&KEY, b"d", b"x").unwrap(),
+            wrap(&KEY, b"d", b"x").unwrap()
+        );
     }
 }

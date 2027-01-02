@@ -497,7 +497,8 @@ pub fn to_nv12(picture: &Grabbed, region: Region, out: &mut Vec<u8>) -> Result<(
         for (a, b) in upper.iter().zip(lower) {
             // Each chroma sample is the average of its four pixels.
             let mean = |i: usize| {
-                let sum = u32::from(a[i]) + u32::from(a[i + 4]) + u32::from(b[i]) + u32::from(b[i + 4]);
+                let sum =
+                    u32::from(a[i]) + u32::from(a[i + 4]) + u32::from(b[i]) + u32::from(b[i + 4]);
                 (sum / 4) as i32
             };
             let (r, g, b) = (mean(0), mean(1), mean(2));
@@ -604,7 +605,10 @@ mod tests {
             rgba: vec![0; 8],
             ..solid(4, 4, [0, 0, 0])
         };
-        assert!(to_nv12(&short, all(4, 4), &mut out).is_err(), "short buffer");
+        assert!(
+            to_nv12(&short, all(4, 4), &mut out).is_err(),
+            "short buffer"
+        );
     }
 
     #[test]

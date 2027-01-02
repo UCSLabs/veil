@@ -79,10 +79,13 @@ struct Keys {
 fn derive(secret: &[u8; SECRET_LEN]) -> Result<Keys, SecurityError> {
     let hk = Hkdf::<Sha256>::new(Some(SALT), secret);
     let mut id = [0u8; ID_LEN];
-    hk.expand(b"id", &mut id).map_err(|_| SecurityError::BadKey)?;
+    hk.expand(b"id", &mut id)
+        .map_err(|_| SecurityError::BadKey)?;
     let mut key = Zeroizing::new([0u8; 32]);
-    hk.expand(b"key", key.as_mut()).map_err(|_| SecurityError::BadKey)?;
-    let cipher = ChaCha20Poly1305::new_from_slice(key.as_ref()).map_err(|_| SecurityError::BadKey)?;
+    hk.expand(b"key", key.as_mut())
+        .map_err(|_| SecurityError::BadKey)?;
+    let cipher =
+        ChaCha20Poly1305::new_from_slice(key.as_ref()).map_err(|_| SecurityError::BadKey)?;
     Ok(Keys { id, cipher })
 }
 
@@ -195,7 +198,9 @@ impl ShortInvite {
         let bytes = URL_SAFE_NO_PAD
             .decode(body)
             .map_err(|_| SecurityError::Malformed("base64"))?;
-        let (&counts, rest) = bytes.split_first().ok_or(SecurityError::Malformed("length"))?;
+        let (&counts, rest) = bytes
+            .split_first()
+            .ok_or(SecurityError::Malformed("length"))?;
         let (v4, v6) = (usize::from(counts & 0x0f), usize::from(counts >> 4));
         if v4 + v6 == 0 || v4 + v6 > MAX_SERVERS {
             return Err(SecurityError::Malformed("server count"));
@@ -208,12 +213,16 @@ impl ShortInvite {
         let mut servers = Vec::with_capacity(v4 + v6);
         for entry in v4_bytes.as_chunks::<V4_LEN>().0 {
             let (ip, port) = entry.split_at(4);
-            let ip: [u8; 4] = ip.try_into().map_err(|_| SecurityError::Malformed("address"))?;
+            let ip: [u8; 4] = ip
+                .try_into()
+                .map_err(|_| SecurityError::Malformed("address"))?;
             servers.push(server(Ipv4Addr::from(ip).into(), port)?);
         }
         for entry in v6_bytes.as_chunks::<V6_LEN>().0 {
             let (ip, port) = entry.split_at(16);
-            let ip: [u8; 16] = ip.try_into().map_err(|_| SecurityError::Malformed("address"))?;
+            let ip: [u8; 16] = ip
+                .try_into()
+                .map_err(|_| SecurityError::Malformed("address"))?;
             servers.push(server(Ipv6Addr::from(ip).into(), port)?);
         }
         let secret: [u8; SECRET_LEN] = secret_bytes
@@ -227,7 +236,9 @@ impl ShortInvite {
 }
 
 fn server(ip: IpAddr, port: &[u8]) -> Result<SocketAddr, SecurityError> {
-    let port: [u8; 2] = port.try_into().map_err(|_| SecurityError::Malformed("port"))?;
+    let port: [u8; 2] = port
+        .try_into()
+        .map_err(|_| SecurityError::Malformed("port"))?;
     let port = u16::from_be_bytes(port);
     if port == 0 || ip.is_unspecified() {
         return Err(SecurityError::Malformed("address"));
@@ -315,14 +326,22 @@ mod tests {
             addr("203.0.113.9:4433"),
         ];
         let short = create("veil:x", &servers).0;
-        assert_eq!(short.servers(), [addr("203.0.113.9:4433"), addr("[2001:db8::1]:4433")]);
+        assert_eq!(
+            short.servers(),
+            [addr("203.0.113.9:4433"), addr("[2001:db8::1]:4433")]
+        );
         assert_eq!(ShortInvite::from_link(&short.to_link()).unwrap(), short);
     }
 
     #[test]
     fn only_the_first_servers_are_kept() {
-        let servers: Vec<_> = (1..9).map(|p| SocketAddr::from(([203, 0, 113, 9], p))).collect();
-        assert_eq!(create("veil:x", &servers).0.servers(), &servers[..MAX_SERVERS]);
+        let servers: Vec<_> = (1..9)
+            .map(|p| SocketAddr::from(([203, 0, 113, 9], p)))
+            .collect();
+        assert_eq!(
+            create("veil:x", &servers).0.servers(),
+            &servers[..MAX_SERVERS]
+        );
     }
 
     #[test]
@@ -345,7 +364,10 @@ mod tests {
         let host = Identity::generate();
         let (_, full) = full_link(&host);
         let (short, sealed) = create(&full, &[addr("203.0.113.9:1")]);
-        assert_eq!(short.open(&sealed.bytes, NOW + 3_600), Err(SecurityError::Expired));
+        assert_eq!(
+            short.open(&sealed.bytes, NOW + 3_600),
+            Err(SecurityError::Expired)
+        );
         let (short, sealed) = create("veil:AAAA", &[addr("203.0.113.9:1")]);
         assert!(short.open(&sealed.bytes, NOW).is_err(), "unsigned text");
     }
@@ -384,7 +406,10 @@ mod tests {
     fn nothing_prints_the_secret() {
         let short = create("veil:x", &[addr("203.0.113.9:1")]).0;
         let printed = format!("{short:?}");
-        assert!(printed.contains("203.0.113.9") && !printed.contains("secret"), "{printed}");
+        assert!(
+            printed.contains("203.0.113.9") && !printed.contains("secret"),
+            "{printed}"
+        );
     }
 
     #[test]
@@ -392,9 +417,15 @@ mod tests {
         let host = Identity::generate();
         let (invite, full) = full_link(&host);
         let (short, _) = create(&full, &[addr("203.0.113.9:1")]);
-        assert_eq!(InviteLink::parse(&full, NOW).unwrap(), InviteLink::Full(invite));
+        assert_eq!(
+            InviteLink::parse(&full, NOW).unwrap(),
+            InviteLink::Full(invite)
+        );
         let pasted = format!("  {}\n", short.to_link());
-        assert_eq!(InviteLink::parse(&pasted, NOW).unwrap(), InviteLink::Short(short));
+        assert_eq!(
+            InviteLink::parse(&pasted, NOW).unwrap(),
+            InviteLink::Short(short)
+        );
         assert!(InviteLink::parse("nonsense", NOW).is_err());
     }
 }

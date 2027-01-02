@@ -50,10 +50,14 @@ fn sys() -> Option<(Ipv6Addr, u32)> {
 #[cfg(all(unix, not(any(target_os = "linux", target_os = "android"))))]
 fn sys() -> Option<(Ipv6Addr, u32)> {
     let run = |program: &str, args: &[&str]| {
-        let out = std::process::Command::new(program).args(args).output().ok()?;
+        let out = std::process::Command::new(program)
+            .args(args)
+            .output()
+            .ok()?;
         Some(String::from_utf8_lossy(&out.stdout).into_owned())
     };
-    let (ip, interface) = parse_route_get6(&run("/sbin/route", &["-n", "get", "-inet6", "default"])?)?;
+    let (ip, interface) =
+        parse_route_get6(&run("/sbin/route", &["-n", "get", "-inet6", "default"])?)?;
     // Only a link-local router needs the interface's index to be dialled.
     if !ip.is_unicast_link_local() {
         return Some((ip, 0));
@@ -75,8 +79,12 @@ fn sys() -> Option<(Ipv6Addr, u32)> {
 )]
 fn parse_route_get6(text: &str) -> Option<(Ipv6Addr, String)> {
     let field = |name: &str| {
-        text.lines()
-            .find_map(|l| l.trim().strip_prefix(name)?.strip_prefix(':').map(str::trim))
+        text.lines().find_map(|l| {
+            l.trim()
+                .strip_prefix(name)?
+                .strip_prefix(':')
+                .map(str::trim)
+        })
     };
     let gateway = field("gateway")?;
     let (ip, scope) = gateway.split_once('%').unwrap_or((gateway, ""));
@@ -120,9 +128,7 @@ fn parse_proc_ipv6_route(text: &str) -> Option<(Ipv6Addr, String)> {
                 return None;
             };
             let flags = u32::from_str_radix(flags, 16).ok()?;
-            if u128::from_str_radix(dest, 16).ok()? != 0
-                || *len != "00"
-                || flags & RTF_GATEWAY == 0
+            if u128::from_str_radix(dest, 16).ok()? != 0 || *len != "00" || flags & RTF_GATEWAY == 0
             {
                 return None;
             }
@@ -156,9 +162,10 @@ fn parse_route_print6(text: &str) -> Option<(Ipv6Addr, u32)> {
         let gateway = match f.get(3) {
             Some(g) => (*g).to_string(),
             None => match lines.peek() {
-                Some(next) if next.split_whitespace().count() == 1 => {
-                    lines.next().map(|n| n.trim().to_string()).unwrap_or_default()
-                }
+                Some(next) if next.split_whitespace().count() == 1 => lines
+                    .next()
+                    .map(|n| n.trim().to_string())
+                    .unwrap_or_default(),
                 _ => continue,
             },
         };
@@ -213,13 +220,19 @@ Active Routes:
 Persistent Routes:
  20    100 ::/0                     fe80::99
 ";
-        assert_eq!(parse_route_print6(text), Some(("fe80::1".parse().unwrap(), 12)));
+        assert_eq!(
+            parse_route_print6(text),
+            Some(("fe80::1".parse().unwrap(), 12))
+        );
         let one = "Active Routes:\n 20    286 ::/0                     fe80::dad8:e5ff:fe3c:2cbc\n";
         assert_eq!(
             parse_route_print6(one),
             Some(("fe80::dad8:e5ff:fe3c:2cbc".parse().unwrap(), 20))
         );
-        assert_eq!(parse_route_print6("Active Routes:\n 34 500 ::/0 On-link\n"), None);
+        assert_eq!(
+            parse_route_print6("Active Routes:\n 34 500 ::/0 On-link\n"),
+            None
+        );
     }
 
     #[test]
@@ -228,11 +241,24 @@ Persistent Routes:
                      fe80::1c2a:b3ff:fe4d:5e6f%en0\n  interface: en0\n      flags: <UP,GATEWAY,DONE>\n";
         assert_eq!(
             parse_route_get6(route),
-            Some(("fe80::1c2a:b3ff:fe4d:5e6f".parse().unwrap(), "en0".to_string()))
+            Some((
+                "fe80::1c2a:b3ff:fe4d:5e6f".parse().unwrap(),
+                "en0".to_string()
+            ))
         );
-        assert_eq!(parse_route_get6("    gateway: fe80::1%en1\n").unwrap().1, "en1");
-        assert_eq!(parse_route_get6("route: writing to routing socket: not in table\n"), None);
-        assert_eq!(parse_route_get6("    gateway: fe80::1\n"), None, "no interface named");
+        assert_eq!(
+            parse_route_get6("    gateway: fe80::1%en1\n").unwrap().1,
+            "en1"
+        );
+        assert_eq!(
+            parse_route_get6("route: writing to routing socket: not in table\n"),
+            None
+        );
+        assert_eq!(
+            parse_route_get6("    gateway: fe80::1\n"),
+            None,
+            "no interface named"
+        );
         let ifconfig = "en0: flags=8863<UP,BROADCAST,SMART,RUNNING> mtu 1500\n\
                         \tinet6 fe80::1c2a:b3ff:fe4d:5e6f%en0 prefixlen 64 secured scopeid 0xb \n\
                         \tinet6 2a00:23c5:1234:5600::7 prefixlen 64 autoconf secured \n\

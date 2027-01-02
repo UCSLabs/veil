@@ -100,8 +100,9 @@ mod tests {
             request(&others, &tiles, Some(SMALL)).into_iter().collect();
         assert_eq!(saver[&a], SMALL);
         assert_eq!(saver[&b], SMALL);
-        let thumb: HashMap<PublicId, Wanted> =
-            request(&others, &tiles, Some(Wanted::THUMB)).into_iter().collect();
+        let thumb: HashMap<PublicId, Wanted> = request(&others, &tiles, Some(Wanted::THUMB))
+            .into_iter()
+            .collect();
         assert_eq!(thumb[&a], Wanted::THUMB);
         assert_eq!(thumb[&b], Wanted::THUMB);
     }

@@ -227,7 +227,10 @@ mod tests {
         assert_eq!(names.of(&guest, &host), format!("Guest {}", short(&guest)));
         assert!(!names.hand(&guest), "a hand starts down");
         assert!(names.set_hand(guest, true));
-        assert!(!names.set_hand(guest, true), "the same hand again is no change");
+        assert!(
+            !names.set_hand(guest, true),
+            "the same hand again is no change"
+        );
         assert!(names.hand(&guest));
         assert!(names.set_hand(guest, false), "lowering clears it");
         assert!(!names.hand(&guest));
@@ -252,7 +255,11 @@ mod tests {
         assert_eq!(shown[&c], "Sam", "a name nobody else has stays as it is");
 
         let shown = labels(Some("Jo"), [(&a, "JO")]);
-        assert_eq!(shown[&a], format!("JO ({})", short(&a)), "nobody looks like you");
+        assert_eq!(
+            shown[&a],
+            format!("JO ({})", short(&a)),
+            "nobody looks like you"
+        );
 
         let fake = format!("Priya ({})", short(&a));
         let shown = labels(None, [(&a, "Priya"), (&b, fake.as_str())]);
@@ -295,10 +302,7 @@ mod tests {
         }
         // Punctuation stays when no key prefix follows it.
         for plain in ["Ana-", "Ana:", "Ana ·"] {
-            assert_eq!(
-                names.knocked(guest, plain, &host),
-                format!("{plain} {tag}")
-            );
+            assert_eq!(names.knocked(guest, plain, &host), format!("{plain} {tag}"));
         }
         assert_eq!(
             names.knocked(guest, "aabbccdd", &host),
@@ -331,7 +335,10 @@ mod tests {
         announcer.links(HashSet::from([peer]), quiet);
         assert!(announcer.due(quiet).is_empty(), "the same links do not");
         announcer.links(HashSet::new(), quiet);
-        assert!(announcer.due(quiet).is_empty(), "nor does a link going away");
+        assert!(
+            announcer.due(quiet).is_empty(),
+            "nor does a link going away"
+        );
     }
 
     #[test]
@@ -339,7 +346,10 @@ mod tests {
         let now = Instant::now();
         let mut announcer = Announcer::new("Jo");
         announcer.set_hand(true, now);
-        assert!(announcer.due(now).contains(&AppMessage::Hand(true)), "raising sends at once");
+        assert!(
+            announcer.due(now).contains(&AppMessage::Hand(true)),
+            "raising sends at once"
+        );
         let later = now + ANNOUNCE_FOR * 2;
         assert!(announcer.due(later).is_empty());
         announcer.restart(later);
@@ -348,7 +358,10 @@ mod tests {
             "a new epoch (someone joining) sends the raised hand again"
         );
         announcer.set_hand(false, later);
-        assert!(announcer.due(later).contains(&AppMessage::Hand(false)), "lowering is sent too");
+        assert!(
+            announcer.due(later).contains(&AppMessage::Hand(false)),
+            "lowering is sent too"
+        );
     }
 
     #[test]
@@ -356,6 +369,10 @@ mod tests {
         let now = Instant::now();
         let mut announcer = Announcer::new("   ");
         announcer.restart(now);
-        assert_eq!(announcer.due(now), [AppMessage::Hand(false)], "only the hand goes out");
+        assert_eq!(
+            announcer.due(now),
+            [AppMessage::Hand(false)],
+            "only the hand goes out"
+        );
     }
 }

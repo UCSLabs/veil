@@ -43,7 +43,11 @@ pub fn show(view: &mut CallView, ui: &mut egui::Ui, now: Instant) {
              Relays and forwarders cannot read it. Not kept after the call.",
             );
     }
-    let input_h = if cfg!(target_os = "android") { 48.0 } else { 44.0 };
+    let input_h = if cfg!(target_os = "android") {
+        48.0
+    } else {
+        44.0
+    };
     let list_h = (ui.available_height() - input_h - 8.0).max(80.0);
     let mut react = None;
     ScrollArea::vertical()
@@ -76,13 +80,18 @@ pub fn show(view: &mut CallView, ui: &mut egui::Ui, now: Instant) {
         let input_width = (ui.available_width() - if PHONE { 88.0 } else { 76.0 }).max(1.0);
         if PHONE {
             ui.spacing_mut().item_spacing.x = 0.0;
-            let pill = egui::Rect::from_min_size(ui.cursor().min, egui::vec2(ui.available_width(), 48.0));
+            let pill =
+                egui::Rect::from_min_size(ui.cursor().min, egui::vec2(ui.available_width(), 48.0));
             ui.painter().rect_filled(pill, 24.0, theme::SURFACE);
             // Inset the text inside the pill. The field's own margin is not applied when it
             // is sized with `add_sized`, so the space is added outside it.
             ui.add_space(18.0);
         }
-        let input_width = if PHONE { (input_width - 18.0).max(1.0) } else { input_width };
+        let input_width = if PHONE {
+            (input_width - 18.0).max(1.0)
+        } else {
+            input_width
+        };
         let mut layouter = draft_layouter;
         let mut edit = TextEdit::singleline(&mut view.draft)
             .hint_text("Type a message")
@@ -97,7 +106,14 @@ pub fn show(view: &mut CallView, ui: &mut egui::Ui, now: Instant) {
                 .margin(egui::Margin::symmetric(18, 0));
         }
         let field = ui.add_sized(
-            [input_width, if cfg!(target_os = "android") { 48.0 } else { 24.0 }],
+            [
+                input_width,
+                if cfg!(target_os = "android") {
+                    48.0
+                } else {
+                    24.0
+                },
+            ],
             edit,
         );
         let entered = field.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter));
@@ -115,7 +131,12 @@ pub fn show(view: &mut CallView, ui: &mut egui::Ui, now: Instant) {
         let send = if PHONE {
             // An accent circle once there is something to send, as in iMessage.
             let ready = !view.draft.trim().is_empty();
-            round(ui, Icon::Send, "Send message", ready.then_some(crate::mobile::widgets::PRIMARY))
+            round(
+                ui,
+                Icon::Send,
+                "Send message",
+                ready.then_some(crate::mobile::widgets::PRIMARY),
+            )
         } else {
             widgets::icon_button(ui, Icon::Send, "Send message")
         };
@@ -164,7 +185,11 @@ fn message_row(ui: &mut egui::Ui, message: &Message) -> Option<(u64, String)> {
             (true, false) => theme::ACCENT.gamma_multiply(0.35),
             (false, _) => RAISED,
         };
-        let max = if PHONE { ui.available_width() * 0.75 } else { 250.0 };
+        let max = if PHONE {
+            ui.available_width() * 0.75
+        } else {
+            250.0
+        };
         let bubble = egui::Frame::new()
             .fill(fill)
             .corner_radius(egui::CornerRadius::same(if PHONE { 18 } else { 8 }))
@@ -240,7 +265,14 @@ fn picker(button: &egui::Response) -> Option<&'static str> {
                         if emoji_button(ui, emoji, 18.0).clicked() {
                             chosen = Some(*emoji);
                         }
-                        if (i + 1) % if cfg!(target_os = "android") { 6 } else { PICKER_COLUMNS } == 0 {
+                        if (i + 1)
+                            % if cfg!(target_os = "android") {
+                                6
+                            } else {
+                                PICKER_COLUMNS
+                            }
+                            == 0
+                        {
                             ui.end_row();
                         }
                     }
@@ -263,7 +295,11 @@ fn draft_layouter(ui: &egui::Ui, text: &dyn egui::TextBuffer, _wrap: f32) -> Arc
 
 fn emoji_button(ui: &mut egui::Ui, emoji: &str, size: f32) -> egui::Response {
     let button = Button::new(emoji_text::job(emoji, size, egui::Color32::PLACEHOLDER)).frame(false);
-    if cfg!(target_os = "android") { ui.add_sized([48.0, 48.0], button) } else { ui.add(button) }
+    if cfg!(target_os = "android") {
+        ui.add_sized([48.0, 48.0], button)
+    } else {
+        ui.add(button)
+    }
 }
 
 /// A reaction under a message: the emoji and how many chose it, highlighted if you did,

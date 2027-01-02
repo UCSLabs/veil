@@ -195,7 +195,10 @@ mod tests {
             Verdict::DropAndRequestKeyframe
         );
         let soon = 1_000 + ASK_AGAIN_US - 1;
-        assert_eq!(admit(&mut gate, at(frame(0, 0, 12, Some(8)), soon)), Verdict::Drop);
+        assert_eq!(
+            admit(&mut gate, at(frame(0, 0, 12, Some(8)), soon)),
+            Verdict::Drop
+        );
         let later = 1_000 + ASK_AGAIN_US;
         assert_eq!(
             admit(&mut gate, at(frame(0, 0, 16, Some(12)), later)),

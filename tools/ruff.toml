@@ -1,0 +1,8 @@
+# The linter for the Python in this folder: `ruff check tools`, run by ci.yml (static-checks).
+# PEP 8 (E, W), mistakes such as unused or undefined names (F), and likely bugs (B).
+[lint]
+select = ["E", "F", "W", "B"]
+ignore = [
+    "E501", # line length: long HTML and prose strings read better unbroken
+    "B905", # `zip` without `strict=`: adding it changes what a length mismatch does
+]

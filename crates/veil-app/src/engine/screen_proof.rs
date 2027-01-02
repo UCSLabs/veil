@@ -39,7 +39,14 @@ fn signed_message(
     bitstream: &[u8],
 ) -> Vec<u8> {
     let marker = layer.encode();
-    let parts = [DOMAIN, binding.as_slice(), id.as_slice(), &marker, head, bitstream];
+    let parts = [
+        DOMAIN,
+        binding.as_slice(),
+        id.as_slice(),
+        &marker,
+        head,
+        bitstream,
+    ];
     parts.concat()
 }
 
@@ -172,7 +179,10 @@ mod tests {
         let device = alice.public();
         let mut changed = plain.clone();
         *changed.last_mut().unwrap() ^= 1;
-        assert_eq!(check(&device, &binding, &sealed, Layer::BASE, changed), None);
+        assert_eq!(
+            check(&device, &binding, &sealed, Layer::BASE, changed),
+            None
+        );
         let layer = Layer {
             temporal: 1,
             ..Layer::BASE

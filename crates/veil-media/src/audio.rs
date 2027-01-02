@@ -259,7 +259,10 @@ mod tests {
         assert_ne!(payload[0], AUDIO_VERSION);
         let mut unknown = payload.clone();
         unknown[0] = SHARE | 2;
-        assert!(AudioHeader::read(&unknown).is_err(), "unknown version with the mark");
+        assert!(
+            AudioHeader::read(&unknown).is_err(),
+            "unknown version with the mark"
+        );
         Ok(())
     }
 

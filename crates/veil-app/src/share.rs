@@ -491,7 +491,11 @@ fn share_loop(
         }
         let tick = Instant::now();
         let held = lock(&state.hold).freezes_pictures(tick);
-        let next = if held { discard_picture(&capture) } else { next_picture(&capture, crop, &mut nv12) };
+        let next = if held {
+            discard_picture(&capture)
+        } else {
+            next_picture(&capture, crop, &mut nv12)
+        };
         match next {
             Next::Fresh(width, height) => {
                 failures = 0;
@@ -634,8 +638,16 @@ mod tests {
     fn your_view_shows_the_picture_being_sent() {
         let state = State::default();
         // A 2x2 white NV12 picture.
-        show_sending(&state, &egui::Context::default(), &[235, 235, 235, 235, 128, 128], 2, 2);
-        let shown = lock(&state.sending).take().map(|p| (p.width, p.height, p.pixels[0]));
+        show_sending(
+            &state,
+            &egui::Context::default(),
+            &[235, 235, 235, 235, 128, 128],
+            2,
+            2,
+        );
+        let shown = lock(&state.sending)
+            .take()
+            .map(|p| (p.width, p.height, p.pixels[0]));
         assert_eq!(shown, Some((2, 2, 255)));
     }
 

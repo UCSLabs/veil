@@ -18,8 +18,8 @@ use std::time::Duration;
 
 use tokio::task::JoinSet;
 
-use crate::endpoint::{Link, MAX_SEALED_FRAME};
 use crate::NetError;
+use crate::endpoint::{Link, MAX_SEALED_FRAME};
 
 /// Frames read at the same time on one link.
 pub const MAX_FRAMES_IN_FLIGHT: usize = 16;

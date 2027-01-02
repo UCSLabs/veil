@@ -61,7 +61,7 @@ concurrency:
 env:
   CARGO_TERM_COLOR: always
   RUSTFLAGS: -D warnings
-  RUST_TOOLCHAIN: "1.98.1"
+  RUST_TOOLCHAIN: "1.100.1"
 
 jobs:
   version:
@@ -79,7 +79,7 @@ jobs:
           set -euo pipefail
           version="$(cargo metadata --format-version 1 --no-deps --locked |
             python3 -c 'import json,sys; print(next(p["version"] for p in json.load(sys.stdin)["packages"] if p["name"] == "veil-app"))')"
-          if ! printf '%s' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
             echo "::error::'$version' is not a version like 1.2.3"; exit 1
           fi
           if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "v$version" ]; then
@@ -284,6 +284,7 @@ jobs:
           tar --zstd -tf dist/*.pkg.tar.zst | grep -E '^usr/bin/veil-app$'
           ldd target/release/veil-app
           chmod +x dist/*.AppImage
+          # shellcheck disable=SC2037,SC2211  # the glob is the one AppImage just built
           APPIMAGE_EXTRACT_AND_RUN=1 dist/*.AppImage --appimage-version
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -390,6 +391,7 @@ jobs:
           )
           if [ "$ANDROID_SIGNED" = true ]; then expected+=("veil-$VERSION-android-arm64.apk"); fi
           for f in "${expected[@]}"; do test -s "$f" || { echo "::error::missing $f"; exit 1; }; done
+          # shellcheck disable=SC2012  # only counts files, and the names are ours
           test "$(ls | wc -l)" -eq "${#expected[@]}" || { ls; echo "::error::unexpected files"; exit 1; }
           sha256sum -- "${expected[@]}" | tee SHA256SUMS.txt
       - name: Sign the checksums

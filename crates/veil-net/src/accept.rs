@@ -180,12 +180,15 @@ mod tests {
         let held: Vec<Slot> = (0..MAX_LINKS_PER_IP)
             .filter_map(|i| {
                 let host = u64::try_from(i).unwrap_or(0) + 1;
-                let ip = std::net::Ipv6Addr::from((0x2001_0db8_0000_0001_u128 << 64) | u128::from(host));
+                let ip =
+                    std::net::Ipv6Addr::from((0x2001_0db8_0000_0001_u128 << 64) | u128::from(host));
                 Slot::take(&counts, IpAddr::V6(ip))
             })
             .collect();
         assert_eq!(held.len(), MAX_LINKS_PER_IP);
-        let same_64: IpAddr = "2001:db8:0:1:ffff::9".parse().unwrap_or(IpAddr::from([0; 4]));
+        let same_64: IpAddr = "2001:db8:0:1:ffff::9"
+            .parse()
+            .unwrap_or(IpAddr::from([0; 4]));
         let next_64: IpAddr = "2001:db8:0:2::1".parse().unwrap_or(IpAddr::from([0; 4]));
         assert!(Slot::take(&counts, same_64).is_none(), "the /64 is capped");
         assert!(Slot::take(&counts, next_64).is_some(), "another /64 is not");

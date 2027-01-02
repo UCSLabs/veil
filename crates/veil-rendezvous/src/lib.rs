@@ -48,8 +48,8 @@ mod room;
 pub mod roster;
 pub mod server;
 mod sessions;
-mod streams;
 pub mod socket;
+mod streams;
 
 use std::fmt;
 

@@ -190,7 +190,10 @@ fn start_after_exit(command: &mut std::process::Command) -> std::io::Result<()> 
         .stdout(Stdio::null())
         .stderr(Stdio::null())
         .spawn()?;
-    // Leaked on purpose: Veil exiting closes it, and that is the signal.
+    #[allow(
+        clippy::mem_forget,
+        reason = "leaked on purpose: Veil exiting closes it, and that is the signal"
+    )]
     std::mem::forget(child.stdin.take());
     Ok(())
 }

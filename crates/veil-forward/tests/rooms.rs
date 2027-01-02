@@ -45,7 +45,10 @@ async fn join_from(
     .unwrap();
     let node = Node::bind(&device, addr(from)).unwrap();
     let client = ForwarderClient::join(&node, &[forwarder.0], forwarder.1, &ticket).await?;
-    Ok(Member { _node: node, client })
+    Ok(Member {
+        _node: node,
+        client,
+    })
 }
 
 fn is_full<T>(result: &Result<T, ForwardError>) -> bool {
@@ -60,7 +63,11 @@ async fn closed(member: &Member) -> bool {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn one_block_cannot_take_every_room() {
-    let forwarder = start(Limits { max_rooms: 8, max_rooms_per_block: 4, ..Limits::default() });
+    let forwarder = start(Limits {
+        max_rooms: 8,
+        max_rooms_per_block: 4,
+        ..Limits::default()
+    });
     let host = Identity::generate();
     let mut held = Vec::new();
     for id in 0..4 {
@@ -77,27 +84,46 @@ async fn one_block_cannot_take_every_room() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_lone_member_is_let_go_and_its_slot_comes_back() {
     let grace = Duration::from_millis(300);
-    let forwarder = start(Limits { max_rooms_per_block: 1, alone_grace: grace, ..Limits::default() });
+    let forwarder = start(Limits {
+        max_rooms_per_block: 1,
+        alone_grace: grace,
+        ..Limits::default()
+    });
     let host = Identity::generate();
     let alone = join_from(forwarder, "127.0.0.1", 1, &host).await.unwrap();
     assert!(is_full(&join_from(forwarder, "127.0.0.1", 2, &host).await));
-    assert!(closed(&alone).await, "a member alone past the grace time should be let go");
+    assert!(
+        closed(&alone).await,
+        "a member alone past the grace time should be let go"
+    );
     tokio::time::sleep(Duration::from_millis(100)).await;
-    assert!(join_from(forwarder, "127.0.0.1", 2, &host).await.is_ok(), "the slot was not given back");
+    assert!(
+        join_from(forwarder, "127.0.0.1", 2, &host).await.is_ok(),
+        "the slot was not given back"
+    );
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_room_of_two_outlives_the_grace_time() {
     let grace = Duration::from_millis(300);
-    let forwarder = start(Limits { alone_grace: grace, ..Limits::default() });
+    let forwarder = start(Limits {
+        alone_grace: grace,
+        ..Limits::default()
+    });
     let host = Identity::generate();
     // Both members on one ticket's room: the second join lists only itself, which the room
     // accepts at the same epoch.
     let a = join_from(forwarder, "127.0.0.1", 3, &host).await.unwrap();
     let b = join_from(forwarder, "127.0.0.1", 3, &host).await.unwrap();
     tokio::time::sleep(grace * 3).await;
-    assert!(a.client.link().quic().close_reason().is_none(), "a was let go");
-    assert!(b.client.link().quic().close_reason().is_none(), "b was let go");
+    assert!(
+        a.client.link().quic().close_reason().is_none(),
+        "a was let go"
+    );
+    assert!(
+        b.client.link().quic().close_reason().is_none(),
+        "b was let go"
+    );
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
@@ -110,5 +136,8 @@ async fn stopping_the_forwarder_closes_its_registered_links() {
     let member = join_from(forwarder, "127.0.0.1", 9, &host).await.unwrap();
     task.abort();
     let _ = task.await;
-    assert!(closed(&member).await, "stopping the server must stop its member workers and links");
+    assert!(
+        closed(&member).await,
+        "stopping the server must stop its member workers and links"
+    );
 }

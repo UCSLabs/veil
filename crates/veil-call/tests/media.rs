@@ -284,7 +284,12 @@ async fn repeated_signed_plans_cannot_grow_a_slow_members_event_queue() {
     let mut call = Call::start(None).await;
     call.admit_direct().await;
     for _ in 0..=veil_call::EVENT_BACKLOG {
-        within(call.host.publish_plan(call.plan(false), call.directory(0, None))).await.unwrap();
+        within(
+            call.host
+                .publish_plan(call.plan(false), call.directory(0, None)),
+        )
+        .await
+        .unwrap();
     }
     let member = call.parties[1].member.as_mut().unwrap();
     within(member.link().quic().closed()).await;
@@ -298,9 +303,15 @@ async fn repeated_signed_plans_cannot_grow_a_slow_members_event_queue() {
     .await;
     assert_eq!(member.events.len(), veil_call::EVENT_BACKLOG + 1);
     for _ in 0..veil_call::EVENT_BACKLOG {
-        assert!(matches!(member.events.recv().await, Some(MemberEvent::Routes(_))));
+        assert!(matches!(
+            member.events.recv().await,
+            Some(MemberEvent::Routes(_))
+        ));
     }
-    assert!(matches!(member.events.recv().await, Some(MemberEvent::Overloaded)));
+    assert!(matches!(
+        member.events.recv().await,
+        Some(MemberEvent::Overloaded)
+    ));
     assert!(member.events.recv().await.is_none());
 }
 
@@ -312,14 +323,20 @@ async fn relay_only_member_refuses_signed_forwarder_probes_without_direct_traffi
     let invite = call.invite(vec![call.addr.to_string()]).await;
     assert_eq!(call.admit(invite, true).await, Path::Relayed);
     let sink = tokio::net::UdpSocket::bind(localhost()).await.unwrap();
-    let target = NodeAddr { key: Identity::generate().public(), addr: sink.local_addr().unwrap() };
+    let target = NodeAddr {
+        key: Identity::generate().public(),
+        addr: sink.local_addr().unwrap(),
+    };
     let plan = call.plan(true);
     let directory = call.directory(0, Some(target));
     call.host.probe_plan(plan, directory, 42).await.unwrap();
     let mut bytes = [0u8; 2048];
     let answer = async {
         loop {
-            if let HostEvent::PlanChecked { request: 42, ok, .. } = call.events.recv().await.unwrap() {
+            if let HostEvent::PlanChecked {
+                request: 42, ok, ..
+            } = call.events.recv().await.unwrap()
+            {
                 return ok;
             }
         }

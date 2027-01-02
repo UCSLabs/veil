@@ -49,8 +49,26 @@ const VIRTUAL_NAME_PARTS: &[&str] = &[
 /// Starts of Linux and macOS interface names for virtual or overlay networks. A plain bridge
 /// (`br0`, often the real LAN on a VM host) is kept; Docker's `br-<id>` bridges are not.
 const VIRTUAL_NAME_STARTS: &[&str] = &[
-    "zt", "tailscale", "docker", "br-", "veth", "virbr", "vboxnet", "vmnet", "vmenet", "wg",
-    "tun", "tap", "utun", "feth", "lxcbr", "lxdbr", "cni", "flannel", "podman", "bridge1",
+    "zt",
+    "tailscale",
+    "docker",
+    "br-",
+    "veth",
+    "virbr",
+    "vboxnet",
+    "vmnet",
+    "vmenet",
+    "wg",
+    "tun",
+    "tap",
+    "utun",
+    "feth",
+    "lxcbr",
+    "lxdbr",
+    "cni",
+    "flannel",
+    "podman",
+    "bridge1",
 ];
 
 /// Whether an interface name marks a virtual or overlay network (a VPN, ZeroTier, Tailscale,
@@ -65,7 +83,10 @@ pub fn is_virtual(name: &str) -> bool {
     // `vEthernet (External)` must not match Linux's `veth`.
     let unix = !name.contains(char::is_whitespace);
     VIRTUAL_NAME_PARTS.iter().any(|part| name.contains(part))
-        || (unix && VIRTUAL_NAME_STARTS.iter().any(|start| name.starts_with(start)))
+        || (unix
+            && VIRTUAL_NAME_STARTS
+                .iter()
+                .any(|start| name.starts_with(start)))
 }
 
 /// All usable interface addresses at `port`, without needing a default route or DNS.
@@ -337,9 +358,19 @@ mod tests {
         ] {
             assert!(is_virtual(name), "{name}");
         }
-        for name in ["Wi-Fi", "Ethernet", "Ethernet 2", "vEthernet (External)", "wlan0",
-            "eth0", "enp3s0", "wlp2s0", "br0", "en0", "en1"]
-        {
+        for name in [
+            "Wi-Fi",
+            "Ethernet",
+            "Ethernet 2",
+            "vEthernet (External)",
+            "wlan0",
+            "eth0",
+            "enp3s0",
+            "wlp2s0",
+            "br0",
+            "en0",
+            "en1",
+        ] {
             assert!(!is_virtual(name), "{name}");
         }
     }
@@ -370,7 +401,13 @@ mod tests {
 
     #[test]
     fn local_scope_excludes_public_and_carrier_addresses() {
-        for local in ["192.168.1.2", "10.0.0.1", "169.254.1.1", "fd00::1", "fe80::1"] {
+        for local in [
+            "192.168.1.2",
+            "10.0.0.1",
+            "169.254.1.1",
+            "fd00::1",
+            "fe80::1",
+        ] {
             assert!(is_local_scope(local.parse().unwrap()), "{local}");
         }
         for other in ["81.2.69.160", "100.64.0.1", "2a00:1450::1", "127.0.0.1"] {

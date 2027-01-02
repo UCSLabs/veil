@@ -209,7 +209,9 @@ async fn introductions_use_the_authenticated_endpoint_instead_of_claimed_address
 }
 
 async fn within<T>(future: impl std::future::Future<Output = T>) -> T {
-    tokio::time::timeout(Duration::from_secs(2), future).await.expect("bounded operation")
+    tokio::time::timeout(Duration::from_secs(2), future)
+        .await
+        .expect("bounded operation")
 }
 
 struct TwoRooms {
@@ -223,7 +225,9 @@ struct TwoRooms {
 }
 
 impl Drop for TwoRooms {
-    fn drop(&mut self) { self.task.abort(); }
+    fn drop(&mut self) {
+        self.task.abort();
+    }
 }
 
 impl TwoRooms {
@@ -240,23 +244,53 @@ impl TwoRooms {
         allow(&mut second_host, member.public()).await;
         let first_member = register(address, &member, [71; 32], host.public()).await;
         let second_member = register(address, &member, [72; 32], host.public()).await;
-        Self { first_host, first_member, second_host, second_member, host, member, task }
+        Self {
+            first_host,
+            first_member,
+            second_host,
+            second_member,
+            host,
+            member,
+            task,
+        }
     }
 
     async fn request_second(&mut self, kind: Ask) {
         let request = match kind {
-            Ask::Introduce => ClientMsg::Introduce { peer: self.host.public() },
-            Ask::Relay => ClientMsg::OpenRelay { peer: self.host.public() },
+            Ask::Introduce => ClientMsg::Introduce {
+                peer: self.host.public(),
+            },
+            Ask::Relay => ClientMsg::OpenRelay {
+                peer: self.host.public(),
+            },
         };
         self.second_member.out.send(&request).await.unwrap();
-        assert_eq!(within(self.second_host.input.recv::<ServerMsg>()).await.unwrap(),
-            ServerMsg::Request { from: self.member.public(), kind });
+        assert_eq!(
+            within(self.second_host.input.recv::<ServerMsg>())
+                .await
+                .unwrap(),
+            ServerMsg::Request {
+                from: self.member.public(),
+                kind
+            }
+        );
     }
 
     async fn accept_second(&mut self, kind: Ask) -> ServerMsg {
-        self.second_host.out.send(&ClientMsg::Accept { from: self.member.public(), kind }).await.unwrap();
-        let reply = within(self.second_member.input.recv::<ServerMsg>()).await.unwrap();
-        within(self.second_host.input.recv::<ServerMsg>()).await.unwrap();
+        self.second_host
+            .out
+            .send(&ClientMsg::Accept {
+                from: self.member.public(),
+                kind,
+            })
+            .await
+            .unwrap();
+        let reply = within(self.second_member.input.recv::<ServerMsg>())
+            .await
+            .unwrap();
+        within(self.second_host.input.recv::<ServerMsg>())
+            .await
+            .unwrap();
         reply
     }
 
@@ -269,8 +303,20 @@ impl TwoRooms {
     }
 
     async fn revoke_first(&mut self) {
-        self.first_host.out.send(&ClientMsg::Allow { members: Vec::new(), passes: Vec::new() }).await.unwrap();
-        assert_eq!(within(self.first_host.input.recv::<ServerMsg>()).await.unwrap(), ServerMsg::Allowed);
+        self.first_host
+            .out
+            .send(&ClientMsg::Allow {
+                members: Vec::new(),
+                passes: Vec::new(),
+            })
+            .await
+            .unwrap();
+        assert_eq!(
+            within(self.first_host.input.recv::<ServerMsg>())
+                .await
+                .unwrap(),
+            ServerMsg::Allowed
+        );
     }
 }
 
@@ -279,7 +325,10 @@ async fn revoking_one_room_does_not_spend_another_rooms_pending_consent() {
     let mut rooms = TwoRooms::start().await;
     rooms.request_second(Ask::Introduce).await;
     rooms.revoke_first().await;
-    assert!(matches!(rooms.accept_second(Ask::Introduce).await, ServerMsg::Punch { .. }));
+    assert!(matches!(
+        rooms.accept_second(Ask::Introduce).await,
+        ServerMsg::Punch { .. }
+    ));
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
@@ -288,8 +337,19 @@ async fn revoking_one_room_keeps_another_rooms_live_relay() {
     let session = rooms.relay_second().await;
     rooms.revoke_first().await;
     let packet = veil_rendezvous::protocol::session_packet(session, b"live second room");
-    rooms.second_member._link.quic().send_datagram(packet.clone().into()).unwrap();
-    assert_eq!(within(rooms.second_host._link.quic().read_datagram()).await.unwrap().as_ref(), packet);
+    rooms
+        .second_member
+        ._link
+        .quic()
+        .send_datagram(packet.clone().into())
+        .unwrap();
+    assert_eq!(
+        within(rooms.second_host._link.quic().read_datagram())
+            .await
+            .unwrap()
+            .as_ref(),
+        packet
+    );
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
@@ -297,18 +357,43 @@ async fn a_registration_cannot_send_on_another_rooms_relay() {
     let mut rooms = TwoRooms::start().await;
     let session = rooms.relay_second().await;
     let packet = veil_rendezvous::protocol::session_packet(session, b"wrong room");
-    rooms.first_member._link.quic().send_datagram(packet.into()).unwrap();
-    assert!(tokio::time::timeout(Duration::from_millis(200), rooms.second_host._link.quic().read_datagram()).await.is_err(),
-        "same identity on another registration cannot use this session");
+    rooms
+        .first_member
+        ._link
+        .quic()
+        .send_datagram(packet.into())
+        .unwrap();
+    assert!(
+        tokio::time::timeout(
+            Duration::from_millis(200),
+            rooms.second_host._link.quic().read_datagram()
+        )
+        .await
+        .is_err(),
+        "same identity on another registration cannot use this session"
+    );
     let mut stream = rooms.first_member._link.quic().open_uni().await.unwrap();
-    stream.write_all(&veil_rendezvous::protocol::stream_header(session, 5).unwrap()).await.unwrap();
+    stream
+        .write_all(&veil_rendezvous::protocol::stream_header(session, 5).unwrap())
+        .await
+        .unwrap();
     // The server may refuse the stream as soon as it reads the header. Its stop then races these
     // calls, so a stop is a refusal too. Any other error, such as a lost connection, is a failure.
     let sent = stream.write_all(b"other").await;
-    assert!(matches!(sent, Ok(()) | Err(quinn::WriteError::Stopped(_))), "{sent:?}");
+    assert!(
+        matches!(sent, Ok(()) | Err(quinn::WriteError::Stopped(_))),
+        "{sent:?}"
+    );
     let _ = stream.finish();
-    assert!(tokio::time::timeout(Duration::from_millis(200), rooms.second_host._link.quic().accept_uni()).await.is_err(),
-        "the stream fallback has the same registration boundary");
+    assert!(
+        tokio::time::timeout(
+            Duration::from_millis(200),
+            rooms.second_host._link.quic().accept_uni()
+        )
+        .await
+        .is_err(),
+        "the stream fallback has the same registration boundary"
+    );
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
@@ -318,6 +403,17 @@ async fn host_departure_ends_only_its_own_room_and_guest_registrations() {
     rooms.first_host._link.close("host left");
     within(rooms.first_member._link.quic().closed()).await;
     let packet = veil_rendezvous::protocol::session_packet(session, b"surviving room");
-    rooms.second_member._link.quic().send_datagram(packet.clone().into()).unwrap();
-    assert_eq!(within(rooms.second_host._link.quic().read_datagram()).await.unwrap().as_ref(), packet);
+    rooms
+        .second_member
+        ._link
+        .quic()
+        .send_datagram(packet.clone().into())
+        .unwrap();
+    assert_eq!(
+        within(rooms.second_host._link.quic().read_datagram())
+            .await
+            .unwrap()
+            .as_ref(),
+        packet
+    );
 }

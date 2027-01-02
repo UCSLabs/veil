@@ -30,15 +30,15 @@ use getrandom::SysRng;
 use getrandom::rand_core::UnwrapErr;
 use tokio::sync::{mpsc, oneshot, watch};
 use veil_group::{Group, GroupError, Knock, Knocked, Lobby};
-use veil_net::control::{Control, RefuseReason};
 use veil_net::Link;
+use veil_net::control::{Control, RefuseReason};
 use veil_rendezvous::protocol::MAX_PASSES;
 use veil_security::invite::Invite;
 use veil_security::{Identity, PublicId};
 use veil_topology::Plan;
 
-use crate::inbound::Inbound;
 use crate::events::EventSender;
+use crate::inbound::Inbound;
 use crate::routes::{Directory, Routes};
 use crate::{CallError, EpochKeys, now_unix};
 
@@ -53,13 +53,13 @@ pub mod successor;
 #[cfg(test)]
 mod test_support;
 
-pub(crate) use hints::checked_candidates;
-pub use hints::MAX_HINTS;
-use link::{Opened, run_link};
-pub use handover::{Choice, HandoverFailure};
 use handover::Handover;
-pub use recovery::{CONTROL_RECOVERY, FOLLOW_WINDOW};
+pub use handover::{Choice, HandoverFailure};
+pub use hints::MAX_HINTS;
+pub(crate) use hints::checked_candidates;
+use link::{Opened, run_link};
 use recovery::REPLAY_COMMITS;
+pub use recovery::{CONTROL_RECOVERY, FOLLOW_WINDOW};
 
 /// Control messages queued for one link. A member that falls this far behind is dropped.
 const OUTBOX: usize = 72;
@@ -114,7 +114,9 @@ pub enum HostEvent {
         ok: bool,
     },
     /// A persistent call was handed over and this session has stopped. `to` hosts now.
-    HandedOver { to: PublicId },
+    HandedOver {
+        to: PublicId,
+    },
 }
 
 enum Command {

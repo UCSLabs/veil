@@ -41,7 +41,12 @@ fn fits(data: &[u8], pitch: usize, row_len: usize, rows: usize) -> Result<(), Me
 }
 
 /// Splits packed NV12 into packed I420: Y plane, then U, then V, each tightly packed.
-pub fn nv12_to_i420(nv12: &[u8], width: u16, height: u16, out: &mut Vec<u8>) -> Result<(), MediaError> {
+pub fn nv12_to_i420(
+    nv12: &[u8],
+    width: u16,
+    height: u16,
+    out: &mut Vec<u8>,
+) -> Result<(), MediaError> {
     let (w, h) = even_size(width, height)?;
     fits(nv12, w, w, h + h / 2)?;
     let (luma, chroma) = nv12.split_at(w * h);
@@ -152,7 +157,12 @@ pub fn yuyv_to_nv12(
 
 /// Converts interleaved full-resolution YCbCr (3 bytes per pixel, tightly packed, as a JPEG
 /// decoder gives it) into packed NV12.
-pub fn ycbcr_to_nv12(src: &[u8], width: u16, height: u16, out: &mut Vec<u8>) -> Result<(), MediaError> {
+pub fn ycbcr_to_nv12(
+    src: &[u8],
+    width: u16,
+    height: u16,
+    out: &mut Vec<u8>,
+) -> Result<(), MediaError> {
     let (w, h) = even_size(width, height)?;
     fits(src, w * 3, w * 3, h)?;
     out.clear();
@@ -186,9 +196,18 @@ mod tests {
         assert_eq!(i420, [0, 1, 2, 3, 4, 5, 6, 7, 100, 101, 200, 201]);
         let mut back = Vec::new();
         i420_to_nv12(
-            Plane { data: &i420[..8], pitch: 4 },
-            Plane { data: &i420[8..10], pitch: 2 },
-            Plane { data: &i420[10..], pitch: 2 },
+            Plane {
+                data: &i420[..8],
+                pitch: 4,
+            },
+            Plane {
+                data: &i420[8..10],
+                pitch: 2,
+            },
+            Plane {
+                data: &i420[10..],
+                pitch: 2,
+            },
             4,
             2,
             &mut back,
@@ -222,8 +241,14 @@ mod tests {
         let chroma = [100, 200, 101, 201];
         let mut out = Vec::new();
         planes_to_nv12(
-            Plane { data: &luma, pitch: 5 },
-            Plane { data: &chroma, pitch: 4 },
+            Plane {
+                data: &luma,
+                pitch: 5,
+            },
+            Plane {
+                data: &chroma,
+                pitch: 4,
+            },
             4,
             2,
             &mut out,
@@ -268,7 +293,29 @@ mod tests {
         let y = [0u8; 8];
         let c = [0u8; 1];
         let plane = |data| Plane { data, pitch: 2 };
-        assert!(i420_to_nv12(Plane { data: &y, pitch: 4 }, plane(&c), plane(&c), 4, 2, &mut out).is_err());
-        assert!(planes_to_nv12(Plane { data: &y, pitch: 4 }, Plane { data: &y[..3], pitch: 4 }, 4, 2, &mut out).is_err());
+        assert!(
+            i420_to_nv12(
+                Plane { data: &y, pitch: 4 },
+                plane(&c),
+                plane(&c),
+                4,
+                2,
+                &mut out
+            )
+            .is_err()
+        );
+        assert!(
+            planes_to_nv12(
+                Plane { data: &y, pitch: 4 },
+                Plane {
+                    data: &y[..3],
+                    pitch: 4
+                },
+                4,
+                2,
+                &mut out
+            )
+            .is_err()
+        );
     }
 }

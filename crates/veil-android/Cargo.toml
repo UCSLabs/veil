@@ -13,6 +13,8 @@ crate-type = ["cdylib"]
 veil-app = { path = "../veil-app" }
 winit = { version = "0.30.13", default-features = false, features = ["android-native-activity"] }
 
+# The workspace's lints, except that `unsafe` is denied rather than forbidden: the entry point
+# needs one exported symbol. Keep the rest in step with the workspace table.
 [lints.rust]
 unsafe_code = "deny"
 
@@ -20,4 +22,11 @@ unsafe_code = "deny"
 unwrap_used = "deny"
 expect_used = "deny"
 panic = "deny"
+unimplemented = "deny"
+todo = "deny"
+unreachable = "deny"
+dbg_macro = "deny"
+mem_forget = "deny"
+unchecked_time_subtraction = "deny"
+ignore_without_reason = "deny"
 undocumented_unsafe_blocks = "deny"

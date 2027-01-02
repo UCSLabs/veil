@@ -220,7 +220,12 @@ fn load_trusted(dir: &Path) -> Result<BTreeSet<PublicId>, Problem> {
     if bytes.len() % 32 != 0 || bytes.len() / 32 > MAX_TRUSTED {
         return Err(set_aside(dir, TRUSTED_FILE, "has the wrong length"));
     }
-    Ok(bytes.as_chunks::<32>().0.iter().map(|c| PublicId(*c)).collect())
+    Ok(bytes
+        .as_chunks::<32>()
+        .0
+        .iter()
+        .map(|c| PublicId(*c))
+        .collect())
 }
 
 /// Reads and opens `name`. A missing file is `Ok(None)`; one that does not open is moved
@@ -354,11 +359,17 @@ mod tests {
         assert_eq!(again.public(), me, "same device key");
         assert!(again.is_verified(&friend));
         again.set_verified(friend, false);
-        assert!(!KeyStore::open(Some(dir.clone())).is_verified(&friend), "forgotten");
+        assert!(
+            !KeyStore::open(Some(dir.clone())).is_verified(&friend),
+            "forgotten"
+        );
 
         let raw = fs::read(dir.join(KEY_FILE)).unwrap();
         let secret = *again.identity().secret_bytes();
-        assert!(!raw.windows(32).any(|w| w == secret), "the key is not stored in the clear");
+        assert!(
+            !raw.windows(32).any(|w| w == secret),
+            "the key is not stored in the clear"
+        );
         let _ = fs::remove_dir_all(&dir);
     }
 
@@ -383,8 +394,16 @@ mod tests {
         fs::create_dir_all(&dir).unwrap();
         fs::write(dir.join(KEY_FILE), b"copied from another computer").unwrap();
         let store = KeyStore::open(Some(dir.clone()));
-        assert!(store.problem.as_deref().is_some_and(|p| p.contains("unreadable")));
-        assert!(dir.join("device.key.unreadable").exists(), "kept, not deleted");
+        assert!(
+            store
+                .problem
+                .as_deref()
+                .is_some_and(|p| p.contains("unreadable"))
+        );
+        assert!(
+            dir.join("device.key.unreadable").exists(),
+            "kept, not deleted"
+        );
         assert_eq!(KeyStore::open(Some(dir.clone())).public(), store.public());
         let _ = fs::remove_dir_all(&dir);
     }
@@ -397,8 +416,14 @@ mod tests {
         drop(KeyStore::open(Some(dir.clone())));
         fs::write(dir.join(KEY_FILE), b"second").unwrap();
         drop(KeyStore::open(Some(dir.clone())));
-        assert_eq!(fs::read(dir.join("device.key.unreadable")).unwrap(), b"first");
-        assert_eq!(fs::read(dir.join("device.key.unreadable.2")).unwrap(), b"second");
+        assert_eq!(
+            fs::read(dir.join("device.key.unreadable")).unwrap(),
+            b"first"
+        );
+        assert_eq!(
+            fs::read(dir.join("device.key.unreadable.2")).unwrap(),
+            b"second"
+        );
         let _ = fs::remove_dir_all(&dir);
     }
 
@@ -411,11 +436,22 @@ mod tests {
         fs::create_dir_all(dir.join(KEY_FILE)).unwrap();
         fs::create_dir_all(dir.join(TRUSTED_FILE)).unwrap();
         let mut store = KeyStore::open(Some(dir.clone()));
-        assert!(store.problem.as_deref().is_some_and(|p| p.contains("left as it is")));
+        assert!(
+            store
+                .problem
+                .as_deref()
+                .is_some_and(|p| p.contains("left as it is"))
+        );
         store.renew();
         store.set_verified(Identity::generate().public(), true);
-        assert!(dir.join(KEY_FILE).is_dir(), "the key's place was not written over");
-        assert!(dir.join(TRUSTED_FILE).is_dir(), "the list's place was not written over");
+        assert!(
+            dir.join(KEY_FILE).is_dir(),
+            "the key's place was not written over"
+        );
+        assert!(
+            dir.join(TRUSTED_FILE).is_dir(),
+            "the list's place was not written over"
+        );
         assert!(!dir.join(format!("{KEY_FILE}.new")).exists());
         let _ = fs::remove_dir_all(&dir);
     }

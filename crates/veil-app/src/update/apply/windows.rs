@@ -19,7 +19,10 @@ const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 // that matters.
 pub fn msi(file: &Path) -> Result<(), String> {
     let exe = std::env::current_exe().map_err(|e| format!("cannot find Veil ({e})"))?;
-    let helper = file.parent().ok_or("no download folder")?.join(super::HELPER);
+    let helper = file
+        .parent()
+        .ok_or("no download folder")?
+        .join(super::HELPER);
     std::fs::copy(&exe, &helper).map_err(|e| format!("cannot prepare the install ({e})"))?;
     super::start_after_exit(
         std::process::Command::new(&helper)
@@ -36,10 +39,8 @@ pub fn msi(file: &Path) -> Result<(), String> {
 /// failed, so you are never left without it.
 pub fn finish_msi(msi: &Path, exe: &Path) {
     super::wait_for_exit();
-    let msiexec = crate::firewall::system_program(
-        std::env::var("SystemRoot").ok().as_deref(),
-        "msiexec.exe",
-    );
+    let msiexec =
+        crate::firewall::system_program(std::env::var("SystemRoot").ok().as_deref(), "msiexec.exe");
     let _ = std::process::Command::new(msiexec)
         .arg("/i")
         .arg(msi)

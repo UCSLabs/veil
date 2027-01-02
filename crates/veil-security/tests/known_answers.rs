@@ -24,8 +24,14 @@ fn frame_encryption_bytes_are_fixed() {
     let mut tx = FrameSender::new(&EPOCH_SECRET, 3, 5).unwrap();
     let first = tx.encrypt(b"veil frame one").unwrap();
     let second = tx.encrypt_layer(Layer::BASE, b"veil frame two").unwrap();
-    assert_eq!(hex(&first), "000000000003000500000000000000000000fd3122f4cb2886c25195032e5e478bccc149cef28bb041c13f335c34f0bb");
-    assert_eq!(hex(&second), "0000000000030005000000000000000100009ea37c20422e7b0552b9a1d556f9d50d80dbf870f28669bc0822a504976c");
+    assert_eq!(
+        hex(&first),
+        "000000000003000500000000000000000000fd3122f4cb2886c25195032e5e478bccc149cef28bb041c13f335c34f0bb"
+    );
+    assert_eq!(
+        hex(&second),
+        "0000000000030005000000000000000100009ea37c20422e7b0552b9a1d556f9d50d80dbf870f28669bc0822a504976c"
+    );
     let mut rx = FrameReceiver::new(&EPOCH_SECRET, 3).unwrap();
     assert_eq!(rx.decrypt(&first).unwrap(), (5, b"veil frame one".to_vec()));
 }
@@ -33,15 +39,24 @@ fn frame_encryption_bytes_are_fixed() {
 #[test]
 fn identity_public_key_is_fixed() {
     let id = Identity::from_secret(&[1; 32]);
-    assert_eq!(hex(&id.public().0), "8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c");
-    assert_eq!(hex(&id.sign(b"veil")), "990f3fa700a2caae27a96b30631fca1bed61cef7f31f9ea0d11684e5e24620268b38a95f94cea52690b4536b243b9e18dd5c9faccad6548b085aef5ed175510c");
+    assert_eq!(
+        hex(&id.public().0),
+        "8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c"
+    );
+    assert_eq!(
+        hex(&id.sign(b"veil")),
+        "990f3fa700a2caae27a96b30631fca1bed61cef7f31f9ea0d11684e5e24620268b38a95f94cea52690b4536b243b9e18dd5c9faccad6548b085aef5ed175510c"
+    );
 }
 
 #[test]
 fn safety_number_is_fixed() {
     let a = Identity::from_secret(&[1; 32]).public();
     let b = Identity::from_secret(&[2; 32]).public();
-    assert_eq!(safety_number(&a, &b), "64289 89746 90840 82925 33687 44699 07413 00228 18081 69627 31945 75269");
+    assert_eq!(
+        safety_number(&a, &b),
+        "64289 89746 90840 82925 33687 44699 07413 00228 18081 69627 31945 75269"
+    );
 }
 
 #[test]
@@ -57,7 +72,10 @@ fn invite_link_is_fixed() {
         join_token: [5; 16],
     };
     let link = invite.to_link(&host).unwrap();
-    assert_eq!(link, "veil:AQQEBAQEBAQEBAQEBAQEBATtSSjGKNHCxurpAziQWZVhKVknOlxj-TY2wUYUrIc30QEQMjAzLjAuMTEzLjc6NDQzMwEScmVsYXkuZXhhbXBsZTo0NDMzgKSn2gYFBQUFBQUFBQUFBQUFBQUFXDmmG12JKqATgmdSfk-RhgDPV-s3uNv7oZe647eZ_4BB9F7Tg7bi7lUMXfNpYscXeglfTYCA60IydscQOqH-Cg");
+    assert_eq!(
+        link,
+        "veil:AQQEBAQEBAQEBAQEBAQEBATtSSjGKNHCxurpAziQWZVhKVknOlxj-TY2wUYUrIc30QEQMjAzLjAuMTEzLjc6NDQzMwEScmVsYXkuZXhhbXBsZTo0NDMzgKSn2gYFBQUFBQUFBQUFBQUFBQUFXDmmG12JKqATgmdSfk-RhgDPV-s3uNv7oZe647eZ_4BB9F7Tg7bi7lUMXfNpYscXeglfTYCA60IydscQOqH-Cg"
+    );
     assert_eq!(Invite::from_link(&link, 1_700_000_000).unwrap(), invite);
 }
 
@@ -71,16 +89,25 @@ fn short_invite_is_fixed() {
     let short = ShortInvite::from_link(link).unwrap();
     assert_eq!(short.to_link(), link);
     assert_eq!(short.servers(), ["203.0.113.7:4433".parse().unwrap()]);
-    assert_eq!(hex(&short.id().unwrap()), "f6bf49d4e099b849a74227ef34dbd02394856ef7704d2e7768c563de3e08bf02");
+    assert_eq!(
+        hex(&short.id().unwrap()),
+        "f6bf49d4e099b849a74227ef34dbd02394856ef7704d2e7768c563de3e08bf02"
+    );
     let sealed: Vec<u8> = (0..SEALED.len())
         .step_by(2)
         .map(|i| u8::from_str_radix(&SEALED[i..i + 2], 16).unwrap())
         .collect();
     let now = 1_700_000_000;
-    assert_eq!(short.open(&sealed, now).unwrap(), Invite::from_link(FULL, now).unwrap());
+    assert_eq!(
+        short.open(&sealed, now).unwrap(),
+        Invite::from_link(FULL, now).unwrap()
+    );
 }
 
 #[test]
 fn lobby_pass_is_fixed() {
-    assert_eq!(hex(&lobby_pass(&[6; 16])), "ee5c128413a13c7b91f5b13ea4e3db0f2c57745e381282e279ce9e0a9c8f00b3");
+    assert_eq!(
+        hex(&lobby_pass(&[6; 16])),
+        "ee5c128413a13c7b91f5b13ea4e3db0f2c57745e381282e279ce9e0a9c8f00b3"
+    );
 }

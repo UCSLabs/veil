@@ -19,7 +19,9 @@ listen = "127.0.0.1:0"
 "#;
 
 async fn with_timeout<T>(f: impl std::future::Future<Output = T>) -> T {
-    tokio::time::timeout(Duration::from_secs(10), f).await.expect("timed out")
+    tokio::time::timeout(Duration::from_secs(10), f)
+        .await
+        .expect("timed out")
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
@@ -39,31 +41,54 @@ async fn one_node_serves_rendezvous_and_forwarding_with_one_key() {
     let member_id = Identity::generate();
     let member = Node::bind(&member_id, "127.0.0.1:0".parse().unwrap()).unwrap();
     let host = Identity::generate();
-    let ticket = RosterTicket { room_tag: room, host: host.public(), epoch: 0, members: vec![member_id.public()] }
-        .seal(&host)
-        .unwrap();
-    let mut client = with_timeout(RendezvousClient::connect(&member, &[parsed.addr], parsed.key))
+    let ticket = RosterTicket {
+        room_tag: room,
+        host: host.public(),
+        epoch: 0,
+        members: vec![member_id.public()],
+    }
+    .seal(&host)
+    .unwrap();
+    let mut client = with_timeout(RendezvousClient::connect(
+        &member,
+        &[parsed.addr],
+        parsed.key,
+    ))
+    .await
+    .unwrap();
+    // The member opens its own room, then lets `other` in.
+    with_timeout(client.register(room, member_id.public(), None, vec![]))
         .await
         .unwrap();
-    // The member opens its own room, then lets `other` in.
-    with_timeout(client.register(room, member_id.public(), None, vec![])).await.unwrap();
 
     let other = Identity::generate();
-    with_timeout(client.allow(vec![other.public()], vec![])).await.unwrap();
+    with_timeout(client.allow(vec![other.public()], vec![]))
+        .await
+        .unwrap();
     let other_node = Node::bind(&other, "127.0.0.1:0".parse().unwrap()).unwrap();
-    let mut other_client =
-        with_timeout(RendezvousClient::connect(&other_node, &[parsed.addr], parsed.key))
-            .await
-            .unwrap();
-    with_timeout(other_client.register(room, member_id.public(), None, vec![])).await.unwrap();
+    let mut other_client = with_timeout(RendezvousClient::connect(
+        &other_node,
+        &[parsed.addr],
+        parsed.key,
+    ))
+    .await
+    .unwrap();
+    with_timeout(other_client.register(room, member_id.public(), None, vec![]))
+        .await
+        .unwrap();
     assert!(matches!(
         with_timeout(client.open_relay(other.public())).await,
         Err(RendezvousError::Refused(Refusal::RelayDisabled))
     ));
 
-    let joined = with_timeout(ForwarderClient::join(&member, &[forwarder.addr], forwarder.key, &ticket))
-        .await
-        .unwrap();
+    let joined = with_timeout(ForwarderClient::join(
+        &member,
+        &[forwarder.addr],
+        forwarder.key,
+        &ticket,
+    ))
+    .await
+    .unwrap();
     assert_eq!(joined.members_at_join(), 1);
 }
 
@@ -74,8 +99,13 @@ async fn a_dial_must_pin_the_node_key() {
     let member = Node::bind(&Identity::generate(), "127.0.0.1:0".parse().unwrap()).unwrap();
     let wrong_key = Identity::generate().public();
     assert!(
-        with_timeout(ForwarderClient::join(&member, &[forwarder.addr], wrong_key, &[]))
-            .await
-            .is_err()
+        with_timeout(ForwarderClient::join(
+            &member,
+            &[forwarder.addr],
+            wrong_key,
+            &[]
+        ))
+        .await
+        .is_err()
     );
 }

@@ -16,9 +16,7 @@
 use crate::screens::speaker::{self, Seat};
 use std::time::{Duration, Instant};
 
-use eframe::egui::{
-    self, Align, Align2, Color32, CornerRadius, FontId, Layout, Rect, pos2, vec2,
-};
+use eframe::egui::{self, Align, Align2, Color32, CornerRadius, FontId, Layout, Rect, pos2, vec2};
 
 use crate::app::VeilApp;
 use crate::engine::Engine;
@@ -249,8 +247,8 @@ impl CallView {
         }
         self.sync_you(app);
         // Asking to verify, on both desktop and phone (`verify_ask.rs`).
-        let verify_stay = super::verify_ask::show(self, ui.ctx())
-            || crate::handover_ui::leave_clicked(self);
+        let verify_stay =
+            super::verify_ask::show(self, ui.ctx()) || crate::handover_ui::leave_clicked(self);
         if cfg!(target_os = "android") {
             let stay = crate::mobile::call(self, app, ui) && verify_stay;
             if self.call.is_host && !self.call.demo {

@@ -72,10 +72,20 @@ mod tests {
     #[test]
     fn only_a_whole_number_is_carried() {
         assert!(ask(&"1".repeat(60)).check().is_ok());
-        for bad in ["", "123", &"1".repeat(59), &"1".repeat(61), &format!("{} ", "1".repeat(59))] {
+        for bad in [
+            "",
+            "123",
+            &"1".repeat(59),
+            &"1".repeat(61),
+            &format!("{} ", "1".repeat(59)),
+        ] {
             assert_eq!(ask(bad).check(), Err(AppError::Malformed), "{bad:?}");
         }
         let spaced = "12345 ".repeat(10);
-        assert_eq!(ask(spaced.trim()).check(), Err(AppError::Malformed), "digits only");
+        assert_eq!(
+            ask(spaced.trim()).check(),
+            Err(AppError::Malformed),
+            "digits only"
+        );
     }
 }

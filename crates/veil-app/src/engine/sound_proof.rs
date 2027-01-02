@@ -117,7 +117,11 @@ mod tests {
         let forged = seal(&mut as_alice, &mallory);
         assert_eq!(receive(&forged, &alice.public()), None);
         let unsigned = as_alice.encrypt(&sound()).unwrap();
-        assert_eq!(receive(&unsigned, &alice.public()), None, "no unsigned form");
+        assert_eq!(
+            receive(&unsigned, &alice.public()),
+            None,
+            "no unsigned form"
+        );
     }
 
     #[test]

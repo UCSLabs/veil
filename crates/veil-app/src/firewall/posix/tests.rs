@@ -53,11 +53,13 @@ fn ufw_rules_that_let_the_call_in() {
         ### tuple ### allow any 7712 ::/0 any ::/0 in\n";
     assert_eq!(ufw_rules(listed, &n), UfwRules::Allow);
     // `sudo ufw allow 7710:7712/udp comment veil`, and a logged rule.
-    let commented = "### tuple ### allow udp 7710:7712 0.0.0.0/0 any 0.0.0.0/0 in comment=7665696c\n";
+    let commented =
+        "### tuple ### allow udp 7710:7712 0.0.0.0/0 any 0.0.0.0/0 in comment=7665696c\n";
     assert_eq!(ufw_rules(commented, &n), UfwRules::Allow);
     let logged = "### tuple ### allow_log udp 7710:7712 0.0.0.0/0 any 0.0.0.0/0 in\n";
     assert_eq!(ufw_rules(logged, &n), UfwRules::Allow);
-    let log_all = "### tuple ### limit_log-all udp 7710:7712 0.0.0.0/0 any 0.0.0.0/0 in comment=6869\n";
+    let log_all =
+        "### tuple ### limit_log-all udp 7710:7712 0.0.0.0/0 any 0.0.0.0/0 in comment=6869\n";
     assert_eq!(ufw_rules(log_all, &n), UfwRules::Allow);
     assert_eq!(ufw_rules("", &n), UfwRules::Block);
 }
@@ -94,9 +96,15 @@ const PUBLIC: &str = "public (active)\n  target: default\n  services: ssh dhcpv6
 #[test]
 fn firewalld_lets_in_what_its_zone_ports_cover() {
     let any = needed(own(0));
-    assert_eq!(firewalld_allows(WORKSTATION, &any), ("FedoraWorkstation".into(), true));
+    assert_eq!(
+        firewalld_allows(WORKSTATION, &any),
+        ("FedoraWorkstation".into(), true)
+    );
     assert!(firewalld_allows(WORKSTATION, &needed(own(7710))).1);
-    assert!(!firewalld_allows(PUBLIC, &needed(own(7710))).1, "7711-7712/udp are missing");
+    assert!(
+        !firewalld_allows(PUBLIC, &needed(own(7710))).1,
+        "7711-7712/udp are missing"
+    );
     assert!(firewalld_allows(PUBLIC, &needed(Ports::for_host(7710, true, false))).1);
     assert!(!firewalld_allows(PUBLIC, &any).1);
     let open = "trusted (active)\n  target: ACCEPT\n  ports: \n";
@@ -113,38 +121,91 @@ fn the_mac_firewall_warns_only_on_answers_it_knows() {
     let off = "Firewall is disabled. (State = 0)\n";
     let all_off = "Firewall has block all state set to disabled.\n";
     assert_eq!(mac_blocker(off, "Block all ENABLED!", "blocked", APP), None);
-    assert_eq!(mac_blocker(on, "Block all ENABLED!", "", APP), Some(Blocker::MacBlockAll));
     assert_eq!(
-        mac_blocker(on, "Firewall is set to block all non-essential incoming connections", "", APP),
+        mac_blocker(on, "Block all ENABLED!", "", APP),
+        Some(Blocker::MacBlockAll)
+    );
+    assert_eq!(
+        mac_blocker(
+            on,
+            "Firewall is set to block all non-essential incoming connections",
+            "",
+            APP
+        ),
         Some(Blocker::MacBlockAll)
     );
     let blocked = "The application /Applications/Veil.app is blocked from incoming connections.";
-    assert_eq!(mac_blocker(on, all_off, blocked, APP), Some(Blocker::MacBlocked));
-    let fine = "The application /Applications/Veil.app is permitted to receive incoming connections.";
+    assert_eq!(
+        mac_blocker(on, all_off, blocked, APP),
+        Some(Blocker::MacBlocked)
+    );
+    let fine =
+        "The application /Applications/Veil.app is permitted to receive incoming connections.";
     assert_eq!(mac_blocker(on, all_off, fine, APP), None);
-    assert_eq!(mac_blocker(on, "Block all DISABLED!", "", APP), None, "not listed yet");
-    assert_eq!(mac_blocker(on, all_off, "something new", APP), None, "unrecognised");
+    assert_eq!(
+        mac_blocker(on, "Block all DISABLED!", "", APP),
+        None,
+        "not listed yet"
+    );
+    assert_eq!(
+        mac_blocker(on, all_off, "something new", APP),
+        None,
+        "unrecognised"
+    );
     let path = "/Users/jo/blocked/Veil.app";
     let fine = format!("The application {path} is permitted to receive incoming connections.");
-    assert_eq!(mac_blocker(on, all_off, &fine, path), None, "only the words after the path");
+    assert_eq!(
+        mac_blocker(on, all_off, &fine, path),
+        None,
+        "only the words after the path"
+    );
 }
 
 #[test]
 fn the_guide_names_the_exact_ports_and_no_placeholders() {
     let g = guide(&Blocker::Ufw { sure: false }, own(7710));
     assert_eq!(g.command.as_deref(), Some("sudo ufw allow 7710:7712/udp"));
-    assert!(g.text.contains("unless you have already allowed"), "{}", g.text);
-    assert_eq!(guide(&Blocker::Ufw { sure: true }, own(7710)).note, "Your firewall blocks guests");
-    assert_eq!(guide(&Blocker::Ufw { sure: false }, own(7710)).note, "Your firewall may block guests");
-    let one = guide(&Blocker::Ufw { sure: true }, Ports::for_host(7710, true, false));
+    assert!(
+        g.text.contains("unless you have already allowed"),
+        "{}",
+        g.text
+    );
+    assert_eq!(
+        guide(&Blocker::Ufw { sure: true }, own(7710)).note,
+        "Your firewall blocks guests"
+    );
+    assert_eq!(
+        guide(&Blocker::Ufw { sure: false }, own(7710)).note,
+        "Your firewall may block guests"
+    );
+    let one = guide(
+        &Blocker::Ufw { sure: true },
+        Ports::for_host(7710, true, false),
+    );
     assert_eq!(one.command.as_deref(), Some("sudo ufw allow 7710/udp"));
     assert!(one.text.contains("UDP port 7710 "), "{}", one.text);
-    let g = guide(&Blocker::Firewalld { zone: "public".into() }, own(7710));
-    assert!(g.command.unwrap_or_default().contains("--zone=public --add-port=7710-7712/udp"));
+    let g = guide(
+        &Blocker::Firewalld {
+            zone: "public".into(),
+        },
+        own(7710),
+    );
+    assert!(
+        g.command
+            .unwrap_or_default()
+            .contains("--zone=public --add-port=7710-7712/udp")
+    );
     let g = guide(&Blocker::Ufw { sure: false }, own(0));
     assert_eq!(g.command, None);
-    assert!(g.text.contains("fixed port") && !g.text.contains("PORT"), "{}", g.text);
+    assert!(
+        g.text.contains("fixed port") && !g.text.contains("PORT"),
+        "{}",
+        g.text
+    );
     let top = guide(&Blocker::Ufw { sure: false }, own(65534));
-    assert_eq!(top.command.as_deref(), Some("sudo ufw allow 65534:65535/udp"));
+    assert_eq!(
+        top.command.as_deref(),
+        Some("sudo ufw allow 65534:65535/udp")
+    );
     assert_eq!(guide(&Blocker::MacBlocked, own(7710)).command, None);
 }

@@ -150,7 +150,11 @@ mod tests {
         let mut next = rumble();
         for frame in next.as_chunks_mut::<960>().0.iter_mut().take(10) {
             denoiser.process(frame);
-            assert!(frame.iter().all(|s| s.is_finite() && (-1.0..=1.0).contains(s)));
+            assert!(
+                frame
+                    .iter()
+                    .all(|s| s.is_finite() && (-1.0..=1.0).contains(s))
+            );
         }
     }
 }

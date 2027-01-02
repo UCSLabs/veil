@@ -33,3 +33,11 @@ panic = "deny"
 unimplemented = "deny"
 todo = "deny"
 unreachable = "deny"
+# Left-over debugging: `dbg!` prints whatever it is given, keys included.
+dbg_macro = "deny"
+# A forgotten value never runs its `Drop`: keys stay in memory, sockets and devices stay open.
+mem_forget = "deny"
+# `Instant - Duration` panics when the result is before the clock's start. Use `checked_sub`.
+unchecked_time_subtraction = "deny"
+# `cargo test` prints the reason, so say what an ignored test needs.
+ignore_without_reason = "deny"

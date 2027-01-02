@@ -72,7 +72,9 @@ pub fn signed_digest(
 fn parse_line(line: &str) -> Option<([u8; 32], &str)> {
     let line = line.strip_suffix('\r').unwrap_or(line);
     let (hex, rest) = (line.get(..64)?, line.get(64..)?);
-    let name = rest.strip_prefix("  ").or_else(|| rest.strip_prefix(" *"))?;
+    let name = rest
+        .strip_prefix("  ")
+        .or_else(|| rest.strip_prefix(" *"))?;
     if !hex.bytes().all(|b| b.is_ascii_hexdigit()) {
         return None;
     }
@@ -90,7 +92,11 @@ mod tests {
     fn signed(text: &str) -> (Vec<u8>, Vec<u8>, [u8; 32]) {
         let signer = SigningKey::from_bytes(&[7; 32]);
         let signature = signer.sign(text.as_bytes()).to_bytes().to_vec();
-        (text.as_bytes().to_vec(), signature, signer.verifying_key().to_bytes())
+        (
+            text.as_bytes().to_vec(),
+            signature,
+            signer.verifying_key().to_bytes(),
+        )
     }
 
     fn list() -> String {
@@ -104,37 +110,66 @@ mod tests {
     #[test]
     fn a_signed_list_gives_the_files_digest() {
         let (sums, signature, key) = signed(&list());
-        assert_eq!(signed_digest(&sums, &signature, &key, NAME).unwrap(), [0x0f; 32]);
+        assert_eq!(
+            signed_digest(&sums, &signature, &key, NAME).unwrap(),
+            [0x0f; 32]
+        );
     }
 
     #[test]
     fn a_changed_list_or_another_key_is_refused() {
         let (mut sums, signature, key) = signed(&list());
         let other = SigningKey::from_bytes(&[8; 32]).verifying_key().to_bytes();
-        assert!(signed_digest(&sums, &signature, &other, NAME).is_err(), "another key");
+        assert!(
+            signed_digest(&sums, &signature, &other, NAME).is_err(),
+            "another key"
+        );
         sums[0] = b'c';
-        assert!(signed_digest(&sums, &signature, &key, NAME).is_err(), "changed list");
-        assert!(signed_digest(&sums, &signature[..63], &key, NAME).is_err(), "short signature");
+        assert!(
+            signed_digest(&sums, &signature, &key, NAME).is_err(),
+            "changed list"
+        );
+        assert!(
+            signed_digest(&sums, &signature[..63], &key, NAME).is_err(),
+            "short signature"
+        );
     }
 
     #[test]
     fn only_an_exact_name_matches_once() {
         let (sums, signature, key) = signed(&list());
-        for name in ["veil-1.2.3-windows-x64", "veil-1.2.4-windows-x64.msi", "", " veil"] {
-            assert!(signed_digest(&sums, &signature, &key, name).is_err(), "{name:?}");
+        for name in [
+            "veil-1.2.3-windows-x64",
+            "veil-1.2.4-windows-x64.msi",
+            "",
+            " veil",
+        ] {
+            assert!(
+                signed_digest(&sums, &signature, &key, name).is_err(),
+                "{name:?}"
+            );
         }
         let twice = format!("{}{}", list(), list());
         let (sums, signature, key) = signed(&twice);
-        assert!(signed_digest(&sums, &signature, &key, NAME).is_err(), "named twice");
+        assert!(
+            signed_digest(&sums, &signature, &key, NAME).is_err(),
+            "named twice"
+        );
     }
 
     #[test]
     fn lines_are_read_as_sha256sum_writes_them() {
         let hash = "12".repeat(32);
-        assert_eq!(parse_line(&format!("{hash}  a b.zip")).unwrap().1, "a b.zip");
+        assert_eq!(
+            parse_line(&format!("{hash}  a b.zip")).unwrap().1,
+            "a b.zip"
+        );
         assert_eq!(parse_line(&format!("{hash} *a.zip\r")).unwrap().1, "a.zip");
         assert!(parse_line(&format!("{hash} a.zip")).is_none(), "one space");
-        assert!(parse_line(&format!("{}  a.zip", "zz".repeat(32))).is_none(), "not hex");
+        assert!(
+            parse_line(&format!("{}  a.zip", "zz".repeat(32))).is_none(),
+            "not hex"
+        );
         assert!(parse_line("short  a.zip").is_none());
     }
 
@@ -146,29 +181,63 @@ mod tests {
         use std::process::Command;
         let dir = std::env::temp_dir().join(format!("veil-openssl-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
-        let (key, sums, sig) = (dir.join("key.pem"), dir.join("SHA256SUMS.txt"), dir.join("sig"));
+        let (key, sums, sig) = (
+            dir.join("key.pem"),
+            dir.join("SHA256SUMS.txt"),
+            dir.join("sig"),
+        );
         std::fs::write(&sums, list()).unwrap();
         let openssl = |args: &[&std::ffi::OsStr]| {
             let out = Command::new("openssl").args(args).output().unwrap();
-            assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+            assert!(
+                out.status.success(),
+                "{}",
+                String::from_utf8_lossy(&out.stderr)
+            );
             out.stdout
         };
-        openssl(&["genpkey".as_ref(), "-algorithm".as_ref(), "ed25519".as_ref(), "-out".as_ref(), key.as_os_str()]);
         openssl(&[
-            "pkeyutl".as_ref(), "-sign".as_ref(), "-inkey".as_ref(), key.as_os_str(),
-            "-rawin".as_ref(), "-in".as_ref(), sums.as_os_str(), "-out".as_ref(), sig.as_os_str(),
+            "genpkey".as_ref(),
+            "-algorithm".as_ref(),
+            "ed25519".as_ref(),
+            "-out".as_ref(),
+            key.as_os_str(),
         ]);
-        let der = openssl(&["pkey".as_ref(), "-in".as_ref(), key.as_os_str(), "-pubout".as_ref(), "-outform".as_ref(), "DER".as_ref()]);
+        openssl(&[
+            "pkeyutl".as_ref(),
+            "-sign".as_ref(),
+            "-inkey".as_ref(),
+            key.as_os_str(),
+            "-rawin".as_ref(),
+            "-in".as_ref(),
+            sums.as_os_str(),
+            "-out".as_ref(),
+            sig.as_os_str(),
+        ]);
+        let der = openssl(&[
+            "pkey".as_ref(),
+            "-in".as_ref(),
+            key.as_os_str(),
+            "-pubout".as_ref(),
+            "-outform".as_ref(),
+            "DER".as_ref(),
+        ]);
         let public: [u8; 32] = der[der.len() - 32..].try_into().unwrap();
         let (sums, sig) = (std::fs::read(&sums).unwrap(), std::fs::read(&sig).unwrap());
-        assert_eq!(signed_digest(&sums, &sig, &public, NAME).unwrap(), [0x0f; 32]);
+        assert_eq!(
+            signed_digest(&sums, &sig, &public, NAME).unwrap(),
+            [0x0f; 32]
+        );
         let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
     fn the_built_in_key_is_empty_or_valid() {
         let text = RELEASE_KEY_HEX.trim();
-        assert!(text.is_empty() || release_key().is_some(), "release-key.pub: {text:?}");
+        assert!(
+            text.is_empty() || release_key().is_some(),
+            "release-key.pub: {text:?}"
+        );
         if let Some(key) = release_key() {
             assert!(VerifyingKey::from_bytes(&key).is_ok());
         }

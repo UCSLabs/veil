@@ -66,7 +66,16 @@ fn feed(taps: &[Taps], n: u64) {
 #[ignore = "opens ports, the H.264 encoder and the speaker"]
 fn loopback_host_admits_a_guest_and_both_see_and_hear_each_other() {
     let ctx = egui::Context::default();
-    let host = Engine::start(Role::Host, NetConfig::default(), "Hana Host".into(), Default::default(), fresh_keys(), Default::default(), ctx.clone()).unwrap();
+    let host = Engine::start(
+        Role::Host,
+        NetConfig::default(),
+        "Hana Host".into(),
+        Default::default(),
+        fresh_keys(),
+        Default::default(),
+        ctx.clone(),
+    )
+    .unwrap();
     let mut host_call = Call::live("Call".into(), "Hana Host", true, Instant::now());
     wait_for("an invite", &host, &mut host_call, |c| !c.invite.is_empty());
     let now = SystemTime::now()
@@ -86,8 +95,16 @@ fn loopback_host_admits_a_guest_and_both_see_and_hear_each_other() {
     );
     println!("invite: {}", host_call.invite);
 
-    let guest =
-        Engine::start(Role::Guest(Box::new(invite)), NetConfig::default(), "Gil Guest".into(), Default::default(), fresh_keys(), Default::default(), ctx).unwrap();
+    let guest = Engine::start(
+        Role::Guest(Box::new(invite)),
+        NetConfig::default(),
+        "Gil Guest".into(),
+        Default::default(),
+        fresh_keys(),
+        Default::default(),
+        ctx,
+    )
+    .unwrap();
     let mut guest_call = Call::live("Call".into(), "Gil Guest", false, Instant::now());
     wait_for("the lobby", &guest, &mut guest_call, |c| {
         c.status == CallStatus::Lobby
@@ -218,7 +235,16 @@ fn loopback_leaving_a_call_with_devices_on_is_quick() {
     let mut media = crate::media::LocalMedia::new(ctx.clone());
     media.set_camera(true);
     media.set_mic(true);
-    let engine = Engine::start(Role::Host, NetConfig::default(), "Host".into(), Default::default(), fresh_keys(), Default::default(), ctx).unwrap();
+    let engine = Engine::start(
+        Role::Host,
+        NetConfig::default(),
+        "Host".into(),
+        Default::default(),
+        fresh_keys(),
+        Default::default(),
+        ctx,
+    )
+    .unwrap();
     media.set_taps(Some(engine.taps()));
     std::thread::sleep(Duration::from_secs(3));
     let start = Instant::now();
@@ -235,23 +261,56 @@ fn loopback_leaving_a_call_with_devices_on_is_quick() {
 #[ignore = "opens ports and the speaker"]
 fn loopback_joining_an_unreachable_host_never_holds_the_interface() {
     let ctx = egui::Context::default();
-    let host = Engine::start(Role::Host, NetConfig::default(), "Host".into(), Default::default(), fresh_keys(), Default::default(), ctx.clone()).unwrap();
+    let host = Engine::start(
+        Role::Host,
+        NetConfig::default(),
+        "Host".into(),
+        Default::default(),
+        fresh_keys(),
+        Default::default(),
+        ctx.clone(),
+    )
+    .unwrap();
     let mut host_call = Call::live("Call".into(), "Host", true, Instant::now());
     wait_for("an invite", &host, &mut host_call, |c| !c.invite.is_empty());
-    let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_secs();
+    let now = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap()
+        .as_secs();
     let invite = InviteLink::parse(&host_call.invite_full, now).unwrap();
     drop(host);
 
     // Leaving while still reaching the host (the hang Windows logged on 16/11/2026).
-    let early = Engine::start(Role::Guest(Box::new(invite.clone())), NetConfig::default(), "Guest".into(), Default::default(), fresh_keys(), Default::default(), ctx.clone()).unwrap();
+    let early = Engine::start(
+        Role::Guest(Box::new(invite.clone())),
+        NetConfig::default(),
+        "Guest".into(),
+        Default::default(),
+        fresh_keys(),
+        Default::default(),
+        ctx.clone(),
+    )
+    .unwrap();
     std::thread::sleep(Duration::from_secs(2));
     let t = Instant::now();
     drop(early);
     println!("left while connecting in {:?}", t.elapsed());
-    assert!(t.elapsed() < Duration::from_secs(2), "leaving while connecting held the interface");
+    assert!(
+        t.elapsed() < Duration::from_secs(2),
+        "leaving while connecting held the interface"
+    );
 
     let started = Instant::now();
-    let guest = Engine::start(Role::Guest(Box::new(invite)), NetConfig::default(), "Guest".into(), Default::default(), fresh_keys(), Default::default(), ctx).unwrap();
+    let guest = Engine::start(
+        Role::Guest(Box::new(invite)),
+        NetConfig::default(),
+        "Guest".into(),
+        Default::default(),
+        fresh_keys(),
+        Default::default(),
+        ctx,
+    )
+    .unwrap();
     println!("guest engine started in {:?}", started.elapsed());
     let mut call = Call::live("Call".into(), "Guest", false, Instant::now());
     let mut slowest = Duration::ZERO;
@@ -265,12 +324,22 @@ fn loopback_joining_an_unreachable_host_never_holds_the_interface() {
         }
         std::thread::sleep(Duration::from_millis(16));
     }
-    println!("after {:?}: {:?}, slowest sync {slowest:?}", watch.elapsed(), call.status);
+    println!(
+        "after {:?}: {:?}, slowest sync {slowest:?}",
+        watch.elapsed(),
+        call.status
+    );
     let t = Instant::now();
     drop(guest);
     println!("guest left in {:?}", t.elapsed());
-    assert!(slowest < Duration::from_millis(100), "sync held the interface for {slowest:?}");
-    assert!(t.elapsed() < Duration::from_secs(2), "leaving held the interface");
+    assert!(
+        slowest < Duration::from_millis(100),
+        "sync held the interface for {slowest:?}"
+    );
+    assert!(
+        t.elapsed() < Duration::from_secs(2),
+        "leaving held the interface"
+    );
 }
 
 /// The host leaving ends the call for the guest within a second, with the reason shown.
@@ -278,12 +347,33 @@ fn loopback_joining_an_unreachable_host_never_holds_the_interface() {
 #[ignore = "opens ports and the speaker"]
 fn loopback_guest_sees_the_host_end_the_call() {
     let ctx = egui::Context::default();
-    let host = Engine::start(Role::Host, NetConfig::default(), "Host".into(), Default::default(), fresh_keys(), Default::default(), ctx.clone()).unwrap();
+    let host = Engine::start(
+        Role::Host,
+        NetConfig::default(),
+        "Host".into(),
+        Default::default(),
+        fresh_keys(),
+        Default::default(),
+        ctx.clone(),
+    )
+    .unwrap();
     let mut host_call = Call::live("Call".into(), "Host", true, Instant::now());
     wait_for("an invite", &host, &mut host_call, |c| !c.invite.is_empty());
-    let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_secs();
+    let now = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap()
+        .as_secs();
     let invite = InviteLink::parse(&host_call.invite_full, now).unwrap();
-    let guest = Engine::start(Role::Guest(Box::new(invite)), NetConfig::default(), "Guest".into(), Default::default(), fresh_keys(), Default::default(), ctx).unwrap();
+    let guest = Engine::start(
+        Role::Guest(Box::new(invite)),
+        NetConfig::default(),
+        "Guest".into(),
+        Default::default(),
+        fresh_keys(),
+        Default::default(),
+        ctx,
+    )
+    .unwrap();
     let mut guest_call = Call::live("Call".into(), "Guest", false, Instant::now());
     wait_for("a knock", &host, &mut host_call, |c| c.lobby.len() == 1);
     host.act(Action::Admit(host_call.lobby[0].id));
@@ -298,7 +388,10 @@ fn loopback_guest_sees_the_host_end_the_call() {
     });
     println!("guest saw {:?} after {:?}", guest_call.status, t.elapsed());
     assert!(t.elapsed() < Duration::from_secs(1), "the guest heard late");
-    assert_eq!(guest_call.status, CallStatus::Ended("The host ended the call.".into()));
+    assert_eq!(
+        guest_call.status,
+        CallStatus::Ended("The host ended the call.".into())
+    );
 }
 
 /// A raised hand reaches the others, lowering it clears it for them, and someone who joins
@@ -312,32 +405,79 @@ fn loopback_a_raised_hand_reaches_the_others() {
             engine.act(action);
         }
     };
-    let theirs = |raised: bool| move |c: &Call| c.participants.get(1).is_some_and(|p| p.hand_raised == raised);
+    let theirs = |raised: bool| {
+        move |c: &Call| {
+            c.participants
+                .get(1)
+                .is_some_and(|p| p.hand_raised == raised)
+        }
+    };
     let ctx = egui::Context::default();
-    let host = Engine::start(Role::Host, NetConfig::default(), "Host".into(), Default::default(), fresh_keys(), Default::default(), ctx.clone()).unwrap();
+    let host = Engine::start(
+        Role::Host,
+        NetConfig::default(),
+        "Host".into(),
+        Default::default(),
+        fresh_keys(),
+        Default::default(),
+        ctx.clone(),
+    )
+    .unwrap();
     let mut host_call = Call::live("Call".into(), "Host", true, Instant::now());
     wait_for("an invite", &host, &mut host_call, |c| !c.invite.is_empty());
     // Raised while alone: the guest joins late and must still see it.
     hand(&host, &mut host_call, true);
-    let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_secs();
+    let now = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap()
+        .as_secs();
     let invite = InviteLink::parse(&host_call.invite_full, now).unwrap();
-    let guest = Engine::start(Role::Guest(Box::new(invite)), NetConfig::default(), "Guest".into(), Default::default(), fresh_keys(), Default::default(), ctx).unwrap();
+    let guest = Engine::start(
+        Role::Guest(Box::new(invite)),
+        NetConfig::default(),
+        "Guest".into(),
+        Default::default(),
+        fresh_keys(),
+        Default::default(),
+        ctx,
+    )
+    .unwrap();
     let mut guest_call = Call::live("Call".into(), "Guest", false, Instant::now());
     wait_for("a knock", &host, &mut host_call, |c| c.lobby.len() == 1);
     host.act(Action::Admit(host_call.lobby[0].id));
     wait_for("admission", &guest, &mut guest_call, |c| {
         c.status == CallStatus::Live && c.participants.len() == 2
     });
-    wait_for("the host's hand, already up", &guest, &mut guest_call, theirs(true));
+    wait_for(
+        "the host's hand, already up",
+        &guest,
+        &mut guest_call,
+        theirs(true),
+    );
 
-    wait_for("the guest in the roster", &host, &mut host_call, |c| c.participants.len() == 2);
-    assert!(!host_call.participants[1].hand_raised, "the guest's hand starts down");
+    wait_for("the guest in the roster", &host, &mut host_call, |c| {
+        c.participants.len() == 2
+    });
+    assert!(
+        !host_call.participants[1].hand_raised,
+        "the guest's hand starts down"
+    );
     hand(&guest, &mut guest_call, true);
     wait_for("the guest's hand", &host, &mut host_call, theirs(true));
     hand(&guest, &mut guest_call, false);
-    wait_for("the guest's hand lowered", &host, &mut host_call, theirs(false));
+    wait_for(
+        "the guest's hand lowered",
+        &host,
+        &mut host_call,
+        theirs(false),
+    );
     hand(&host, &mut host_call, false);
-    wait_for("the host's hand lowered", &guest, &mut guest_call, theirs(false));
+    wait_for(
+        "the host's hand lowered",
+        &guest,
+        &mut guest_call,
+        theirs(false),
+    );
 }
 
 /// A shared screen arrives as its own stream, beside the sender's camera, and so does its
@@ -346,12 +486,33 @@ fn loopback_a_raised_hand_reaches_the_others() {
 #[ignore = "opens ports, the H.264 encoder and the speaker"]
 fn loopback_a_shared_screen_arrives_beside_the_camera() {
     let ctx = egui::Context::default();
-    let host = Engine::start(Role::Host, NetConfig::default(), "Host".into(), Default::default(), fresh_keys(), Default::default(), ctx.clone()).unwrap();
+    let host = Engine::start(
+        Role::Host,
+        NetConfig::default(),
+        "Host".into(),
+        Default::default(),
+        fresh_keys(),
+        Default::default(),
+        ctx.clone(),
+    )
+    .unwrap();
     let mut host_call = Call::live("Call".into(), "Host", true, Instant::now());
     wait_for("an invite", &host, &mut host_call, |c| !c.invite.is_empty());
-    let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_secs();
+    let now = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap()
+        .as_secs();
     let invite = InviteLink::parse(&host_call.invite_full, now).unwrap();
-    let guest = Engine::start(Role::Guest(Box::new(invite)), NetConfig::default(), "Guest".into(), Default::default(), fresh_keys(), Default::default(), ctx).unwrap();
+    let guest = Engine::start(
+        Role::Guest(Box::new(invite)),
+        NetConfig::default(),
+        "Guest".into(),
+        Default::default(),
+        fresh_keys(),
+        Default::default(),
+        ctx,
+    )
+    .unwrap();
     let mut guest_call = Call::live("Call".into(), "Guest", false, Instant::now());
     wait_for("a knock", &host, &mut host_call, |c| c.lobby.len() == 1);
     host.act(Action::Admit(host_call.lobby[0].id));
@@ -382,7 +543,10 @@ fn loopback_a_shared_screen_arrives_beside_the_camera() {
     assert!(keys.contains(&screen_key(sender)), "the screen arrives");
     assert_eq!(guest.sharers(), [sender]);
     assert_eq!(guest.sounding(), [sender], "the share's sound arrives");
-    assert!(host.sounding().is_empty(), "only the guest received share sound");
+    assert!(
+        host.sounding().is_empty(),
+        "only the guest received share sound"
+    );
     assert!(host.sharers().is_empty(), "only the guest received a share");
 
     // Stopping is silence: those watching drop the share after a few seconds.
@@ -401,12 +565,33 @@ fn loopback_a_shared_screen_arrives_beside_the_camera() {
 #[ignore = "opens ports, the H.264 encoder and the speaker"]
 fn loopback_a_shared_area_that_changes_size_keeps_moving() {
     let ctx = egui::Context::default();
-    let host = Engine::start(Role::Host, NetConfig::default(), "Host".into(), Default::default(), fresh_keys(), Default::default(), ctx.clone()).unwrap();
+    let host = Engine::start(
+        Role::Host,
+        NetConfig::default(),
+        "Host".into(),
+        Default::default(),
+        fresh_keys(),
+        Default::default(),
+        ctx.clone(),
+    )
+    .unwrap();
     let mut host_call = Call::live("Call".into(), "Host", true, Instant::now());
     wait_for("an invite", &host, &mut host_call, |c| !c.invite.is_empty());
-    let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_secs();
+    let now = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap()
+        .as_secs();
     let invite = InviteLink::parse(&host_call.invite_full, now).unwrap();
-    let guest = Engine::start(Role::Guest(Box::new(invite)), NetConfig::default(), "Guest".into(), Default::default(), fresh_keys(), Default::default(), ctx).unwrap();
+    let guest = Engine::start(
+        Role::Guest(Box::new(invite)),
+        NetConfig::default(),
+        "Guest".into(),
+        Default::default(),
+        fresh_keys(),
+        Default::default(),
+        ctx,
+    )
+    .unwrap();
     let mut guest_call = Call::live("Call".into(), "Guest", false, Instant::now());
     wait_for("a knock", &host, &mut host_call, |c| c.lobby.len() == 1);
     host.act(Action::Admit(host_call.lobby[0].id));
@@ -425,7 +610,14 @@ fn loopback_a_shared_area_that_changes_size_keeps_moving() {
             let (wu, hu) = (usize::from(w), usize::from(h));
             let mut data = vec![128u8; wu * hu * 3 / 2];
             data[..wu * hu].fill(40 + (n % 160) as u8);
-            let screen = Captured { width: w, height: h, stride: wu, fps: 30, timestamp_us: n * 33_333, data };
+            let screen = Captured {
+                width: w,
+                height: h,
+                stride: wu,
+                fps: 30,
+                timestamp_us: n * 33_333,
+                data,
+            };
             let _ = taps.screen.try_send(screen);
             n += 1;
             std::thread::sleep(Duration::from_millis(33));
@@ -437,7 +629,10 @@ fn loopback_a_shared_area_that_changes_size_keeps_moving() {
                 }
             }
         }
-        assert!(moving >= 10, "{w}x{h}: only {moving} new pictures of that size arrived");
+        assert!(
+            moving >= 10,
+            "{w}x{h}: only {moving} new pictures of that size arrived"
+        );
     }
 }
 

@@ -53,7 +53,11 @@ impl Shelf {
         if sealed.is_empty() || sealed.len() > MAX_SEALED || self.entries.contains_key(&id) {
             return false;
         }
-        if self.rooms.get(&room).is_some_and(|ids| ids.len() >= MAX_PER_ROOM) {
+        if self
+            .rooms
+            .get(&room)
+            .is_some_and(|ids| ids.len() >= MAX_PER_ROOM)
+        {
             let oldest = self.rooms.get_mut(&room).and_then(VecDeque::pop_front);
             if let Some(oldest) = oldest {
                 self.remove(&oldest);
@@ -125,7 +129,9 @@ impl fmt::Display for FetchError {
                 "Could not reach the call for this invite link. The call may have ended, or \
                  your network may block it: ask the host for the full link."
             }
-            Self::NotFound => "This invite link is no longer available. Ask the host for a new one.",
+            Self::NotFound => {
+                "This invite link is no longer available. Ask the host for a new one."
+            }
             Self::Refused(SecurityRefusal::Invalid) => "This invite link does not work.",
             Self::Refused(SecurityRefusal::Expired) => {
                 "This invite link has expired. Ask the host for a new one."
@@ -139,7 +145,9 @@ impl std::error::Error for FetchError {}
 /// Asks every address in the link at once and returns the first invite that opens, so a stranger
 /// at one address cannot get in the way of the real node at another.
 pub async fn fetch_invite(short: &ShortInvite, now_unix: u64) -> Result<Invite, FetchError> {
-    let id = short.id().map_err(|_| FetchError::Refused(SecurityRefusal::Invalid))?;
+    let id = short
+        .id()
+        .map_err(|_| FetchError::Refused(SecurityRefusal::Invalid))?;
     let mut attempts = JoinSet::new();
     for &server in short.servers() {
         attempts.spawn(tokio::time::timeout(FETCH_LIMIT, fetch_from(server, id)));
@@ -210,7 +218,10 @@ mod tests {
         }
         assert_eq!(shelf.get(&id(0)), None, "the oldest went");
         assert!(shelf.get(&id(1)).is_some());
-        assert!(shelf.get(&id(10_000)).is_some(), "another room is untouched");
+        assert!(
+            shelf.get(&id(10_000)).is_some(),
+            "another room is untouched"
+        );
         assert_eq!(shelf.bytes, MAX_PER_ROOM + 1);
     }
 

@@ -76,7 +76,10 @@ pub(in crate::engine) async fn prepare(
             next_port(config.port, 1),
         )?,
     };
-    let forwarder = match (resolve(config.forwarder.as_ref(), "forwarder").await?, configured) {
+    let forwarder = match (
+        resolve(config.forwarder.as_ref(), "forwarder").await?,
+        configured,
+    ) {
         (Some(addr), _) => Some(addr),
         (None, None) => Some(
             own_server(
@@ -158,7 +161,8 @@ pub(in crate::engine) async fn take_over(
 ) -> Result<Hosting, String> {
     let (host, events): (HostHandle, Receiver<HostEvent>) =
         HostHandle::take_over(identity, promotion).map_err(|e| e.to_string())?;
-    call.promote(host.clone(), Some(prepared.relay.clone())).await;
+    call.promote(host.clone(), Some(prepared.relay.clone()))
+        .await;
     let me = identity.public();
     session.set_host(me);
     let Prepared {

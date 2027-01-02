@@ -114,7 +114,9 @@ fn copy_locked(pixels: &CVPixelBuffer) -> Option<Picture> {
     let width = u16::try_from(CVPixelBufferGetWidth(pixels)).ok()?;
     let height = u16::try_from(CVPixelBufferGetHeight(pixels)).ok()?;
     let plane = |index: usize| -> Option<Plane<'_>> {
-        let base = CVPixelBufferGetBaseAddressOfPlane(pixels, index).cast::<u8>().cast_const();
+        let base = CVPixelBufferGetBaseAddressOfPlane(pixels, index)
+            .cast::<u8>()
+            .cast_const();
         if base.is_null() {
             return None;
         }
@@ -129,7 +131,11 @@ fn copy_locked(pixels: &CVPixelBuffer) -> Option<Picture> {
     let (luma, chroma) = (plane(0)?, plane(1)?);
     let mut nv12 = Vec::new();
     planes_to_nv12(luma, chroma, width, height, &mut nv12).ok()?;
-    Some(Picture { width, height, nv12 })
+    Some(Picture {
+        width,
+        height,
+        nv12,
+    })
 }
 
 /// Where the delegate sends pictures.
@@ -191,7 +197,9 @@ impl Delegate {
 }
 
 /// Every mode the camera offers, with the format and frame duration that give it.
-fn native_modes(device: &AVCaptureDevice) -> Vec<(NativeMode, Retained<AVCaptureDeviceFormat>, CMTime)> {
+fn native_modes(
+    device: &AVCaptureDevice,
+) -> Vec<(NativeMode, Retained<AVCaptureDeviceFormat>, CMTime)> {
     let mut modes = Vec::new();
     // SAFETY: plain property reads on a live device and its formats.
     for format in unsafe { device.formats() }.iter() {
@@ -199,7 +207,8 @@ fn native_modes(device: &AVCaptureDevice) -> Vec<(NativeMode, Retained<AVCapture
         let description = unsafe { format.formatDescription() };
         // SAFETY: a video format's description, as `formats` returns only video formats here.
         let size = unsafe { CMVideoFormatDescriptionGetDimensions(&description) };
-        let (Ok(width), Ok(height)) = (u16::try_from(size.width), u16::try_from(size.height)) else {
+        let (Ok(width), Ok(height)) = (u16::try_from(size.width), u16::try_from(size.height))
+        else {
             continue;
         };
         // SAFETY: as above.
@@ -261,7 +270,8 @@ impl AvCamera {
         let input = unsafe { AVCaptureDeviceInput::deviceInputWithDevice_error(&device) }
             .map_err(|_| MediaError::Unavailable("camera in use"))?;
         // SAFETY: plain object creation.
-        let (session, output) = unsafe { (AVCaptureSession::new(), AVCaptureVideoDataOutput::new()) };
+        let (session, output) =
+            unsafe { (AVCaptureSession::new(), AVCaptureVideoDataOutput::new()) };
 
         // SAFETY: a static CoreVideo exports, read after the framework is loaded (linking it).
         let key = unsafe { kCVPixelBufferPixelFormatTypeKey };

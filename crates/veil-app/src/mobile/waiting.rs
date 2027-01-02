@@ -100,8 +100,9 @@ pub(super) fn controls(view: &mut CallView, ui: &mut egui::Ui) {
     row.spacing_mut().item_spacing.x = 0.0;
     let copy = row
         .allocate_ui_with_layout(vec2(CONTROL, 72.0), Layout::top_down(Align::Center), |ui| {
-            w::call_control(ui, Icon::Copy, "Copy invite", false, false)
-                .on_hover_text("Anyone with the invite can ask to join. You still decide who gets in.")
+            w::call_control(ui, Icon::Copy, "Copy invite", false, false).on_hover_text(
+                "Anyone with the invite can ask to join. You still decide who gets in.",
+            )
         })
         .inner;
     if copy.clicked() {

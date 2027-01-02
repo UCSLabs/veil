@@ -28,6 +28,7 @@ use super::{
     check, close_router, hosted_addresses, moderated, new_invite, next_router, next_v6,
     publish_addresses, until,
 };
+use crate::diagnostics::{Problem, State, Step};
 use crate::engine::helper_evidence::HelperWatch;
 use crate::engine::pinhole::V6Port;
 use crate::engine::plan::{NetConfig, advertised, lan_ip};
@@ -37,7 +38,6 @@ use crate::engine::session::Session;
 use crate::engine::view::Shared;
 use crate::engine::way_in;
 use crate::engine::{Command, short};
-use crate::diagnostics::{Problem, State, Step};
 use crate::model::handover::{Bar, Stage, Successor};
 use crate::model::{Action, Reachable};
 
@@ -92,9 +92,7 @@ struct Handing {
 /// The successor's answer, or never while no handover runs.
 async fn handed(handing: &mut Option<Handing>) -> Result<PublicId, HandoverFailure> {
     match handing {
-        Some(h) => (&mut h.task)
-            .await
-            .unwrap_or(Err(HandoverFailure::Closed)),
+        Some(h) => (&mut h.task).await.unwrap_or(Err(HandoverFailure::Closed)),
         None => std::future::pending().await,
     }
 }
@@ -173,7 +171,11 @@ impl Hosting {
     /// members cannot reach them, and warns while any are (`apart.rs`).
     fn check_apart<L>(&mut self, roster: &[(L, PublicId)], me: PublicId) {
         let Some(own) = &self.own_room else { return };
-        let others: Vec<PublicId> = roster.iter().map(|(_, d)| *d).filter(|d| *d != me).collect();
+        let others: Vec<PublicId> = roster
+            .iter()
+            .map(|(_, d)| *d)
+            .filter(|d| *d != me)
+            .collect();
         let change = self.apart.check(&others, &own.registered(), Instant::now());
         for member in &change.late {
             crate::note!(
@@ -474,7 +476,11 @@ impl Hosting {
             }
         };
         // Together, because leaving waits about a second and each close may take 0.8 s of it.
-        tokio::join!(close_router(self.router), close_router(self.relay_router), close_v6);
+        tokio::join!(
+            close_router(self.router),
+            close_router(self.relay_router),
+            close_v6
+        );
         result
     }
 
