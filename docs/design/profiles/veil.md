@@ -38,7 +38,9 @@ Drawings: [`../ui-concept/`](../ui-concept/) and its [slide show](../ui-concept/
 | Leave the call, Update, Nearby code | Dialog (LAY-05) | Hand over and leave, Update, Join |
 | Call ended, Removed, Not let in | Start, two choices (STA-02) | Rejoin or Home |
 
-Home's list is today's meetings (at most 3). Its status chip is the connection setup.
+Home's list is today's meetings (at most 3), once the calendar lands. Its status chip is the
+connection setup, at the foot of the column on the desktop (LAY-01) and in the corner across from
+Settings on the phone, where the foot of the page holds the actions.
 
 ## Action bar (the control bar)
 

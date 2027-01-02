@@ -86,7 +86,7 @@ so one screen can serve both. In a test, `set_form(ctx, Form::Phone)` draws the 
 | `level(ui, name, &mut f32, max) -> Response` | A volume or a strength, as wide as its place. 1 is normal |
 | `slider(ui, &mut f32, max, width, label) -> Response`, `slider_sized(.., size, label)` | The same where a row sets its own width, or a height too. `slider` is 24 high on the desktop, for the older menus, and 44 on the phone. New screens use `level` |
 | `percent(f32) -> u16` | The whole percent to write beside a level. It is what a screen reader says |
-| `Field::new(&mut String, name)` `.hint` `.error(Option<&str>)` `.submit(label, enabled)` `.secret(bool)` `.limit(usize)` `.show(ui) -> Entered { response, submitted }` | A line of input, with its button inside and its error below |
+| `Field::new(&mut String, name)` `.hint` `.error(Option<&str>)` `.submit(label, enabled)` `.submit_hint(&str)` `.secret(bool)` `.limit(usize)` `.show(ui) -> Entered { response, submitted }` | A line of input, with its button inside and its error below |
 
 ### Lists and menus: `parts::row`, `parts::menu`
 
@@ -165,7 +165,7 @@ Paths are under `crates/veil-app/src/`. Frames are the files under `ui-concept/`
 
 | Issue | Desktop frames | Phone frames | Files it owns |
 |---|---|---|---|
-| #172 Start and Home | `1 Home`, start 01 to 05, calendar 1 and 2, F12 | M01 to M07, Fm11 | `screens/home.rs`, `screens/home_setup.rs`, `mobile/home.rs` |
+| #172 Start and Home | `1 Home`, start 01 to 05, calendar 1 and 2, F12 | M01 to M07, Fm11 | `screens/home.rs`, `screens/home/`, `screens/home_setup.rs`, `mobile/home.rs` |
 | #173 Settings and Connection | `6 Connection`, start 06 to 08, F11 | M08 to M11, Fm10 | `screens/connection.rs`, `screens/connection/`, `screens/home_tools.rs`, `diagnostics/review.rs`, `diagnostics/review/`, `screens/settings.rs` |
 | #174 Nearby | start 09 to 12 | M12 to M15 | `nearby.rs` |
 | #175 Calendar | calendar 3 to 6 | M16 to M19, M21 | The files #160 adds. None on `main` yet |

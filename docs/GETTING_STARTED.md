@@ -39,10 +39,10 @@ people without a network call; it does not verify that another device can reach 
 
 ## Save and check connection setups
 
-The **Your setup** summary on Home shows the active connection setup, call
-scope, joining privacy, server status and whether incoming hosting has been verified.
-Hover or focus a status for its explanation. Use the selector to switch setups; the
-selected setup applies to your next call.
+The chip at the foot of Home names the active connection setup and its call scope. On the
+phone it is in the corner. On a computer its tooltip adds joining privacy, server status and
+whether incoming hosting has been verified; on the phone, **Manage connections** shows your
+privacy choice. Press it to switch setups; the selected setup applies to your next call.
 
 Open **Manage connections** to name the current setup or create one for another network
 or VPS. **New setup** copies the current fields. **Save changes** validates the choices

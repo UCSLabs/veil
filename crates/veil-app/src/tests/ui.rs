@@ -13,6 +13,8 @@
 #![allow(dead_code)]
 
 mod connection;
+mod home;
+mod phone_home;
 mod settings;
 
 use std::collections::HashMap;
@@ -46,6 +48,8 @@ pub struct Page {
     ids: Vec<NodeId>,
     focus: Option<NodeId>,
     painted: Vec<String>,
+    /// The same lines as far as they fit: one that was cut ends in "…".
+    visible: Vec<String>,
     commands: Vec<OutputCommand>,
 }
 
@@ -61,6 +65,12 @@ impl Page {
         Self::open(vec2(1280.0, 1000.0), draw_desktop, Some(&folder.0))
     }
 
+    /// The desktop app as it starts for the first time, its settings kept in `folder`.
+    pub fn first_start_in(folder: &Folder) -> Self {
+        let size = vec2(1280.0, 1000.0);
+        Self::start(size, draw_desktop, Some(&folder.0), |_| {})
+    }
+
     /// The phone layout, which only Android picks by itself.
     pub fn phone() -> Self {
         let mut page = Self::open(vec2(412.0, 1100.0), draw_phone, None);
@@ -69,13 +79,22 @@ impl Page {
         page
     }
 
+    /// The app once its first run is over.
     fn open(size: Vec2, draw: Draw, folder: Option<&Path>) -> Self {
+        Self::start(size, draw, folder, |app| {
+            app.name = String::from("Jo");
+            app.named = true;
+        })
+    }
+
+    /// Opens the app, readies it with `ready` and draws its first frames.
+    fn start(size: Vec2, draw: Draw, folder: Option<&Path>, ready: fn(&mut VeilApp)) -> Self {
         let ctx = egui::Context::default();
         crate::theme::load_fonts(&ctx).expect("system fonts");
         crate::theme::apply(&ctx);
         ctx.enable_accesskit();
         let mut app = VeilApp::open(&ctx, folder.map(Path::to_path_buf), None, false);
-        app.name = String::from("Jo");
+        ready(&mut app);
         app.want_camera = false;
         app.want_mic = false;
         let mut page = Self {
@@ -88,6 +107,7 @@ impl Page {
             ids: Vec::new(),
             focus: None,
             painted: Vec::new(),
+            visible: Vec::new(),
             commands: Vec::new(),
         };
         page.settle();
@@ -115,8 +135,13 @@ impl Page {
         let mut output = self.ctx.run_ui(input, |ui| draw(app, ui));
         output.textures_delta.clear();
         self.painted.clear();
+        self.visible.clear();
         for shape in &output.shapes {
-            collect_text(&shape.shape, &mut self.painted);
+            collect_text(&shape.shape, &mut |galley| {
+                self.painted.push(galley.job.text.to_string());
+                let rows = galley.rows.iter().map(|row| row.text());
+                self.visible.push(rows.collect::<Vec<_>>().join(" "));
+            });
         }
         self.commands.append(&mut output.platform_output.commands);
         let update = output.platform_output.accesskit_update;
@@ -397,9 +422,9 @@ fn name_of(node: &Node) -> Option<&str> {
         .find(|name| !name.is_empty())
 }
 
-fn collect_text(shape: &egui::Shape, into: &mut Vec<String>) {
+fn collect_text(shape: &egui::Shape, into: &mut impl FnMut(&egui::Galley)) {
     match shape {
-        egui::Shape::Text(text) => into.push(text.galley.job.text.to_string()),
+        egui::Shape::Text(text) => into(&text.galley),
         egui::Shape::Vec(shapes) => {
             for shape in shapes {
                 collect_text(shape, into);
