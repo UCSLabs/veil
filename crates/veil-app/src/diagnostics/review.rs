@@ -2,8 +2,9 @@
 //! reads local evidence only; it does not test connectivity, read logs or upload anything.
 //!
 //! Invariants:
-//! - What was found stands first. The exact text that Copy takes is open under it each time the
-//!   report opens, so nobody copies what they were not shown. It can be folded away.
+//! - What was found stands first, and the report opens at its top.
+//! - The exact text that Copy takes stands under it. It can be folded away, and it opens again
+//!   each time it changes, so nobody copies what they were not shown.
 //! - Addresses and keys start off each time the report opens or its source changes.
 //! - The rows scroll. Refresh and Copy report stay in view under them.
 
@@ -13,7 +14,7 @@ use crate::parts::button::{Button, Size, pair};
 use crate::parts::layout::{Form, column, form, rtl};
 use crate::parts::row::{Row, inset_group};
 use crate::parts::switch::segmented;
-use crate::parts::{overlay, text};
+use crate::parts::{hint, overlay, text};
 use crate::theme::{MUTED, PAGE, R_SM, S2, S3, Type};
 use eframe::egui::{self, Frame, Id, Margin, ScrollArea, Ui, UiBuilder};
 
@@ -46,6 +47,8 @@ pub struct Review {
     include: Include,
     preview: String,
     preview_open: bool,
+    /// Shows the rows from the top in the next frame.
+    to_top: bool,
     copied: bool,
 }
 
@@ -54,7 +57,7 @@ impl Review {
         self.open = true;
         self.selected_check = self.call.is_none();
         self.include = Include::default();
-        self.preview_open = true;
+        self.to_top = true;
         self.capture();
     }
     pub fn open_check(&mut self) {
@@ -77,6 +80,7 @@ impl Review {
             .map(|s| s.export(self.include))
             .unwrap_or_default();
         self.copied = false;
+        self.preview_open = true;
     }
     fn copy_preview(&mut self, ctx: &egui::Context) {
         crate::mobile::copy(ctx, &self.preview);
@@ -129,8 +133,11 @@ impl Review {
         };
         let around = AROUND_ROWS + if both { SOURCE_ROW } else { 0.0 };
         let height = ui.ctx().content_rect().height() - around;
-        ScrollArea::vertical()
-            .id_salt("report-rows")
+        let mut rows = ScrollArea::vertical().id_salt("report-rows");
+        if std::mem::take(&mut self.to_top) {
+            rows = rows.vertical_scroll_offset(0.0);
+        }
+        rows
             .max_height(height.max(120.0))
             .auto_shrink([false, true])
             .show(ui, |ui| {
@@ -146,7 +153,7 @@ impl Review {
     }
 
     fn include(&mut self, ui: &mut Ui) {
-        text::section(ui, "Include").on_hover_text(NEVER_INCLUDED);
+        hint::on(text::section(ui, "Include"), NEVER_INCLUDED);
         let mut changed = false;
         inset_group(ui, |ui| {
             changed |= Row::new("IP addresses and ports")
@@ -223,7 +230,7 @@ impl Review {
         if segmented(ui, "Connection report", &["Call", "Check"], &mut chosen) {
             self.selected_check = chosen == 1;
             self.include = Include::default();
-            self.preview_open = true;
+            self.to_top = true;
             self.capture();
         }
     }
