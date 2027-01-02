@@ -32,7 +32,7 @@ fn review_is_frozen_and_reopening_resets_sensitive_choices() {
 }
 
 #[test]
-fn the_text_is_open_each_time_the_report_opens() {
+fn the_text_opens_again_each_time_it_changes() {
     let mut review = Review {
         call: Some(crate::diagnostics::tests::example()),
         ..Default::default()
@@ -40,9 +40,15 @@ fn the_text_is_open_each_time_the_report_opens() {
     review.open();
     assert!(review.preview_open);
     review.preview_open = false;
-    // Refresh keeps the choice; opening it again does not.
+    // Refresh.
     review.capture();
-    assert!(!review.preview_open);
+    assert!(review.preview_open);
+    review.preview_open = false;
+    // An Include switch.
+    review.include.addresses = true;
+    review.rebuild();
+    assert!(review.preview_open);
+    review.preview_open = false;
     review.open();
     assert!(review.preview_open);
 }

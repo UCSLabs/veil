@@ -2,6 +2,8 @@
 //! so that an explanation is never only for people with a mouse. A screen reader gets it as the
 //! part's description either way. One shows at a time: the pointer's goes before the keyboard's.
 
+use std::collections::HashSet;
+
 use eframe::egui::{Id, Order, Popup, Response, Tooltip, Ui};
 
 /// Explains `response` with `text`. Use this in place of egui's `on_hover_text`, which only the
@@ -18,25 +20,37 @@ pub fn on(response: Response, text: &str) -> Response {
     response
 }
 
-/// Whether the pointer is on this part or, in this frame or the last, on any other with a hint.
+/// The parts with a hint that were drawn in a window's newest frame and in the one before it.
+#[derive(Clone, Default)]
+struct Hinted {
+    frame: u64,
+    now: HashSet<Id>,
+    before: HashSet<Id>,
+}
+
+/// Whether the pointer is on this part or on any other with a hint. egui settles what the
+/// pointer is on before anything is drawn, so the answer does not depend on the drawing order.
 fn pointer_has_one(response: &Response) -> bool {
-    let (ctx, at) = (&response.ctx, Id::unique("veil-hint-pointed"));
-    let now = ctx.cumulative_frame_nr();
-    if response.hovered() {
-        ctx.data_mut(|data| data.insert_temp(at, (response.id, now)));
-        return true;
-    }
-    let last: Option<(Id, u64)> = ctx.data(|data| data.get_temp(at));
-    let Some((part, frame)) = last else {
-        return false;
-    };
-    if part == response.id {
-        // The pointer has left it, so the keyboard's tooltip can come back.
-        ctx.data_mut(|data| data.remove::<(Id, u64)>(at));
-        ctx.request_repaint();
-        return false;
-    }
-    now.checked_sub(frame).is_some_and(|age| age <= 1)
+    let ctx = &response.ctx;
+    let under = ctx.interaction_snapshot(|now| now.hovered.clone());
+    let frame = ctx.cumulative_frame_nr();
+    // Each window counts its own frames.
+    let at = Id::unique("veil-hinted").with(ctx.viewport_id());
+    ctx.data_mut(|data| {
+        let parts = data.get_temp_mut_or_default::<Hinted>(at);
+        if parts.frame != frame {
+            let last = std::mem::take(&mut parts.now);
+            let follows = parts.frame + 1 == frame;
+            parts.before = if follows { last } else { HashSet::new() };
+            parts.frame = frame;
+        }
+        if response.enabled() {
+            parts.now.insert(response.id);
+        }
+        under
+            .iter()
+            .any(|id| parts.now.contains(id) || parts.before.contains(id))
+    })
 }
 
 fn words(ui: &mut Ui, text: &str) {

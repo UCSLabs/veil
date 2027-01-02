@@ -109,9 +109,6 @@ impl State {
 
 pub fn show(app: &mut VeilApp, ui: &mut Ui) {
     let ctx = ui.ctx().clone();
-    if let Some(Err(problem)) = app.log_opener.poll() {
-        app.home_error = Some(problem.clone());
-    }
     let mut state: State = ctx.data(|d| d.get_temp(State::id())).unwrap_or_default();
     forget_old_refusal(app, &mut state);
     let update = update::Update::of(&app.updates);
