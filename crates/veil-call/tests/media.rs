@@ -291,6 +291,14 @@ async fn repeated_signed_plans_cannot_grow_a_slow_members_event_queue() {
     }
     let member = call.parties[1].member.as_mut().unwrap();
     within(member.link().quic().closed()).await;
+    // The link closes just before the terminal event is queued. The channel closes only when
+    // the member task ends, so wait for that, without draining, before counting.
+    within(async {
+        while !member.events.is_closed() {
+            tokio::task::yield_now().await;
+        }
+    })
+    .await;
     assert_eq!(member.events.len(), veil_call::EVENT_BACKLOG + 1);
     for _ in 0..veil_call::EVENT_BACKLOG {
         assert!(matches!(member.events.recv().await, Some(MemberEvent::Routes(_))));

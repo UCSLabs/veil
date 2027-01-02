@@ -44,19 +44,18 @@ use crate::convert::{Rgba, nv12_to_rgba};
 use crate::engine::Captured;
 use crate::media::{Worker, lock};
 
+mod preview;
 mod sound;
 mod thumbnails;
 
 pub use sound::{SoundShare, SoundState, SoundSupport};
 
-use thumbnails::{browse_loop, shrink};
+use preview::preview_loop;
+use thumbnails::browse_loop;
 
 const SHARE_FPS: u32 = 30;
-const PREVIEW_EVERY: Duration = Duration::from_millis(200);
 /// Your own view of a picture wider than this is halved.
 const PREVIEW_WIDTH: u32 = 960;
-/// The largest size of the area preview, in pixels.
-const PREVIEW_BOX: (u32, u32) = (1_280, 720);
 /// Attempts to keep the floating bar out of captures: about five seconds' worth.
 const MAX_BAR_TRIES: u32 = 50;
 /// How long a failing source may show nothing before sharing stops.
@@ -126,6 +125,8 @@ struct State {
     /// The newest picture being sent, for your own view.
     sending: Mutex<Option<Rgba>>,
     error: Mutex<Option<String>>,
+    /// The area preview's own failure, so its recovery cannot take away another message.
+    preview_error: Mutex<Option<String>>,
     /// Set by the capture thread when it ended by itself.
     stopped: AtomicBool,
     /// Stop was pressed on the floating bar.
@@ -136,6 +137,19 @@ struct State {
     /// The bar no longer needs keeping out of captures.
     bar_settled: AtomicBool,
     bar_tries: AtomicU32,
+}
+
+impl State {
+    /// The message to show. The share, the picker and the chooser come before the preview.
+    fn shown_error(&self) -> Option<String> {
+        let error = lock(&self.error).clone();
+        error.or_else(|| lock(&self.preview_error).clone())
+    }
+
+    fn forget_errors(&self) {
+        *lock(&self.error) = None;
+        *lock(&self.preview_error) = None;
+    }
 }
 
 /// What the floating sharing bar can do. It runs apart from the main window.
@@ -234,7 +248,7 @@ impl ScreenShare {
         self.browser = None;
         *lock(&self.state.choices) = None;
         lock(&self.state.thumbnails).clear();
-        *lock(&self.state.error) = None;
+        self.state.forget_errors();
         let (state, ctx) = (self.state.clone(), self.ctx.clone());
         self.browser = Some(Worker::spawn(move |stop| browse_loop(&state, &ctx, &stop)));
     }
@@ -243,7 +257,7 @@ impl ScreenShare {
     /// [`Self::take_chosen`].
     pub fn choose_on_desktop(&mut self) {
         cover_picker(&self.state);
-        *lock(&self.state.error) = None;
+        self.state.forget_errors();
         if let Some(source) = self.picked.take() {
             screen::release(source);
         }
@@ -318,13 +332,13 @@ impl ScreenShare {
     }
 
     pub fn error(&self) -> Option<String> {
-        lock(&self.state.error).clone()
+        self.state.shown_error()
     }
 
     /// Shows `source` for choosing an area, refreshed about once a second.
     pub fn start_preview(&mut self, source: ScreenSource) {
         self.stop_preview();
-        *lock(&self.state.error) = None;
+        self.state.forget_errors();
         let (state, ctx) = (self.state.clone(), self.ctx.clone());
         self.preview = Some(Worker::spawn(move |stop| {
             preview_loop(&state, &ctx, &stop, source);
@@ -384,7 +398,7 @@ impl ScreenShare {
         }
         self.close_picker();
         self.live = None;
-        *lock(&self.state.error) = None;
+        self.state.forget_errors();
         *lock(&self.state.sending) = None;
         self.state.stopped.store(false, Ordering::Release);
         self.state.stop_asked.store(false, Ordering::Release);
@@ -558,25 +572,6 @@ fn next_picture(capture: &ScreenCapture, crop: Option<Crop>, nv12: &mut Vec<u8>)
     match (screen::to_nv12(&picture, region, nv12), size) {
         (Ok(()), (Ok(width), Ok(height))) => Next::Fresh(width, height),
         _ => Next::Failed,
-    }
-}
-
-fn preview_loop(state: &State, ctx: &egui::Context, stop: &AtomicBool, source: ScreenSource) {
-    let Ok(capture) = ScreenCapture::open(source) else {
-        *lock(&state.error) = Some(CANNOT_CAPTURE.to_string());
-        ctx.request_repaint();
-        return;
-    };
-    while !stop.load(Ordering::Relaxed) {
-        match capture.grab() {
-            Ok(Some(picture)) => {
-                *lock(&state.preview) = Some(shrink(&picture, PREVIEW_BOX));
-                ctx.request_repaint();
-            }
-            Ok(None) => {}
-            Err(_) => *lock(&state.error) = Some(CANNOT_CAPTURE.to_string()),
-        }
-        wait(PREVIEW_EVERY, stop);
     }
 }
 
