@@ -6,9 +6,10 @@ Where Veil stands, for the next session. Read `docs/ARCHITECTURE.md` first.
 
 Branch `claude/ucs-labs-asr-memory-keys-e67bef`, not merged. Long-lived keys moved into
 `veil_security::memory::KeyBuf`, built on `asr-memory` from UCSLabs/asr (ADR 0011). Linux tests
-pass. Windows, macOS and Android are type-checked for `veil-security` only, so CI must build and
-test the app there. `cargo deny check advisories` fails on `main` too: the three zbus exceptions
-in `deny.toml` no longer match an advisory.
+pass. In CI (commit `2fc53b1`) the tests pass on Windows, and the macOS and Android builds pass.
+No run on a real macOS or Android device is recorded. `cargo deny check
+advisories` passes in CI (0.20.2) but fails with 0.22.3, on `main` too: 0.22.3 says the three
+zbus exceptions in `deny.toml` match no crate. Look at that when raising CI's version.
 
 ## Current work, 25/11/2026
 
