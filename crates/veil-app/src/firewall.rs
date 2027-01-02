@@ -23,9 +23,13 @@
 //!   [`State::Closed`] with the command or setting to change. There is no button: those
 //!   changes need root, and Veil never runs `sudo`.
 
+mod failure;
 mod posix;
 
+pub use failure::Failure;
 pub use posix::{Ports, guide};
+#[cfg(test)]
+pub(crate) use posix::Blocker;
 
 use std::sync::{Arc, Mutex};
 
@@ -55,8 +59,8 @@ pub enum State {
     Closed(posix::Blocker, Ports),
     /// Waiting for the person to answer Windows' prompt.
     Asking,
-    /// The check or the change did not work; the text says why.
-    Failed(String),
+    /// The check or the change did not work; the [`Failure`] says why.
+    Failed(Failure),
 }
 
 /// A Windows firewall profile: the kind of network a rule applies to.
@@ -293,7 +297,7 @@ mod sys {
     use std::process::{Command, Stdio};
 
     use super::{
-        Ports, Profile, State, allow_script, check_script, netsh_args, parse_check,
+        Failure, Ports, Profile, State, allow_script, check_script, netsh_args, parse_check,
         system_program,
     };
 
@@ -302,8 +306,8 @@ mod sys {
     /// What `allow_script` exits with when the person declines the prompt.
     const CANCELLED: i32 = 1223;
 
-    fn exe() -> Result<String, String> {
-        let path = std::env::current_exe().map_err(|e| format!("cannot find Veil: {e}"))?;
+    fn exe() -> Result<String, Failure> {
+        let path = std::env::current_exe().map_err(|e| Failure::FindVeil(e.to_string()))?;
         Ok(path.to_string_lossy().into_owned())
     }
 
@@ -311,7 +315,7 @@ mod sys {
         system_program(std::env::var("SystemRoot").ok().as_deref(), relative)
     }
 
-    fn powershell(script: &str) -> Result<std::process::Output, String> {
+    fn powershell(script: &str) -> Result<std::process::Output, Failure> {
         let mut child = Command::new(system(r"WindowsPowerShell\v1.0\powershell.exe"))
             .args(["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", "-"])
             .stdin(Stdio::piped())
@@ -319,15 +323,15 @@ mod sys {
             .stderr(Stdio::piped())
             .creation_flags(CREATE_NO_WINDOW)
             .spawn()
-            .map_err(|e| format!("cannot start PowerShell: {e}"))?;
+            .map_err(|e| Failure::StartPowerShell(e.to_string()))?;
         if let Some(mut stdin) = child.stdin.take() {
             stdin
                 .write_all(script.as_bytes())
-                .map_err(|e| format!("cannot talk to PowerShell: {e}"))?;
+                .map_err(|e| Failure::TalkToPowerShell(e.to_string()))?;
         }
         child
             .wait_with_output()
-            .map_err(|e| format!("PowerShell failed: {e}"))
+            .map_err(|e| Failure::PowerShell(e.to_string()))
     }
 
     /// The rule names the program, not ports, so the port does not matter here.
@@ -337,27 +341,27 @@ mod sys {
             Ok(out) => match parse_check(&String::from_utf8_lossy(&out.stdout)) {
                 Some((profile, 0)) => State::Blocked(profile),
                 Some(_) => State::Allowed,
-                None => State::Failed(String::from("could not read the firewall rules")),
+                None => State::Failed(Failure::ReadRules),
             },
             Err(why) => State::Failed(why),
         }
     }
 
-    pub fn allow(profile: Profile) -> Result<(), String> {
+    pub fn allow(profile: Profile) -> Result<(), Failure> {
         let exe = exe()?;
-        let args = netsh_args(&exe, profile).ok_or("Veil's path cannot be used in a rule")?;
+        let args = netsh_args(&exe, profile).ok_or(Failure::UnusablePath)?;
         let out = powershell(&allow_script(&system("netsh.exe"), &args))?;
         match out.status.code() {
             Some(0) => Ok(()),
-            Some(CANCELLED) => Err(String::from("Windows did not allow the change")),
-            code => Err(format!("netsh failed ({code:?})")),
+            Some(CANCELLED) => Err(Failure::Declined),
+            code => Err(Failure::Netsh(code)),
         }
     }
 }
 
 #[cfg(not(windows))]
 mod sys {
-    use super::{Ports, Profile, State, posix};
+    use super::{Failure, Ports, Profile, State, posix};
 
     pub fn check(ports: Ports) -> State {
         match posix::check(ports) {
@@ -366,7 +370,7 @@ mod sys {
         }
     }
 
-    pub fn allow(_profile: Profile) -> Result<(), String> {
+    pub fn allow(_profile: Profile) -> Result<(), Failure> {
         Ok(())
     }
 }
@@ -437,8 +441,8 @@ mod tests {
     fn a_failure_keeps_the_last_known_network_kind() {
         let public = Some(Profile::Public);
         assert_eq!(remember(None, &State::Blocked(Profile::Public)), public);
-        assert_eq!(remember(public, &State::Failed(String::from("declined"))), public);
-        assert_eq!(remember(None, &State::Failed(String::from("no PowerShell"))), None);
+        assert_eq!(remember(public, &State::Failed(Failure::Declined)), public);
+        assert_eq!(remember(None, &State::Failed(Failure::ReadRules)), None);
         assert_eq!(remember(public, &State::Allowed), None);
     }
 

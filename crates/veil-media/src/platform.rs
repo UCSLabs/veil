@@ -55,6 +55,23 @@ pub fn video_decoder() -> Result<Box<dyn VideoDecoder>, MediaError> {
     Ok(Box::new(decoder))
 }
 
+/// Preferred BCP-47 UI language tags reported by the operating system (Windows/macOS), most
+/// preferred first. Linux and Android fall back to POSIX locale environment variables in `veil-app`.
+pub fn preferred_languages() -> Vec<String> {
+    #[cfg(windows)]
+    {
+        crate::ffi::windows::preferred_languages()
+    }
+    #[cfg(target_os = "macos")]
+    {
+        crate::ffi::macos::preferred_languages()
+    }
+    #[cfg(not(any(windows, target_os = "macos")))]
+    {
+        Vec::new()
+    }
+}
+
 #[cfg(not(any(
     windows,
     target_os = "linux",

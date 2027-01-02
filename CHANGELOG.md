@@ -6,6 +6,7 @@ All notable changes to Veil. Dates are dd/mm/yyyy.
 
 ### Added
 
+- **Veil in Hebrew.** Choose the language on Home. Hebrew screens read from right to left.
 - **The lobby shows the name a guest chose.** The row and the lobby alert say "Ana (3fa9c1ab)",
   with the start of the guest's device key, so two people with one name can be told apart. The
   name is sent when the guest asks to join. Nobody checks it, so compare the safety number.

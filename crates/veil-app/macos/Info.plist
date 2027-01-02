@@ -6,6 +6,13 @@
     <string>io.github.jeremy8776.veil</string>
     <key>CFBundleName</key>
     <string>Veil</string>
+    <key>CFBundleDevelopmentRegion</key>
+    <string>en</string>
+    <key>CFBundleLocalizations</key>
+    <array>
+        <string>en</string>
+        <string>he</string>
+    </array>
     <key>NSCameraUsageDescription</key>
     <string>Veil sends your camera to the people in your call, encrypted end to end.</string>
     <key>NSMicrophoneUsageDescription</key>

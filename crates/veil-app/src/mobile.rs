@@ -82,7 +82,7 @@ pub fn app_bar(
         // No hairline under the bar: the page colour already separates it.
         .show_separator_line(false)
         .show(ui, |ui| {
-            ui.horizontal(|ui| {
+            crate::i18n::row(ui, Align::Center, |ui| {
                 if back {
                     result.0 = w::back(ui).clicked();
                 } else {
@@ -96,14 +96,20 @@ pub fn app_bar(
                 let width = (ui.available_width() - if settings { 56.0 } else { 0.0 }).max(1.0);
                 ui.allocate_ui_with_layout(
                     vec2(width, 48.0),
-                    Layout::left_to_right(Align::Center),
+                    crate::i18n::row_layout(Align::Center),
                     |ui| {
                         ui.set_min_width(width);
                         w::label(ui, title, 22.0, true, theme::TEXT);
                     },
                 );
                 if settings {
-                    result.1 = w::icon(ui, Icon::Signal, "Connection settings", false).clicked();
+                    result.1 = w::icon(
+                        ui,
+                        Icon::Signal,
+                        crate::i18n::tr("Connection settings"),
+                        false,
+                    )
+                    .clicked();
                 }
             });
         });
@@ -129,12 +135,12 @@ pub fn copy(ctx: &egui::Context, value: &str) {
 /// The Data use row of a menu. Tapping it sets `page`, and the caller shows
 /// [`data_choices`] in the same menu, since egui cannot open a pop-up from inside one.
 fn data_row(app: &VeilApp, ui: &mut egui::Ui, page: &mut bool) {
-    let value = match app.data_use.get() {
+    let value = crate::i18n::tr(match app.data_use.get() {
         crate::data_use::DataUse::Auto => "Auto",
         crate::data_use::DataUse::Saver => "Saver",
         crate::data_use::DataUse::AudioOnly => "Audio",
-    };
-    if w::menu_value(ui, Some(Icon::Signal), "Data use", value).clicked() {
+    });
+    if w::menu_value(ui, Some(Icon::Signal), crate::i18n::tr("Data use"), value).clicked() {
         *page = true;
     }
 }
@@ -143,7 +149,7 @@ fn data_row(app: &VeilApp, ui: &mut egui::Ui, page: &mut bool) {
 fn data_choices(app: &mut VeilApp, ui: &mut egui::Ui) {
     let current = app.data_use.get();
     for choice in crate::data_use::DataUse::ALL {
-        if w::menu_item(ui, None, choice.label(), current == choice).clicked() {
+        if w::menu_item(ui, None, crate::i18n::tr(choice.label()), current == choice).clicked() {
             app.set_data_use(choice);
             ui.close();
         }
@@ -176,20 +182,23 @@ pub fn call(view: &mut CallView, app: &mut VeilApp, ui: &mut egui::Ui) -> bool {
         .data(|data| data.get_temp::<bool>(confirm))
         .unwrap_or(false)
     {
-        egui::Window::new("Leave this call?")
-            .collapsible(false)
-            .resizable(false)
-            .default_width(280.0)
-            .anchor(Align2::CENTER_CENTER, vec2(0.0, 0.0))
-            .show(ui.ctx(), |ui| {
-                if action(ui, None, "Leave call", Tone::Danger) {
-                    stay = false;
-                    ui.ctx().data_mut(|data| data.remove::<bool>(confirm));
-                }
-                if action(ui, None, "Stay in call", Tone::Quiet) {
-                    ui.ctx().data_mut(|data| data.remove::<bool>(confirm));
-                }
-            });
+        egui::Window::new(crate::i18n::display_button(
+            ui,
+            crate::i18n::tr("Leave this call?"),
+        ))
+        .collapsible(false)
+        .resizable(false)
+        .default_width(280.0)
+        .anchor(Align2::CENTER_CENTER, vec2(0.0, 0.0))
+        .show(ui.ctx(), |ui| {
+            if action(ui, None, crate::i18n::tr("Leave call"), Tone::Danger) {
+                stay = false;
+                ui.ctx().data_mut(|data| data.remove::<bool>(confirm));
+            }
+            if action(ui, None, crate::i18n::tr("Stay in call"), Tone::Quiet) {
+                ui.ctx().data_mut(|data| data.remove::<bool>(confirm));
+            }
+        });
     }
     egui::Panel::top("mobile-call-bar")
         .frame(egui::Frame::new().fill(theme::PAGE).inner_margin(Margin {
@@ -199,24 +208,28 @@ pub fn call(view: &mut CallView, app: &mut VeilApp, ui: &mut egui::Ui) -> bool {
             bottom: 8,
         }))
         .show(ui, |ui| {
-            ui.horizontal(|ui| {
+            crate::i18n::row(ui, Align::Center, |ui| {
                 let width = (ui.available_width() - 168.0).max(1.0);
-                ui.allocate_ui_with_layout(vec2(width, 48.0), Layout::top_down(Align::Min), |ui| {
-                    ui.set_min_width(width);
-                    ui.spacing_mut().item_spacing.y = 2.0;
-                    w::label(ui, "Veil call", 20.0, true, theme::TEXT);
-                    let status = match view.call.status {
-                        CallStatus::Connecting => "Connecting…",
-                        CallStatus::Lobby => "Waiting for host",
-                        CallStatus::Reconnecting => "Reconnecting…",
-                        _ => "Encrypted",
-                    };
-                    w::label(ui, status, 12.0, false, theme::MUTED);
-                });
+                ui.allocate_ui_with_layout(
+                    vec2(width, 48.0),
+                    Layout::top_down(crate::i18n::text_align()),
+                    |ui| {
+                        ui.set_min_width(width);
+                        ui.spacing_mut().item_spacing.y = 2.0;
+                        w::label(ui, crate::i18n::tr("Veil call"), 20.0, true, theme::TEXT);
+                        let status = crate::i18n::tr(match view.call.status {
+                            CallStatus::Connecting => "Connecting…",
+                            CallStatus::Lobby => "Waiting for host",
+                            CallStatus::Reconnecting => "Reconnecting…",
+                            _ => "Encrypted",
+                        });
+                        w::label(ui, status, 12.0, false, theme::MUTED);
+                    },
+                );
                 let people = w::icon(
                     ui,
                     Icon::People,
-                    "People and lobby",
+                    crate::i18n::tr("People and lobby"),
                     view.panel == Some(Panel::People),
                 );
                 w::badge(ui, &people, view.call.lobby.len());
@@ -227,7 +240,12 @@ pub fn call(view: &mut CallView, app: &mut VeilApp, ui: &mut egui::Ui) -> bool {
                         Some(Panel::People)
                     };
                 }
-                let chat = w::icon(ui, Icon::Chat, "Chat", view.panel == Some(Panel::Chat));
+                let chat = w::icon(
+                    ui,
+                    Icon::Chat,
+                    crate::i18n::tr("Chat"),
+                    view.panel == Some(Panel::Chat),
+                );
                 w::badge(ui, &chat, view.call.unread);
                 if chat.clicked() {
                     view.panel = if view.panel == Some(Panel::Chat) {
@@ -244,7 +262,7 @@ pub fn call(view: &mut CallView, app: &mut VeilApp, ui: &mut egui::Ui) -> bool {
                     .unwrap_or(false);
                 let shown = w::menu(&more, |ui| {
                     if page {
-                        if w::menu_back(ui, "Data use").clicked() {
+                        if w::menu_back(ui, crate::i18n::tr("Data use")).clicked() {
                             page = false;
                         }
                         data_choices(app, ui);
@@ -254,37 +272,73 @@ pub fn call(view: &mut CallView, app: &mut VeilApp, ui: &mut egui::Ui) -> bool {
                         (Icon::Grid, "Group", View::Group),
                         (Icon::SpeakerView, "Focus", View::Focus),
                     ] {
-                        if w::menu_item(ui, Some(icon), label, view.view == choice).clicked() {
+                        if w::menu_item(ui, Some(icon), crate::i18n::tr(label), view.view == choice)
+                            .clicked()
+                        {
                             view.view = choice;
                             ui.close();
                         }
                     }
                     if view.call.is_host
-                        && w::menu_item(ui, Some(Icon::Link), "Invite someone", false).clicked()
+                        && w::menu_item(
+                            ui,
+                            Some(Icon::Link),
+                            crate::i18n::tr("Invite someone"),
+                            false,
+                        )
+                        .clicked()
                     {
                         view.mobile_invite = !view.mobile_invite;
                         view.panel = None;
                         ui.close();
                     }
-                    if w::menu_item(ui, Some(Icon::Lock), "Call security", false).clicked() {
+                    if w::menu_item(
+                        ui,
+                        Some(Icon::Lock),
+                        crate::i18n::tr("Call security"),
+                        false,
+                    )
+                    .clicked()
+                    {
                         view.panel = Some(Panel::Security);
                         ui.close();
                     }
                     let mirrored = app.media.mirror();
-                    if w::menu_item(ui, Some(Icon::Mirror), "Mirror my camera", mirrored)
-                        .on_hover_text(controls::MIRROR_HINT)
-                        .clicked()
+                    if crate::i18n::hover_text(
+                        w::menu_item(
+                            ui,
+                            Some(Icon::Mirror),
+                            crate::i18n::tr("Mirror my camera"),
+                            mirrored,
+                        ),
+                        crate::i18n::tr(controls::MIRROR_HINT),
+                    )
+                    .clicked()
                     {
                         app.media.set_mirror(!mirrored);
                     }
                     let framing = app.framing.enabled();
-                    if w::menu_item(ui, Some(Icon::People), "Face framing", framing)
-                        .on_hover_text(controls::FRAMING_HINT)
-                        .clicked()
+                    if crate::i18n::hover_text(
+                        w::menu_item(
+                            ui,
+                            Some(Icon::People),
+                            crate::i18n::tr("Face framing"),
+                            framing,
+                        ),
+                        crate::i18n::tr(controls::FRAMING_HINT),
+                    )
+                    .clicked()
                     {
                         app.framing.set_enabled(!framing);
                     }
-                    if w::menu_item(ui, Some(Icon::Info), "Connection report", false).clicked() {
+                    if w::menu_item(
+                        ui,
+                        Some(Icon::Info),
+                        crate::i18n::tr("Connection report"),
+                        false,
+                    )
+                    .clicked()
+                    {
                         app.diagnostics.open();
                         ui.close();
                     }
@@ -308,22 +362,26 @@ pub fn call(view: &mut CallView, app: &mut VeilApp, ui: &mut egui::Ui) -> bool {
         .frame(egui::Frame::new().fill(theme::PAGE).inner_margin(12))
         .show(ui, |ui| {
             if let Some(panel) = view.panel {
-                ui.horizontal(|ui| {
-                    if w::back(ui).clicked() {
-                        view.panel = None;
-                    }
-                    w::label(
-                        ui,
-                        match panel {
-                            Panel::People => "People",
-                            Panel::Chat => "Chat",
-                            Panel::Security => "Security",
-                        },
-                        22.0,
-                        true,
-                        theme::TEXT,
-                    );
-                });
+                ui.allocate_ui_with_layout(
+                    vec2(ui.available_width(), 48.0),
+                    crate::i18n::row_layout(Align::Center),
+                    |ui| {
+                        if w::back(ui).clicked() {
+                            view.panel = None;
+                        }
+                        w::label(
+                            ui,
+                            crate::i18n::tr(match panel {
+                                Panel::People => "People",
+                                Panel::Chat => "Chat",
+                                Panel::Security => "Security",
+                            }),
+                            22.0,
+                            true,
+                            theme::TEXT,
+                        );
+                    },
+                );
                 ui.add_space(8.0);
                 if panel == Panel::People {
                     egui::ScrollArea::vertical()
@@ -339,24 +397,28 @@ pub fn call(view: &mut CallView, app: &mut VeilApp, ui: &mut egui::Ui) -> bool {
                         .id_salt(page_id)
                         .auto_shrink([false, false])
                         .show(ui, |ui| {
-                            panels::mobile_content(view, &app.media.playback(), ui, panel, Instant::now())
+                            panels::mobile_content(
+                                view,
+                                &app.media.playback(),
+                                ui,
+                                panel,
+                                Instant::now(),
+                            )
                         });
                 }
                 return;
             }
             if view.mobile_invite && view.call.is_host {
                 let ctx = ui.ctx().clone();
-                view.mobile_invite = sheet::show(&ctx, "invite-sheet", "Invite", |ui| {
-                    invitation(view, ui);
-                });
+                view.mobile_invite =
+                    sheet::show(&ctx, "invite-sheet", crate::i18n::tr("Invite"), |ui| {
+                        invitation(view, ui);
+                    });
             }
             if !view.call.lobby.is_empty() {
-                if action(
-                    ui,
-                    Some(Icon::People),
-                    &format!("{} waiting", view.call.lobby.len()),
-                    Tone::Primary,
-                ) {
+                let waiting_label =
+                    crate::i18n::plural("{n} waiting|{n} waiting", view.call.lobby.len());
+                if action(ui, Some(Icon::People), &waiting_label, Tone::Primary) {
                     view.panel = Some(Panel::People);
                 }
                 ui.add_space(8.0);
@@ -376,9 +438,9 @@ pub fn call(view: &mut CallView, app: &mut VeilApp, ui: &mut egui::Ui) -> bool {
 
 fn invitation(view: &mut CallView, ui: &mut egui::Ui) {
     if view.call.invite_full.is_empty() {
-        ui.horizontal(|ui| {
+        crate::i18n::row(ui, Align::Center, |ui| {
             ui.spinner();
-            ui.label("Preparing your invitation…");
+            crate::i18n::ui_plain_label(ui, crate::i18n::tr("Preparing your invitation…"));
         });
         return;
     }
@@ -423,9 +485,9 @@ pub fn ended(app: &mut VeilApp, ui: &mut egui::Ui) {
                 .circle_filled(rect.center(), 36.0, theme::RAISED);
             Icon::Leave.paint(ui.painter(), rect.center(), 30.0, theme::MUTED);
             ui.add_space(24.0);
-            w::label(ui, "Call ended", 28.0, true, theme::TEXT);
+            w::label(ui, crate::i18n::tr("Call ended"), 28.0, true, theme::TEXT);
             ui.add_space(8.0);
-            w::label(ui, reason, 16.0, false, theme::MUTED);
+            w::label(ui, crate::i18n::tr(&reason), 16.0, false, theme::MUTED);
             ui.add_space(4.0);
             w::label(
                 ui,
@@ -435,12 +497,12 @@ pub fn ended(app: &mut VeilApp, ui: &mut egui::Ui) {
                 theme::MUTED,
             );
             ui.add_space(32.0);
-            if action(ui, None, "Back to home", Tone::Primary) {
+            if action(ui, None, crate::i18n::tr("Back to home"), Tone::Primary) {
                 app.go_home();
             }
             ui.add_space(8.0);
             // A secondary choice, so a quiet link under the one button.
-            if w::link(ui, None, "Connection report").clicked() {
+            if w::link(ui, None, crate::i18n::tr("Connection report")).clicked() {
                 app.diagnostics.open();
             }
         });

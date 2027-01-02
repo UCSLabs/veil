@@ -42,6 +42,8 @@ pub struct VeilApp {
     pub name: String,
     pub invite: String,
     pub home_error: Option<String>,
+    /// Whether `home_error` was pre-formatted in the active language and should clear on switch.
+    home_error_localized: bool,
     pub log_opener: crate::log::FolderOpener,
     pub diagnostics: crate::diagnostics::review::Review,
     pub media: LocalMedia,
@@ -93,6 +95,8 @@ pub struct VeilApp {
     /// The pre-join Persistent call switch, for the next call you host (ADR 0010).
     /// shortcut: not saved between runs; save it in `preferences.rs` if people want it kept.
     pub persistent_call: bool,
+    /// Saved interface language code (`None` follows system locale), kept in `preferences.rs`.
+    pub language: Option<String>,
     ctx: egui::Context,
 }
 
@@ -106,6 +110,8 @@ impl VeilApp {
         );
         let data_use = Arc::new(crate::data_use::DataUseCell::new(connection.saved.data_use));
         let prefs = crate::preferences::Store::open(keystore::default_dir());
+        let language = prefs.saved.language.clone();
+        crate::i18n::init_from_preference(language.as_deref());
         let lobby_alerts = prefs.saved.lobby_alerts.unwrap_or(true);
         let mut framing = crate::framing::Framing::new(ctx.clone());
         framing.set_enabled(prefs.saved.face_framing.unwrap_or(true));
@@ -126,6 +132,7 @@ impl VeilApp {
             name,
             invite: String::new(),
             home_error: None,
+            home_error_localized: false,
             log_opener: crate::log::FolderOpener::default(),
             diagnostics: crate::diagnostics::review::Review::default(),
             media,
@@ -153,8 +160,37 @@ impl VeilApp {
             lobby_alert: crate::lobby_alert::LobbyAlert::default(),
             lobby_alerts,
             persistent_call: false,
+            language,
             ctx: ctx.clone(),
         }
+    }
+
+    /// Records an operational/untranslated error message to display on Home.
+    pub fn set_home_error(&mut self, error: String) {
+        self.home_error = Some(error);
+        self.home_error_localized = false;
+    }
+
+    /// Records a pre-translated error message on Home so switching languages clears stale text.
+    pub fn set_localized_home_error(&mut self, error: String) {
+        self.home_error = Some(error);
+        self.home_error_localized = true;
+    }
+
+    /// Clears any Home error banner.
+    pub fn clear_home_error(&mut self) {
+        self.home_error = None;
+        self.home_error_localized = false;
+    }
+
+    /// Switches the interface language (`None` = system default).
+    pub fn set_language(&mut self, language: Option<String>) {
+        apply_language(
+            &mut self.language,
+            &mut self.home_error,
+            &mut self.home_error_localized,
+            language,
+        );
     }
 
     /// Opens the pre-join screen with your devices on, as you last chose.
@@ -208,7 +244,9 @@ impl VeilApp {
                 (true, _) => Role::Host,
                 (false, Some(invite)) => Role::Guest(Box::new(invite)),
                 (false, None) => {
-                    self.home_error = Some(String::from("Paste the invite link you were sent."));
+                    self.set_localized_home_error(
+                        crate::i18n::tr("Paste the invite link you were sent.").to_owned(),
+                    );
                     self.go_home();
                     return;
                 }
@@ -240,7 +278,7 @@ impl VeilApp {
                     (Call::live(title, &name, host, now), Some(engine))
                 }
                 Err(e) => {
-                    self.home_error = Some(e);
+                    self.set_home_error(e);
                     self.go_home();
                     return;
                 }
@@ -402,6 +440,7 @@ impl VeilApp {
         let now = crate::preferences::Prefs {
             lobby_alerts: Some(self.lobby_alerts),
             face_framing: Some(self.framing.enabled()),
+            language: self.language.clone(),
             ..crate::preferences::Prefs::current(&self.media, &self.prefs.saved, &self.devices)
         };
         #[cfg(target_os = "android")]
@@ -575,5 +614,85 @@ impl eframe::App for VeilApp {
             self.diagnostics.open();
         }
         self.diagnostics.ui(&ctx);
+    }
+}
+
+fn apply_language(
+    current: &mut Option<String>,
+    home_error: &mut Option<String>,
+    home_error_localized: &mut bool,
+    language: Option<String>,
+) {
+    let prev = crate::i18n::current();
+    *current = language;
+    crate::i18n::init_from_preference(current.as_deref());
+    if crate::i18n::current() != prev && *home_error_localized {
+        *home_error = None;
+        *home_error_localized = false;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::apply_language;
+
+    #[test]
+    fn switching_language_clears_only_localized_home_error() {
+        let _guard = crate::i18n::lock_lang_for_test();
+        let mut language = Some("en".to_owned());
+        crate::i18n::init_from_preference(language.as_deref());
+        let mut home_error =
+            Some(crate::i18n::tr("Paste the invite link you were sent.").to_owned());
+        let mut home_error_localized = true;
+
+        // Switching to Hebrew clears the stale English localized error.
+        apply_language(
+            &mut language,
+            &mut home_error,
+            &mut home_error_localized,
+            Some("he".to_owned()),
+        );
+        assert!(home_error.is_none());
+        assert!(!home_error_localized);
+        assert_eq!(crate::i18n::current(), crate::i18n::Lang::He);
+
+        // Selecting the same resolved language preserves the error.
+        home_error = Some(String::from("שגיאה"));
+        home_error_localized = true;
+        apply_language(
+            &mut language,
+            &mut home_error,
+            &mut home_error_localized,
+            Some("he".to_owned()),
+        );
+        assert_eq!(home_error.as_deref(), Some("שגיאה"));
+        assert!(home_error_localized);
+
+        // Switching back to English clears the stale Hebrew localized error.
+        apply_language(
+            &mut language,
+            &mut home_error,
+            &mut home_error_localized,
+            Some("en".to_owned()),
+        );
+        assert!(home_error.is_none());
+        assert!(!home_error_localized);
+        assert_eq!(crate::i18n::current(), crate::i18n::Lang::En);
+
+        // Operational errors (non-localized) are preserved across language switches.
+        home_error = Some(String::from("UDP socket bind failed: address in use"));
+        home_error_localized = false;
+        apply_language(
+            &mut language,
+            &mut home_error,
+            &mut home_error_localized,
+            Some("he".to_owned()),
+        );
+        assert_eq!(
+            home_error.as_deref(),
+            Some("UDP socket bind failed: address in use")
+        );
+        assert!(!home_error_localized);
+        crate::i18n::set_current(crate::i18n::Lang::En);
     }
 }

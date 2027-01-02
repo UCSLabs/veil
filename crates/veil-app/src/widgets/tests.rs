@@ -2,6 +2,11 @@
 
 use super::*;
 
+/// `text` without spaces: a word wider than the row is split inside, not at a space.
+fn letters(text: &str) -> String {
+    text.split_whitespace().collect()
+}
+
 #[test]
 #[allow(clippy::expect_used)]
 fn switch_titles_and_details_are_painted_on_the_row_centre_line() {
@@ -14,10 +19,12 @@ fn switch_titles_and_details_are_painted_on_the_row_centre_line() {
             "Discoverable nearby",
             "Open a port on my router",
             "Hide my address",
+            "Internationalisation",
         ] {
             for detail in [
                 "",
                 "Temporarily open the ports guests need while you host a call.",
+                "Uses rendezvous.internationalisation.example:7710",
             ] {
                 let mut row = Rect::NOTHING;
                 let mut output = ctx.run_ui(
@@ -38,40 +45,63 @@ fn switch_titles_and_details_are_painted_on_the_row_centre_line() {
                     },
                 );
                 output.textures_delta.clear();
-                let mut painted = 0;
+                let mut painted_title_lines = Vec::new();
+                let mut painted_detail_lines = Vec::new();
                 for shape in &output.shapes {
-                    if let egui::Shape::Text(text) = &shape.shape
-                        && (text.galley.job.text == label
-                            || (!detail.is_empty() && text.galley.job.text == detail))
-                    {
-                        painted += 1;
-                        let centre = text.pos.x + text.galley.rect.center().x;
-                        assert!(
-                            (centre - row.center().x).abs() < 1.0,
-                            "painted text is off centre: label={label:?}, detail={detail:?}, width={width}, text={centre}, row={}",
-                            row.center().x
-                        );
-                        for line in &text.galley.rows {
-                            let mut glyphs = line
-                                .glyphs
-                                .iter()
-                                .filter(|glyph| !glyph.chr.is_whitespace());
-                            if let Some(first) = glyphs.next() {
-                                let last = glyphs.next_back().unwrap_or(first);
-                                let centre = text.pos.x
-                                    + line.pos.x
-                                    + (first.logical_rect().left() + last.logical_rect().right())
-                                        / 2.0;
-                                assert!(
-                                    (centre - row.center().x).abs() < 1.0,
-                                    "painted glyph row is off centre: {label:?}, width={width}, text={centre}, row={}",
-                                    row.center().x
-                                );
+                    if let egui::Shape::Text(text) = &shape.shape {
+                        let line_text = text.galley.job.text.as_str();
+                        // By font, not by text: a word wider than the row is split inside.
+                        let font = text.galley.job.sections.first().map(|s| &s.format.font_id);
+                        let is_title = font == Some(&theme::bold(14.0));
+                        let is_detail = font == Some(&FontId::proportional(13.0));
+                        if is_title || is_detail {
+                            if is_title {
+                                painted_title_lines.push(line_text.to_owned());
+                            } else {
+                                painted_detail_lines.push(line_text.to_owned());
+                            }
+                            let centre = text.pos.x + text.galley.rect.center().x;
+                            assert!(
+                                (centre - row.center().x).abs() < 1.0,
+                                "painted text is off centre: label={label:?}, detail={detail:?}, width={width}, text={centre}, row={}",
+                                row.center().x
+                            );
+                            for line in &text.galley.rows {
+                                let mut glyphs = line
+                                    .glyphs
+                                    .iter()
+                                    .filter(|glyph| !glyph.chr.is_whitespace());
+                                if let Some(first) = glyphs.next() {
+                                    let last = glyphs.next_back().unwrap_or(first);
+                                    let centre = text.pos.x
+                                        + line.pos.x
+                                        + (first.logical_rect().left()
+                                            + last.logical_rect().right())
+                                            / 2.0;
+                                    assert!(
+                                        (centre - row.center().x).abs() < 1.0,
+                                        "painted glyph row is off centre: {label:?}, width={width}, text={centre}, row={}",
+                                        row.center().x
+                                    );
+                                }
                             }
                         }
                     }
                 }
-                assert_eq!(painted, if detail.is_empty() { 1 } else { 2 });
+                assert!(
+                    !painted_title_lines.is_empty(),
+                    "missing painted title lines for {label:?} at width={width}"
+                );
+                assert_eq!(letters(&painted_title_lines.concat()), letters(label));
+                if detail.is_empty() {
+                    assert!(painted_detail_lines.is_empty());
+                } else {
+                    assert!(
+                        !painted_detail_lines.is_empty(),
+                        "missing painted detail lines for {detail:?} at width={width}"
+                    );
+                    assert_eq!(letters(&painted_detail_lines.concat()), letters(detail));
+                }
             }
         }
     }
