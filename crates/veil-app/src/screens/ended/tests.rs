@@ -25,6 +25,21 @@ fn the_reason_the_title_and_the_length_are_all_said() {
 }
 
 #[test]
+fn a_long_reason_wraps_and_is_not_cut() {
+    let reason = "This invite has no address your network can reach. ".repeat(4);
+    for form in [Form::Desktop, Form::Phone] {
+        let output = Bench::new(form, false).frame(|ui| {
+            draw(ui, &sample(&reason));
+        });
+        let galley = output.shapes.iter().find_map(|shape| match &shape.shape {
+            egui::Shape::Text(words) if words.galley.job.text == reason => Some(&words.galley),
+            _ => None,
+        });
+        assert!(galley.is_some_and(|words| words.rows.len() > 2 && !words.elided));
+    }
+}
+
+#[test]
 fn the_phones_buttons_are_in_reach_of_a_thumb() {
     let mut bench = Bench::new(Form::Phone, false);
     let found = bench.nodes(|ui| {

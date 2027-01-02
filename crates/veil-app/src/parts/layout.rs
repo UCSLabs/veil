@@ -166,7 +166,9 @@ pub fn focus_ring_inside(ui: &Ui, response: &Response, rect: Rect, radius: u8) {
 }
 
 /// The edge round the chosen one of several. Its fill alone is under 3:1 against what is around
-/// it (A11Y-03). Paint it before the focus ring, which goes over it.
+/// it (A11Y-03), and that is what the edge is measured against: on an `ACCENT` fill it is the
+/// outline of the whole shape, not a mark on the fill. Paint it before the focus ring, which
+/// goes over it.
 pub fn chosen_edge(painter: &egui::Painter, rect: Rect, radius: u8) {
     painter.rect_stroke(
         rect,

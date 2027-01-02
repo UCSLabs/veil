@@ -7,14 +7,14 @@ use eframe::egui::{
     self, CornerRadius, Key, Rect, Response, Sense, Stroke, Ui, Vec2, WidgetInfo, pos2, vec2,
 };
 
-use super::layout::rtl;
+use super::layout::{form, rtl};
 use crate::theme::{self, ACCENT, LINE, MUTED, TEXT};
 
 const KNOB: f32 = 7.0;
 
 /// A gain as a whole percentage.
 pub fn percent(gain: f32) -> u16 {
-    (gain.clamp(0.0, 6.0) * 100.0).round() as u16
+    (gain.max(0.0) * 100.0).round() as u16
 }
 
 /// The gain for a point `t` (0 to 1) along a slider that ends at `max`: whole percents, held
@@ -33,7 +33,8 @@ fn gain_at(t: f32, max: f32) -> f32 {
 ///
 /// It fills from the reading edge, so in a right-to-left `ui` it runs the other way.
 pub fn slider(ui: &mut Ui, gain: &mut f32, max: f32, width: f32, label: &str) -> Response {
-    slider_sized(ui, gain, max, vec2(width, 24.0), label)
+    let height = form(ui.ctx()).pick(24.0, 44.0);
+    slider_sized(ui, gain, max, vec2(width, height), label)
 }
 
 /// [`slider`] with its own height, for the phone's larger touch target.
@@ -93,8 +94,10 @@ pub fn slider_sized(ui: &mut Ui, gain: &mut f32, max: f32, size: Vec2, label: &s
         track.left()
     };
     let filled = Rect::from_two_pos(pos2(from, track.min.y), pos2(x, track.max.y));
-    let fill = if enabled { ACCENT } else { MUTED };
-    painter.rect_filled(filled, CornerRadius::same(2), fill);
+    // One that is off has no fill, as a switch has none, so its dim knob stands clear.
+    if enabled {
+        painter.rect_filled(filled, CornerRadius::same(2), ACCENT);
+    }
     if max > 1.0 {
         let normal = at(1.0 / max);
         painter.line_segment(
@@ -125,6 +128,7 @@ mod tests {
         assert_eq!(percent(2.0), 200);
         assert_eq!(percent(0.333), 33);
         assert_eq!(percent(-1.0), 0);
+        assert_eq!(percent(8.0), 800, "the slider sets the end, not this");
     }
 
     #[test]

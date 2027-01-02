@@ -431,4 +431,34 @@ mod tests {
             );
         }
     }
+
+    #[cfg(windows)]
+    #[test]
+    fn only_the_active_setup_has_an_edge_in_the_open_list() {
+        use crate::parts::layout::Form;
+        use crate::parts::testing::{Bench, chosen_edges, painted};
+
+        let mut store = Store::open(None);
+        let work = crate::connection::Settings::default();
+        assert!(store.save_setup(None, "Work", work).is_ok());
+        let mut bench = Bench::new(Form::Desktop, false);
+        // A list that is fading in paints its edge half clear.
+        bench.ctx.all_styles_mut(|style| style.animation_time = 0.0);
+        let mut help = HomeHelpState::default();
+        let mut draw = |ui: &mut egui::Ui| {
+            summary(ui, &store, &mut help, false);
+        };
+        let found = bench.nodes(&mut draw);
+        let list = found.iter().find(|node| node.role == egui::Role::ComboBox);
+        bench.click(list.expect("the list of setups").rect.center());
+        for _ in 0..3 {
+            bench.frame(&mut draw);
+        }
+        let output = bench.frame(&mut draw);
+        let edges = chosen_edges(&output);
+        assert_eq!(edges.len(), 1, "{edges:?}");
+        let edge = edges[0];
+        let other = painted(&output, "Default").expect("the other setup");
+        assert!(!edge.intersects(other) && edge.top() > other.top(), "{edge:?} {other:?}");
+    }
 }

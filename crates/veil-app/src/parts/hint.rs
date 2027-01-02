@@ -1,6 +1,9 @@
 //! The tooltip of a part: shown while the pointer rests on it, and while the keyboard is on it,
 //! so that an explanation is never only for people with a mouse. A screen reader gets it as the
 //! part's description either way.
+//!
+//! The exception is a part that is off. Tab passes over it, so only the pointer and a screen
+//! reader get its tooltip. Where the reason is not plain from the page, say it there too.
 
 use eframe::egui::{Order, Popup, Response, Tooltip, Ui};
 

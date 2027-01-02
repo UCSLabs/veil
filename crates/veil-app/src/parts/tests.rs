@@ -12,7 +12,7 @@ use super::icon_button::{IconButton, Place};
 use super::layout::Form;
 use super::row::{Row, group};
 use super::switch::{level, segmented, switch};
-use super::testing::{Bench, Node, named, nodes, painted};
+use super::testing::{Bench, Node, chosen_edges, named, nodes, painted};
 use super::{menu, notice, overlay, page, person, text};
 use crate::icons::Icon;
 use crate::theme::{self, LINK, Type, WARN};
