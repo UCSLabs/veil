@@ -132,7 +132,7 @@ ix, iy, iw = 400, 112, 480
 host = call_view(people=[], dots=False) + [
     rect(ix, iy, iw, 440, SURFACE, 16, LINE, "Invite card"),
     text(ix, iy + 32, "Waiting for others to join", 20, 600, TEXT, iw, "center"),
-    text(ix + 40, iy + 68, "Each link lets one person in. Copy a fresh one for each guest.",
+    text(ix + 40, iy + 68, "Each link lets one person in. A new one is made after each use.",
          14, 400, MUTED, iw - 80, "center"),
     *field(ix + 32, iy + 130, iw - 64, "veil:7Hq2k4Fz91Ld…", h=48),
     *pill(ix + 32, iy + 194, iw - 64, 48, "Copy invite link", ACCENT, glyph="copy"),

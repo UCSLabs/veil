@@ -68,7 +68,7 @@ fn turning_the_lobby_off_asks_in_a_sheet() {
     page.click("Lobby");
     page.click("Turn off");
     assert_eq!(page.asked(), [Action::Lobby(false)]);
-    page.click("Keep links working");
+    page.click("Until the call ends");
     assert_eq!(page.asked(), [Action::InviteUntilEnd(true)]);
 }
 

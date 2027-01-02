@@ -1,9 +1,10 @@
 # Getting started
 
 For Local only calls in 0.1.13, enable **Local only** in **Settings > Connection**,
-save, then restart Veil before an offline session. Saved internet server fields and router mappings
-are ignored in this mode. Use **Full link** or **Show full invite QR**; decoding a QR currently
-requires another QR reader and pasting the resulting link. Nearby scanning is explicit;
+save, then restart Veil before an offline session. Saved internet server fields and router
+mappings are ignored in this mode. Use **Copy invite link** (**Copy link** on the phone) or
+**QR code**; decoding a QR currently requires another QR reader and pasting the resulting
+link. Nearby scanning is explicit;
 hosts must opt into making their calls discoverable, and a guest types the nearby code
 shown on the host's screen to get the invite. Nearby discovery currently uses IPv4
 multicast. Full invitations remain available if multicast is blocked. Wi-Fi client
@@ -31,7 +32,8 @@ Android phones install `veil-<version>-android-arm64.apk` from the same page.
    [Self-hosting](SELF_HOSTING.md).
 4. Start the call and copy its invite from People. Send it privately to one guest.
 5. The guest pastes the link into Veil, checks their devices and joins. Admit them from
-   your lobby. Each invite is single use: copy a fresh link for the next guest.
+   your lobby. Each link lets one person in, and Veil makes a new one once it is used. Copy
+   the next guest's link after that.
 
 The host decides who joins, even when a device is already marked verified. Leaving as the
 host ends the call for everyone. On a computer, **Demo call** in Settings shows simulated

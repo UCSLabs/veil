@@ -172,14 +172,14 @@ impl CallView {
         if self.call.invite.is_empty() {
             self.notify("The invite link is not ready yet.");
         } else {
-            ctx.copy_text(self.call.invite.clone());
+            crate::mobile::copy(ctx, &self.call.invite);
             self.notify("Invite link copied. It lets one person in.");
         }
     }
 
     /// Puts the full invite link on the clipboard, for a guest the short one cannot reach.
     pub fn copy_full_invite(&mut self, ctx: &egui::Context) {
-        ctx.copy_text(self.call.invite_full.clone());
+        crate::mobile::copy(ctx, &self.call.invite_full);
         self.notify("Full invite link copied. It lets one person in.");
     }
 
@@ -264,14 +264,7 @@ impl CallView {
         let verify_stay = super::verify_ask::show(self, ui.ctx())
             || crate::handover_ui::leave_clicked(self);
         if cfg!(target_os = "android") {
-            let stay = crate::mobile::call(self, app, ui) && verify_stay;
-            if self.call.is_host && !self.call.demo {
-                crate::invite_qr::show(ui.ctx(), &self.call.invite_full);
-            }
-            if !stay {
-                crate::invite_qr::clear(ui.ctx());
-            }
-            return stay;
+            return crate::mobile::call(self, app, ui) && verify_stay;
         }
         self.shortcuts(app, ui);
         call_top::show(self, app, ui, now);
@@ -302,7 +295,10 @@ impl CallView {
         }
         share_bar::show(app, ui.ctx());
         if self.call.is_host && !self.call.demo {
-            crate::invite_qr::show(ui.ctx(), &self.call.invite_full);
+            let copied = crate::invite_qr::show(ui, &self.call.invite_full);
+            if copied {
+                self.copy_full_invite(ui.ctx());
+            }
         }
         // The timer and the demo speakers move on their own.
         ui.ctx().request_repaint_after(Duration::from_millis(250));
@@ -357,7 +353,14 @@ impl CallView {
             area.min.y += banner(ui, area, text, colour) + GAP;
         }
         let waiting = self.waiting_for_guests();
-        let waiting_area = super::bento::show(self, app, ui, area, waiting);
+        // On the way in there is nobody to lay out: the stage says where joining stands.
+        let joining = !self.call.demo && joining::line(&self.call).is_some();
+        let waiting_area = if joining {
+            joining::stage(self, app, ui, area);
+            None
+        } else {
+            super::bento::show(self, app, ui, area, waiting)
+        };
         if self.stats {
             let (measured, levels) = self.engine.as_ref().map(Engine::stats).unwrap_or_default();
             let shown = stats::Shown {
@@ -388,7 +391,7 @@ impl CallView {
         match &self.call.status {
             _ if self.call.demo => Some(("Demo: other people are simulated.", theme::WARN)),
             CallStatus::Reconnecting => Some(("Reconnecting to the host…", MUTED)),
-            _ => joining::line(&self.call).map(|line| (line, MUTED)),
+            _ => None,
         }
     }
 }

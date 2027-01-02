@@ -16,6 +16,7 @@ mod chat;
 mod connection;
 mod effects;
 mod home;
+mod invite;
 mod leaving;
 mod nearby;
 mod people;
@@ -58,8 +59,8 @@ pub struct Page {
     ids: Vec<NodeId>,
     focus: Option<NodeId>,
     painted: Vec<String>,
-    /// Where the last frame drew shapes that are not words.
-    drawn: Vec<egui::Rect>,
+    /// Where the last frame drew shapes that are not words, and the fill of each box.
+    drawn: Vec<(egui::Rect, egui::Color32)>,
     /// The same lines as far as they fit: one that was cut ends in "…".
     visible: Vec<String>,
     commands: Vec<OutputCommand>,
@@ -261,8 +262,14 @@ impl Page {
 
     /// Whether an icon or other shape is drawn inside `rect`.
     pub fn draws_in(&self, rect: egui::Rect) -> bool {
-        let inside = |drawn: &egui::Rect| drawn.is_positive() && rect.contains_rect(*drawn);
-        self.drawn.iter().any(inside)
+        let inside = |drawn: egui::Rect| drawn.is_positive() && rect.contains_rect(drawn);
+        self.drawn.iter().any(|(drawn, _)| inside(*drawn))
+    }
+
+    /// How many accent buttons are on the page.
+    pub fn accents(&self) -> usize {
+        let accent = |fill: egui::Color32| fill == crate::theme::ACCENT;
+        self.drawn.iter().filter(|(_, fill)| accent(*fill)).count()
     }
 
     /// Whether a switch, tick or choice is on.
@@ -459,7 +466,7 @@ fn name_of(node: &Node) -> Option<&str> {
 }
 
 /// Where `shape` is, unless it is words. Icons are text too, in a font of their own.
-fn collect_places(shape: &egui::Shape, into: &mut Vec<egui::Rect>) {
+fn collect_places(shape: &egui::Shape, into: &mut Vec<(egui::Rect, egui::Color32)>) {
     match shape {
         egui::Shape::Text(text) if text.galley.text().contains(char::is_alphanumeric) => {}
         egui::Shape::Vec(shapes) => {
@@ -467,7 +474,8 @@ fn collect_places(shape: &egui::Shape, into: &mut Vec<egui::Rect>) {
                 collect_places(shape, into);
             }
         }
-        other => into.push(other.visual_bounding_rect()),
+        egui::Shape::Rect(rect) => into.push((shape.visual_bounding_rect(), rect.fill)),
+        _ => into.push((shape.visual_bounding_rect(), egui::Color32::TRANSPARENT)),
     }
 }
 

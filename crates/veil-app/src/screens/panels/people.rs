@@ -96,7 +96,7 @@ fn settings(view: &mut CallView, ui: &mut Ui) {
     inset_group(ui, |ui| {
         crate::lobby_gate::rows(view, ui);
         if form(ui.ctx()) == Form::Phone {
-            phone_invite::keep_links(view, ui);
+            invite::until_end(view, ui, "");
         }
     });
 }
