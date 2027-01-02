@@ -208,7 +208,9 @@ impl<'a> Row<'a> {
         };
         let icon_width = if self.icon.is_some() { ICON + S3 } else { 0.0 };
         let room = (width - 2.0 * pad - end_width - icon_width).max(1.0);
-        let value = text::line(ui, self.value, role, room * 0.5);
+        // The value gets what the label leaves, and at least half.
+        let natural = text::line(ui, self.label, role, f32::INFINITY).size().x;
+        let value = text::line(ui, self.value, role, (room - natural - S2).max(room * 0.5));
         let value_width = if self.value.is_empty() {
             0.0
         } else {

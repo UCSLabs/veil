@@ -32,7 +32,9 @@ Drawings: [`../ui-concept/`](../ui-concept/) and its [slide show](../ui-concept/
 | Call | Workspace (LAY-03) | none: Leave is the danger action |
 | People, Chat, Security | Side panel (LAY-04) | Admit, Send, none |
 | Effects, audio, video, More | Menus (MEN-01) | none |
-| Settings, Connection, Connection check | Page (LAY-02) | none |
+| Settings | Page (LAY-02), in two columns. One column in a narrow window | none |
+| Connection | Page (LAY-02), in two columns. One column in a narrow window | Save changes |
+| Connection check | Page (LAY-02) | The button that starts the check |
 | Leave the call, Update, Nearby code | Dialog (LAY-05) | Hand over and leave, Update, Join |
 | Call ended, Removed, Not let in | Start, two choices (STA-02) | Rejoin or Home |
 
@@ -113,5 +115,7 @@ Where `veil-app` does not yet match the core and this profile:
   Demo chip.
 - Dark only. `theme/tokens.rs` has no light values and there is no System · Light · Dark
   setting (COL-06). The logo is fixed white (`LOGO`), so it would vanish in light (COL-07).
+- Connection still has Save changes (PRI-06). Its fields are checked together before they are
+  used, and applying each one as it is typed would change what the screen does.
 - The concept drawings in `ui-concept/` are dark only. Draw light versions of the key screens
   before building the light theme.

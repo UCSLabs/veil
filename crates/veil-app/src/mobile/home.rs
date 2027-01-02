@@ -27,6 +27,7 @@ pub fn home(app: &mut VeilApp, ui: &mut egui::Ui) {
             wordmark(ui);
         });
         connection_menu(app, ui, corner);
+        crate::screens::settings::gear(app, ui, corner);
     });
 }
 
@@ -96,6 +97,7 @@ fn connection_menu(app: &mut VeilApp, ui: &mut egui::Ui, corner: Rect) {
     let menu = w::chip(&mut ui, Icon::Signal, label, hint);
     w::menu(&menu, |ui| {
         if w::menu_item(ui, Some(Icon::Signal), "Connection settings", false).clicked() {
+            app.nearby.stop();
             app.screen = Screen::Connection(Box::new(crate::screens::connection::Form::new(
                 &app.connection,
             )));

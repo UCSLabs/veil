@@ -314,7 +314,7 @@ on Linux):
   Secret Service keyring (GNOME Keyring or KWallet) on Linux, as an item named "Veil:
   protects your device key". A copy of the file on another computer gives nothing. Anyone
   who controls your signed-in account, or can unlock your keychain, can still use it.
-  "New device key" on the home screen replaces it.
+  "New device key" in Settings on a computer replaces it. The phone has no such button yet.
 - `verified.keys`: the device keys you marked as verified, sealed the same way. Verified is
   a label for the host; it never lets anyone in.
 - On Linux without a Secret Service (some minimal desktops and headless sessions), or when
@@ -342,8 +342,8 @@ on Linux):
   not itself contact its servers. A request already in flight may finish.
 - `updates\`: the last update you chose to install from the MSI, kept until the next one.
 - `logs\veil.log` and `logs\veil.previous.log` (from 0.1.3, `veil-app/src/log.rs`): this run's
-  log and the last run's, for you to send when something goes wrong. "Logs" on the home
-  screen opens the folder. Nothing reads or sends them but you. They hold the version, call
+  log and the last run's, for you to send when something goes wrong. "Logs" in
+  Settings, on a computer, opens the folder. Nothing reads or sends them but you. They hold the version, call
   states (connecting, lobby, live, ended and why), timings, device and encoder errors, the
   error that stopped Veil if it could not start or run, and error text from the network,
   which can include a server's or peer's IP address. People
@@ -358,7 +358,7 @@ on Linux):
 - If a newer version is out, the home screen shows "Update available" with a link to the
   release page. The link is built from the version number alone, never taken from GitHub's
   answer.
-- Untick "Check for updates" on the home screen and no request is made at all, now or on
+- Turn off "Check for updates" in Settings (on a computer) and no request is made at all, now or on
   later starts.
 
 **Installing an update** (desktop app, from 17/11/2026, `veil-app/src/update/apply.rs`):

@@ -8,7 +8,7 @@ use veil_security::PublicId;
 
 pub mod review;
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
 
 pub const MAX_PEERS: usize = 128;
 const MAX_ENDPOINTS: usize = 16;
@@ -109,7 +109,7 @@ impl Problem {
                 "Check the system's network permissions and firewall policy for Veil."
             }
             Self::NoWayIn | Self::Ipv6Only => {
-                "Turn on Open hosting ports in Settings > Connection and UPnP or NAT-PMP in the router, or forward the call's UDP port and add the public address under Settings > Connection, or add a public rendezvous."
+                "Turn on Open a port on my router in Settings > Connection and UPnP or NAT-PMP in the router, or forward the call's UDP port and add the public address under Settings > Connection, or add a public rendezvous."
             }
             Self::Other => {
                 "Review the local connection evidence and try again. Share only the previewed report if you need help."

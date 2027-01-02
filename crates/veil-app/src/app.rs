@@ -11,6 +11,7 @@
 //!   while that view exists.
 
 use std::collections::HashMap;
+use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
@@ -29,6 +30,8 @@ pub enum Screen {
         host: bool,
     },
     Call(Box<CallView>),
+    /// Settings, opened by the gear on Home (`screens/settings.rs`).
+    Settings,
     /// Settings > Connection, with the fields being edited.
     Connection(Box<crate::screens::connection::Form>),
     Ended(Ended),
@@ -39,6 +42,8 @@ pub struct VeilApp {
     pub name: String,
     pub invite: String,
     pub home_error: Option<String>,
+    /// What went wrong with a tool on Settings.
+    pub settings_error: Option<String>,
     pub log_opener: crate::log::FolderOpener,
     pub diagnostics: crate::diagnostics::review::Review,
     pub media: LocalMedia,
@@ -95,19 +100,31 @@ pub struct VeilApp {
 
 impl VeilApp {
     pub fn new(ctx: &egui::Context) -> Self {
-        let connection = crate::connection::Store::open(keystore::default_dir());
+        let online = !cfg!(target_os = "android");
+        Self::open(ctx, keystore::default_dir(), keystore::key_dir(), online)
+    }
+
+    /// The app with its settings in `dir` and your keys in `key_dir`, or nothing saved for
+    /// `None`. `online` lets it look for updates; the headless tests (`tests/ui.rs`) do not.
+    pub(crate) fn open(
+        ctx: &egui::Context,
+        dir: Option<PathBuf>,
+        key_dir: Option<PathBuf>,
+        online: bool,
+    ) -> Self {
+        let connection = crate::connection::Store::open(dir.clone());
         let updates = crate::update::Updates::start_with_network(
-            keystore::default_dir(),
+            dir.clone(),
             ctx,
-            !connection.saved.local_only && !cfg!(target_os = "android"),
+            !connection.saved.local_only && online,
         );
         let data_use = Arc::new(crate::data_use::DataUseCell::new(connection.saved.data_use));
-        let prefs = crate::preferences::Store::open(keystore::default_dir());
+        let prefs = crate::preferences::Store::open(dir.clone());
         let lobby_alerts = prefs.saved.lobby_alerts.unwrap_or(true);
         let mut framing = crate::framing::Framing::new(ctx.clone());
         framing.set_enabled(prefs.saved.face_framing.unwrap_or(true));
         let media = LocalMedia::new(ctx.clone());
-        let luts = crate::luts::Library::open(keystore::default_dir());
+        let luts = crate::luts::Library::open(dir);
         prefs.saved.apply(&media, &luts);
         #[cfg(target_os = "android")]
         let name = prefs.saved.display_name.clone();
@@ -123,6 +140,7 @@ impl VeilApp {
             name,
             invite: String::new(),
             home_error: None,
+            settings_error: None,
             log_opener: crate::log::FolderOpener::default(),
             diagnostics: crate::diagnostics::review::Review::default(),
             media,
@@ -140,7 +158,7 @@ impl VeilApp {
             remote: HashMap::new(),
             framing,
             firewall: crate::firewall::Firewall::new(),
-            keys: Arc::new(Mutex::new(KeyStore::open(keystore::key_dir()))),
+            keys: Arc::new(Mutex::new(KeyStore::open(key_dir))),
             confirm_new_key: false,
             updates,
             connection,
@@ -516,6 +534,7 @@ impl eframe::App for VeilApp {
                         });
                     }
                     Screen::Home => veil_media::ffi::android::background(),
+                    Screen::Connection(_) => crate::screens::connection::back(self),
                     _ => self.go_home(),
                 }
             }
@@ -549,6 +568,10 @@ impl eframe::App for VeilApp {
                 if crate::screens::connection::show(self, ui, &mut form) {
                     self.screen = Screen::Connection(form);
                 }
+            }
+            Screen::Settings => {
+                self.screen = Screen::Settings;
+                crate::screens::settings::show(self, ui);
             }
             Screen::Ended(ended) => {
                 self.screen = Screen::Ended(ended);

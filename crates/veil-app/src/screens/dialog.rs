@@ -11,6 +11,10 @@
 //! - A [`pair`] fills its row exactly: two buttons of one width either side of the centre line,
 //!   the main action on the right.
 
+// shortcut: the redesign (UI-01) leaves these old controls without users one screen at a time.
+// The clean-up at the end of its stack removes them, and this line with them.
+#![allow(dead_code)]
+
 use eframe::egui::{self, Align, Layout, Modal, Response, RichText, Sense, Ui, vec2};
 
 use crate::icons::Icon;

@@ -2,15 +2,17 @@
 //!
 //! Invariants:
 //! - The name is always a tooltip and the spoken name, since nothing on screen says it.
+//! - Two buttons joined in one shape share a flat edge with nothing sticking out: the same
+//!   height, rounded on the outside only ([`side`], [`joined_corners`]).
 //! - A dot never stands alone: it comes with words that are added to the name (VEIL-02).
 //! - A microphone or camera that is off is a crossed icon on the danger tint, not a colour
 //!   alone (VEIL-01).
 
-use eframe::egui::{Response, Role, Sense, Ui, WidgetInfo, pos2, vec2};
+use eframe::egui::{Context, CornerRadius, Response, Role, Sense, Ui, WidgetInfo, pos2, vec2};
 
 use super::chip::{Meaning, paint_dot};
 use super::hint;
-use super::layout::{Lane, fill_for, focus_ring, form};
+use super::layout::{Lane, fill_for, focus_ring, form, rtl};
 use crate::icons::Icon;
 use crate::theme::{self, MUTED, R_SM, RAISED, TEXT};
 
@@ -23,6 +25,31 @@ pub enum Place {
     Corner,
     /// At the end of a row: 32, and 44 on the phone.
     Inline,
+}
+
+/// How tall and wide a button is in `place`.
+pub fn side(ctx: &Context, place: Place) -> f32 {
+    let form = form(ctx);
+    match place {
+        Place::Bar => form.pick(46.0, 48.0),
+        Place::Corner => form.pick(40.0, 44.0),
+        Place::Inline => form.pick(32.0, 44.0),
+    }
+}
+
+/// The corners of one half of two joined buttons: rounded on the outside, flat where they meet.
+pub fn joined_corners(ui: &Ui, leading: bool) -> CornerRadius {
+    let (west, east) = if leading == rtl(ui) {
+        (0, R_SM)
+    } else {
+        (R_SM, 0)
+    };
+    CornerRadius {
+        nw: west,
+        sw: west,
+        ne: east,
+        se: east,
+    }
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -43,7 +70,7 @@ pub struct IconButton<'a> {
     place: Place,
     state: State,
     dot: Option<(Meaning, &'a str)>,
-    enabled: bool,
+    joined: bool,
 }
 
 impl<'a> IconButton<'a> {
@@ -55,7 +82,7 @@ impl<'a> IconButton<'a> {
             place: Place::Inline,
             state: State::Plain,
             dot: None,
-            enabled: true,
+            joined: false,
         }
     }
 
@@ -91,8 +118,9 @@ impl<'a> IconButton<'a> {
         self
     }
 
-    pub fn enabled(mut self, enabled: bool) -> Self {
-        self.enabled = enabled;
+    /// The leading half of a pair, with the arrow that opens its menu right after it.
+    pub fn joined(mut self, joined: bool) -> Self {
+        self.joined = joined;
         self
     }
 
@@ -104,13 +132,8 @@ impl<'a> IconButton<'a> {
     }
 
     pub fn show(self, ui: &mut Ui) -> Response {
-        let form = form(ui.ctx());
-        let side = match self.place {
-            Place::Bar => form.pick(46.0, 48.0),
-            Place::Corner => form.pick(40.0, 44.0),
-            Place::Inline => form.pick(32.0, 44.0),
-        };
-        let enabled = self.enabled && ui.is_enabled();
+        let side = side(ui.ctx(), self.place);
+        let enabled = ui.is_enabled();
         let sense = if enabled {
             Sense::click()
         } else {
@@ -157,7 +180,12 @@ impl<'a> IconButton<'a> {
                 _ => TEXT,
             };
             let painter = ui.painter();
-            painter.rect_filled(rect, R_SM, fill);
+            let corners = if self.joined {
+                joined_corners(ui, true)
+            } else {
+                CornerRadius::same(R_SM)
+            };
+            painter.rect_filled(rect, corners, fill);
             let glyph = match self.place {
                 Place::Bar => 20.0,
                 Place::Corner => 18.0,

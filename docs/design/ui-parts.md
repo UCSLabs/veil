@@ -17,8 +17,7 @@ guidelines and that profile.
    `screens/call_menus.rs`, `screens/mod.rs`, `lib.rs`, `app.rs`. The old widgets stay until UI-01
    closes, even when nothing calls them.
 3. **A new file goes under a file you own**, as its submodule (`screens/share.rs` owns
-   `screens/share/`). Then no list of modules changes. One exception: #173 may add its Settings
-   screen to `screens/mod.rs` and `app.rs`.
+   `screens/share/`). Then no list of modules changes.
 4. **Never write a colour, a corner or a text size.** Name a token or a `Type`.
 5. **Never write left or right.** Use the parts, `Lane`, `bar` and `column`. They follow the
    reading direction of the `ui`, which Hebrew (#159) turns round.
@@ -74,7 +73,9 @@ so one screen can serve both. In a test, `set_form(ctx, Form::Phone)` draws the 
 | `danger_link(ui, label)` | A destructive choice under a pair, such as End call for everyone. Ask again before it acts |
 | `IconButton::new(Icon, name)` | An icon with its name as the tooltip |
 | `IconButton::device(Icon, name, on)` | Microphone and camera. Off is crossed on the danger tint (VEIL-01) |
-| `.place(Place)` `.selected(bool)` `.dot(Option<(Meaning, words)>)` `.hint(&str)` `.enabled(bool)` `.show(ui)` | `Place` is `Bar` 46, `Corner` 40 or `Inline` 32 (phone 48, 44, 44). The words of a dot are spoken with the name (VEIL-02) |
+| `.place(Place)` `.selected(bool)` `.dot(Option<(Meaning, words)>)` `.hint(&str)` `.joined(bool)` `.show(ui)` | `Place` is `Bar` 46, `Corner` 40 or `Inline` 32 (phone 48, 44, 44). The words of a dot are spoken with the name (VEIL-02) |
+| `icon_button::side(ctx, Place)`, `icon_button::joined_corners(ui, leading)` | For a control that is drawn by hand beside an `IconButton`: its size, and the corners of each half of a joined pair |
+| `hint::on(response, text)` | The tooltip of anything drawn by hand. Use it in place of egui's `on_hover_text`, which the keyboard cannot open |
 
 ### Choices: `parts::switch`, `parts::slider`, `parts::field`
 
@@ -125,7 +126,8 @@ pop-up from a menu: egui keeps only one.
 | Signature | When |
 |---|---|
 | `page::start(ui, id, width, \|ui, Part\| ..)` | First run, Home, joining, and the screens after a call. `draw` runs once for `Part::Body` and once for `Part::Actions`. The phone keeps the actions at the bottom and draws them first, so neither part may rely on the other having run. Width is `page::COLUMN` 320 |
-| `page::page(ui, id, title, back, add) -> bool` | Settings and Connection. True when back was pressed |
+| `page::page(ui, id, title, back, width, add) -> bool` | Settings and Connection. Width is `page::PAGE_WIDTH` 600, or `page::WIDE` 960 for a page of columns. True when back was pressed |
+| `page::columns(ui, share, \|ui, Half\| ..)` | Two columns in a wide desktop window, one after the other elsewhere. `draw` runs for `Half::First`, then `Half::Second`. `page::is_wide` says which it will be |
 | `page::back_link(ui, to) -> Response` | The same arrow elsewhere |
 | `page::side_panel(ui, id, title, close, add) -> bool` | People, Chat, Security. False once closed. Draw it before the stage |
 | `overlay::overlay(&ui, id, title, close, width, add) -> bool` | A dialog, or a sheet on the phone. False once closed. Width is `overlay::DIALOG` 440. Closing must mean that nothing happened |
@@ -164,7 +166,7 @@ Paths are under `crates/veil-app/src/`. Frames are the files under `ui-concept/`
 | Issue | Desktop frames | Phone frames | Files it owns |
 |---|---|---|---|
 | #172 Start and Home | `1 Home`, start 01 to 05, calendar 1 and 2, F12 | M01 to M07, Fm11 | `screens/home.rs`, `screens/home_setup.rs`, `mobile/home.rs` |
-| #173 Settings and Connection | `6 Connection`, start 06 to 08, F11 | M08 to M11, Fm10 | `screens/connection.rs`, `screens/connection/`, `screens/home_tools.rs`, `diagnostics/review.rs`, a new `screens/settings.rs` |
+| #173 Settings and Connection | `6 Connection`, start 06 to 08, F11 | M08 to M11, Fm10 | `screens/connection.rs`, `screens/connection/`, `screens/home_tools.rs`, `diagnostics/review.rs`, `diagnostics/review/`, `screens/settings.rs` |
 | #174 Nearby | start 09 to 12 | M12 to M15 | `nearby.rs` |
 | #175 Calendar | calendar 3 to 6 | M16 to M19, M21 | The files #160 adds. None on `main` yet |
 | #176 Pre-join | `2 Pre-join`, start 13 to 16 | M20, M22 to M24 | `screens/prejoin.rs`, `screens/firewall_note.rs`, `mobile/prejoin.rs` |
@@ -208,13 +210,14 @@ Keep the signature of a function another flow calls. These are the meeting point
 | `firewall_note::show` | #176 | `host_status.rs` (#177) |
 | `handover_ui::*` | #182 | `call.rs` (#178), `panels.rs` (#179) |
 | `lobby_gate::show` | #179 | `call.rs` (#178) |
-| `home_tools::show` | #173 | `home.rs` (#172) |
+| `settings::gear`, `settings::open` | #173 | `home.rs`, `mobile/home.rs` (#172) |
+| `home::start` | #172 | `home_tools.rs` (#173) |
 | Nearby calls on Home | #174 | `home.rs`, `mobile/home.rs` (#172) |
 
 Some frames need both sides. The first owner does the drawing and the coordinator joins them:
 
-- **Settings** replaces the tools on Home. #173 makes the screen. The gear on Home that opens it, and
-  taking `home_tools::show` out of Home, is done after both have landed.
+- **Settings** has a gear on Home and a page of its own, on desktop and phone (#173). #172 keeps the
+  call to `settings::gear` in the corner and draws nothing else of Settings.
 - **Already used** is drawn in Home's error line (#172) with words that come from the engine. #177
   gives the words.
 - **The pre-join from a meeting** (calendar 6, M21) is #176's screen with a title from #175.

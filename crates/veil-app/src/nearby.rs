@@ -57,6 +57,19 @@ impl Nearby {
         }
     }
 
+    /// Listening, as far as the screen is concerned, with no network behind it.
+    #[cfg(test)]
+    pub(crate) fn pretend_searching(&mut self) {
+        self.stop = Some(Arc::new(AtomicBool::new(false)));
+    }
+
+    /// Whether a search is running now, not one that has ended by itself.
+    pub(crate) fn listening(&self) -> bool {
+        self.stop
+            .as_ref()
+            .is_some_and(|stop| !stop.load(Ordering::Relaxed))
+    }
+
     fn search(&mut self, ctx: egui::Context) {
         self.stop();
         let stop = Arc::new(AtomicBool::new(false));
@@ -180,10 +193,7 @@ impl Nearby {
                 }
             }
         }
-        let searching = self
-            .stop
-            .as_ref()
-            .is_some_and(|s| !s.load(Ordering::Relaxed));
+        let searching = self.listening();
         ui.add_space(8.0);
         if searching {
             if search_control(ui).clicked() {

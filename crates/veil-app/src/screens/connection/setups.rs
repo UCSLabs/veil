@@ -1,188 +1,169 @@
-//! Editing a saved connection never activates it before Save changes.
+//! Which saved setup is being edited, its name, and the list to load, add or remove one.
+//!
+//! Invariants:
+//! - Loading a setup only edits it. Save makes it the one your next call uses.
+//! - Nothing in the list works while there are unsaved edits, so none are lost.
+//! - Default has no Remove, and the setup in use cannot be removed.
 
-use super::*;
-use crate::parts::layout::chosen_edge;
+use eframe::egui::{Frame, Margin, Ui};
 
-pub(super) fn controls(
-    ui: &mut egui::Ui,
-    form: &mut Form,
-    store: &mut Store,
-    help: &mut HelpState<Help>,
-    show_tooltips: bool,
-) {
-    let edited = form.edited();
-    let mut selected = form.setup_id;
-    ui.columns(2, |columns| {
-        columns[0].with_layout(Layout::top_down(Align::Center), |ui| {
-            ui.label(RichText::new("Saved setup").color(MUTED));
-            let response = ui
-                .add_enabled_ui(!edited, |ui| {
-                    egui::ComboBox::from_id_salt("connection-setup")
-                        .truncate()
-                        .width(ui.available_width().min(FORM_CONTROL_WIDTH))
-                        .selected_text(if form.setup_id.is_none() {
-                            "New setup"
-                        } else {
-                            &form.baseline_name
-                        })
-                        .show_ui(ui, |ui| {
-                            for setup in store.setups() {
-                                let label = if setup.id == store.active_id() {
-                                    format!("{} · Active", setup.name)
-                                } else {
-                                    setup.name.clone()
-                                };
-                                let chosen = selected == Some(setup.id);
-                                let option =
-                                    ui.selectable_value(&mut selected, Some(setup.id), label);
-                                if chosen {
-                                    chosen_edge(ui.painter(), option.rect, theme::RADIUS);
-                                }
-                            }
-                        })
-                        .response
-                })
-                .inner
-                .on_disabled_hover_text("Save or discard edits before loading another setup.");
-            track_setup_help(&response, help, show_tooltips);
-        });
-        columns[1].with_layout(Layout::top_down(Align::Center), |ui| {
-            let label = ui.label(RichText::new("Setup name").color(MUTED));
-            let response = ui
-                .add(
-                    TextEdit::singleline(&mut form.setup_name)
-                        .align(egui::Align2::CENTER_CENTER)
-                        .hint_text("Work VPS")
-                        .char_limit(crate::connection::MAX_SETUP_NAME)
-                        .desired_width(ui.available_width().min(FORM_CONTROL_WIDTH)),
-                )
-                .labelled_by(label.id);
-            if response.changed() {
-                form.saved = false;
-                form.save_error = None;
-            }
-            track_setup_help(&response, help, show_tooltips);
-        });
-    });
-    if selected != form.setup_id
-        && let Some(id) = selected
-    {
-        form.load_setup(store, id);
+use super::{Form, SaveProblem};
+use crate::connection::{DEFAULT_SETUP, MAX_SETUP_NAME, MAX_SETUPS, Settings, Store};
+use crate::parts::button::{Button, danger_link};
+use crate::parts::field::Field;
+use crate::parts::layout::{self, form as shape};
+use crate::parts::row::{Row, group};
+use crate::parts::{menu, overlay, text};
+use crate::theme::{S2, S3, S4, S5, Type};
+
+const WIDTH: f32 = 340.0;
+const SETUP_HELP: &str = "Keep a named setup for each network or VPS. Load one to edit it; Save changes makes it active for your next call. New setup copies the current fields. Default keeps blank servers: to use your own, choose New setup from Default under Servers. Discard edits before loading another setup.";
+
+/// The setup in use, in a few words for the end of a row, such as "Office · Own servers".
+pub(crate) fn in_use(ui: &Ui, store: &Store) -> String {
+    described(ui, store.active_name(), &store.saved)
+}
+
+/// A setup's name and how it connects. The phone has room for the name only.
+fn described(ui: &Ui, name: &str, settings: &Settings) -> String {
+    if shape(ui.ctx()) == layout::Form::Phone {
+        return name.to_owned();
     }
-    ui.add_space(4.0);
+    format!("{name} · {}", route(settings))
+}
+
+fn route(settings: &Settings) -> &'static str {
+    let own = [&settings.rendezvous, &settings.forwarder];
+    if settings.local_only {
+        "Local only"
+    } else if own.iter().any(|server| !server.trim().is_empty()) {
+        "Own servers"
+    } else {
+        "Internet + local"
+    }
+}
+
+/// The Setup row with its list, and the name of any setup but Default.
+pub(super) fn show(ui: &mut Ui, form: &mut Form, store: &mut Store) {
+    let value = match form.setup_id {
+        Some(_) => described(ui, &form.baseline_name, &form.baseline),
+        None => String::from("New setup"),
+    };
+    let row = group(ui, |ui| {
+        let row = Row::new("Setup").value(&value).hint(SETUP_HELP).nav(ui);
+        if form.setup_id != Some(DEFAULT_SETUP) {
+            name(ui, form);
+        }
+        row
+    });
+    menu::menu(ui, &row, "Setup", WIDTH, |ui| list(ui, form, store));
     if form.edited() {
         form.remove_confirm = false;
     }
     if form.remove_confirm {
-        ui.allocate_ui_with_layout(
-            egui::vec2(352.0, 32.0),
-            Layout::left_to_right(Align::Center),
-            |ui| {
-                ui.label(RichText::new("Remove this setup?").small());
-                if ui
-                    .add(
-                        egui::Button::new(RichText::new("Remove").color(theme::DANGER_TEXT))
-                            .min_size(egui::vec2(88.0, 32.0)),
-                    )
-                    .clicked()
-                    && let Some(id) = form.setup_id
-                {
-                    match store.remove_setup(id) {
-                        Ok(()) => form.load_setup(store, store.active_id()),
-                        Err(problem) => form.save_error = Some(problem),
-                    }
-                }
-                if ui
-                    .add(egui::Button::new("Keep setup").min_size(egui::vec2(88.0, 32.0)))
-                    .clicked()
-                {
-                    form.remove_confirm = false;
-                }
-            },
-        );
-        return;
+        remove(ui, form, store);
     }
-    ui.allocate_ui_with_layout(
-        egui::vec2(352.0, 32.0),
-        Layout::left_to_right(Align::Center),
+}
+
+fn name(ui: &mut Ui, form: &mut Form) {
+    let margin = Margin {
+        left: S5 as i8,
+        right: S5 as i8,
+        top: 0,
+        bottom: S4 as i8,
+    };
+    Frame::new().inner_margin(margin).show(ui, |ui| {
+        ui.spacing_mut().item_spacing.y = S2;
+        text::muted(ui, "Setup name", Type::Small);
+        let entered = Field::new(&mut form.setup_name, "Setup name")
+            .hint("Work VPS")
+            .limit(MAX_SETUP_NAME)
+            .show(ui);
+        if std::mem::take(&mut form.name_next) {
+            entered.response.request_focus();
+        }
+        if entered.response.changed() {
+            form.saved = false;
+            form.save_error = None;
+        }
+    });
+}
+
+fn list(ui: &mut Ui, form: &mut Form, store: &Store) {
+    let edited = form.edited();
+    if edited {
+        let margin = Margin::symmetric(S3 as i8, S2 as i8);
+        Frame::new().inner_margin(margin).show(ui, |ui| {
+            text::muted(
+                ui,
+                "Save or discard edits before loading another setup.",
+                Type::Small,
+            );
+        });
+    }
+    for setup in store.setups() {
+        let name = setup.name.as_str();
+        let active = format!("{name} · Active");
+        let label = if setup.id == store.active_id() {
+            &active
+        } else {
+            name
+        };
+        let row = Row::new(label)
+            .value(route(&setup.settings))
+            .enabled(!edited)
+            .tick(ui, form.setup_id == Some(setup.id));
+        if row.clicked() {
+            form.load_setup(store, setup.id);
+            ui.close();
+        }
+    }
+    menu::separator(ui);
+    let full = store.setups().len() >= MAX_SETUPS;
+    let mut new = Row::new("New setup").enabled(!edited && !full);
+    if full {
+        new = new.detail("Keep up to 16 saved setups. Remove one first.");
+    }
+    if new.action(ui).clicked() {
+        form.new_setup();
+        ui.close();
+    }
+    let Some(id) = form.setup_id.filter(|id| *id != DEFAULT_SETUP) else {
+        return;
+    };
+    let active = id == store.active_id();
+    let mut remove = Row::new("Remove setup").enabled(!edited && !active);
+    if active {
+        remove = remove.detail("Switch to another setup before removing this one.");
+    }
+    if remove.danger(ui).clicked() {
+        form.remove_confirm = true;
+        ui.close();
+    }
+}
+
+/// Asks before a setup goes. Closing keeps it.
+fn remove(ui: &Ui, form: &mut Form, store: &mut Store) {
+    let (mut keep, mut gone) = (false, false);
+    let open = overlay::overlay(
+        ui,
+        "remove-setup",
+        "Remove this setup?",
+        "Cancel",
+        overlay::DIALOG,
         |ui| {
-            let add = ui.add_enabled(
-                !edited && store.setups().len() < crate::connection::MAX_SETUPS,
-                egui::Button::new("New setup").min_size(egui::vec2(112.0, 32.0)),
-            );
-            track_setup_help(&add, help, show_tooltips);
-            if add.clicked() {
-                form.setup_id = None;
-                form.setup_name.clear();
-                form.remove_confirm = false;
-                form.saved = false;
-                form.check.clear();
-            }
-            let removable = !edited
-                && form
-                    .setup_id
-                    .is_some_and(|id| id != store.active_id() && id != DEFAULT_SETUP);
-            let remove = ui
-                .add_enabled(
-                    removable,
-                    egui::Button::new("Remove setup").min_size(egui::vec2(112.0, 32.0)),
-                )
-                .on_disabled_hover_text(
-                    "Load an inactive setup with no unsaved edits to remove it. Default always stays.",
-                );
-            track_setup_help(&remove, help, show_tooltips);
-            if remove.clicked() {
-                form.remove_confirm = !form.remove_confirm;
-            }
-            let discard = ui.add_enabled(
-                edited,
-                egui::Button::new("Discard edits").min_size(egui::vec2(112.0, 32.0)),
-            );
-            if discard.clicked() {
-                form.load_setup(store, form.setup_id.unwrap_or(store.active_id()));
-            }
-            track_setup_help(&discard, help, show_tooltips);
+            text::label(ui, &form.baseline_name, Type::Body);
+            ui.add_space(S2);
+            // The destructive choice is a link under the button, never beside it (BTN-02).
+            keep = Button::secondary("Keep setup").wide().show(ui).clicked();
+            gone = danger_link(ui, "Remove").clicked();
         },
     );
-}
-
-fn track_setup_help(response: &egui::Response, help: &mut HelpState<Help>, show_tooltips: bool) {
-    help.track(response, Help::Setup);
-    if show_tooltips {
-        response.clone().on_hover_text(Help::Setup.text().1);
-    }
-}
-
-#[cfg(all(test, windows))]
-#[allow(clippy::expect_used)]
-mod tests {
-    use super::*;
-    use crate::parts::layout::Form as Shape;
-    use crate::parts::testing::{Bench, chosen_edges, painted};
-
-    #[test]
-    fn only_the_loaded_setup_has_an_edge_in_the_open_list() {
-        let mut store = Store::open(None);
-        let work = crate::connection::Settings::default();
-        assert!(store.save_setup(None, "Work", work).is_ok());
-        let mut bench = Bench::new(Shape::Desktop, false);
-        // A list that is fading in paints its edge half clear.
-        bench.ctx.all_styles_mut(|style| style.animation_time = 0.0);
-        let mut form = Form::new(&store);
-        let mut help = HelpState::default();
-        let mut draw = |ui: &mut egui::Ui| controls(ui, &mut form, &mut store, &mut help, false);
-        let found = bench.nodes(&mut draw);
-        let list = found.iter().find(|node| node.role == egui::Role::ComboBox);
-        bench.click(list.expect("the list of setups").rect.center());
-        for _ in 0..3 {
-            bench.frame(&mut draw);
+    if gone && let Some(id) = form.setup_id {
+        match store.remove_setup(id) {
+            Ok(()) => form.load_setup(store, store.active_id()),
+            Err(problem) => form.save_error = Some(SaveProblem::Setup(problem)),
         }
-        let output = bench.frame(&mut draw);
-        let edges = chosen_edges(&output);
-        assert_eq!(edges.len(), 1, "{edges:?}");
-        let edge = edges[0];
-        let (chosen, other) = (painted(&output, "Work · Active"), painted(&output, "Default"));
-        assert!(edge.contains_rect(chosen.expect("the loaded setup")));
-        assert!(!edge.intersects(other.expect("the other setup")));
     }
+    form.remove_confirm &= open && !keep && !gone;
 }

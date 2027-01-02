@@ -24,7 +24,7 @@ pub struct Inputs {
     pub public_rendezvous: bool,
     /// Public addresses set by hand.
     pub by_hand: bool,
-    /// Open hosting ports (Settings > Connection) is on.
+    /// Open a port on my router (Settings > Connection) is on.
     pub open_port: bool,
     pub port_opened: Option<bool>,
     /// The host has a public IPv6 address.
