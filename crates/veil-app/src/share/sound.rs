@@ -88,7 +88,7 @@ impl SoundState {
     }
 
     /// As if a share with sound were running. Nothing is captured.
-    #[cfg(test)]
+    #[cfg(all(test, windows))]
     pub(crate) fn pretend_on(&self) {
         self.on.store(true, Ordering::Release);
     }
