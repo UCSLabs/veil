@@ -3,7 +3,7 @@
 //! Purpose: release builds have no console, so what used to go to stderr went nowhere. Each
 //! start writes `veil.log` in [`folder`]; the last run's log is kept as `veil.previous.log`,
 //! because after a freeze or a crash the useful log is the one from before the restart.
-//! Panics are written too. "Logs" on the home screen opens the folder.
+//! Panics are written too. "Logs" in Settings on a computer opens the folder.
 //!
 //! Invariants:
 //! - The log stays on this device. Nothing reads it but the person who opens the folder.
@@ -173,6 +173,15 @@ struct FolderRequest {
 }
 
 impl FolderOpener {
+    /// As if the system's opener had just failed.
+    #[cfg(all(test, windows))]
+    pub fn pretend_failed(&mut self, problem: &str) {
+        let (send, result) = std::sync::mpsc::channel();
+        let _ = send.send(Err(problem.to_owned()));
+        let deadline = std::time::Instant::now();
+        self.pending = Some(FolderRequest { result, deadline });
+    }
+
     pub fn start(&mut self, ctx: &eframe::egui::Context) -> Result<(), String> {
         if self.pending.is_some() {
             return Ok(());
