@@ -30,14 +30,16 @@ fn people_waiting_are_one_tap_from_admit() {
 }
 
 #[test]
-fn a_notice_stands_above_the_open_panel() {
+fn trouble_with_the_connection_stands_above_the_open_panel() {
     let mut page = on_phone(live(true, &["Ana"]));
     page.click("People and lobby");
     let before = page.heading("People").top();
-    page.view().notify("Admitted");
+    page.view().call.status = crate::model::CallStatus::Reconnecting;
     page.settle();
-    let (notice, title) = (page.rect("Admitted"), page.heading("People"));
-    assert!(notice.bottom() <= title.top(), "{notice:?} {title:?}");
+    let line = crate::screens::call::notes::standing(&page.view().call);
+    let line = page.rect(line.unwrap_or_default());
+    let title = page.heading("People");
+    assert!(line.bottom() <= title.top(), "{line:?} {title:?}");
     assert!(title.top() > before, "the panel makes room for it");
 }
 
