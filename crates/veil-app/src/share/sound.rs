@@ -1,4 +1,4 @@
-//! Computer sound for a screen share: the capture thread behind "Include computer sound".
+//! Computer sound for a screen share: the capture thread behind the picker's "Computer sound" switch.
 //!
 //! Purpose: while a share includes sound, reads what the computer plays (without Veil's own
 //! call, `veil_media::system_sound`) 20 ms at a time, applies the sharer's level and mute, and
@@ -22,7 +22,7 @@ use tokio::sync::mpsc;
 
 use super::State;
 use crate::media::{Worker, lock};
-use crate::volume::{Gain, SPEAKER_MAX};
+use crate::volume::{Gain, SPEAKER_MAX, ShareLevel};
 
 #[cfg(not(target_os = "android"))]
 const CANNOT_START: &str = "Computer sound could not start. Your screen is still shared.";
@@ -79,6 +79,20 @@ impl SoundState {
         self.on.load(Ordering::Acquire)
     }
 
+    /// What goes out with the share, or `None` where it does not include sound.
+    pub fn sent(&self) -> Option<ShareLevel> {
+        self.is_on().then(|| ShareLevel {
+            volume: self.level(),
+            muted: self.muted(),
+        })
+    }
+
+    /// As if a share with sound were running. Nothing is captured.
+    #[cfg(all(test, windows))]
+    pub(crate) fn pretend_on(&self) {
+        self.on.store(true, Ordering::Release);
+    }
+
     /// How loud the sound being sent is, 0 to 1.
     pub fn meter(&self) -> f32 {
         f32::from_bits(self.meter.load(Ordering::Relaxed))
@@ -112,6 +126,11 @@ impl SoundShare {
 
     pub fn state(&self) -> Arc<SoundState> {
         self.state.clone()
+    }
+
+    /// What [`Self::support`] has found so far, without starting to look.
+    pub fn known_support(&self) -> Option<SoundSupport> {
+        lock(&self.support).clone()
     }
 
     /// Whether this computer can share its sound; `None` while that is being found out, off

@@ -18,6 +18,7 @@ mod leaving;
 mod nearby;
 mod phone_home;
 mod settings;
+mod sharing;
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};

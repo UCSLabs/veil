@@ -326,7 +326,6 @@ mod tests {
     use super::*;
     use crate::parts::layout::Form;
     use crate::parts::testing::{Bench, chosen_edges, painted};
-    use crate::screens::share::dock::sound_switch;
 
     #[test]
     fn only_what_is_chosen_has_an_edge() {
@@ -341,9 +340,8 @@ mod tests {
         for on in [false, true] {
             let output = bench.frame(|ui| {
                 call_menus::toggle_button(ui, Icon::Mirror, "Mirror my camera", on);
-                sound_switch(ui, on, vec2(124.0, 40.0));
             });
-            assert_eq!(chosen_edges(&output).len(), if on { 2 } else { 0 });
+            assert_eq!(chosen_edges(&output).len(), usize::from(on));
         }
     }
 }
