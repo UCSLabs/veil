@@ -47,8 +47,9 @@ pub const HIDDEN_TIP: &str = "Turn off Hide my address to host.";
 pub const PERSISTENT_TIP: &str = "The call goes on when you leave. Someone who said they are \
     available takes over hosting. Earlier invite links stop working when the host changes.";
 const AUTOMATIC_TIP: &str = "Veil picks the available person with the best connection.";
-const NOBODY: &str = "No one can take over. Leaving ends the call for everyone.";
+pub(crate) const NOBODY: &str = "No one can take over. Leaving ends the call for everyone.";
 const FAILED: &str = "Could not hand over. End the call for everyone, or stay?";
+pub(crate) const GOES_ON: &str = "The call goes on with the new host.";
 const ENDS: &str = "Ends the call for everyone.";
 const LEAVE: &str = "Leave the call";
 const END: &str = "End call for everyone";
@@ -151,7 +152,8 @@ fn leave_dialog(ui: &Ui, state: &mut LeaveDialog, handover: &Handover) -> Option
             }
             Stage::Idle if handover.choices.is_empty() => {
                 line(ui, NOBODY);
-                end_or(ui, Button::secondary("Cancel"))
+                // The sheet has Cancel in its head, and two would sound the same.
+                end_or(ui, Button::secondary(if form == Form::Phone { "Stay" } else { "Cancel" }))
             }
             Stage::Idle if state.ending => {
                 line(ui, "End the call for everyone?");
@@ -202,7 +204,7 @@ fn pick(
         });
     ui.add_space(S2);
     let hand_over = Button::primary("Hand over and leave")
-        .hint("The call goes on with the new host.");
+        .hint(GOES_ON);
     let mut pressed = None;
     let go = match form {
         Form::Desktop => {
@@ -264,7 +266,8 @@ fn relay_question(ui: &Ui, name: &str) -> Option<bool> {
         ui,
         "relay-change",
         "Your relay changes",
-        "Leave",
+        // Closing leaves too, and says so in other words than the button below.
+        "Leave call",
         DIALOG,
         |ui| {
             let (row, _) = ui.allocate_exact_size(vec2(ui.available_width(), S8), Sense::hover());
@@ -327,6 +330,14 @@ pub fn admit_clicked(view: &mut CallView, id: u32) -> bool {
     view.confirm_admit = Some(id);
     view.notify(ADMIT_AGAIN);
     false
+}
+
+/// Someone who left the lobby between two clicks is asked about afresh if they come back.
+pub fn forget_who_left(view: &mut CallView) {
+    let lobby = &view.call.lobby;
+    view.confirm_admit = view
+        .confirm_admit
+        .filter(|id| lobby.iter().any(|waiting| waiting.id == *id));
 }
 
 #[cfg(all(test, windows))]

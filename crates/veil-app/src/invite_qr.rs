@@ -73,10 +73,9 @@ const QUIET: i32 = 4;
 const DIALOG: f32 = 400.0;
 /// The QR's widest side in the dialog.
 const SIDE: f32 = 360.0;
-/// The least it is drawn at, however low the window.
-const LEAST: f32 = 120.0;
 /// What the dialog needs besides the code: its margins, its title, the line and the button.
 const AROUND: f32 = 280.0;
+const TOO_SMALL: &str = "There is no room for the code here. Make the window larger.";
 const SCAN_HINT: &str = "Holds the whole invitation, so no server is needed to read it. \
                          Scan it with a phone, then paste the text into Veil.";
 const COPY_HINT: &str = "Anyone who sees this code can ask to join. You still decide who gets in.";
@@ -92,7 +91,7 @@ pub fn show(ui: &Ui, text: &str) -> bool {
     let stays = overlay::overlay(ui, "invite-qr", "Invite", "Close (Esc)", DIALOG, |ui| {
         // The code gives up its room first, so the button below is in view without scrolling.
         let room = ctx.content_rect().height() - AROUND;
-        code(ui, text, room.clamp(LEAST, SIDE));
+        code(ui, text, room.min(SIDE));
         if text.is_empty() {
             return;
         }
@@ -111,7 +110,8 @@ pub fn show(ui: &Ui, text: &str) -> bool {
 }
 
 /// The code of `text` on a white card at most `side` wide with how to use it below, or why
-/// there is none.
+/// there is none. A code with less than one device pixel for each module cannot be read, so it is
+/// not drawn.
 pub fn code(ui: &mut Ui, text: &str, side: f32) {
     let encoded = ui.memory_mut(|memory| {
         let cache = memory.caches.cache::<FrameCache<Encoded, Encoder>>();
@@ -128,7 +128,11 @@ pub fn code(ui: &mut Ui, text: &str, side: f32) {
     let scale = ui.ctx().pixels_per_point();
     let cells = (code.size + 2 * QUIET) as f32;
     let room = side.min(ui.available_width());
-    let unit = (room * scale / cells).floor().max(1.0) / scale;
+    let unit = (room * scale / cells).floor() / scale;
+    if unit <= 0.0 {
+        text::centred(ui, TOO_SMALL, Type::Body, MUTED);
+        return;
+    }
     let side = cells * unit;
     let (row, response) = ui.allocate_exact_size(vec2(ui.available_width(), side), Sense::hover());
     response.widget_info(|| WidgetInfo::labeled(Role::Image, true, "QR code"));

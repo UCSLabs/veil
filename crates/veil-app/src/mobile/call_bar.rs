@@ -13,7 +13,7 @@ use crate::theme;
 /// Draws the control bar and the share sheet. False once Leave is pressed.
 pub fn show(view: &mut CallView, app: &mut VeilApp, ui: &mut egui::Ui) -> bool {
     let ctx = ui.ctx().clone();
-    let mut sheet = share::current(view, app, &ctx);
+    let mut sheet = share::current(view, app, ui);
     let mut stay = true;
     egui::Panel::bottom("mobile-call-controls")
         .frame(

@@ -42,11 +42,16 @@ pub fn show(view: &mut CallView, ui: &mut Ui, now: Instant) {
     let emoji_at = lane.end(form(ui.ctx()).target());
     lane.end(S1);
     lane.start(S3 - S1);
-    let field = draft(view, ui, lane.rest(), line);
-    // Pressing the box around the words is pressing the field.
+    // Pressing the box around the words is pressing the field. The box comes before the field, so
+    // the field is on top and keeps its own clicks. `Sense::CLICK` takes no keyboard focus.
     let mut before_emoji = Lane::new(ui, around, 0.0);
     before_emoji.end(emoji_at.width() + S2);
-    let edge = ui.interact(before_emoji.rest(), field.id.with("around"), Sense::CLICK);
+    let edge = ui.interact(
+        before_emoji.rest(),
+        ui.scope_id().with("around"),
+        Sense::CLICK,
+    );
+    let field = draft(view, ui, lane.rest(), line);
     if edge.clicked() {
         field.request_focus();
     }

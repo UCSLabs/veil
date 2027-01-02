@@ -22,16 +22,17 @@ use crate::app::VeilApp;
 use crate::icons::Icon;
 use crate::parts::button::{Button, Size};
 use crate::parts::icon_button::IconButton;
-use crate::parts::layout::{bar, form};
+use crate::parts::layout::{bar, column, form, rtl};
 use crate::parts::row::{Row, inset_group};
 use crate::parts::{menu, overlay, switch, text};
 use crate::screens::call::CallView;
 use crate::screens::share::dock::button_width;
 use crate::screens::share::what::What;
 use crate::screens::share_bar::{live, quiet};
-use crate::share::{SoundState, SoundSupport};
+use crate::screens::share_sound::SOUND_OFF;
+use crate::share::SoundSupport;
 use crate::theme::{self, MUTED, R_LG, S1, S2, S3, Type};
-use crate::volume::SPEAKER_MAX;
+use crate::volume::{SPEAKER_MAX, ShareLevel};
 
 const NOT_CAPTURED: &str = "Apps that block capture stay silent, and protected screens show as \
                             black. Locking your phone stops sharing.";
@@ -54,7 +55,7 @@ fn step(
     sheet: Sheet,
     view: &mut CallView,
     app: &mut VeilApp,
-    ctx: &egui::Context,
+    over: &Ui,
 ) -> Option<Sheet> {
     match sheet {
         Sheet::Waiting { with_sound } => match app.share.take_chosen() {
@@ -77,11 +78,12 @@ fn step(
         Sheet::Asking { mut with_sound } => {
             let support = app.share.sound.support();
             let why = sound_unavailable(support.as_ref());
-            // The sheet stands over the whole screen, whatever is drawn when it is asked for.
+            // The sheet stands over the whole screen, whatever is drawn when it is asked for, and
+            // reads the way that does.
             let ui = Ui::new(
-                ctx.clone(),
+                over.ctx().clone(),
                 egui::Id::unique("share-sheet-over"),
-                UiBuilder::new(),
+                UiBuilder::new().layout(column(rtl(over))),
             );
             match asking(&ui, &mut with_sound, why) {
                 Asked::Nothing => Some(Sheet::Asking { with_sound }),
@@ -155,23 +157,6 @@ fn sound_unavailable(support: Option<&SoundSupport>) -> Option<&'static str> {
     }
 }
 
-/// The phone sound going out with the share.
-#[derive(Clone, Copy, Debug, PartialEq)]
-struct Sound {
-    muted: bool,
-    level: f32,
-}
-
-impl Sound {
-    /// `None` where the share does not include sound.
-    fn of(state: &SoundState) -> Option<Self> {
-        state.is_on().then(|| Self {
-            muted: state.muted(),
-            level: state.level(),
-        })
-    }
-}
-
 /// What was pressed on the strip.
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Pressed {
@@ -182,7 +167,7 @@ enum Pressed {
 
 /// Says that you are sharing and whether phone sound goes with it, with the level and mute
 /// everyone hears, and Stop.
-fn sharing(ui: &mut Ui, sound: Option<Sound>) -> Option<Pressed> {
+fn sharing(ui: &mut Ui, sound: Option<ShareLevel>) -> Option<Pressed> {
     egui::Frame::new()
         .fill(theme::SURFACE)
         .stroke(Stroke::new(1.0, theme::LINE))
@@ -191,10 +176,9 @@ fn sharing(ui: &mut Ui, sound: Option<Sound>) -> Option<Pressed> {
         .show(ui, |ui| {
             let target = form(ui.ctx()).target();
             let stop = button_width(ui, "Stop");
-            let off = "Sound off";
             let sound_w = match sound {
                 Some(_) => target + S1 + switch::SWITCH.x,
-                None => text::line(ui, off, Type::Small, f32::INFINITY)
+                None => text::line(ui, SOUND_OFF, Type::Small, f32::INFINITY)
                     .size()
                     .x
                     .ceil(),
@@ -216,7 +200,7 @@ fn sharing(ui: &mut Ui, sound: Option<Sound>) -> Option<Pressed> {
                     None => quiet(
                         ui,
                         vec2(sound_w, height),
-                        "Sound off",
+                        SOUND_OFF,
                         Type::Small,
                         "Your phone's sound is not shared. To include it, stop and share \
                              again.",
@@ -237,13 +221,13 @@ fn sharing(ui: &mut Ui, sound: Option<Sound>) -> Option<Pressed> {
 }
 
 /// The volume, in a menu so the strip stays one line, and the switch that mutes for everyone.
-fn sound_controls(ui: &mut Ui, sound: Sound) -> Option<Pressed> {
+fn sound_controls(ui: &mut Ui, sound: ShareLevel) -> Option<Pressed> {
     let mut pressed = None;
     let hint = "How loud your phone's sound is for everyone";
     let anchor = IconButton::new(Icon::Volume, "Phone sound level")
         .hint(hint)
         .show(ui);
-    let mut level = sound.level;
+    let mut level = sound.volume;
     menu::menu(ui, &anchor, "Phone sound level", menu::WIDTH, |ui| {
         if switch::level(ui, "Phone sound level", &mut level, SPEAKER_MAX).changed() {
             pressed = Some(Pressed::Level(level));
@@ -258,9 +242,9 @@ fn sound_controls(ui: &mut Ui, sound: Sound) -> Option<Pressed> {
 }
 
 /// The open sheet, moved on by one frame. `None` while closed.
-pub fn current(view: &mut CallView, app: &mut VeilApp, ctx: &egui::Context) -> Option<Sheet> {
-    ctx.data(|data| data.get_temp::<Sheet>(sheet_id()))
-        .and_then(|sheet| step(sheet, view, app, ctx))
+pub fn current(view: &mut CallView, app: &mut VeilApp, ui: &Ui) -> Option<Sheet> {
+    ui.data(|data| data.get_temp::<Sheet>(sheet_id()))
+        .and_then(|sheet| step(sheet, view, app, ui))
 }
 
 /// Keeps `sheet` for the next frame, or closes it.
@@ -279,7 +263,7 @@ pub fn strip(app: &VeilApp, ui: &mut egui::Ui) {
         return;
     }
     let sound = app.share.sound.state();
-    match sharing(ui, Sound::of(&sound)) {
+    match sharing(ui, sound.sent()) {
         None => {}
         Some(Pressed::Mute(muted)) => sound.set_muted(muted),
         Some(Pressed::Level(level)) => sound.set_level(level),

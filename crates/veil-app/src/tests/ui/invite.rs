@@ -123,12 +123,12 @@ fn the_qr_code_holds_the_full_invite_and_closes() {
 
 #[test]
 fn the_qr_dialog_fits_a_small_window() {
-    for height in [640.0, 450.0, 400.0] {
+    // As long as a real one, so the code is as large as its room, and as long as one may be.
+    for (height, half) in [(640.0, 200), (450.0, 200), (400.0, 200), (400.0, 1000), (340.0, 200)] {
         let mut page = Page::desktop();
         page.size = vec2(1024.0, height);
         let mut call = live(true, &[]);
-        // As long as a real one, so the code is as large as its room.
-        call.invite_full = format!("veil:{}", "a1".repeat(200));
+        call.invite_full = format!("veil:{}", "a1".repeat(half));
         let full = call.invite_full.clone();
         page.show_call(call);
         // The card behind it may have to scroll here, so its link is not pressed.
@@ -333,6 +333,85 @@ fn the_phones_sheet_has_the_code_the_switch_the_warning_and_copy() {
         page.settle();
         page.expect_none("Copy full link");
     }
+}
+
+#[test]
+fn the_phones_warning_and_copy_stay_in_view_on_a_low_screen() {
+    let mut call = live(true, &[]);
+    call.way_in = WayIn::NoneFound(None);
+    let mut page = on_phone(call);
+    page.view().mobile_invite = true;
+    for scale in [1.0, 1.4] {
+        page.size = vec2(640.0, 360.0);
+        page.larger_text(scale);
+        let copy = page.rect("Copy link");
+        let warning = page
+            .nodes
+            .iter()
+            .find(|node| name_of(node).is_some_and(|name| name.contains("can't join yet")))
+            .and_then(|node| node.bounds())
+            .expect("the warning");
+        assert!(
+            warning.y0 > 0.0 && warning.y1 <= f64::from(copy.top()) && copy.bottom() <= 360.0,
+            "{warning:?} {copy:?}"
+        );
+    }
+}
+
+#[test]
+fn the_phones_sheet_lets_someone_in_before_it_copies() {
+    let mut page = on_phone(live(true, &["Ana"]));
+    page.view().mobile_invite = true;
+    page.settle();
+    let accent = |page: &Page| {
+        let copy = page.rect("Copy link");
+        let drawn = page.drawn.iter();
+        let mut accents = drawn.filter(|(_, fill)| *fill == crate::theme::ACCENT);
+        accents.any(|(at, _)| at.intersects(copy))
+    };
+    assert!(accent(&page));
+    page.view().call.lobby.push(waiting(8, "Priya"));
+    page.settle();
+    assert!(!accent(&page));
+}
+
+#[test]
+fn the_phone_copies_nothing_before_the_short_link_is_ready() {
+    let mut call = live(true, &[]);
+    call.invite.clear();
+    let mut page = on_phone(call);
+    page.click("Copy link");
+    assert_eq!(page.copied(), None);
+    page.expect("The invite link is not ready yet.");
+}
+
+#[test]
+fn the_phone_says_it_when_a_hosts_call_is_starting() {
+    let mut call = live(true, &[]);
+    call.status = CallStatus::Connecting;
+    let page = on_phone(call);
+    page.expect("Starting the call…");
+    page.expect_none("Waiting for others to join");
+}
+
+#[test]
+fn a_host_with_one_link_gets_the_qr_code_alone() {
+    let one_link = |others: &[&str]| {
+        let mut call = live(true, others);
+        call.invite = call.invite_full.clone();
+        call
+    };
+    let mut page = Page::desktop();
+    page.show_call(one_link(&[]));
+    page.expect_none("Full link");
+    page.click("QR code");
+    page.expect("Scan with a phone");
+    // And in the People panel, where it is a button as wide as the panel.
+    let mut page = hosting(one_link(&["Ana"]));
+    page.expect_none("Full link");
+    assert!(page.rect("QR code").width() > 200.0);
+    page.click("QR code");
+    page.expect("Scan with a phone");
 }
 
 #[test]

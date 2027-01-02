@@ -6,6 +6,7 @@
 
 use eframe::egui;
 
+use crate::handover_ui::{GOES_ON, NOBODY};
 use crate::model::Call;
 use crate::parts::button::{Button, pair};
 use crate::parts::overlay::{DIALOG, overlay};
@@ -39,10 +40,8 @@ fn what_happens(call: &Call) -> &'static str {
     match (call.is_host && !call.demo, handover.persistent) {
         (false, _) => "",
         (true, false) => "Leaving ends the call for everyone.",
-        (true, true) if handover.choices.is_empty() => {
-            "No one can take over. Leaving ends the call for everyone."
-        }
-        (true, true) => "The call goes on with the new host.",
+        (true, true) if handover.choices.is_empty() => NOBODY,
+        (true, true) => GOES_ON,
     }
 }
 
