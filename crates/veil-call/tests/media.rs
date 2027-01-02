@@ -288,13 +288,20 @@ async fn repeated_signed_plans_cannot_grow_a_slow_members_event_queue() {
     }
     let member = call.parties[1].member.as_mut().unwrap();
     within(member.link().quic().closed()).await;
-    // The link closes just before the last event is queued, so wait for each event rather than
-    // count them here. Exactly the backlog, the overload and the end is the same limit.
+    // The link closes just before the terminal event is queued. The channel closes only when
+    // the member task ends, so wait for that, without draining, before counting.
+    within(async {
+        while !member.events.is_closed() {
+            tokio::task::yield_now().await;
+        }
+    })
+    .await;
+    assert_eq!(member.events.len(), veil_call::EVENT_BACKLOG + 1);
     for _ in 0..veil_call::EVENT_BACKLOG {
-        assert!(matches!(within(member.events.recv()).await, Some(MemberEvent::Routes(_))));
+        assert!(matches!(member.events.recv().await, Some(MemberEvent::Routes(_))));
     }
-    assert!(matches!(within(member.events.recv()).await, Some(MemberEvent::Overloaded)));
-    assert!(within(member.events.recv()).await.is_none());
+    assert!(matches!(member.events.recv().await, Some(MemberEvent::Overloaded)));
+    assert!(member.events.recv().await.is_none());
 }
 
 /// A correctly signed host proposal still has to satisfy the member's privacy policy.
