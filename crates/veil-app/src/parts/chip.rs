@@ -6,6 +6,7 @@
 
 use eframe::egui::{Pos2, Response, Role, Sense, Ui, WidgetInfo, vec2};
 
+use super::hint;
 use super::layout::{Lane, fill_for, focus_ring, form};
 use super::text::{self, Place};
 use crate::theme::{self, S2, S3, SURFACE, TEXT, Type};
@@ -59,7 +60,7 @@ pub fn status(ui: &mut Ui, label: &str, meaning: Meaning, hint: &str) -> Respons
     lane.start(S2);
     text::paint(ui, lane.rest(), words, Place::Start, TEXT);
     focus_ring(ui, &response, chip, radius);
-    response.on_hover_text(hint)
+    hint::on(response, hint)
 }
 
 /// A small fixed chip that warns, such as "Demo" (VEIL-08). It cannot be pressed.

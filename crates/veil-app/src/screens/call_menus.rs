@@ -17,6 +17,7 @@ use eframe::egui::{
 };
 
 use crate::icons::Icon;
+use crate::parts::layout::chosen_edge;
 pub(crate) use crate::parts::slider::{percent, slider};
 use crate::theme::{self, ACCENT, LINE, MUTED, RAISED, RAISED_HOVER, SURFACE, TEXT};
 
@@ -249,17 +250,6 @@ pub fn volume(ui: &mut Ui, label: &str, gain: &mut f32, max: f32, hint: &str) ->
         );
     });
     changed
-}
-
-/// The edge round a choice filled in the accent colour. The fill alone is under 3:1 against the
-/// surfaces around it (A11Y-03). Paint it before the focus ring, which goes over it.
-pub(in crate::screens) fn chosen_edge(painter: &egui::Painter, rect: Rect, radius: u8) {
-    painter.rect_stroke(
-        rect,
-        radius,
-        Stroke::new(1.5, theme::LINK),
-        StrokeKind::Inside,
-    );
 }
 
 /// A full-width button with an icon, filled in the accent colour while `on`. Sized and coloured

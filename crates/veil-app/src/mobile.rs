@@ -28,8 +28,13 @@ pub use prejoin::prejoin;
 
 const EDGE: i8 = 20;
 
-#[cfg(target_os = "android")]
+/// The phone keeps its own Body size until its screens are redesigned (UI-01).
+#[cfg(any(all(test, windows), target_os = "android"))]
+const BODY: f32 = 16.0;
+
+#[cfg(any(all(test, windows), target_os = "android"))]
 pub fn apply_style(ctx: &egui::Context, scale: f32) {
+    theme::set_body_base(ctx, BODY);
     ctx.global_style_mut(|style| {
         style.spacing.item_spacing = vec2(8.0, 8.0);
         // Labels keep their natural height. Only interactive controls reserve touch space.
@@ -37,8 +42,7 @@ pub fn apply_style(ctx: &egui::Context, scale: f32) {
         style.spacing.button_padding = vec2(12.0, 8.0);
         style.spacing.combo_height = 280.0;
         for (role, size) in [
-            // The phone keeps its own size until its screens are redesigned (UI-01).
-            (egui::TextStyle::Body, 16.0),
+            (egui::TextStyle::Body, BODY),
             (egui::TextStyle::Button, 14.0),
             (egui::TextStyle::Small, 13.0),
             (egui::TextStyle::Heading, 22.0),

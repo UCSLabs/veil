@@ -1,6 +1,7 @@
 //! Editing a saved connection never activates it before Save changes.
 
 use super::*;
+use crate::parts::layout::chosen_edge;
 
 pub(super) fn controls(
     ui: &mut egui::Ui,
@@ -31,7 +32,12 @@ pub(super) fn controls(
                                 } else {
                                     setup.name.clone()
                                 };
-                                ui.selectable_value(&mut selected, Some(setup.id), label);
+                                let chosen = selected == Some(setup.id);
+                                let option =
+                                    ui.selectable_value(&mut selected, Some(setup.id), label);
+                                if chosen {
+                                    chosen_edge(ui.painter(), option.rect, theme::RADIUS);
+                                }
                             }
                         })
                         .response

@@ -2,9 +2,11 @@
 //! runs, and the ring that shows keyboard focus.
 //!
 //! Invariants:
-//! - [`rtl`] is the only place that reads the direction. It follows the layout of the `ui`, so
-//!   a mirrored screen mirrors its parts. A plainly centred column always reads left to right
-//!   in egui: containers here set `Align::Min` or `Align::Max` and centre by hand instead.
+//! - [`rtl`] is the only place that reads the direction. It is a fact about the language, kept in
+//!   the context like the form, and not the layout of the `ui`: a corner filled from the end of
+//!   the line runs the other way, and a part in it must still read the same.
+//! - A plainly centred column always reads left to right in egui: containers here set `Align::Min`
+//!   or `Align::Max` and centre by hand instead.
 //! - The form is a fact about the device, not the width of the window.
 
 use eframe::egui::{
@@ -54,9 +56,19 @@ pub fn set_form(ctx: &egui::Context, form: Form) {
     ctx.data_mut(|data| data.insert_temp(form_id(), form));
 }
 
-/// Whether this `ui` runs right to left.
+fn rtl_id() -> egui::Id {
+    egui::Id::unique("veil-parts-rtl")
+}
+
+/// Whether the screen reads right to left. The same everywhere on it, whatever the layout of
+/// this `ui`.
 pub fn rtl(ui: &Ui) -> bool {
-    ui.layout().prefer_right_to_left()
+    ui.data(|data| data.get_temp(rtl_id())).unwrap_or(false)
+}
+
+/// Sets the reading direction of every screen, for a right-to-left language.
+pub fn set_rtl(ctx: &egui::Context, rtl: bool) {
+    ctx.data_mut(|data| data.insert_temp(rtl_id(), rtl));
 }
 
 /// A column whose content starts at the reading edge.
@@ -151,6 +163,17 @@ pub fn focus_ring_inside(ui: &Ui, response: &Response, rect: Rect, radius: u8) {
             StrokeKind::Inside,
         );
     }
+}
+
+/// The edge round the chosen one of several. Its fill alone is under 3:1 against what is around
+/// it (A11Y-03). Paint it before the focus ring, which goes over it.
+pub fn chosen_edge(painter: &egui::Painter, rect: Rect, radius: u8) {
+    painter.rect_stroke(
+        rect,
+        radius,
+        Stroke::new(1.5, theme::LINK),
+        StrokeKind::Inside,
+    );
 }
 
 /// The fill for what the pointer is doing: resting, hovering or pressing.

@@ -3,9 +3,9 @@
 //! Invariant: a switch acts at once (CTL-02). It says "on" by its fill and its knob, and to a
 //! screen reader by its state.
 
-use eframe::egui::{Rect, Response, Role, Sense, Ui, Vec2, WidgetInfo, pos2, vec2};
+use eframe::egui::{Rect, Response, Role, Sense, Stroke, StrokeKind, Ui, Vec2, WidgetInfo, pos2, vec2};
 
-use super::layout::{Lane, focus_ring, focus_ring_inside, form, rtl};
+use super::layout::{Lane, chosen_edge, focus_ring, focus_ring_inside, form, rtl};
 use super::slider::slider_sized;
 use super::text::{self, Place};
 use crate::theme::{self, MUTED, R_SM, R_XS, RAISED, S1, TEXT, TILE, Type};
@@ -30,13 +30,15 @@ pub fn switch(ui: &mut Ui, on: &mut bool, name: &str) -> Response {
     }
     response.widget_info(|| WidgetInfo::selected(Role::Switch, ui.is_enabled(), *on, name));
     let track = Rect::from_center_size(rect.center(), SWITCH);
-    paint_switch(ui, track, *on, ui.is_enabled());
+    paint_switch(ui, track, *on, ui.is_enabled(), false);
     focus_ring(ui, &response, track, 13);
     response
 }
 
-/// Paints a switch in `track`. The knob is at the end of the line when it is on.
-pub fn paint_switch(ui: &Ui, track: Rect, on: bool, enabled: bool) {
+/// Paints a switch in `track`. The knob is at the end of the line when it is on. `on_hover` is
+/// whether its row is lit under the pointer: an off track is almost that colour, so it then has
+/// an edge.
+pub fn paint_switch(ui: &Ui, track: Rect, on: bool, enabled: bool, on_hover: bool) {
     let fill = if on && enabled {
         theme::ACCENT
     } else {
@@ -44,6 +46,9 @@ pub fn paint_switch(ui: &Ui, track: Rect, on: bool, enabled: bool) {
     };
     let painter = ui.painter();
     painter.rect_filled(track, 13, fill);
+    if on_hover && !on {
+        painter.rect_stroke(track, 13, Stroke::new(1.0, MUTED), StrokeKind::Inside);
+    }
     let inset = track.height() / 2.0;
     let x = if on != rtl(ui) {
         track.right() - inset
@@ -92,6 +97,7 @@ pub fn segmented(ui: &mut Ui, name: &str, options: &[&str], chosen: &mut usize) 
         let inner = part.shrink2(vec2(0.0, S1));
         if on {
             ui.painter().rect_filled(inner, R_XS, RAISED);
+            chosen_edge(ui.painter(), inner, R_XS);
         }
         focus_ring_inside(ui, &response, inner, R_XS);
         let ink = if on || response.hovered() {

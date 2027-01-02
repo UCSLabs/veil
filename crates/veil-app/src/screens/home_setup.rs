@@ -2,6 +2,7 @@
 
 use super::home::{HomeHelp, HomeHelpState, helper_text, track_help};
 use crate::connection::{Field, Store};
+use crate::parts::layout::chosen_edge;
 use crate::theme::{self, MUTED};
 use eframe::egui::{self, Align, Layout, RichText};
 
@@ -60,7 +61,11 @@ pub(super) fn summary(
             .selected_text(store.active_name())
             .show_ui(ui, |ui| {
                 for setup in store.setups() {
+                    let chosen = selected == setup.id;
                     let option = ui.selectable_value(&mut selected, setup.id, &setup.name);
+                    if chosen {
+                        chosen_edge(ui.painter(), option.rect, theme::RADIUS);
+                    }
                     track_help(&option, HomeHelp::SetupSelector, help);
                 }
             })
