@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! The interface every platform video decoder implements.
 //!
 //! Purpose: the receiving side of [`crate::VideoEncoder`]. Media Foundation, VideoToolbox and

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Veil call sessions: the participant-side glue between links, the lobby and MLS.
 //!
 //! Purpose: every participant starts a [`CallNode`], which routes incoming links and talks to

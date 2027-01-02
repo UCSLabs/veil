@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! An explicit, frozen preview before a report goes to the clipboard. Opening or refreshing
 //! reads local evidence only; it does not test connectivity, read logs or upload anything.
 

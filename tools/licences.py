@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 The Veil contributors
+# SPDX-License-Identifier: MIT OR Apache-2.0
 """Lists every third-party crate Veil builds with, and checks its licence.
 
 Purpose: Veil is open source, so what it ships must be on the record. This script reads

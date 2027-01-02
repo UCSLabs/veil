@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! A handshake that never finishes must not hold up other links.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 

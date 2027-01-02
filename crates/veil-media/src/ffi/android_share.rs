@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Android screen share bridge (SHARE-02). `ScreenShare.java` owns the MediaProjection, its
 //! virtual display, image reader and playback capture. Rust asks by generation and receives
 //! copies, checked against a size cap before they are converted (`projection.rs`).

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Moderators: people the host lets admit, decline, remove and mute, and the checks on every
 //! moderation message (`veil_call::AppMessage::{Mute, Moderators, Waiting, Moderate}`).
 //!

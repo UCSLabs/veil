@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! How much data a call uses: Auto, Data saver or Audio only.
 //!
 //! Purpose: the person picks one on the pre-join screen or from the camera menu during a

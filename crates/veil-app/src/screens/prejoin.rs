@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Before joining: see yourself, check the microphone, choose whether to come in muted or
 //! with the camera off. One column: the preview, then a dock under it with the call bar's own
 //! Mute, Video and Effects buttons and their menus (`controls::media`), then Start and Back.

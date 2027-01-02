@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 The Veil contributors
+# SPDX-License-Identifier: MIT OR Apache-2.0
 """Transactional local work-state for Veil's roadmap. No network or code inspection."""
 from contextlib import contextmanager
 from datetime import datetime, timezone

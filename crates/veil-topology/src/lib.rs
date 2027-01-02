@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Call topology planner.
 //!
 //! Purpose: given who is in a call, what each link can carry, which nodes may forward and what

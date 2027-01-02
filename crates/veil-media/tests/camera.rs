@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Windows camera capture against the real Media Foundation source reader.
 //!
 //! `cameras_are_listed` runs always and does not open a camera. `camera_gives_nv12_pictures`

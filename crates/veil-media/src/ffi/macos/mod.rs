@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! macOS: camera capture through AVFoundation (`camera.rs`), the screen capture checks
 //! `xcap` lacks (`screen.rs`), computer sound for a screen share through ScreenCaptureKit
 //! (`system_sound.rs`) and the open panel for importing a LUT (`pick.rs`). Microphone and

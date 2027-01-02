@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-FileCopyrightText: 2026 The Veil contributors -->
+<!-- SPDX-License-Identifier: MIT OR Apache-2.0 -->
+
 <!--
   Veil's Windows Installer package (WiX v5), built by packaging/windows/package.ps1.
 

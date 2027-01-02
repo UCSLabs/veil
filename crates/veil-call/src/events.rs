@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Ordered application events with a reserved terminal slot. Never wait on the consumer:
 //! the consumer may itself be waiting for a command response from the session actor.
 

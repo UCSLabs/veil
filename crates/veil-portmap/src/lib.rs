@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Opening one UDP port on the home router for the length of a call.
 //!
 //! Purpose: a guest can reach a host directly only if the host's router lets the first packet

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Windows: installing the MSI (see `apply.rs`).
 //!
 //! Veil copies its own `veil-app.exe` beside the downloaded MSI and starts the copy with

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! The security backend openmls runs on.
 //!
 //! Purpose: `openmls_rust_crypto` pulls in `hpke-rs`, which is MPL-2.0, so Veil supplies its own

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! The leaving host's side of a planned handover in a persistent call (ADR 0010 §5 to §8).
 //!
 //! Purpose: collect members' coarse availability reports, offer hosting to the best one (or

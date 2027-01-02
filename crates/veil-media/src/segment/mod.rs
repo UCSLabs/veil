@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! On-device person segmentation for Background blur.
 //!
 //! Purpose: runs the MediaPipe selfie segmenter (landscape, 256 x 144) in safe Rust, with no

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Aspect-aware bento geometry shared by desktop and mobile call stages.
 //! A featured participant or share gets the primary cell; every member stays visible.
 //! Pictures fit inside their cells without cropping. Motion is keyed by session identity.

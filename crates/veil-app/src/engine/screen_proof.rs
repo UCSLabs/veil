@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Proof of who is sharing: every picture of a shared screen is signed by the sender's device.
 //!
 //! Purpose: all members hold the epoch secret, so the frame key cannot say which member sealed

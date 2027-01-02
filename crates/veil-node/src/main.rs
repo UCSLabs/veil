@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! `veil-node [CONFIG]`: starts the roles in CONFIG (default `veil-node.toml`) and runs until
 //! Ctrl+C. Prints each role's `key@address`, which is what goes into invites.
 #![forbid(unsafe_code)]

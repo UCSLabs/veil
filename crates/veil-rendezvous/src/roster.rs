@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Who is registered on a rendezvous server, for the participant that runs it.
 //!
 //! A host runs its own rendezvous for its call. Members reach each other only through it, so

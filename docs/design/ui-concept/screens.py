@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 The Veil contributors
+# SPDX-License-Identifier: MIT OR Apache-2.0
 """Shared screens of the Veil UI concept: Home, Pre-join and the call view.
 
 Used by ui_concept.py (the whole UI) and calendar_ui.py (the calendar on it), so both draw

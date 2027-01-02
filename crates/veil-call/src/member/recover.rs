@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Reaching the host again: after a transport loss (the same host) or a handover (the new
 //! host). Both resume the existing membership with `Resume`; neither uses an invite.
 

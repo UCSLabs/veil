@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! A local QR of the complete signed invitation. No shortening or internet fetch required.
 //! The QR is cached only while its window is open, then discarded from egui's memory.
 

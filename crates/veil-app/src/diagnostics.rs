@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Local diagnostic evidence and an allow-listed export. Never ingest log lines, settings
 //! strings, invitations, names, conversation content or cryptographic session material.
 

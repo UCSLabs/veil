@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! The phone's bottom sheet, in the calm Apple style: a dimmed page, a rounded panel rising
 //! from the bottom, a grab handle, a centred title and a Done link. Replaces desktop windows
 //! on the phone. Tapping the dimmed page or Done closes it.

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! The host's reachability check: can someone outside dial the call's public address?
 //!
 //! Purpose: once the router opens the call's port, or when the person set a public address

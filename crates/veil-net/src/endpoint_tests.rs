@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Unit tests for `endpoint.rs` that need the node's own QUIC endpoint.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 

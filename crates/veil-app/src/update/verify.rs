@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Proving a release file came from Veil's release key.
 //!
 //! Purpose: every release carries `SHA256SUMS.txt` (one `hash  file name` line per file) and

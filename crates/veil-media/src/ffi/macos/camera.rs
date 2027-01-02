@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Camera capture on macOS through AVFoundation.
 //!
 //! Purpose: the same shape as the Windows `MfCamera`: open a camera by id in the mode that

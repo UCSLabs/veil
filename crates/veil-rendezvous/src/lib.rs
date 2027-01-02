@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Rendezvous and relay: how two Veil nodes find each other without a cloud service.
 //!
 //! Any node can run [`RendezvousServer`]: a participant with a public address, a box you run

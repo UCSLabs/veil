@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Desktop notifications on Linux, through the freedesktop.org notification service on the
 //! session D-Bus (GNOME, KDE, Xfce, and the notification daemons of tiling desktops).
 //!

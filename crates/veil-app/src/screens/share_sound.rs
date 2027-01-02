@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! The sound controls of a shared screen, in a small strip over its top right corner.
 //!
 //! Purpose: on your own share, while it includes computer sound, the strip says so and gives

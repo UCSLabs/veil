@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Windows H.264 decoding through Microsoft's Media Foundation decoder, to NV12.
 //! Part of the Windows `ffi` module; the same rules apply (see `mod.rs`).
 //!

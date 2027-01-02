@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Your device and video choices, kept between runs: camera, microphone, speaker, filter or
 //! imported LUT (by name), background blur, both effect strengths, mirror, both volumes and
 //! the sound switches (Noise suppression, Auto volume, Remove noise from others, Cancel

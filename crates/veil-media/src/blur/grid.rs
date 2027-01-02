@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! The picture-sized half of Background blur: shrink, model input, small-grid blur, composite.
 //!
 //! Purpose: [`Pipeline`] makes one 256x144 copy of the NV12 picture (luma 256x144, chroma

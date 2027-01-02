@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! The desktop's house dialog and button pair, so small windows such as the connection report
 //! and the invite QR look like the rest of Veil rather than raw egui windows.
 //!

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! The call's media links, set up from the topology plan.
 //!
 //! Purpose: [`MediaSession::apply`] takes this participant's [`Routes`] and makes the links

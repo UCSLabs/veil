@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! The network: op definitions, weight loading and the op-by-op executor.
 //!
 //! Purpose: [`Net`] holds the expanded f32 weights and the activation buffers, and walks the

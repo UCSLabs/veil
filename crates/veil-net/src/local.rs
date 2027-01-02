@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Interface discovery and the Local only boundary. No route probe or network request.
 //!
 //! A private-looking address alone is insufficient: it must belong to a connected subnet.

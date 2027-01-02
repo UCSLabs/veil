@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Listing microphones and speakers, and opening one by id, through the WASAPI device
 //! enumerator. Part of the Windows `ffi` module; the same rules apply (see `mod.rs`).
 //!

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! The host's signed call plan: one layout that every member follows.
 //!
 //! Purpose: the host turns a `veil-topology` [`Plan`] and a [`Directory`] into a [`CallPlan`]

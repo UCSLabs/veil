@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 The Veil contributors
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
 # Rebuilds and reopens Veil when its interface code changes, for working on the UI.
 #
 #   powershell -ExecutionPolicy Bypass -File tools\dev-ui.ps1

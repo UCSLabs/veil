@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 The Veil contributors
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
 <#
 .SYNOPSIS
   Authenticode-sign files with signtool, using whichever signing material is configured.

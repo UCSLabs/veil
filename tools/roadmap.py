@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 The Veil contributors
+# SPDX-License-Identifier: MIT OR Apache-2.0
 """Veil roadmap session CLI and read-only, loopback-only live preview."""
 import argparse
 import hashlib

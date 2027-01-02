@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 The Veil contributors
+# SPDX-License-Identifier: MIT OR Apache-2.0
 """The phone set of the whole-UI concept: every screen of the desktop set at 390x844.
 
 Usage: python build.py mobile_ui.py mobile   (or: python mobile_ui.py <steps.json>)

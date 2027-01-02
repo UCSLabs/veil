@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! The interface every platform video encoder implements.
 //!
 //! Purpose: Media Foundation, VideoToolbox and VA-API encoders all take the same input (one

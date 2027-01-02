@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Notifications on macOS, through the User Notifications framework.
 //!
 //! Purpose: the macOS side of [`crate::attention`].

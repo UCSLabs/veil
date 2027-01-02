@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! The share picker's dock: one centred row of equal buttons under the grid, as on pre-join.
 //! Cancel and the step's own button first, then the computer sound switch, a thin divider and
 //! Share (or Switch) last. A short hint for the area step sits centred above it.

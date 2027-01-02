@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! The first screen (your name, start a call, join one with an invite link, or try the demo)
 //! and the screen after a call ends.
 //!

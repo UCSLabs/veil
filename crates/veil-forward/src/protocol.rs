@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Forwarder control messages, on the link's framed control stream.
 //!
 //! Media does not use these messages. Video frames use `Link::send_frame` (one stream each)

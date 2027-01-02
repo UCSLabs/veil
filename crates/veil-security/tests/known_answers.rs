@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Known-answer tests for Veil's wire formats.
 //!
 //! Purpose: pin the exact bytes of frame encryption, safety numbers, invite links and lobby

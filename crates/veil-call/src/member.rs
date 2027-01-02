@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! The joiner's session: knock with an invite, join the group, follow the host's commits.
 //!
 //! In a persistent call the host may hand over (ADR 0010). Only messages from the device the

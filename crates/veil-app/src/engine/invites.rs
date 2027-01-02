@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! How long the host's invite links work, and when the engine makes a fresh one.
 //!
 //! Invariants:

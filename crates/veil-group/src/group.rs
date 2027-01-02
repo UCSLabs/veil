@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! One participant's view of a call's MLS group.
 //!
 //! Purpose: hold the MLS state, turn joins and leaves into new epochs, and hand each epoch's

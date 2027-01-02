@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Parser tests, including hostile input, and picture tests for the Y,U,V table.
 #![allow(clippy::unwrap_used)]
 

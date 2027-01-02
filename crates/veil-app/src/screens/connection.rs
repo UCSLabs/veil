@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Settings > Connection: your own servers, a fixed port, and opening it on your router.
 //!
 //! Purpose: edits a copy of the saved [`Settings`]; Save checks every field and keeps them

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Whether a Linux or macOS firewall may drop guests' first packets, and what to do about it.
 //!
 //! Purpose: the Windows check in `firewall.rs` has twins here (#186). A host behind a firewall

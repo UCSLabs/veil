@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Finding a UI font and an emoji font on Linux, where each distribution keeps fonts in its
 //! own folders.
 //!

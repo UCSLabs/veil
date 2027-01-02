@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Your connection settings: servers of your own, a fixed port, and whether Veil may open
 //! that port on your router, kept between runs.
 //!

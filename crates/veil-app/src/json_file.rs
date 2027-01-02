@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Small JSON files in Veil's folder: read with a size cap, written so a crash never leaves
 //! half a file.
 //!

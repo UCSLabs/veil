@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Telling you when a newer Veil is out, and installing it when you ask.
 //!
 //! Purpose: once per start, ask GitHub for Veil's latest published release and, if it is

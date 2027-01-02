@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! The look grid in the Effects menu: one round swatch per built-in Filter and per imported
 //! LUT, five to a row, the short name under each.
 //!

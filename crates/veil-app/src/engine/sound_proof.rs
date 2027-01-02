@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Proof of whose share a sound belongs to: every packet of a share's computer sound is signed
 //! by the sender's device, as screen pictures are (`screen_proof.rs`, ADR 0007).
 //!

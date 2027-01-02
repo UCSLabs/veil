@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 The Veil contributors
+# SPDX-License-Identifier: MIT OR Apache-2.0
 """Desktop frames for four requests (06/12/2026): asking someone to verify, the stage when
 someone joins on a phone held upright, single-use invite links, and the Default setup that
 can never be removed or overwritten.

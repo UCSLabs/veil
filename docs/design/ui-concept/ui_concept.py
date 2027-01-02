@@ -1,4 +1,6 @@
-﻿"""Whole-UI concept for Veil: Rams for function, Apple's rules, One UI execution.
+﻿# SPDX-FileCopyrightText: 2026 The Veil contributors
+# SPDX-License-Identifier: MIT OR Apache-2.0
+"""Whole-UI concept for Veil: Rams for function, Apple's rules, One UI execution.
 
 Usage: python ui_concept.py <veil-256.png> <out.json> [home_frame_id ended_frame_id]
 Then: figcraft-cli run out.json --out ui-concept.figcraft

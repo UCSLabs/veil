@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Camera capture, the OS-independent part: choosing a camera mode and packing pictures.
 //!
 //! Purpose: every platform camera offers a list of native modes (size, frame rate, pixel

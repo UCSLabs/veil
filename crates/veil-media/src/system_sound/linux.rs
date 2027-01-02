@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Linux computer sound through PipeWire, linked app by app so Veil's own playback stays out.
 //!
 //! Purpose: [`PipeWireSound`] opens a capture stream that the session manager does not connect

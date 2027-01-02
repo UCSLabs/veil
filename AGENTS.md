@@ -79,6 +79,29 @@ active work after yielding. The preview may remain running locally so the user c
 Use `python tools/roadmap.py status` to inspect state and `python tools/roadmap.py render`
 to regenerate a saved offline snapshot. Verify relevant changes before claiming completion.
 
+## Copyright and licence header
+
+Every source file in this repository (code, tests, scripts and build scripts, in any language)
+starts with both lines, in the file's own comment style:
+
+```text
+SPDX-FileCopyrightText: <year> The Veil contributors
+SPDX-License-Identifier: MIT OR Apache-2.0
+```
+
+- **Year:** the year the file is created. It never changes after that: no range, and no update
+  when the file is edited.
+- **Place:** the top of the file, above `//!` text, any `#![...]` and a Python docstring. Only a
+  `#!` line, an XML declaration or a `<!DOCTYPE>` comes before them.
+- **Holder and licence:** as `LICENSE-MIT` and `Cargo.toml` say. Never guess another one.
+- **Generated source files:** the generator writes the lines. Change the generator, not only
+  its output.
+- **Code that is not ours** (`crates/veil-media/vendor/`, a patched copy, a file synced from
+  upstream) keeps the header it came with. `crates/veil-media/src/segment/netdef.rs` is converted
+  from Google's model, so it has only that model's licence, `Apache-2.0`.
+- **No header needed:** documents, configuration (TOML, YAML, JSON, Android resources), images,
+  test data and generated documents such as `docs/roadmap.html`.
+
 ## UI work
 
 Read the shared core UI guidelines (`brand-identity/ui-guidelines/` in the private `UCSLabs/keystone-business` repository) and `docs/design/profiles/veil.md`

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Reads just enough of an H.264 Annex B bitstream to check what an encoder produced.
 //!
 //! Purpose: the encoder is told to make a keyframe and to follow the plan's temporal layers.

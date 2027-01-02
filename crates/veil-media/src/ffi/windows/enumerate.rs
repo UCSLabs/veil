@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Finding H.264 encoder transforms: hardware ones through `MFTEnumEx`, and Microsoft's
 //! software encoder. Part of the Windows `ffi` module; the same rules apply (see `mod.rs`).
 

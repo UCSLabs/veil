@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Pixel layout conversions between NV12 and the formats other platforms use.
 //!
 //! Purpose: the pipeline carries tightly packed NV12 (see [`crate::RawPicture`]). OpenH264

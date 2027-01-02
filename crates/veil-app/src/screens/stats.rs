@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! The call stats overlay: a small table over the top left of the stage, for debugging a call.
 //!
 //! Purpose: per person, how their link is doing (path, round trip, loss, bit rate down and

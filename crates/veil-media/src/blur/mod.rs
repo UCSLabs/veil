@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Background blur for the camera picture: the camera-thread half and the segmentation worker.
 //!
 //! Purpose: [`BlurEngine::apply`] blurs the background of an NV12 picture in place. It shrinks

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Bounded, owned relay stream workers. Backpressure stays in QUIC; every worker has
 //! a deadline, and dropping the receiver aborts all of its in-flight work.
 

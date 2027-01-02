@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 The Veil contributors
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
 # Build, sign and (with Apple's credentials) notarise Veil for macOS, Apple Silicon and Intel:
 #
 #   $DIST/veil-<version>-macos-universal.dmg      Veil.app on a drag-to-Applications disk image

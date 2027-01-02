@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 The Veil contributors
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
 # Build and package Veil for Linux x86_64:
 #
 #   $DIST/veil-<version>-linux-x64.AppImage   any distribution with glibc >= the build host's;

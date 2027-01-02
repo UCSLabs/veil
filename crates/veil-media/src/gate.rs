@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! The receiver's check before a layer goes to the decoder.
 //!
 //! Purpose: a decoder given a layer whose reference it never decoded shows corrupt pictures

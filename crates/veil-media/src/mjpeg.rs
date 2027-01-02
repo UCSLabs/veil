@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Motion JPEG pictures from a camera, decoded to NV12.
 //!
 //! Purpose: many USB cameras on Linux offer 720p30 and above only as MJPEG. Each picture is a

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Setting up one media link: dialling a member, and accepting the links members dial.
 //!
 //! Invariants (see the parent module): an accepted link is used only once the routes expect

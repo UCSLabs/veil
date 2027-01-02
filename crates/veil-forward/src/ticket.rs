@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Roster tickets: the host's signed list of who may join a forwarder room.
 //!
 //! Purpose: a forwarder holds no group state, so it cannot tell a member from a stranger who

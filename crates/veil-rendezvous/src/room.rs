@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Who may be in a rendezvous room.
 //!
 //! Purpose: a room is named by its tag and its host's key ([`RoomKey`]). The host opens it and

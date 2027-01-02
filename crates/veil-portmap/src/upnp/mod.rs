@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! UPnP IGD: find the router by SSDP, read its description, and map a port with SOAP.
 //!
 //! Purpose: the oldest and most common of the three ways. Most home routers that offer any

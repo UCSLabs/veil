@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! The node's identity file: its 32-byte Ed25519 secret, created on first start.
 //!
 //! Invariants:

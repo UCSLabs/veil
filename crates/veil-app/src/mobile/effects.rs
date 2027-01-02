@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! The phone layout's effects: Filter or imported LUT, Import, Background blur and the
 //! strength of each, on the pre-join page.
 //!

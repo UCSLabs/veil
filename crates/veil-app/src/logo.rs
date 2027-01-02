@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Veil's mark, drawn live on the desktop home screen and the phone's top bar: a white disc
 //! with the V cut out, and waves that ripple out from it.
 //!

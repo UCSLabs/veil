@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Which video layers to ask the forwarder for, from the size of each person's tile.
 //!
 //! Purpose: through a forwarder, every receiver would otherwise get every layer of every

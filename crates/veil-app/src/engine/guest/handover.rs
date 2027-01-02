@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! A guest's part in a persistent call's handover (ADR 0010 §5, §7 and §9).
 //!
 //! Purpose: send the Available to host report, start host roles when offered, and follow the

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Decodes what the Media Foundation encoders produce on this machine, with Microsoft's H.264
 //! decoder. Skips, with a note, when no encoder or decoder is available.
 #![cfg(windows)]

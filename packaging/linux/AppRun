@@ -1,4 +1,7 @@
 #!/bin/sh
+# SPDX-FileCopyrightText: 2026 The Veil contributors
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
 # Veil's AppImage entry point (packaging/linux/AppRun; installed by package.sh). The AppImage
 # runtime sets $APPIMAGE, which tells the app it may update itself by replacing this file
 # (crates/veil-app/src/update/apply.rs).

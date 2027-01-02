@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Live call stats for the debug overlay: per link round trip, loss and bit rates, per
 //! person the received video size and frame rate (camera and shared screen), and what your
 //! own shared screen goes out as.

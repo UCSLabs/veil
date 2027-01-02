@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! The host carries out choices: its own from the interface, and moderators' requests that
 //! `Session` already checked (`engine/moderation.rs`).
 //!

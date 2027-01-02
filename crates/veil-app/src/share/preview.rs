@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! The picture shown while you choose an area to share.
 //!
 //! Purpose: captures the picked source a few times a second for the area step.

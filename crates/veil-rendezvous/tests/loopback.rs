@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Rendezvous, introduction and relay between nodes on localhost.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 

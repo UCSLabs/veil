@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Builds libopus from the sources in `vendor/opus` with the `cc` crate, so no cmake is needed.
 //!
 //! Invariants:

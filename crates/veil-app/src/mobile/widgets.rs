@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Phone controls. Touch targets stay 48 points while labels use the shared type scale.
 use crate::{icons::Icon, theme, widgets::Tone};
 use eframe::egui::{

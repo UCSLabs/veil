@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! The phone Start a call and Join a call screen.
 //!
 //! The camera preview takes all the space the controls leave, so the screen never scrolls.
