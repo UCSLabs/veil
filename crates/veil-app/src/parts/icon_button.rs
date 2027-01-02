@@ -212,6 +212,8 @@ impl<'a> IconButton<'a> {
             }
             focus_ring(ui, &response, rect, R_SM);
         }
-        hint::on(response, self.hint)
+        // What the dot means, for someone who points at the button to find out (BAR-03).
+        let plain = self.hint == self.name;
+        hint::on(response, if plain { &spoken } else { self.hint })
     }
 }

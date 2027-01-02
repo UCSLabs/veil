@@ -27,6 +27,10 @@ All notable changes to Veil. Dates are dd/mm/yyyy.
   in reach of a thumb on the phone. Invite, the lobby and everyone in the call are short lists.
 - **Click anywhere on a LUT to use it.** Its star and remove buttons show once it is in use.
 - **The sharing bar says what you share** and whether your computer's sound goes with it.
+- **The call has a quiet header and calmer tiles.** In Group with no camera on, the tiles are
+  equal; with a camera on, each tile keeps the shape of its picture, for up to nine people. Veil says
+  over the stage who is waiting or when the call is reconnecting. The control bar holds only what
+  you use in a call. Data use, the layout, call stats and the connection report are in More.
 - **While you wait to get in, your own picture is the stage**, with one line that says where joining
   stands. The QR code shows its Copy button without scrolling.
 - **Copy link on the phone copies the short link**, as on desktop. The QR code still holds the full
@@ -44,8 +48,9 @@ All notable changes to Veil. Dates are dd/mm/yyyy.
 
 ### Fixed
 
-- **Someone removed earlier in a call is let back in only after a second Admit** on the phone too.
-  One tap was enough there.
+- **Someone removed earlier in a call is let back in only after a second Admit** in the "Still
+  waiting" reminder and on the phone too. One click was enough there.
+- **A person has one colour** on their tile and in People and Security.
 - **The invite link no longer shows in a tooltip.** Resting the pointer on Copy invite link showed
   all of it, which someone could read in a shared screen. The card shows only its start.
 - **A guest who stops waiting, or whom a moderator declines, leaves the lobby.** The row used

@@ -441,6 +441,7 @@ fn letting_someone_in_comes_before_copying_the_link() {
             *fill == crate::theme::ACCENT && at.intersects(copy)
         };
         assert!(!page.drawn.iter().any(accent));
+        assert_eq!(page.accents(), 1, "Admit");
     }
 }
 

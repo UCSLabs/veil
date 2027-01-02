@@ -1,16 +1,18 @@
 //! The phone's Focus stage, in the FaceTime manner: the speaker fills the stage edge to
-//! edge, your own picture floats small in the bottom-right corner, and everyone else sits
-//! in a row of small tiles along the bottom.
+//! edge with the name at the top, your own picture floats small in the bottom-right corner, and
+//! everyone else sits in a row of small tiles along the bottom.
 //!
 //! Invariants: pictures here fill their tile, cropped around the person's head
 //! (`screens::cover`, unlike the desktop card rule), the speaker is drawn first so the small tiles float above it, and tiles keep
-//! their identity keys so a new speaker glides onto the stage.
+//! their identity keys so a new speaker glides onto the stage. Places are worked out from the
+//! left and turned round once for a right-to-left language.
 use crate::app::VeilApp;
+use crate::layout::mirror;
+use crate::parts::layout::rtl;
 use crate::screens::{bento, call::CallView, cover};
-use eframe::egui::{self, Rect, pos2, vec2};
+use crate::theme::{S2 as GAP, S4 as INSET};
+use eframe::egui::{self, Align, Rect, Sense, pos2, vec2};
 
-const INSET: f32 = 16.0;
-const GAP: f32 = 8.0;
 /// The longest side of a small tile.
 const SMALL: f32 = 88.0;
 
@@ -72,7 +74,13 @@ pub fn show(view: &mut CallView, app: &VeilApp, ui: &mut egui::Ui, area: Rect) {
         .collect();
     let you_aspect =
         you.map(|p| bento::video(app, p).map_or(0.75, |(_, s)| s[0] as f32 / s[1].max(1) as f32));
-    let stage = arrange(area, you_aspect, others.len());
+    let mut stage = arrange(area, you_aspect, others.len());
+    if rtl(ui) {
+        mirror(&mut stage.others, area);
+        if let Some(you) = &mut stage.you {
+            mirror(std::slice::from_mut(you), area);
+        }
+    }
     // Speaker first, so the small tiles are drawn over it; you last, on top.
     let mut placed: Vec<(&crate::model::Participant, Rect)> = Vec::new();
     if let Some(hero) = hero {
@@ -102,7 +110,8 @@ pub fn show(view: &mut CallView, app: &VeilApp, ui: &mut egui::Ui, area: Rect) {
     if frame.moving {
         ui.ctx().request_repaint();
     }
-    let painter = ui.painter_at(area);
+    let (clip, opacity) = (ui.clip_rect(), ui.opacity());
+    ui.set_clip_rect(area.intersect(clip));
     for placement in frame.cells {
         let Some((person, _)) = placed
             .iter()
@@ -110,11 +119,23 @@ pub fn show(view: &mut CallView, app: &VeilApp, ui: &mut egui::Ui, area: Rect) {
         else {
             continue;
         };
-        let small = Some(person.id) != hero_id;
-        let mut layer = painter.clone();
-        layer.set_opacity(placement.opacity);
-        cover::tile(ui, &layer, app, placement.rect, person, small, small);
+        let floating = Some(person.id) != hero_id;
+        let look = cover::Look {
+            name: match floating {
+                // The small tiles cover the bottom of the stage.
+                false => Some(Align::Min),
+                true => (placement.rect.height() > 90.0).then_some(Align::Max),
+            },
+            floating,
+        };
+        ui.set_opacity(opacity * placement.opacity);
+        cover::tile(ui, app, placement.rect, person, look);
+        let id = egui::Id::unique(("focus-tile", placement.key));
+        let tile = ui.interact(placement.rect, id, Sense::hover());
+        cover::describe(&tile, person, false);
     }
+    ui.set_opacity(opacity);
+    ui.set_clip_rect(clip);
 }
 
 #[cfg(test)]

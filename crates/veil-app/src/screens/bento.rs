@@ -1,10 +1,18 @@
 //! One responsive, identity-keyed call canvas for desktop and Android.
+//!
+//! Invariants:
+//! - A card keeps the shape of its picture, so an upright phone is a tall card. With nobody's
+//!   camera on there is no shape to keep, and the cards are equal.
+//! - Tiles are drawn at video rate: nothing here may measure text or read a device.
+//! - Places are worked out from the left and turned round once for a right-to-left language.
 use super::{
     call::{CallView, View},
     cover, share,
     share_sound::{self, Owner},
 };
-use crate::{app::VeilApp, engine::screen_key, layout, model::Participant, theme, widgets};
+use crate::parts::layout::{Form, focus_ring, form, rtl};
+use crate::theme::S3;
+use crate::{app::VeilApp, engine::screen_key, layout, model::Participant, widgets};
 use eframe::egui::{self, Rect, TextureId, UiBuilder};
 
 const WAITING: u64 = u64::MAX;
@@ -67,7 +75,7 @@ pub(crate) fn show(
                     if person.is_you {
                         "You are sharing".into()
                     } else {
-                        format!("{} is sharing", person.name)
+                        format!("{name} is sharing", name = person.name)
                     },
                     screen,
                     if person.is_you {
@@ -95,28 +103,41 @@ pub(crate) fn show(
             .position(|p| focused.map_or(!p.is_you, |id| p.id == id))
             .unwrap_or(0)
     };
+    let mut pictures = false;
     for person in &view.call.participants {
+        let picture = video(app, person);
+        pictures |= picture.is_some();
         cells.push(Cell {
             key: u64::from(person.id),
-            aspect: ratio(video(app, person)),
+            aspect: ratio(picture),
             content: Content::Person(person.clone()),
         });
     }
     let aspects: Vec<_> = cells.iter().map(|cell| cell.aspect).collect();
     // Group: justified rows, so each card fills a cell of its own shape and no space is
-    // wasted. Focus: the speaker on stage over a strip. Screen shares keep the mosaic.
+    // wasted. Focus: the speaker on stage beside a strip. Screen shares keep the mosaic.
     // In Focus the strip's tiles crop to fill, framed on each face; the stage keeps its card.
     let strip = (focus && !waiting && !shares)
         .then(|| cells.get(featured).map(|c| c.key))
         .flatten();
-    let rects = if waiting || shares {
-        layout::bento(&aspects, featured, area, 12.0)
+    let mut rects = if waiting || shares {
+        layout::bento(&aspects, featured, area, S3)
     } else if focus {
-        layout::focus(&aspects, featured, area, 12.0)
+        layout::focus(&aspects, featured, area, S3)
+    } else if !pictures {
+        // Wide cards on a wide screen (VEIL-07), upright ones on an upright phone.
+        let (tallest, fill_last) = match form(ui.ctx()) {
+            Form::Desktop => (3.0 / 4.0, false),
+            Form::Phone => (4.0 / 3.0, true),
+        };
+        layout::even(cells.len(), area, S3, tallest, fill_last)
     } else {
-        layout::justified(&aspects, area, 12.0)
-            .unwrap_or_else(|| layout::bento(&aspects, featured, area, 12.0))
+        layout::justified(&aspects, area, S3)
+            .unwrap_or_else(|| layout::bento(&aspects, featured, area, S3))
     };
+    if rtl(ui) {
+        layout::mirror(&mut rects, area);
+    }
     let targets: Vec<_> = cells
         .iter()
         .zip(rects)
@@ -163,9 +184,6 @@ pub(crate) fn show(
         child.set_opacity(placement.opacity);
         match &cell.content {
             Content::Waiting => {
-                child
-                    .painter()
-                    .rect_filled(placement.rect, widgets::CARD_RADIUS, theme::TILE);
                 waiting_area = Some(placement.rect);
             }
             Content::Screen(label, source, owner) => {
@@ -176,20 +194,18 @@ pub(crate) fn show(
                 // Every tile fills its cell, cropped around the face where the cell's shape
                 // differs from the picture. Group's cells already match their pictures.
                 let small = strip.is_some_and(|key| key != cell.key);
-                cover::tile(
-                    &child,
-                    child.painter(),
-                    app,
-                    placement.rect,
-                    person,
-                    small,
-                    true,
-                );
+                let look = cover::Look {
+                    name: (!small || placement.rect.height() > 90.0).then_some(egui::Align::Max),
+                    floating: false,
+                };
+                cover::tile(&child, app, placement.rect, person, look);
                 let tile = child.interact(
                     placement.rect,
                     egui::Id::unique(("person-menu", placement.key)),
                     egui::Sense::click(),
                 );
+                cover::describe(&tile, person, !person.is_you);
+                focus_ring(&child, &tile, placement.rect, widgets::CARD_RADIUS);
                 if let Some(chosen) =
                     super::person_menu::attach(&tile, &view.call, &playback, person)
                 {

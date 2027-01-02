@@ -13,7 +13,7 @@ fn chatting() -> Page {
     let mut call = live(false, &["Ana"]);
     call.receive(1, "Ana".into(), Some(7), "Good morning".into(), Instant::now());
     page.show_call(call);
-    page.click("Chat");
+    page.click("Chat, unread");
     page
 }
 
@@ -24,7 +24,7 @@ fn opening_chat_shows_the_message_and_clears_unread() {
     call.receive(1, "Ana".into(), Some(7), "Good morning".into(), Instant::now());
     page.show_call(call);
     assert_eq!(page.view().call.unread, 1);
-    page.click("Chat");
+    page.click("Chat, unread");
     assert_eq!(page.view().panel, Some(Panel::Chat));
     page.expect("Good morning");
     page.expect("Ana · 00:00");
@@ -78,7 +78,8 @@ fn two_messages_alike_from_an_older_veil_are_two_widgets() {
     call.receive(1, "Ana".into(), None, "ok".into(), now);
     call.receive(2, "Bo".into(), None, "ok".into(), now);
     page.show_call(call);
-    page.click("Chat");
+    page.view().panel = Some(Panel::Chat);
+    page.settle();
     // egui paints a warning over widgets that share an id.
     page.expect_none("ID");
 }
@@ -137,7 +138,7 @@ fn a_long_word_stays_inside_the_panel() {
     call.receive(1, "Ana".into(), Some(7), long.clone(), Instant::now());
     call.send(&long, Instant::now());
     page.show_call(call);
-    page.click("Chat");
+    page.click("Chat, unread");
     page.fits();
 }
 
@@ -148,7 +149,7 @@ fn a_message_can_be_selected_and_copied_without_reacting() {
         let mut call = live(false, &["Ana"]);
         call.receive(1, "Ana".into(), id, "Good morning".into(), Instant::now());
         page.show_call(call);
-        page.click("Chat");
+        page.click("Chat, unread");
         let words = page.rect("Good morning");
         page.drag(
             words.left_center() + vec2(1.0, 0.0),

@@ -1,6 +1,6 @@
 //! A reminder in the call when someone has waited in the lobby for a while.
 //!
-//! Purpose: the People badge and the system notification (`lobby_alert.rs`) are easy to miss
+//! Purpose: the notice on the stage and the system notification (`lobby_alert.rs`) are easy to miss
 //! while the host is talking. Once someone has waited [`AFTER`], the host sees a dialog with
 //! Admit and Decline.
 //!
@@ -9,6 +9,7 @@
 //!   time now.
 //! - One dialog at a time, and at most one per waiting person. Closing it without a choice
 //!   does not bring it back for that person.
+//! - Someone removed earlier in this call needs a second Admit here too.
 //! - No reminder while the host has the lobby off (`lobby_gate.rs`).
 //! - The dialog closes by itself when its person is admitted, declined or leaves. Someone who
 //!   leaves and knocks again is new again.
@@ -20,10 +21,10 @@ use eframe::egui;
 
 use crate::handover_ui::{ADMIT_AGAIN, Removed, admit_clicked};
 use crate::model::clock;
+use crate::parts::button::{Button, pair};
+use crate::parts::{overlay::overlay, text};
 use crate::screens::call::CallView;
-use crate::screens::dialog::{self, Choice};
-use crate::theme::WARN;
-use crate::widgets::Tone;
+use crate::theme::{TEXT, Type, WARN};
 
 /// How long someone waits before the host is reminded.
 pub const AFTER: Duration = Duration::from_secs(30);
@@ -58,6 +59,11 @@ impl Reminder {
         self.open
     }
 
+    /// Whether the dialog is asking about someone.
+    pub fn is_open(&self) -> bool {
+        self.open.is_some()
+    }
+
     /// The host closed the dialog without choosing.
     pub fn dismiss(&mut self) {
         self.open = None;
@@ -65,7 +71,7 @@ impl Reminder {
 }
 
 /// Shows the reminder for the host, and acts on Admit or Decline.
-pub fn show(view: &mut CallView, ctx: &egui::Context, now: Instant) {
+pub fn show(view: &mut CallView, ui: &egui::Ui, now: Instant) {
     let lobby: Vec<(u32, Instant)> = if view.call.is_host && view.call.lobby_on {
         view.call.lobby.iter().map(|w| (w.id, w.since)).collect()
     } else {
@@ -80,38 +86,44 @@ pub fn show(view: &mut CallView, ctx: &egui::Context, now: Instant) {
     let name = waiting.name.clone();
     let waited = clock(now.saturating_duration_since(waiting.since));
     let safety = waiting.safety.clone();
-    let width = dialog::width(ctx.content_rect().width(), 360.0);
     let removed = Removed::of(view, id);
     let mut choice = None;
-    let open = dialog::show(ctx, "lobby-reminder", "Still waiting", width, |ui| {
-        let line = ui.label(format!("{name} has waited {waited}."));
-        if !safety.is_empty() {
-            line.on_hover_text(format!(
-                "Safety number: {safety}\nCompare it with them before letting them in."
-            ));
-        }
-        match removed {
-            Removed::No => {}
-            Removed::Yes => {
-                ui.colored_label(WARN, "Removed earlier");
+    let open = overlay(
+        ui,
+        "lobby-reminder",
+        "Still waiting",
+        "Close",
+        400.0,
+        |ui| {
+            let prompt = format!("{name} has waited {waited}.");
+            let line = text::centred(ui, &prompt, Type::Body, TEXT);
+            if !safety.is_empty() {
+                let safety_tip = format!(
+                    "Safety number: {safety}\nCompare it with them before letting them in."
+                );
+                line.on_hover_text(&safety_tip);
             }
-            Removed::Asking => {
-                ui.colored_label(WARN, ADMIT_AGAIN);
+            match removed {
+                Removed::No => {}
+                Removed::Yes => {
+                    text::centred(ui, "Removed earlier", Type::Small, WARN);
+                }
+                Removed::Asking => {
+                    text::centred(ui, ADMIT_AGAIN, Type::Small, WARN);
+                }
             }
-        }
-        let (decline, admit) = dialog::pair(
-            ui,
-            width,
-            Choice::new(None, "Decline", Tone::Quiet).hint("Turns them away."),
-            Choice::new(None, "Admit", Tone::Primary)
-                .hint("Lets them into the call. A new key epoch starts."),
-        );
-        if admit.clicked() {
-            choice = Some(true);
-        } else if decline.clicked() {
-            choice = Some(false);
-        }
-    });
+            let (decline, admit) = pair(
+                ui,
+                Button::secondary("Decline").hint("Turns them away."),
+                Button::primary("Admit").hint("Lets them into the call. A new key epoch starts."),
+            );
+            if admit.clicked() {
+                choice = Some(true);
+            } else if decline.clicked() {
+                choice = Some(false);
+            }
+        },
+    );
     match choice {
         Some(true) if admit_clicked(view, id) => view.admit(id),
         // It asks once more, in the dialog, so the call's own notice of it would say it twice.

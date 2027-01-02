@@ -36,7 +36,7 @@ fn someone_removed_earlier_takes_two_clicks_to_admit() {
 }
 
 #[test]
-fn the_reminder_asks_twice_too_and_forgets_when_it_closes_or_they_leave() {
+fn the_reminder_asks_twice_about_someone_removed_earlier() {
     let mut call = live(true, &["Ana"]);
     let mut long_ago = waiting(8, "Priya");
     long_ago.since = std::time::Instant::now()
@@ -47,11 +47,29 @@ fn the_reminder_asks_twice_too_and_forgets_when_it_closes_or_they_leave() {
     let mut page = Page::desktop();
     page.show_call(call);
     page.expect("Still waiting");
+    page.expect("Removed earlier");
     page.click("Admit");
     assert!(page.asked().is_empty());
+    page.expect("Click Admit again to let them in.");
+    page.click("Admit");
+    assert_eq!(page.asked(), [Action::Admit(8)]);
+    page.expect_none("Still waiting");
+}
+
+#[test]
+fn a_first_click_on_admit_is_forgotten_when_the_reminder_closes_or_they_leave() {
+    let mut call = live(true, &["Ana"]);
+    let mut long_ago = waiting(8, "Priya");
+    long_ago.since = std::time::Instant::now()
+        .checked_sub(crate::lobby_reminder::AFTER * 2)
+        .expect("this computer has been on for a minute");
+    call.lobby.push(long_ago);
+    call.handover.removed_earlier = vec![8];
+    let mut page = Page::desktop();
+    page.show_call(call);
+    page.click("Admit");
     assert_eq!(page.view().confirm_admit, Some(8));
-    page.expect("Click Admit again");
-    page.press(Modifiers::NONE, Key::Escape);
+    page.click("Close");
     page.expect_none("Still waiting");
     assert_eq!(page.view().confirm_admit, None);
 
@@ -61,6 +79,24 @@ fn the_reminder_asks_twice_too_and_forgets_when_it_closes_or_they_leave() {
     page.view().call.lobby.clear();
     page.settle();
     assert_eq!(page.view().confirm_admit, None);
+}
+
+#[test]
+fn closing_the_reminder_keeps_the_first_click_for_someone_else() {
+    let mut call = live(true, &["Ana"]);
+    let mut long_ago = waiting(8, "Priya");
+    long_ago.since = std::time::Instant::now()
+        .checked_sub(crate::lobby_reminder::AFTER * 2)
+        .expect("this computer has been on for a minute");
+    call.lobby.push(long_ago);
+    call.lobby.push(waiting(9, "Sam"));
+    call.handover.removed_earlier = vec![9];
+    let mut page = Page::desktop();
+    page.show_call(call);
+    page.view().confirm_admit = Some(9);
+    page.click("Close");
+    page.expect_none("Still waiting");
+    assert_eq!(page.view().confirm_admit, Some(9));
 }
 
 #[test]
