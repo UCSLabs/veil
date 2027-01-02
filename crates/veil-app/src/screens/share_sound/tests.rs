@@ -58,7 +58,8 @@ fn the_strip_is_in_the_top_corner_at_the_end_of_the_line() {
         let found = drawn(&mut bench, picture(800.0, 450.0), Shown::Theirs(NORMAL));
         let mute = named(&found, "Shared sound").rect;
         let level = named(&found, "Share volume").rect;
-        assert!(mute.top() >= S3 && level.bottom() <= 60.0);
+        let strip = S3..=S3 + Form::Desktop.target() + 2.0 * S1;
+        assert!(strip.contains(&mute.top()) && strip.contains(&level.bottom()));
         assert_eq!(level.center().x > 400.0, !mirrored);
         assert_eq!(level.center().x > mute.center().x, !mirrored);
     }
@@ -101,6 +102,26 @@ fn the_button_mutes_and_keeps_the_volume() {
         };
         assert_eq!(changed, Some(muted));
     }
+}
+
+#[test]
+fn your_own_strip_changes_what_you_send_and_is_not_on_the_phone() {
+    let rect = picture(800.0, 450.0);
+    let mut bench = Bench::new(Form::Desktop, false);
+    let app = VeilApp::open(&bench.ctx, None, None, false);
+    let state = app.share.sound.state();
+    let found = bench.nodes(|ui| overlay(ui, rect, &app, Owner::You));
+    named(&found, SOUND_OFF);
+    state.pretend_on();
+    let found = bench.nodes(|ui| overlay(ui, rect, &app, Owner::You));
+    bench.click(named(&found, "Computer sound").rect.center());
+    bench.frame(|ui| overlay(ui, rect, &app, Owner::You));
+    assert!(state.muted());
+    assert_eq!(app.media.playback().share_level(0), NORMAL, "nothing you hear changes");
+
+    let mut phone = Bench::new(Form::Phone, false);
+    let found = phone.nodes(|ui| overlay(ui, rect, &app, Owner::You));
+    assert!(!has(&found, SOUND_OFF) && !has(&found, "Computer sound"));
 }
 
 /// The call's stage while Amara shares a screen, with sound if `sounding`.

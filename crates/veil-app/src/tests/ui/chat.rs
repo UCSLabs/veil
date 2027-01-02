@@ -2,7 +2,7 @@
 
 use std::time::Instant;
 
-use eframe::egui::{Event, Key, Modifiers, vec2};
+use eframe::egui::{Event, Key, Modifiers, PointerButton, vec2};
 
 use super::{Page, live};
 use crate::model::Action;
@@ -57,6 +57,31 @@ fn typing_and_enter_send_the_message_and_empty_the_box() {
     // The box keeps the cursor, so the next message needs no click.
     page.type_text("again");
     assert_eq!(page.view().draft, "again");
+}
+
+#[test]
+fn a_click_in_the_draft_puts_the_cursor_there() {
+    let mut page = chatting();
+    page.click("Type a message");
+    page.type_text("Ana");
+    let field = page.rect("Type a message");
+    page.click_at(field.left_center() + vec2(1.0, 0.0), PointerButton::Primary);
+    page.type_text("Hi ");
+    assert_eq!(page.view().draft, "Hi Ana");
+}
+
+#[test]
+fn two_messages_alike_from_an_older_veil_are_two_widgets() {
+    let mut page = Page::desktop();
+    let mut call = live(false, &["Ana", "Bo"]);
+    let now = Instant::now();
+    call.receive(1, "Ana".into(), None, "ok".into(), now);
+    call.receive(2, "Bo".into(), None, "ok".into(), now);
+    page.show_call(call);
+    page.view().panel = Some(Panel::Chat);
+    page.settle();
+    // egui paints a warning over widgets that share an id.
+    page.expect_none("ID");
 }
 
 #[test]

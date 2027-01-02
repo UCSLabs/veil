@@ -82,6 +82,24 @@ fn a_first_click_on_admit_is_forgotten_when_the_reminder_closes_or_they_leave() 
 }
 
 #[test]
+fn closing_the_reminder_keeps_the_first_click_for_someone_else() {
+    let mut call = live(true, &["Ana"]);
+    let mut long_ago = waiting(8, "Priya");
+    long_ago.since = std::time::Instant::now()
+        .checked_sub(crate::lobby_reminder::AFTER * 2)
+        .expect("this computer has been on for a minute");
+    call.lobby.push(long_ago);
+    call.lobby.push(waiting(9, "Sam"));
+    call.handover.removed_earlier = vec![9];
+    let mut page = Page::desktop();
+    page.show_call(call);
+    page.view().confirm_admit = Some(9);
+    page.click("Close");
+    page.expect_none("Still waiting");
+    assert_eq!(page.view().confirm_admit, Some(9));
+}
+
+#[test]
 fn a_guest_sees_no_lobby_and_no_remove() {
     let mut call = live(false, &["Ana", "Bo"]);
     call.lobby.push(waiting(8, "Priya"));
@@ -176,7 +194,8 @@ impl Page {
         }
     }
 
-    /// Draws all text `scale` times its normal size, as the text size setting does.
+    /// Draws all text `scale` times its normal size, as the text size setting does, from now
+    /// until the end of the test.
     pub fn larger_text(&mut self, scale: f32) {
         self.ctx.all_styles_mut(|style| {
             for font in style.text_styles.values_mut() {

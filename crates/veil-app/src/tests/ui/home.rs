@@ -70,24 +70,41 @@ fn next_start(folder: &Folder) -> (String, bool) {
 #[test]
 fn the_computers_name_for_you_is_asked_about_once() {
     let folder = Folder::new("home-first-run");
-    let mut page = Page::desktop_in(&folder);
-    page.app.named = false;
-    page.settle();
+    let computers = ["USERNAME", "USER"]
+        .iter()
+        .filter_map(|name| std::env::var(name).ok())
+        .find(|name| !name.trim().is_empty())
+        .expect("this computer has a name for you");
+    let mut page = Page::first_start_in(&folder);
     page.expect("Welcome to Veil");
-    page.expect("Jo");
+    assert_eq!(page.app.name, computers);
+    page.expect(&computers);
     page.expect_none("New call");
     page.click("Continue");
     page.expect("New call");
     drop(page);
-    assert_eq!(next_start(&folder), (String::from("Jo"), true));
+    assert_eq!(next_start(&folder), (computers, true));
+}
+
+#[test]
+fn clearing_the_name_to_retype_it_keeps_the_confirmed_one() {
+    let folder = Folder::new("home-cleared-name");
+    let mut page = Page::first_start_in(&folder);
+    page.app.name = String::from("Sam");
+    page.click("Continue");
+    drop(page);
+    let mut page = Page::first_start_in(&folder);
+    page.click("Edit name");
+    page.app.name.clear();
+    page.settle();
+    drop(page);
+    assert_eq!(next_start(&folder), (String::from("Sam"), true));
 }
 
 #[test]
 fn a_name_that_was_not_confirmed_is_asked_about_again() {
     let folder = Folder::new("home-not-confirmed");
-    let mut page = Page::desktop_in(&folder);
-    page.app.named = false;
-    page.settle();
+    let mut page = Page::first_start_in(&folder);
     page.type_text("e");
     drop(page);
     assert!(!next_start(&folder).1);
@@ -248,7 +265,8 @@ fn choosing_the_setup_in_use_tries_a_failed_save_again() {
     page.click("Check settings · Default · Internet + local");
     page.click("Default, Always here");
     assert_eq!(page.app.connection.problem, None);
-    page.expect("Default · Internet + local");
+    page.expect_none("Check settings");
+    page.centre("Default · Internet + local");
 }
 
 #[test]

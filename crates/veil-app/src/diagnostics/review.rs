@@ -117,7 +117,8 @@ impl Review {
                 crate::theme::WARN,
             );
         }
-        if self.call.is_some() && self.check.is_some() {
+        let both = self.call.is_some() && self.check.is_some();
+        if both {
             self.source(ui);
         }
         let Some(snapshot) = self.frozen.clone() else {
@@ -126,7 +127,6 @@ impl Review {
             text::muted(ui, SENDS_NOTHING, Type::Small);
             return;
         };
-        let both = self.call.is_some() && self.check.is_some();
         let around = AROUND_ROWS + if both { SOURCE_ROW } else { 0.0 };
         let height = ui.ctx().content_rect().height() - around;
         ScrollArea::vertical()
@@ -223,6 +223,7 @@ impl Review {
         if segmented(ui, "Connection report", &["Call", "Check"], &mut chosen) {
             self.selected_check = chosen == 1;
             self.include = Include::default();
+            self.preview_open = true;
             self.capture();
         }
     }

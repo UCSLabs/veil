@@ -287,7 +287,8 @@ thread of its own while blur is on, and nothing is sent anywhere to do it.
   65 points per side, or any number is missing, not finite or out of range. Only a file that
   loads is copied into Veil's folder (`luts/`), under a cleaned name; the original is not read
   again. Stored LUTs are not sent, not included in Connection reports, and only their count
-  is logged. Remove one from Effects.
+  is logged. Remove one from
+  Effects, or on the phone from the Filter list before you join.
 
 **Lobby alerts** (host, `veil-app/src/lobby_alert.rs`): when someone starts waiting in your
 lobby and Veil's window is not in front, the system shows a notification with the name they
@@ -315,7 +316,7 @@ on Linux):
   Secret Service keyring (GNOME Keyring or KWallet) on Linux, as an item named "Veil:
   protects your device key". A copy of the file on another computer gives nothing. Anyone
   who controls your signed-in account, or can unlock your keychain, can still use it.
-  "New device key" in Settings replaces it.
+  "New device key" in Settings on a computer replaces it. The phone has no such button yet.
 - `verified.keys`: the device keys you marked as verified, sealed the same way. Verified is
   a label for the host; it never lets anyone in.
 - On Linux without a Secret Service (some minimal desktops and headless sessions), or when
@@ -324,11 +325,11 @@ on Linux):
   item is deleted, the old files never open again: they are kept as `*.unreadable` and a new
   key is made. Changing to a desktop with a different keyring has the same effect.
   Sealing code: `crates/veil-app/src/keyseal.rs`.
-- The name you chose, Connection fields, Data use, device and effect preferences, LUTs, logs
-  and the update-check opt-out are saved in the same folder on every desktop system. They are not
-  sealed.
+- The name you chose, Connection fields, Data use, device and effect preferences, LUTs and the
+  update-check opt-out are saved in the same folder on every desktop system. They are not
+  sealed. Logs have a folder of their own on macOS and Linux, given below.
 - The first time, Veil fills in your computer's user name as a suggestion. It is not saved, and
-  no call can start with it, until you press Continue or start the demo.
+  no call can start with it, until you press Continue or Enter, or start the demo.
 - Veil never writes over a saved file it could not open. One that does not open for your
   user (or with your keychain's key) is kept as `*.unreadable` (then `.unreadable.2` and on); one that cannot be read at
   all, for example while it is locked, is left as it is, and that run's key or list is not
@@ -361,7 +362,7 @@ on Linux):
 - If a newer version is out, the home screen shows "Veil <version> is out" with a link to the
   release page. The link is built from the version number alone, never taken from GitHub's
   answer.
-- Turn off "Check for updates" in Settings and no request is made at all, now or on
+- Turn off "Check for updates" in Settings (on a computer) and no request is made at all, now or on
   later starts.
 
 **Installing an update** (desktop app, from 17/11/2026, `veil-app/src/update/apply.rs`):

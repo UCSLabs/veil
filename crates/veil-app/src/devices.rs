@@ -9,7 +9,7 @@
 //!   the picker then offers only the default.
 //! - Names and ids stay on this device; nothing about them is sent.
 //! - [`Watch`] reads on a worker thread, one at a time, so a slow driver never holds up the
-//!   interface or piles up threads.
+//!   interface. It gives up on a read that hangs, but only a few times, so threads never pile up.
 
 use std::sync::mpsc::{Receiver, TryRecvError, channel};
 use std::time::{Duration, Instant};
@@ -64,6 +64,11 @@ impl DeviceLists {
     }
 }
 
+/// How long a read may take before another one is started.
+const PATIENCE: Duration = Duration::from_secs(10);
+/// How many reads may hang. Each leaves a thread behind until its driver answers.
+const MOST_HUNG: u8 = 3;
+
 /// Reads the lists again every so often while they are on screen, for a device plugged in or
 /// pulled out.
 pub struct Watch {
@@ -72,7 +77,10 @@ pub struct Watch {
     pub(crate) load: fn() -> DeviceLists,
     /// When the lists came on screen, or were last read. `None` while they are off it.
     since: Option<Instant>,
-    reading: Option<Receiver<DeviceLists>>,
+    /// The read under way, and when it began.
+    reading: Option<(Instant, Receiver<DeviceLists>)>,
+    /// How many reads have hung.
+    hung: u8,
 }
 
 impl Default for Watch {
@@ -82,6 +90,7 @@ impl Default for Watch {
             load: DeviceLists::load,
             since: None,
             reading: None,
+            hung: 0,
         }
     }
 }
@@ -93,7 +102,15 @@ impl Watch {
             self.since = None;
             return None;
         }
-        let read = match self.reading.as_ref().map(Receiver::try_recv) {
+        let began = self.reading.as_ref().map(|(began, _)| *began);
+        let hangs = began.is_some_and(|began| began.elapsed() >= PATIENCE);
+        let answer = self.reading.as_ref().map(|(_, answer)| answer.try_recv());
+        let read = match answer {
+            Some(Err(TryRecvError::Empty)) if hangs && self.hung < MOST_HUNG => {
+                self.hung += 1;
+                self.reading = None;
+                None
+            }
             Some(Err(TryRecvError::Empty)) => return None,
             Some(Ok(lists)) => {
                 self.reading = None;
@@ -117,7 +134,7 @@ impl Watch {
             // Nobody waits for it: if the app has gone, the send fails and the thread ends. If it
             // cannot start, the next turn tries again.
             if worker.spawn(move || send.send(load())).is_ok() {
-                self.reading = Some(receive);
+                self.reading = Some((Instant::now(), receive));
             }
         }
         None
@@ -179,10 +196,27 @@ mod tests {
         let mut watch = watch(Duration::ZERO);
         assert!(watch.tick(true).is_none());
         let (send, receive) = channel();
-        watch.reading = Some(receive);
+        watch.reading = Some((Instant::now(), receive));
         assert!(watch.tick(false).is_none());
         assert!(send.send(one_microphone()).is_ok());
         watch.every = Duration::from_secs(3600);
         assert!(watch.tick(true).is_none(), "old by now");
+    }
+
+    #[test]
+    fn a_read_that_hangs_is_given_up_a_few_times_only() {
+        let long_ago = Instant::now().checked_sub(PATIENCE);
+        let long_ago = long_ago.unwrap_or_else(Instant::now);
+        let mut watch = watch(Duration::ZERO);
+        // Kept, so that the reads never end.
+        let mut senders = Vec::new();
+        for turn in 0..=MOST_HUNG {
+            let (send, receive) = channel();
+            senders.push(send);
+            watch.reading = Some((long_ago, receive));
+            let _ = watch.tick(true);
+            let began = watch.reading.as_ref().map(|(began, _)| *began);
+            assert_eq!(began != Some(long_ago), turn < MOST_HUNG, "turn {turn}");
+        }
     }
 }
