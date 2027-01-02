@@ -110,9 +110,12 @@ def compare(folder_a, folder_b, listed, platform=None):
     rows, details, problems = [], [], []
     names = sorted(found[0].keys() | found[1].keys())
     if platform:
-        # Every packaged file has its platform in its name; builder-*.txt files always count.
+        # The packages of PLATFORMS have their platform in their names; the Android one does not.
+        # builder-*.txt files always count.
         listed = [entry for entry in listed if f'-{platform}-' in entry['file']]
         names = [n for n in names if f'-{platform}-' in n or fnmatch(n, 'builder-*.txt')]
+        if not listed:
+            problems.append(f'no file is listed for {platform}, so nothing was compared')
     for entry in listed:
         if entry['repeatable'] and not any(fnmatch(name, entry['file']) for name in names):
             problems.append(f'{entry["file"]}: not built')

@@ -204,7 +204,7 @@ class Compare(Folder):
     def test_one_platform_can_be_compared_with_a_whole_release(self):
         listed = json.loads(compare_builds.LIST.read_text(encoding='utf-8'))
         linux = [e['file'].replace('*', '1') for e in listed if '-linux-' in e['file']]
-        self.assertEqual(len(linux), 5)
+        self.assertTrue(linux)
         for name in linux:
             self.write(f'a/{name}')
             self.write(f'b/{name}')
@@ -212,7 +212,10 @@ class Compare(Folder):
             self.write(f'b/{name}')
         a, b = self.root / 'a', self.root / 'b'
         rows, _, problems = compare_builds.compare(a, b, listed, 'linux')
-        self.assertEqual((len(rows), problems), (5, []))
+        self.assertEqual((len(rows), problems), (len(linux), []))
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(compare_builds.main(['--platform', 'linux', str(a), str(b)]), 0)
+            self.assertEqual(compare_builds.main([str(a), str(b)]), 1)
         self.assertTrue(compare_builds.compare(a, b, listed)[2])
         self.write(f'b/{linux[0]}', b'y')
         (b / linux[1]).unlink()
@@ -220,6 +223,12 @@ class Compare(Folder):
         for wrong in (['--platform'], ['--platform', 'lunix', str(a), str(b)]):
             with contextlib.redirect_stderr(io.StringIO()):
                 self.assertEqual(compare_builds.main(wrong), 2)
+
+    def test_a_platform_without_a_listed_file_is_a_problem(self):
+        for copy in 'ab':
+            self.write(f'{copy}/app.apk')
+        _, _, problems = compare_builds.compare(self.root / 'a', self.root / 'b', self.LISTED, 'android')
+        self.assertEqual(len(problems), 1)
 
     def test_the_differing_file_inside_an_archive_is_named(self):
         for copy, byte in (('a', b'1'), ('b', b'2')):
