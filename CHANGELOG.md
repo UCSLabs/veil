@@ -26,6 +26,10 @@ All notable changes to Veil. Dates are dd/mm/yyyy.
 
 ### Security
 
+- **Fewer copies of your device key in memory.** Calls now share one key instead of each making
+  their own copy, and it is wiped once nothing uses it. On Linux and macOS, the key that
+  seals your saved files is wiped when Veil closes its key store. Saved files are unchanged. The
+  encryption and keychain libraries still make copies that Veil cannot wipe.
 - zbus 6.12.0 and 5.19.3 for RUSTSEC-2026-0740 and RUSTSEC-2026-0752, and zvariant 5.15.2 for
   RUSTSEC-2026-0741 (Linux). Another program in the same desktop session could cut Veil's D-Bus
   connection or make Veil use a lot of memory (0740). Untrusted D-Bus data could use up memory or

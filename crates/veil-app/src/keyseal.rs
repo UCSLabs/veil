@@ -1,6 +1,6 @@
 //! Sealing the device key and verified list, so a copied file gives nothing.
 //!
-//! Purpose: one [`seal`] and [`unseal`] pair for every platform. Windows uses DPAPI and
+//! Purpose: one [`Sealer`] for every platform, owned by the key store it seals for. Windows uses DPAPI and
 //! Android the Keystore, both through `veil_media`. macOS and Linux have no per-user file
 //! sealing, so a random 32-byte wrapping key is kept in the OS keychain (Keychain on macOS,
 //! the Secret Service on Linux, which GNOME Keyring and KWallet provide) and each file is
@@ -14,8 +14,10 @@
 //!   none. An existing one is never replaced, so earlier files keep opening.
 //! - The file's label is bound as associated data, so the key file and the verified list
 //!   cannot be swapped for each other.
-//! - The wrapping key is kept in memory for the process, so saving the verified list does
-//!   not ask the keychain (or the person, through an unlock prompt) again.
+//! - A [`Sealer`] keeps the wrapping key in memory, so saving the verified list does not ask
+//!   the keychain (or the person, through an unlock prompt) again. Its copy is wiped when it is
+//!   dropped, and no other sealer is affected. The keychain libraries make copies of their own,
+//!   which Veil cannot reach.
 
 /// Why a sealed file did not open.
 #[derive(Debug, PartialEq, Eq)]
@@ -46,74 +48,118 @@ pub const WRONG_KEY: &str = if cfg!(windows) {
     "does not open on this device"
 };
 
-#[cfg(windows)]
-pub fn seal(bytes: &[u8], label: &[u8]) -> Result<Vec<u8>, String> {
-    veil_media::protect(bytes, label).map_err(|e| e.to_string())
+/// Seals and opens files for one key store. On macOS and Linux it holds the wrapping key once
+/// the keychain has given it, and dropping the sealer wipes it.
+#[derive(Default)]
+pub struct Sealer {
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
+    pub(crate) key: os::WrappingKey,
 }
 
 #[cfg(windows)]
-pub fn unseal(bytes: &[u8], label: &[u8]) -> Result<Vec<u8>, Unseal> {
-    veil_media::unprotect(bytes, label).map_err(|_| Unseal::WrongKey)
+impl Sealer {
+    pub fn seal(&mut self, bytes: &[u8], label: &[u8]) -> Result<Vec<u8>, String> {
+        veil_media::protect(bytes, label).map_err(|e| e.to_string())
+    }
+
+    pub fn unseal(&mut self, sealed: &[u8], label: &[u8]) -> Result<Vec<u8>, Unseal> {
+        veil_media::unprotect(sealed, label).map_err(|_| Unseal::WrongKey)
+    }
 }
 
 #[cfg(target_os = "android")]
-pub fn seal(bytes: &[u8], label: &[u8]) -> Result<Vec<u8>, String> {
-    veil_media::ffi::android::protect(bytes, label, true).map_err(|e| e.to_string())
-}
+impl Sealer {
+    pub fn seal(&mut self, bytes: &[u8], label: &[u8]) -> Result<Vec<u8>, String> {
+        veil_media::ffi::android::protect(bytes, label, true).map_err(|e| e.to_string())
+    }
 
-#[cfg(target_os = "android")]
-pub fn unseal(bytes: &[u8], label: &[u8]) -> Result<Vec<u8>, Unseal> {
-    veil_media::ffi::android::protect(bytes, label, false).map_err(|_| Unseal::WrongKey)
-}
-
-#[cfg(any(target_os = "linux", target_os = "macos"))]
-pub fn seal(bytes: &[u8], label: &[u8]) -> Result<Vec<u8>, String> {
-    let key = os::wrapping_key(true)?
-        .ok_or_else(|| String::from("the keychain did not keep the new key"))?;
-    wrap(&key, label, bytes)
+    pub fn unseal(&mut self, sealed: &[u8], label: &[u8]) -> Result<Vec<u8>, Unseal> {
+        veil_media::ffi::android::protect(sealed, label, false).map_err(|_| Unseal::WrongKey)
+    }
 }
 
 #[cfg(any(target_os = "linux", target_os = "macos"))]
-pub fn unseal(sealed: &[u8], label: &[u8]) -> Result<Vec<u8>, Unseal> {
-    match os::wrapping_key(false) {
-        Ok(Some(key)) => open(&key, label, sealed).ok_or(Unseal::WrongKey),
-        // A file sealed under a key this keychain no longer has never opens again.
-        Ok(None) => Err(Unseal::WrongKey),
-        Err(e) => Err(Unseal::Unavailable(e)),
+impl Sealer {
+    pub fn seal(&mut self, bytes: &[u8], label: &[u8]) -> Result<Vec<u8>, String> {
+        let key = self
+            .key
+            .get(true)?
+            .ok_or_else(|| String::from("the keychain did not keep the new key"))?;
+        wrap(key, label, bytes)
+    }
+
+    pub fn unseal(&mut self, sealed: &[u8], label: &[u8]) -> Result<Vec<u8>, Unseal> {
+        match self.key.get(false) {
+            Ok(Some(key)) => open(key, label, sealed).ok_or(Unseal::WrongKey),
+            // A file sealed under a key this keychain no longer has never opens again.
+            Ok(None) => Err(Unseal::WrongKey),
+            Err(e) => Err(Unseal::Unavailable(e)),
+        }
     }
 }
 
 // Never called: `CAN_SEAL` is false, so no key folder is given (keystore::key_dir).
 #[cfg(not(any(windows, target_os = "android", target_os = "linux", target_os = "macos")))]
-pub fn seal(_: &[u8], _: &[u8]) -> Result<Vec<u8>, String> {
-    Err(String::from("saving keys is not built for this system"))
-}
+impl Sealer {
+    pub fn seal(&mut self, _: &[u8], _: &[u8]) -> Result<Vec<u8>, String> {
+        Err(String::from("saving keys is not built for this system"))
+    }
 
-#[cfg(not(any(windows, target_os = "android", target_os = "linux", target_os = "macos")))]
-pub fn unseal(_: &[u8], _: &[u8]) -> Result<Vec<u8>, Unseal> {
-    Err(Unseal::WrongKey)
+    pub fn unseal(&mut self, _: &[u8], _: &[u8]) -> Result<Vec<u8>, Unseal> {
+        Err(Unseal::WrongKey)
+    }
 }
 
 /// The keychain entry that holds the wrapping key.
 #[cfg(any(target_os = "linux", target_os = "macos"))]
-mod os {
-    use std::sync::{Arc, Mutex, PoisonError};
+pub(crate) mod os {
+    use std::sync::Arc;
 
     use keyring_core::{CredentialStore, Entry, Error};
-    use zeroize::Zeroize;
+    use zeroize::Zeroizing;
 
     const SERVICE: &str = "Veil";
     const ACCOUNT: &str = "file-sealing-key-v1";
 
-    /// What the keychain said this run: its key, or why it could not be used.
-    enum Cached {
-        Key([u8; 32]),
-        Failed(String),
+    /// The wrapping key, wiped when it is dropped. On the heap, so moving it leaves no copy behind.
+    type Key = Arc<Zeroizing<[u8; 32]>>;
+
+    /// The wrapping key of one sealer, asked for on first use.
+    pub(crate) struct WrappingKey {
+        entry: Box<dyn Fn() -> Result<Entry, Error> + Send>,
+        /// What the keychain said: its key, or why it could not be used. A failure is kept as
+        /// long as the sealer, so a refused unlock is asked once, not once per file. "No key"
+        /// is not kept, because a later save may still make one.
+        said: Option<Result<Key, String>>,
     }
 
-    // shortcut: the cached key is a plain array that lives until the process ends, like the
-    // device key it protects. Wipe it on exit if Veil ever keeps running after sign-out.
-    static CACHE: Mutex<Option<Cached>> = Mutex::new(None);
+    impl Default for WrappingKey {
+        fn default() -> Self {
+            Self {
+                entry: Box::new(entry),
+                said: None,
+            }
+        }
+    }
+
+    impl WrappingKey {
+        /// The wrapping key, or `None` when the keychain has none. With `create`, a missing
+        /// key is made and stored first. Any other keychain failure is an error, never a new
+        /// key.
+        pub(super) fn get(&mut self, create: bool) -> Result<Option<&[u8; 32]>, String> {
+            if self.said.is_none() {
+                self.said = (self.entry)()
+                    .map_err(|e| unavailable(&e))
+                    .and_then(|entry| ask(&entry, create))
+                    .transpose();
+            }
+            match &self.said {
+                Some(Ok(key)) => Ok(Some(key)),
+                Some(Err(why)) => Err(why.clone()),
+                None => Ok(None),
+            }
+        }
+    }
 
     #[cfg(target_os = "linux")]
     fn entry() -> Result<Entry, Error> {
@@ -128,58 +174,37 @@ mod os {
         Entry::new_in_store(&store, SERVICE, ACCOUNT)
     }
 
-    /// The wrapping key, or `None` when the keychain has none. With `create`, a missing
-    /// key is made and stored first. Any other keychain failure is an error, never a new key.
-    ///
-    /// A failure is kept for the rest of the run, so a refused unlock is asked once, not once
-    /// per file.
-    pub(super) fn wrapping_key(create: bool) -> Result<Option<[u8; 32]>, String> {
-        let mut cache = CACHE.lock().unwrap_or_else(PoisonError::into_inner);
-        match &*cache {
-            Some(Cached::Key(key)) => return Ok(Some(*key)),
-            Some(Cached::Failed(why)) => return Err(why.clone()),
-            None => {}
-        }
-        match ask(create) {
-            Ok(Some(key)) => {
-                *cache = Some(Cached::Key(key));
-                Ok(Some(key))
-            }
-            // Not cached: a later save may still make the key.
-            Ok(None) => Ok(None),
-            Err(why) => {
-                *cache = Some(Cached::Failed(why.clone()));
-                Err(why)
-            }
-        }
-    }
-
-    fn ask(create: bool) -> Result<Option<[u8; 32]>, String> {
-        let entry = entry().map_err(|e| unavailable(&e))?;
-        match read(&entry) {
+    fn ask(entry: &Entry, create: bool) -> Result<Option<Key>, String> {
+        match read(entry) {
             Err(Error::NoEntry) if create => {}
             Err(Error::NoEntry) => return Ok(None),
             other => return other.map(Some).map_err(|e| unavailable(&e)),
         }
-        let mut key = [0u8; 32];
-        getrandom::fill(&mut key).map_err(|e| e.to_string())?;
-        entry.set_secret(&key).map_err(|e| unavailable(&e))?;
-        key.zeroize();
+        // Wiped on drop, so also when the keychain refuses it.
+        let mut key = Zeroizing::new([0u8; 32]);
+        getrandom::fill(key.as_mut()).map_err(|e| e.to_string())?;
+        entry
+            .set_secret(key.as_ref())
+            .map_err(|e| unavailable(&e))?;
+        drop(key);
         // Read back rather than trust our own copy: another Veil starting at the same moment
         // may have stored its key last, and both must seal with the one the keychain keeps.
-        read(&entry).map(Some).map_err(|e| unavailable(&e))
+        read(entry).map(Some).map_err(|e| unavailable(&e))
     }
 
-    fn read(entry: &Entry) -> Result<[u8; 32], Error> {
-        let mut bytes = entry.get_secret()?;
-        let key = <[u8; 32]>::try_from(bytes.as_slice());
-        bytes.zeroize();
-        key.map_err(|_| {
-            Error::Invalid(
+    fn read(entry: &Entry) -> Result<Key, Error> {
+        let bytes = Zeroizing::new(entry.get_secret()?);
+        // Filled in place: moving a filled key into the `Arc` would leave a copy on the stack.
+        let mut key: Key = Arc::new(Zeroizing::new([0u8; 32]));
+        if bytes.len() != key.len() {
+            return Err(Error::Invalid(
                 String::from("secret"),
                 String::from("the keychain entry for Veil has the wrong length"),
-            )
-        })
+            ));
+        }
+        // Nothing else holds this `Arc` yet, so `make_mut` does not clone.
+        Arc::make_mut(&mut key).copy_from_slice(&bytes);
+        Ok(key)
     }
 
     fn unavailable(e: &Error) -> String {
@@ -189,6 +214,121 @@ mod os {
             "the keyring (Secret Service)"
         };
         format!("{store} could not be used: {e}")
+    }
+
+    /// A keychain that lives as long as the test, for this module and the key store's tests.
+    #[cfg(test)]
+    #[allow(clippy::unwrap_used)]
+    pub(crate) mod fake {
+        use std::sync::Weak;
+        use std::sync::atomic::{AtomicUsize, Ordering};
+
+        use keyring_core::mock;
+
+        use super::*;
+        use crate::keyseal::Sealer;
+
+        pub(crate) struct Keychain {
+            store: Arc<CredentialStore>,
+            asked: Arc<AtomicUsize>,
+        }
+
+        impl Keychain {
+            pub(crate) fn new() -> Self {
+                Self {
+                    store: mock::Store::new().unwrap(),
+                    asked: Arc::default(),
+                }
+            }
+
+            pub(crate) fn entry(&self) -> Entry {
+                Entry::new_in_store(&self.store, SERVICE, ACCOUNT).unwrap()
+            }
+
+            /// How often a sealer went to the keychain.
+            pub(crate) fn asked(&self) -> usize {
+                self.asked.load(Ordering::Relaxed)
+            }
+
+            pub(crate) fn sealer(&self) -> Sealer {
+                let (store, asked) = (Arc::clone(&self.store), Arc::clone(&self.asked));
+                Sealer {
+                    key: WrappingKey {
+                        entry: Box::new(move || {
+                            asked.fetch_add(1, Ordering::Relaxed);
+                            Entry::new_in_store(&store, SERVICE, ACCOUNT)
+                        }),
+                        said: None,
+                    },
+                }
+            }
+        }
+
+        impl Sealer {
+            /// Upgrades for as long as this sealer's wrapping key is in memory.
+            pub(crate) fn watch_key(&self) -> Weak<Zeroizing<[u8; 32]>> {
+                Arc::downgrade(self.key.said.as_ref().unwrap().as_ref().unwrap())
+            }
+        }
+    }
+
+    #[cfg(test)]
+    #[allow(clippy::unwrap_used)]
+    mod tests {
+        use super::fake::Keychain;
+        use super::*;
+        use crate::keyseal::{Sealer, Unseal};
+
+        #[test]
+        fn dropping_a_sealer_drops_its_key_and_no_other() {
+            let keychain = Keychain::new();
+            let (mut a, mut b) = (keychain.sealer(), keychain.sealer());
+            let sealed = a.seal(b"secret", b"device").unwrap();
+            assert_eq!(b.unseal(&sealed, b"device").unwrap(), b"secret");
+            assert_eq!(keychain.asked(), 2, "each asks once");
+
+            let (of_a, of_b) = (a.watch_key(), b.watch_key());
+            drop(a);
+            assert!(of_a.upgrade().is_none(), "dropped, and so wiped");
+            assert!(of_b.upgrade().is_some());
+            assert_eq!(b.unseal(&sealed, b"device").unwrap(), b"secret");
+            assert_eq!(keychain.asked(), 2, "still has its key");
+        }
+
+        #[test]
+        fn a_failure_is_asked_about_once() {
+            let keychain = Keychain::new();
+            keychain.entry().set_secret(b"short").unwrap();
+            let mut sealer: Sealer = keychain.sealer();
+            let why = sealer.seal(b"secret", b"device").unwrap_err();
+            assert_eq!(sealer.unseal(b"any", b"device"), Err(Unseal::Unavailable(why)));
+            assert_eq!(keychain.asked(), 1);
+        }
+
+        #[test]
+        fn a_missing_key_is_made_only_when_sealing_and_never_replaced() {
+            let entry = Keychain::new().entry();
+            assert!(ask(&entry, false).unwrap().is_none());
+            let made = ask(&entry, true).unwrap().unwrap();
+            assert_ne!(**made, [0; 32]);
+            assert_eq!(ask(&entry, true).unwrap().unwrap(), made);
+        }
+
+        #[test]
+        fn a_missing_key_is_not_remembered_as_missing() {
+            let keychain = Keychain::new();
+            let mut sealer = keychain.sealer();
+            assert_eq!(sealer.unseal(b"any", b"device"), Err(Unseal::WrongKey));
+            assert!(sealer.seal(b"secret", b"device").is_ok());
+        }
+
+        #[test]
+        fn an_entry_of_the_wrong_length_is_an_error_not_a_new_key() {
+            let entry = Keychain::new().entry();
+            entry.set_secret(b"short").unwrap();
+            assert!(ask(&entry, true).is_err());
+            assert_eq!(entry.get_secret().unwrap(), b"short");
+        }
     }
 }
 

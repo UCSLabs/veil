@@ -47,7 +47,8 @@ epaint = { version = "0.38", default-features = false, features = ["color_fonts"
 qrcodegen = "1.8.0"
 # Sealing the device key file on macOS and Linux (src/keystore/seal_os.rs), with a wrapping
 # key held by the OS keychain. Same versions as veil-security; tested on every platform.
-chacha20poly1305 = "0.11.0"
+# `zeroize` wipes the cipher's own copy of that key.
+chacha20poly1305 = { version = "0.11.0", features = ["zeroize"] }
 getrandom = { version = "0.4.3", features = ["sys_rng"] }
 
 # The OS keychain that holds that wrapping key: Keychain on macOS, the Secret Service
