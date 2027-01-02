@@ -12,6 +12,7 @@ use eframe::egui::{Response, Role, Sense, Stroke, Ui, WidgetInfo, vec2};
 
 use crate::icons::Icon;
 use crate::parts::chip::Meaning;
+use crate::parts::hint;
 use crate::parts::layout::{Lane, paint_tick};
 use crate::parts::text::{self, Place};
 use crate::theme::{LINE, MUTED, S1, S2, S3, S4, S5, TEXT, Type};
@@ -24,7 +25,7 @@ pub(crate) fn status_row(
     mark: Option<Meaning>,
     label: &str,
     answer: &str,
-    hint: &str,
+    why: &str,
 ) -> Response {
     let width = ui.available_width();
     let room = (width - 2.0 * S5 - MARK - S3).max(1.0);
@@ -73,9 +74,9 @@ pub(crate) fn status_row(
             text::paint(ui, bottom, below, Place::Start, MUTED);
         }
     }
-    if hint.is_empty() {
+    if why.is_empty() {
         response
     } else {
-        response.on_hover_text(hint)
+        hint::on(response, why)
     }
 }
