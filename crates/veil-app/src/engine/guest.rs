@@ -544,8 +544,13 @@ async fn on_event(
         MemberEvent::Keys(keys) => session.on_keys(keys),
         MemberEvent::Routes(routes) => {
             let evidence = session.evidence();
+            let linking = async {
+                #[cfg(test)]
+                evidence.link_gate.pass().await;
+                session.on_routes(routes).await;
+            };
             let result = link_up(
-                session.on_routes(routes),
+                linking,
                 events,
                 commands,
                 held,

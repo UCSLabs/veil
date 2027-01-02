@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """Compare two builds of the same commit, file by file, and say where they differ.
 
-  compare_builds.py FOLDER_A FOLDER_B
+  compare_builds.py [--platform linux|windows|macos] FOLDER_A FOLDER_B
 
 packaging/repeatable.json lists every file a build makes and whether it is documented as
 repeatable (docs/RELEASING.md, "Repeatable builds"). The exit code is 1 when a repeatable file
 is missing or differs, or when a file is not in the list. Other differences are only shown.
 `builder-*.txt` files describe the two computers; they are shown when they differ.
+`--platform` looks only at that platform's files, so one rebuild can be compared with a whole
+release.
 Standard library only.
 """
 from fnmatch import fnmatch
@@ -21,6 +23,7 @@ import zipfile
 
 LIST = Path(__file__).resolve().parents[1] / 'packaging/repeatable.json'
 RUNS_SHOWN = 8
+PLATFORMS = ('linux', 'windows', 'macos')
 
 
 def sha256(data):
@@ -101,11 +104,15 @@ def explain(a, b):
     return lines or ['the files inside are the same; only the packing differs'] + byte_diff(a, b)
 
 
-def compare(folder_a, folder_b, listed):
-    """(table rows, detail lines, problems) for two folders of built files."""
+def compare(folder_a, folder_b, listed, platform=None):
+    """(table rows, detail lines, problems) for two folders of built files, or for one platform's."""
     found = [{p.name: p for p in folder.iterdir() if p.is_file()} for folder in (folder_a, folder_b)]
     rows, details, problems = [], [], []
     names = sorted(found[0].keys() | found[1].keys())
+    if platform:
+        # Every packaged file has its platform in its name; builder-*.txt files always count.
+        listed = [entry for entry in listed if f'-{platform}-' in entry['file']]
+        names = [n for n in names if f'-{platform}-' in n or fnmatch(n, 'builder-*.txt')]
     for entry in listed:
         if entry['repeatable'] and not any(fnmatch(name, entry['file']) for name in names):
             problems.append(f'{entry["file"]}: not built')
@@ -135,11 +142,14 @@ def compare(folder_a, folder_b, listed):
 
 
 def main(args):
-    if len(args) != 2:
+    platform = None
+    if args[:1] == ['--platform']:
+        platform, args = (args[1] if len(args) > 1 else ''), args[2:]
+    if len(args) != 2 or platform not in (None, *PLATFORMS):
         print(__doc__, file=sys.stderr)
         return 2
     listed = json.loads(LIST.read_text(encoding='utf-8'))
-    rows, details, problems = compare(Path(args[0]), Path(args[1]), listed)
+    rows, details, problems = compare(Path(args[0]), Path(args[1]), listed, platform)
     for name, result, *hashes in rows:
         print(f'{result:<26} {name}')
         for label, value in zip('ab', filter(None, hashes)):
@@ -155,7 +165,8 @@ def main(args):
     for problem in problems:
         print(prefix + problem)
     if not problems:
-        print('Every file documented as repeatable is the same in both builds.')
+        which = f'{platform} file' if platform else 'file'
+        print(f'Every {which} documented as repeatable is the same in both builds.')
     return 1 if problems else 0
 
 

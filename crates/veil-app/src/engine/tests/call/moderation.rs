@@ -1,6 +1,10 @@
 //! What moderators may do, carried out by the host.
 
+use std::sync::atomic::Ordering;
+
 use super::*;
+use crate::engine::view::Knocker;
+use crate::media::lock;
 
 /// A call with Hana hosting, Gil, and Ana, everyone knowing the others' names.
 async fn three() -> (Side, Side, Side) {
@@ -45,6 +49,58 @@ async fn a_moderator_mutes_and_removes_through_the_host() {
     gil.engine.act(Action::Remove(id));
     assert_eq!(ana.until_ended().await, "The host removed you from the call.");
     host.until("two people", |c| c.participants.len() == 2).await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_moderators_clicks_during_a_link_up_are_carried_out_after_it() {
+    let (mut host, mut gil, mut ana) = three().await;
+    make_moderator(&mut host, &mut gil, "Gil").await;
+    let (hana, ana_id) = (gil.id_of("Hana").await, gil.id_of("Ana").await);
+    let used = host.call.invite_full.clone();
+    let _priya = Side::guest("Priya", &host, meshed());
+    host.until("Priya", |c| c.lobby.len() == 1 && c.invite_full != used).await;
+    let priya = host.call.lobby[0].id;
+    let _bo = Side::guest("Bo", &host, meshed());
+    gil.until("both in the lobby", |c| c.lobby.len() == 2).await;
+    host.until("both in the lobby", |c| c.lobby.len() == 2).await;
+    // Ids differ on each side, and a lobby row is not named yet, so Bo is found by device.
+    let knocker = |side: &Side, of: &dyn Fn(&Knocker) -> bool| {
+        lock(&side.engine.shared.view).lobby.iter().find(|k| of(k)).cloned().expect("waiting")
+    };
+    let waiting = knocker(&host, &|k| k.id != priya);
+    let bo = knocker(&gil, &|k| k.device == waiting.device).id;
+
+    // Gil has to link up with Priya, and is kept there.
+    let shared = gil.engine.shared.clone();
+    let closed = shared.link_gate.closed.lock().await;
+    host.engine.act(Action::Admit(priya));
+    gil.until("the link-up", |_| shared.link_gate.waiting.load(Ordering::SeqCst)).await;
+    // The link-up answers Stay at once, so the question closing shows that it took in every
+    // click before it.
+    shared.update(|view| view.handover.relay_ask = Some("Hana".into()));
+    for click in [
+        Action::Admit(bo),
+        Action::Mute(hana),
+        Action::Remove(ana_id),
+        Action::RelayChange(true),
+    ] {
+        gil.engine.act(click);
+    }
+    gil.until("the clicks taken in", |c| c.handover.relay_ask.is_none()).await;
+    assert!(gil.call.lobby.iter().all(|w| w.id != bo), "the row goes at once");
+    assert!(gil.call.handover.notice.is_none(), "nobody to choose yet");
+
+    drop(closed);
+    gil.until("Bo back, with the reason", |c| {
+        c.lobby.iter().any(|w| w.id == bo) && c.handover.notice.is_some()
+    })
+    .await;
+    host.until("the mute", |c| c.mute_asked.as_deref() == Some("Gil")).await;
+    assert_eq!(ana.until_ended().await, "The host removed you from the call.");
+    host.until("Bo still waiting", |c| {
+        c.participants.len() == 3 && c.lobby.len() == 1 && c.lobby[0].id == waiting.id
+    })
+    .await;
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

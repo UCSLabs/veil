@@ -138,13 +138,16 @@ Use Ubuntu 24.04 with Rust from [rustup](https://rustup.rs), and a folder withou
 name. Check out the tag, then:
 
 ```bash
+export RUSTFLAGS="-D warnings"   # as release.yml has it: a build script can act on this flag
 packaging/linux/install-build-deps.sh ~/veil-tools   # prints two settings: export them
 packaging/linux/package.sh
 (cd dist && sha256sum *)
 ```
 
 Compare the result with the `SHA256SUMS.txt` of the release, or of the draft before you publish
-it. To see where two builds differ, run `python3 tools/compare_builds.py folder-a folder-b`.
+it. To see where two Linux builds differ, run
+`python3 tools/compare_builds.py --platform linux folder-a folder-b`. Without `--platform`, it expects
+the files of every platform.
 
 Known limits, any of which can make an honest rebuild differ:
 

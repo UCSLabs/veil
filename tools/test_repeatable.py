@@ -1,4 +1,6 @@
 """Tests for repeatable.py and compare_builds.py: python -m unittest discover -s tools -p "test_repeatable.py" """
+import contextlib
+import io
 import json
 import os
 from pathlib import Path
@@ -198,6 +200,26 @@ class Compare(Folder):
         self.assertEqual([p.split(':')[0] for p in self.compare()[2]], ['veil-*.deb', 'other'])
         self.write('a/veil-1.deb')
         self.assertIn('  built once only', self.compare()[1])
+
+    def test_one_platform_can_be_compared_with_a_whole_release(self):
+        listed = json.loads(compare_builds.LIST.read_text(encoding='utf-8'))
+        linux = [e['file'].replace('*', '1') for e in listed if '-linux-' in e['file']]
+        self.assertEqual(len(linux), 5)
+        for name in linux:
+            self.write(f'a/{name}')
+            self.write(f'b/{name}')
+        for name in ('SHA256SUMS.txt', 'veil-1-windows-x64.msi'):
+            self.write(f'b/{name}')
+        a, b = self.root / 'a', self.root / 'b'
+        rows, _, problems = compare_builds.compare(a, b, listed, 'linux')
+        self.assertEqual((len(rows), problems), (5, []))
+        self.assertTrue(compare_builds.compare(a, b, listed)[2])
+        self.write(f'b/{linux[0]}', b'y')
+        (b / linux[1]).unlink()
+        self.assertEqual(len(compare_builds.compare(a, b, listed, 'linux')[2]), 2)
+        for wrong in (['--platform'], ['--platform', 'lunix', str(a), str(b)]):
+            with contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(compare_builds.main(wrong), 2)
 
     def test_the_differing_file_inside_an_archive_is_named(self):
         for copy, byte in (('a', b'1'), ('b', b'2')):
