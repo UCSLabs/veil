@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Key packages from an approved joiner that are validly signed but harmful to the host.
 //!
 //! The editor takes a key package apart (RFC 9420 section 10), changes it and signs it again with

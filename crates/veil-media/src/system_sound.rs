@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Computer sound for a screen share: what the computer is playing, without Veil's own call.
 //!
 //! Purpose: [`SystemSound`] reads what this computer plays, one frame of

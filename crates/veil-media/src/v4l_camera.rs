@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Camera capture on Linux through Video4Linux2, with the `v4l` crate.
 //!
 //! Purpose: the same shape as the Windows `MfCamera`: open a camera by id in the mode that

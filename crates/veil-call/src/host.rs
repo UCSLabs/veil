@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! The host's session: lobby admission and epoch changes over real links.
 //!
 //! One actor task owns the [`Group`] and [`Lobby`]. Each joiner's link runs two tasks: a reader

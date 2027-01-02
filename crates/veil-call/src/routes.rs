@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Turns a `veil-topology` plan into the media links one participant needs.
 //!
 //! Purpose: the planner speaks in [`NodeId`]s. A [`Directory`] maps each id to a member's

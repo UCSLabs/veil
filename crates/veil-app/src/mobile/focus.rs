@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! The phone's Focus stage, in the FaceTime manner: the speaker fills the stage edge to
 //! edge, your own picture floats small in the bottom-right corner, and everyone else sits
 //! in a row of small tiles along the bottom.

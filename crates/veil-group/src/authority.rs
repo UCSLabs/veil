@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Who may commit: the call's host, named in the MLS group context (ADR 0010).
 //!
 //! Purpose: a persistent call names its host in a Veil group context extension,

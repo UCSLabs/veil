@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Android Camera2 and Keystore bridge. Java owns each native camera resource; Rust only
 //! receives bounded, copied NV12 frames. Local JNI references stay in their attachment scope.
 #![allow(unsafe_code)]

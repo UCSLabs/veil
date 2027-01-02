@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Framed messages on a reliable QUIC stream: the call's [`Control`] messages, and any other
 //! protocol that rides a link (for example rendezvous).
 //!

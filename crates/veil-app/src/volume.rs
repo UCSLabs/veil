@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Microphone and speaker volume, and which speaker plays the call.
 //!
 //! Purpose: [`Playback`] is shared by the interface (pre-join and in-call device pickers) and

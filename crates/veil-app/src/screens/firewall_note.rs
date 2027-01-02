@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! For a host: whether this computer's firewall lets guests in, and what to do about it.
 //!
 //! Purpose: one note for the pre-join screen and the call's People panel. Windows gets an

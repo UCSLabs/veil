@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! The forwarder role: receive each member's stream once, send it to everyone else in the room.
 //!
 //! Any node can run [`ForwarderServer`]: a participant with good upload, a self-hosted box or an

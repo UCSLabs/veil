@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! A node started from configuration serves its roles on localhost.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 

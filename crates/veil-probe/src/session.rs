@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! One participant's probe: applies keys and routes as the call sends them, pings every other
 //! member once a second on both channels, answers their pings and reports what came back.
 //!

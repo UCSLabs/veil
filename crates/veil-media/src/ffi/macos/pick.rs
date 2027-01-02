@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! The macOS open panel (`NSOpenPanel`), for importing a LUT. Part of the macOS `ffi` module;
 //! the same rules apply (see `mod.rs`).
 //!

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! The effects controls shared by the call bar's Effects menu, the pre-join screen and the
 //! phone layout: the colour look (built-in Filters and imported LUTs), importing and removing
 //! a LUT, and a Strength slider for the look and for Background blur.

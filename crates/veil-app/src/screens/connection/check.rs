@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! On-demand connection checks. No call, registration, router mapping or saved identity.
 //! Saved Local only remains a restriction until the person saves a different policy.
 

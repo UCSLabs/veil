@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Proof of the address a member is dialled at.
 //!
 //! The server tells peers to dial a member at an address the member has proven, never one it

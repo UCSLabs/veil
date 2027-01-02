@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Phone sound for an Android screen share, through `AudioPlaybackCapture` (SHARE-02).
 //!
 //! Purpose: [`PhoneSound`] captures what other apps play while the screen share's

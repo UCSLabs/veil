@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Embeds `macos/Info.plist` in the macOS executable, and version information in the
 //! Windows one.
 //!

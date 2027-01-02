@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Receiving video frames, several at once.
 //!
 //! Purpose: each sealed frame arrives on its own QUIC stream ([`Link::send_frame`]).

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! The dyadic temporal pattern: which frame-rate step each picture belongs to.
 //!
 //! Purpose: with `levels` temporal levels, every `2^(levels - 1)`th picture is temporal layer

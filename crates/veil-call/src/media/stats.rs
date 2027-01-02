@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Live numbers about each media link, for the app's call stats.
 //!
 //! Purpose: [`MediaSession::link_stats`] reads QUIC's own counters for every link (round trip,

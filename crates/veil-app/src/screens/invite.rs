@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! The host's invite link on screen: the card on an empty stage, how long the link works, and
 //! the choice to keep links working until the call ends.
 //!

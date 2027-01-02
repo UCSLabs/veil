@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Face framing: where each person's head sits in their picture, so a tile that crops its
 //! picture to fill (the phone's Focus stage, the desktop Focus strip) keeps them in view.
 //!

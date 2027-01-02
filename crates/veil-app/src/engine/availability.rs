@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! A member's coarse availability report for a persistent call's host (ADR 0010 §6).
 //!
 //! Purpose: turn this device's own link rows into the few coarse numbers the host ranks

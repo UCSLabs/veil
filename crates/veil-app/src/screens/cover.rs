@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Tiles that fill their space and crop the picture to it, framed on the person's head
 //! (`crate::framing`). Used by the phone's Focus stage and the desktop Focus strip.
 //!

@@ -84,6 +84,17 @@ the [Rust style guide](https://doc.rust-lang.org/style-guide/), formatted with `
 yet enforced in CI, see #140). Clippy enforces the rest: CI runs it on all targets with
 `-D warnings`. Python tools follow [PEP 8](https://peps.python.org/pep-0008/) (not checked).
 
+Every source file starts with a copyright line and a licence line:
+
+```rust
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+```
+
+The year is the one the file is created in, and it never changes. Use the file's own comment
+style. Code that is not ours keeps the header it came with. [AGENTS.md](AGENTS.md), "Copyright
+and licence header", has the full rule (not yet checked in CI, see #144).
+
 ## Writing style
 
 Docs and interface text use plain English: short sentences, one idea each, UK spelling. Say

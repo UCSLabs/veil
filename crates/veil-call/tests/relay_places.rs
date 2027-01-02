@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Relay sessions nobody uses must not lock relayed guests out of a call. Real rendezvous,
 //! host and guests on localhost; the invite holder speaks to the rendezvous directly, and
 //! never knocks or dials.

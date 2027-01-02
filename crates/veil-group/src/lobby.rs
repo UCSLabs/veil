@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! The host's lobby: checks invite tokens, waits for the host's decision, then hands approved
 //! joiners to the group.
 //!

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! The media side of a call, shared by host and guest: keys in, sealed media out and in.
 //!
 //! Purpose: [`Session`] holds the current epoch's frame sender and a [`KeyRing`] for

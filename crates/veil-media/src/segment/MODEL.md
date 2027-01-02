@@ -11,7 +11,8 @@
 
 - `weights.bin`: the model's weights, repacked for the Rust network, fp16.
   SHA-256 `aafbc18409206308925f21703011617ce407067dd195bb69e4594c271b409228`.
-- `netdef.rs`: the op list and buffer sizes. Generated; do not edit.
+- `netdef.rs`: the op list and buffer sizes. Generated; do not edit. Its SPDX line is the model's
+  licence, Apache-2.0, not Veil's.
 - `parity_logits.bin`: onnxruntime's pre-sigmoid output on a fixed synthetic picture, every third
   row and column, f32. The test in `tests.rs` compares against it (limit 1e-3).
 

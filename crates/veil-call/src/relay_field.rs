@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! The invite's relay field: one rendezvous node, reachable at one or more addresses.
 //!
 //! Purpose: a host that runs its own rendezvous behind a router gives it at two addresses:

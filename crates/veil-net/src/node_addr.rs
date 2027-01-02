@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! A node's address with its key: `<base64url key>@<ip>:<port>`.
 //!
 //! Every dial must name the key it expects, so an address alone is never enough to reach a

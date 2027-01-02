@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Imported colour looks: `.cube` 3D LUT files as camera effects.
 //!
 //! Purpose: [`load`] reads an untrusted `.cube` file ([`cube`]) and pre-computes it into a

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Tests for the segmentation network: weights hash, parity with onnxruntime, API contract.
 //!
 //! Purpose: show the hand-written network computes what the published model computes.

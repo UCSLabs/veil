@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! A bandwidth cap per relay session, so one member cannot use the relay without limit.
 //!
 //! Purpose: each member's link keeps one [`Bucket`] per relay session it sends on, shared by

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! A call's moderation as the interface sees it: who moderates, and asking someone to mute.
 //!
 //! Purpose: the host names moderators, who can admit, decline, remove and mute like the host

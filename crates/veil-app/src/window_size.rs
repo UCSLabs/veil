@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! The window's opening size: the same share of the screen on every monitor.
 //!
 //! Purpose: on a 2560 x 1440 screen at 100% scaling, Veil opens 1613 x 1045 (the size chosen

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Passing members' media on: video frames within each receiver's budget, audio as
 //! datagrams, and sealed app messages. Nothing here reads a frame's content; the forwarder
 //! only sees each frame's layer, to honour subscriptions.

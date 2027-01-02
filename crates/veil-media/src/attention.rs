@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Notifications that get your attention while Veil is in the background, under one set of
 //! names on every platform.
 //!

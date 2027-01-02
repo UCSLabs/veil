@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! The diagnostics surface preserves authenticated refusal separately from reachability.
 #![allow(clippy::expect_used)]
 

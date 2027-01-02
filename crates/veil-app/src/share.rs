@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Sharing your screen: the capture threads behind the Share button.
 //!
 //! Purpose: keeps the picker's list and thumbnails fresh, keeps a preview of the source whose

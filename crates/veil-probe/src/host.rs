@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! `veil-probe host`: starts a call, admits every joiner, plans each epoch and probes.
 //!
 //! Every knock is admitted: the invite's one-time token is the only gate, which is enough for

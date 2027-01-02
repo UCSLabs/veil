@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Opt-in LAN discovery. Beacons contain only a fresh service key and port, never an invite,
 //! name, room identifier or permanent device identity. A person explicitly chooses a beacon;
 //! its full signed invitation is fetched through a pinned, local-only QUIC connection.

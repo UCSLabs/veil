@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Chat text laid out so emoji draw from the colour emoji font.
 //!
 //! Purpose: egui picks, for each character, the first font in a family that has it. Linux UI

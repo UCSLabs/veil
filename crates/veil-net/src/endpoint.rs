@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! A Veil node's QUIC endpoint and the links it opens.
 //!
 //! One UDP socket both listens and dials. That is what makes hole punching work: when two

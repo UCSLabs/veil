@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Asking someone in the call to verify: the steps of [`AppMessage::Verify`](super::AppMessage).
 //!
 //! Purpose: one button asks the other person to compare safety numbers, instead of each

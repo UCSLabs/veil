@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! A persistent call's handover as the interface sees it (ADR 0010).
 //!
 //! Purpose: what the leave dialog, the Available to host switch and the in-call notices show.

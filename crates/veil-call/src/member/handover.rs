@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! A member's side of a planned handover (ADR 0010 §7 steps 6 and 7).
 //!
 //! Purpose: decide what a `HandedOver` message means for this member. The successor takes

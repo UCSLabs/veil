@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! The bar across the top of a call: name, time and the encryption badge on the left;
 //! people, Invite, stats and the view switch on the right.
 //!

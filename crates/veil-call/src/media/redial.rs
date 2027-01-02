@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Links again with a peer whose media link dropped mid-call, for example after a Wi-Fi blip.
 //!
 //! Purpose: without this, links are only dialled when routes change, so a member whose link

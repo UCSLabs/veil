@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Member side: join a forwarder's room, then use the link like a direct one.
 
 use std::net::SocketAddr;

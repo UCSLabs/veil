@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Screen sharing on the call screen: the picker and the shared picture.
 //!
 //! Purpose: the Share button opens [`SharePicker`], laid out like a browser's share dialog: a

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Noise suppression for speech: keeps the voice, removes fans, keyboards, traffic and hum.
 //!
 //! Purpose: a [`Denoiser`] cleans 48 kHz mono sound in place, one 10 ms block at a time, with

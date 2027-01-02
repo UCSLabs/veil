@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Windows camera capture through the Media Foundation source reader, to NV12.
 //! Part of the Windows `ffi` module; the same rules apply (see `mod.rs`).
 //!

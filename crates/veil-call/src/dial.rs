@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Finding a path to a peer: direct, punched and relayed, started in stages.
 //!
 //! Purpose: a person on mobile data is usually behind carrier-grade NAT, where direct dials

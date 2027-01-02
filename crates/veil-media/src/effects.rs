@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Sender-side picture filters, applied to a captured NV12 picture before it is encoded.
 //!
 //! Purpose: [`apply_filter`] changes tone and colour with three 256-entry lookup tables, one

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Bounded, node-local evidence of a recently authenticated transport endpoint.
 //! A helper's assertion, unverified dial or another (including virtual) node cannot add it.
 

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Veil's own controls: call-bar buttons, pill buttons, avatars, video tiles, the meter.
 //!
 //! Purpose: every screen draws with these, so a control looks and behaves the same

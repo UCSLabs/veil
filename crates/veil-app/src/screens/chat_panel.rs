@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! The Chat side panel: messages, the reactions on them, and the message box with its
 //! emoji button.
 //!

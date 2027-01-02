@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Media links from the topology plan, over real QUIC links on localhost: mesh with punched
 //! dials, forwarded through `veil-forward`, and the relay for both joining and media. Routes
 //! come from the host's signed plan.

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! This operating system's media back end, under one set of names.
 //!
 //! Purpose: the app opens a [`Camera`], [`Microphone`], [`Speaker`] and video codec without

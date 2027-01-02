@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 The Veil contributors
+# SPDX-License-Identifier: MIT OR Apache-2.0
 """Build the slide show of the whole Veil redesign: every screen, desktop beside phone.
 
 Usage: python deck.py   (after the build scripts have exported their PNGs)
@@ -209,7 +211,9 @@ def main():
                            "m": copy(phone if "/" in phone else "mobile/" + phone, "m")
                            if phone else None})
     data = json.dumps(slides, ensure_ascii=False)
-    (OUT / "slides.js").write_text("// Written by deck.py: one entry per slide. Do not edit by "
+    (OUT / "slides.js").write_text("// SPDX-FileCopyrightText: 2026 The Veil contributors\n"
+                                   "// SPDX-License-Identifier: MIT OR Apache-2.0\n\n"
+                                   "// Written by deck.py: one entry per slide. Do not edit by "
                                    f"hand.\nwindow.VEIL_SLIDES = {data};\n", encoding="utf-8")
     print(f"{len(slides)} slides, {len(list((OUT / 'd').iterdir()))} desktop and "
           f"{len(list((OUT / 'm').iterdir()))} phone PNGs")

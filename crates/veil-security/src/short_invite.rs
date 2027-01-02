@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Short invite links: where to fetch the full invite, and the secret that opens it.
 //!
 //! Purpose: a full invite link is a few hundred characters. A short link carries only the

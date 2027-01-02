@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! The home screen's tools under the main card: connection, logs, device key, demo call and
 //! the update check, as a grid of framed buttons. The update switch also shows the version.
 //!

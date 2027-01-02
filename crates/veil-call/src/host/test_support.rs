@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Host actors for unit tests, with no links or app attached.
 #![allow(clippy::unwrap_used)]
 

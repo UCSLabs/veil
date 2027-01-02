@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! The host's router port for one call: opened when asked for, renewed, removed at the end.
 //!
 //! Purpose: wraps `veil_portmap::Lease` for `host.rs`. Opening takes up to a few seconds, so

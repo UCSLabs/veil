@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! The call's chat as the interface shows it: messages and the reactions on them.
 //!
 //! Purpose: keeps chat and reactions apart from the rest of [`Call`] (`model.rs`), which

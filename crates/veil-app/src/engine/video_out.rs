@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Your video, encoded: a thread that turns captured pictures into H.264 layers.
 //!
 //! Purpose: one thread per [`Stream`]. The camera or screen thread hands over each picture

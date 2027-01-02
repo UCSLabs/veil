@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 The Veil contributors
+# SPDX-License-Identifier: MIT OR Apache-2.0
 """Builds a FigCraft run script for the Veil calendar concept (CAL-01, clean version).
 
 Usage: python cal_concept.py <logo.png> <out.json>

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Known-answer tests for the MLS crypto provider.
 //!
 //! Purpose: openmls derives every group secret, key package and welcome through `VeilCrypto`.

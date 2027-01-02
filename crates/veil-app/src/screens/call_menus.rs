@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! The pieces the call bar's pop-up menus are built from: the menu frame, section headings,
 //! choice rows with a tick, the volume slider, the blur switch and a full-width on/off
 //! button. The look grid is `swatches.rs`.

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Windows Media Foundation: H.264 encoding, one encoder transform per simulcast rung, H.264
 //! decoding (`decoder.rs`), camera capture (`camera.rs`), and microphone and speakers through
 //! WASAPI (`audio.rs`), and computer sound for a screen share (`loopback.rs`).

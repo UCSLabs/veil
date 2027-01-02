@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! The host signs each epoch's layout ([`CallPlan`]) and sends it, or a proposed one to test,
 //! to every member. Only the current host may: after a handover this device signs nothing.
 

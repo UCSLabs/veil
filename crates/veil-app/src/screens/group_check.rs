@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! "Check everyone at once" in the Security panel: one group code per person, posted in a
 //! group chat, instead of a code swap with each person.
 //!

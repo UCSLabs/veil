@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 The Veil contributors
+# SPDX-License-Identifier: MIT OR Apache-2.0
 """Phone screens from joining to the end of a call: waiting, the call and Focus, every panel
 as a bottom sheet, sharing, stats, reconnecting, handing over and the ways a call ends.
 Drawn into a mkit Board by mobile_ui.py.

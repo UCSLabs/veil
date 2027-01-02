@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! The bitrate ladder: each spatial layer's size, frame rate and bitrate.
 //!
 //! Purpose: one place that turns `docs/ARCHITECTURE.md` section 3.1 into encoder settings.

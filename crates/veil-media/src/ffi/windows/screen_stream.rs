@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! A live picture stream of one screen or window, through Windows Graphics Capture.
 //! Part of the Windows `ffi` module; the same rules apply (see `mod.rs`).
 //!

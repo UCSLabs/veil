@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Layer subscriptions: which SVC layers of each sender a receiver wants from the forwarder.
 //!
 //! Purpose: in a 16-person grid most tiles are thumbnails, so a receiver asks for the base

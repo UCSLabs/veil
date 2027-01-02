@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! The app's screens and what they share: your name, your devices and the camera texture.
 //!
 //! Purpose: [`VeilApp`] owns the state that outlives one screen and switches between Home,

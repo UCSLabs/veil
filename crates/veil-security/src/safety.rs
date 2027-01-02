@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Safety numbers: a 60-digit code two people compare to confirm they hold each other's real
 //! public keys and nobody sits in the middle.
 //!

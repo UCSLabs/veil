@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! A virtual UDP socket that carries a node's QUIC packets through a relay session.
 //!
 //! A relayed link is a normal Veil QUIC link whose packets ride inside the outer link to the

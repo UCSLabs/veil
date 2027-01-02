@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Blur strength: 0% leaves the picture as it was, 100% is the full blur, and values between
 //! land between the two.
 

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Rendezvous messages and relay packet framing.
 //!
 //! Messages travel on the link's framed control stream. Relayed packets travel as datagrams

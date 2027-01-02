@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Notifications that get the host's attention while Veil is in the background. Part of the
 //! Windows `ffi` module; the same rules apply (see `mod.rs`). The taskbar flash is asked for
 //! through the window (egui's `RequestUserAttention`), not here.

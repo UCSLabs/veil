@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Asking someone to verify, as the interface sees it: one ask open at a time, and what each
 //! side has said.
 //!

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! The rendezvous and relay service. Runs on any Veil node.
 //!
 //! State lives behind one mutex that is never held across an `.await`. Each member link has

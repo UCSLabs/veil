@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! The session's side of moderation: sends what the host or a moderator chose, and shows what
 //! arrives. The rules and checks live in `engine/moderation.rs` ([`Roles`]).
 //!

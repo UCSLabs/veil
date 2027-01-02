@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Which IPv4 addresses are on the public internet, and which are on a local network.
 //!
 //! Purpose: a router's answer is only useful when its external address is public. A private

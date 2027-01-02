@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! The relay session table.
 //!
 //! Purpose: decide who may hold a relay session, so that keys, which cost nothing, cannot fill

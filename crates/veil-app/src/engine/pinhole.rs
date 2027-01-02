@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! The host's IPv6 pinhole for one call: asked for, renewed, removed at the end.
 //!
 //! Purpose: wraps `veil_portmap::Pinhole` for `host.rs`, beside `router.rs` (the IPv4 port).

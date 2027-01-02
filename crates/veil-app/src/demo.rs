@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! A simulated call, behind the "Demo call" entry on Home, to try the interface alone.
 //!
 //! Purpose: fills a [`Call`] with people who take turns speaking, someone who knocks in the

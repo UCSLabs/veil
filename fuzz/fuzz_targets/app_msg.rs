@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! The body of an app message once its signature checks out: postcard decoding and the limits
 //! `check` applies never panic. (The signature itself is the frame key's and ed25519's, so
 //! the fuzzer starts after it.)

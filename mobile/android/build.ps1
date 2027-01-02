@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 The Veil contributors
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
 param(
     [string]$AndroidSdk = "$env:USERPROFILE\AppData\Local\Android\Sdk",
     [string]$Gradle = "",

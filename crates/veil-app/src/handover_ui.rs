@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! A persistent call's handover on the desktop (ADR 0010 §5, §7, §8 and §9): the host's leave
 //! dialog, the member's Available to host switch, the relay question and the one-line notices.
 //! The phone keeps its plain Leave, which counts as Automatic.

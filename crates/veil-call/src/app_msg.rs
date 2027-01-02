@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! App messages between members: each member's display name, raised hand, chat, and the
 //! host's moderation (mute requests, who moderates, who waits, and moderators' requests).
 //!

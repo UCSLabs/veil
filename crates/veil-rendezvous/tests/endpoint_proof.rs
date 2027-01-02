@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Endpoint proofs on localhost: a member is introduced at an address it proved with a
 //! handshake, and only it can change that address (`proof.rs`).
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]

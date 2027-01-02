@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! The floating "you are sharing" bar, shown over other apps until hidden or stopped.
 //!
 //! Purpose: lets you move the bar by its handle, change what you share, hide the bar or stop,

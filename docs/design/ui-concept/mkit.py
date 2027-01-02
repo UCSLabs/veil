@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 The Veil contributors
+# SPDX-License-Identifier: MIT OR Apache-2.0
 """Phone parts for mobile_ui.py: a 390x844 screen, its status bar, bottom sheets, the call.
 
 Same palette and corner rule as kit.py. Phone rules: the main action sits at the bottom in

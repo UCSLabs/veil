@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Knock: a dialler proves it already knows a node's device key before the node shows it.
 //!
 //! Purpose: the device key is the same in every call, so a node that hands it to anyone who

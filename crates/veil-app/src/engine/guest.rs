@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Joining a call from an invite: wait in the lobby, then follow the host's keys and plan.
 //!
 //! Purpose: starts a network node registered with the invite's rendezvous, calls

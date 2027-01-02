@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Phone Home in two parts: the logo and title centred in the upper space, and every control
 //! together at the bottom, in thumb reach. Start a call is the one filled button; Join is an
 //! inline arrow and nearby search a text link. Connection settings and the connection report

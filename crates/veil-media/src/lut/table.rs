@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! A 3D LUT pre-computed for NV12, so a picture costs one interpolated table read per pixel.
 //!
 //! Purpose: `.cube` LUTs map RGB, but the camera picture is NV12 (BT.601, limited range, as

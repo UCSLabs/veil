@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Veil contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! Short invite links on localhost: a host stores a sealed invite, a guest fetches it.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
