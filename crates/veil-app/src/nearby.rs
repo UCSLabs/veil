@@ -33,6 +33,8 @@ pub struct Nearby {
     answer: Reply,
     error: Arc<Mutex<Option<Problem>>>,
     fetching: bool,
+    /// This search has heard a call, even if it has since gone quiet.
+    heard: bool,
     generation: Arc<AtomicU64>,
     /// A fetched invitation waiting for the person to confirm its host, and the call it is for.
     confirm: Option<(Found, veil_security::invite::Invite)>,
@@ -71,6 +73,10 @@ impl Nearby {
         if let Ok(mut rows) = self.rows.lock() {
             rows.clear();
         }
+        if let Ok(mut error) = self.error.lock() {
+            *error = None;
+        }
+        self.heard = false;
     }
 
     /// Listening, as far as the screen is concerned, with no network behind it.
@@ -93,9 +99,6 @@ impl Nearby {
         let generation = self.generation.clone();
         let this_search = generation.load(Ordering::Relaxed);
         let (rows, error) = (self.rows.clone(), self.error.clone());
-        if let Ok(mut error) = error.lock() {
-            *error = None;
-        }
         std::thread::spawn(move || {
             let runtime = tokio::runtime::Builder::new_current_thread()
                 .enable_all()
@@ -216,11 +219,12 @@ impl Nearby {
         self.take_answer();
         let searching = self.listening();
         let calls = self.calls();
+        self.heard |= !calls.is_empty();
         let problem = self.error.lock().ok().and_then(|error| error.clone());
         // It ran to its end: pressing Cancel or leaving Home takes `stop` away.
         let ended = self.stop.is_some() && !searching;
         let shown = view::Shown {
-            nothing: ended && calls.is_empty() && !self.fetching && problem.is_none(),
+            nothing: ended && !self.heard && !self.fetching && problem.is_none(),
             searching,
             fetching: self.fetching,
             calls: &calls,
@@ -300,7 +304,7 @@ impl Problem {
                 "The invite is not valid or has expired. Ask the host."
             }
             NetError::Protocol(nearby::BUSY) => {
-                "The host takes one try every 10 seconds. Wait, then try again."
+                "The host can't take the code right now. Wait 10 seconds, or ask for the link."
             }
             _ => "Couldn't get the invite. Try again.",
         };
