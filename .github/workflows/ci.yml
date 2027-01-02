@@ -76,6 +76,10 @@ jobs:
             libxcb-randr0-dev libpipewire-0.3-dev libegl-dev libgbm-dev libdrm-dev \
             libasound2-dev libclang-dev nasm pkg-config
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          # The action's cleanup deletes whatever was in ~/.cargo/bin before the job, which on
+          # the self-hosted Mac is rustup itself.
+          cache-bin: "false"
       # Clippy covers the `cfg(not(windows))` stubs that the Windows job never compiles.
       - name: Clippy
         run: cargo clippy --workspace --all-targets --locked
