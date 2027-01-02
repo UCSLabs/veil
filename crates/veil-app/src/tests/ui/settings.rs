@@ -56,12 +56,7 @@ fn the_new_keys_second_press_is_where_the_first_was() {
     let mut page = settings();
     let key = |page: &Page| crate::media::lock(&page.app.keys).public();
     let before = key(&page);
-    for _ in 0..60 {
-        if page.focused().as_deref() == Some("New device key") {
-            break;
-        }
-        page.press(Modifiers::NONE, Key::Tab);
-    }
+    focus(&mut page, "New device key");
     page.press(Modifiers::NONE, Key::Enter);
     assert_eq!(page.focused().as_deref(), Some("Confirm new key"));
     page.press(Modifiers::NONE, Key::Enter);
@@ -117,16 +112,84 @@ fn homes_error_waits_there_while_settings_are_open() {
 }
 
 #[test]
-fn the_pointers_explanation_goes_before_the_keyboards() {
+fn a_tools_problem_is_shown_here_and_not_on_home() {
     let mut page = settings();
-    let (noise, echo) = ("from your microphone", "hearing themselves");
+    page.click("Home");
+    page.app.log_opener.pretend_failed("Cannot open the log folder.");
+    page.settle();
+    page.expect_none("Cannot open the log folder.");
+    page.click("Settings");
+    page.expect("Cannot open the log folder.");
+    page.click("Home");
+    page.expect_none("Cannot open the log folder.");
+}
+
+#[test]
+fn the_demo_call_asks_for_a_name_here() {
+    let mut page = settings();
+    page.app.name.clear();
+    page.click("Demo call");
+    page.expect("Enter your name on Home first.");
+    assert!(matches!(page.app.screen, Screen::Settings));
+    assert!(!page.app.demo && page.app.home_error.is_none());
+    page.app.name = String::from("Ana");
+    page.click("Demo call");
+    assert!(page.app.demo && page.app.settings_error.is_none());
+    assert!(!matches!(page.app.screen, Screen::Settings));
+}
+
+#[test]
+fn the_keyboard_opens_the_new_keys_explanation() {
+    let mut page = settings();
+    page.expect_none("people who verified you see a new device");
+    focus(&mut page, "New device key");
+    page.expect("people who verified you see a new device");
+}
+
+/// Moves the keyboard to `name`.
+fn focus(page: &mut Page, name: &str) {
     for _ in 0..60 {
-        if page.focused().as_deref() == Some("Noise suppression") {
-            break;
+        if page.focused().as_deref() == Some(name) {
+            return;
         }
         page.press(Modifiers::NONE, Key::Tab);
     }
+    panic!("the keyboard does not reach {name}");
+}
+
+#[test]
+fn a_new_source_opens_the_report_at_its_top() {
+    let mut page = settings();
+    page.size = vec2(880.0, 600.0);
+    page.app.diagnostics.call = Some(crate::diagnostics::tests::example());
+    page.app.diagnostics.check = Some(crate::diagnostics::tests::example());
+    page.settle();
+    page.click("Connection report");
+    // Where the row stands. Once scrolled away it may not be on the page at all.
+    let at = |page: &Page| {
+        let row = page.node("IP addresses and ports");
+        row.and_then(|node| node.bounds()).map(|bounds| bounds.y0)
+    };
+    let top = at(&page);
+    assert!(top.is_some());
+    for _ in 0..5 {
+        page.scroll_at(eframe::egui::pos2(440.0, 300.0));
+    }
+    assert_ne!(at(&page), top, "the rows scrolled");
+    page.click("Connection report, Check");
+    assert_eq!(at(&page), top);
+}
+
+#[test]
+fn the_pointers_explanation_goes_before_the_keyboards() {
+    let mut page = settings();
+    let (noise, echo) = ("from your microphone", "hearing themselves");
+    focus(&mut page, "Noise suppression");
     page.expect(noise);
+    // In the very frame that the pointer arrives, though the keyboard's part is drawn first.
+    let at = page.centre("Cancel echo");
+    page.frame(vec![eframe::egui::Event::PointerMoved(at)]);
+    page.expect_none(noise);
     page.hover("Cancel echo");
     page.expect(echo);
     page.expect_none(noise);

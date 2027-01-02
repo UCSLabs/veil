@@ -11,6 +11,7 @@ use eframe::egui::{Id, Ui};
 
 use crate::app::VeilApp;
 use crate::parts::button::danger_link;
+use crate::parts::hint;
 use crate::parts::layout::{Form, form};
 use crate::parts::row::{Row, group};
 use crate::parts::text;
@@ -41,8 +42,14 @@ pub(super) fn this_device(app: &mut VeilApp, ui: &mut Ui) {
             }
         }
         if Row::new("Demo call").hint(DEMO_HINT).nav(ui).clicked() {
-            app.demo = true;
-            super::home::start(app, true);
+            // Home would show this under its form, where nobody who is here can see it.
+            if app.name.trim().is_empty() {
+                app.settings_error = Some(String::from("Enter your name on Home first."));
+            } else {
+                app.settings_error = None;
+                app.demo = true;
+                super::home::start(app, true);
+            }
         }
     });
     let problem = crate::media::lock(&app.keys).problem.clone();
@@ -82,9 +89,11 @@ pub(super) fn replace_key(app: &mut VeilApp, ui: &mut Ui) {
         "New device key"
     };
     // The link comes first, so that it keeps the keyboard for the second press.
-    let link = danger_link(ui, label).on_hover_text(&what);
+    let mut link = danger_link(ui, label);
     if armed {
         text::centred(ui, &what, Type::Small, MUTED);
+    } else {
+        link = hint::on(link, &what);
     }
     if link.clicked() {
         if armed {
