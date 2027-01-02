@@ -287,7 +287,8 @@ thread of its own while blur is on, and nothing is sent anywhere to do it.
   65 points per side, or any number is missing, not finite or out of range. Only a file that
   loads is copied into Veil's folder (`luts/`), under a cleaned name; the original is not read
   again. Stored LUTs are not sent, not included in Connection reports, and only their count
-  is logged. Remove one from the Effects menu.
+  is logged. Remove one from
+  Effects, or on the phone from the Filter list before you join.
 
 **Lobby alerts** (host, `veil-app/src/lobby_alert.rs`): when someone starts waiting in your
 lobby and Veil's window is not in front, the system shows a notification with the name they

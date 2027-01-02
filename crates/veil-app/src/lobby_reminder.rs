@@ -18,9 +18,11 @@ use std::time::{Duration, Instant};
 
 use eframe::egui;
 
+use crate::handover_ui::{ADMIT_AGAIN, Removed, admit_clicked};
 use crate::model::clock;
 use crate::screens::call::CallView;
 use crate::screens::dialog::{self, Choice};
+use crate::theme::WARN;
 use crate::widgets::Tone;
 
 /// How long someone waits before the host is reminded.
@@ -79,6 +81,7 @@ pub fn show(view: &mut CallView, ctx: &egui::Context, now: Instant) {
     let waited = clock(now.saturating_duration_since(waiting.since));
     let safety = waiting.safety.clone();
     let width = dialog::width(ctx.content_rect().width(), 360.0);
+    let removed = Removed::of(view, id);
     let mut choice = None;
     let open = dialog::show(ctx, "lobby-reminder", "Still waiting", width, |ui| {
         let line = ui.label(format!("{name} has waited {waited}."));
@@ -86,6 +89,15 @@ pub fn show(view: &mut CallView, ctx: &egui::Context, now: Instant) {
             line.on_hover_text(format!(
                 "Safety number: {safety}\nCompare it with them before letting them in."
             ));
+        }
+        match removed {
+            Removed::No => {}
+            Removed::Yes => {
+                ui.colored_label(WARN, "Removed earlier");
+            }
+            Removed::Asking => {
+                ui.colored_label(WARN, ADMIT_AGAIN);
+            }
         }
         let (decline, admit) = dialog::pair(
             ui,
@@ -101,9 +113,15 @@ pub fn show(view: &mut CallView, ctx: &egui::Context, now: Instant) {
         }
     });
     match choice {
-        Some(true) => view.admit(id),
+        Some(true) if admit_clicked(view, id) => view.admit(id),
+        // It asks once more, in the dialog, so the call's own notice of it would say it twice.
+        Some(true) => view.notice = None,
         Some(false) => view.call.decline(id),
-        None if !open => view.reminder.dismiss(),
+        None if !open => {
+            // The next Admit for them is a first one again.
+            view.confirm_admit = view.confirm_admit.filter(|asked| *asked != id);
+            view.reminder.dismiss();
+        }
         None => {}
     }
 }

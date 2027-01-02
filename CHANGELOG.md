@@ -23,6 +23,9 @@ All notable changes to Veil. Dates are dd/mm/yyyy.
   another: under the column on desktop, in the corner on the phone. A newer Veil shows in the
   corner on desktop, and above your name on the phone.
 - **An invite that has expired or is broken says so where you pasted it.**
+- **People, Chat and Security are redrawn.** People and Chat have their main button at the foot,
+  in reach of a thumb on the phone. Invite, the lobby and everyone in the call are short lists.
+- **Click anywhere on a LUT to use it.** Its star and remove buttons show once it is in use.
 - **The sharing bar says what you share** and whether your computer's sound goes with it.
 - **"End call for everyone" asks again first**, and the reasons a call ended are shorter. On the
   phone, the question before you leave tells a host what happens to everyone else.
@@ -34,6 +37,8 @@ All notable changes to Veil. Dates are dd/mm/yyyy.
 
 ### Fixed
 
+- **Someone removed earlier in a call is let back in only after a second Admit** on the phone too.
+  One tap was enough there.
 - **A guest who stops waiting, or whom a moderator declines, leaves the lobby.** The row used
   to stay on the host's screen. Their name is forgotten too.
 - **A member whose address changed is still reached directly.** A helper kept telling others

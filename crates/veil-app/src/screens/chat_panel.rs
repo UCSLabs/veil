@@ -1,221 +1,222 @@
-//! The Chat side panel: messages, the reactions on them, and the message box with its
-//! emoji button.
+//! The Chat side panel: who can read it, the messages with the reactions on them, and the
+//! message box (`chat_panel/composer.rs`). Desktop and phone share it.
 //!
 //! Invariants:
 //! - In a demo call, chat says it is not real.
 //! - In a real call, chat and reactions are sealed on this device and sent to everyone.
 //! - Only messages with an id (from 0.1.12 on) offer reactions; clicking one opens the quick
 //!   reactions, and clicking a reaction under it adds or takes back yours.
+//! - Every message can be selected with the mouse and copied. A drag selects, a click reacts.
 //! - Pop-ups here open nothing of their own (see `call_menus`).
+//! - Emoji buttons are egui's own, because only `emoji_text` draws emoji in colour.
 
-use std::sync::Arc;
 use std::time::Instant;
 
-use eframe::egui::{self, Align, Button, Key, Layout, RichText, ScrollArea, TextEdit};
+use eframe::egui::text_selection::LabelSelectionState;
+use eframe::egui::{self, Color32, Id, Rect, Response, Role, Sense, Stroke, Ui, WidgetInfo, vec2};
 
-use crate::chat::{Message, PICKER, QUICK_REACTIONS, Reaction, Reactor};
+use crate::chat::{Message, QUICK_REACTIONS, Reaction, Reactor};
 use crate::emoji_text;
-use crate::icons::Icon;
 use crate::model::clock;
+use crate::parts::layout::{Lane, across, fill_for, focus_ring, form, rtl};
+use crate::parts::person::paint_avatar;
+use crate::parts::text::{self, Place};
 use crate::screens::call::CallView;
 use crate::screens::call_menus;
-use crate::theme::{self, MUTED, RAISED};
-use crate::widgets;
+use crate::screens::panels::with_foot;
+use crate::theme::{self, MUTED, R_MD, S1, S2, S3, S4, TEXT, Type};
 
-/// Emoji per row in the picker.
-const PICKER_COLUMNS: usize = 8;
+mod composer;
 
-/// The phone gets iMessage-style bubbles, a centred empty state and a rounded input.
-const PHONE: bool = cfg!(target_os = "android");
+const PICTURE: f32 = 28.0;
+/// The accent, thinned: your own words and reactions.
+fn mine_tint() -> Color32 {
+    theme::ACCENT.gamma_multiply(0.35)
+}
 
-pub fn show(view: &mut CallView, ui: &mut egui::Ui, now: Instant) {
+/// How much of the line one of your messages may take.
+const MINE: f32 = 0.78;
+
+pub fn show(view: &mut CallView, ui: &mut Ui, now: Instant) {
     if view.call.demo {
-        ui.label(
-            RichText::new("Demo: messages stay here.")
-                .small()
-                .color(theme::WARN),
-        );
-    } else if !PHONE {
-        // The phone's call bar already says Encrypted.
-        ui.label(RichText::new("Encrypted").small().color(MUTED))
-            .on_hover_text(
-                "Sent to everyone in the call, encrypted on your device. \
-             Relays and forwarders cannot read it. Not kept after the call.",
-            );
+        text::coloured(ui, "Demo: messages stay here.", Type::Small, theme::WARN);
+    } else {
+        text::muted(
+                ui,
+                "Only people in this call. Not kept after it ends.",
+                Type::Small,
+            ).on_hover_text("Sent to everyone in the call, encrypted on your device. Relays and forwarders cannot read it. Not kept after the call.");
     }
-    let input_h = if cfg!(target_os = "android") { 48.0 } else { 44.0 };
-    let list_h = (ui.available_height() - input_h - 8.0).max(80.0);
+    ui.add_space(S3);
     let mut react = None;
-    ScrollArea::vertical()
-        .max_height(list_h)
-        .auto_shrink([false, false])
-        .stick_to_bottom(true)
-        .show(ui, |ui| {
+    with_foot(
+        ui,
+        "chat",
+        true,
+        view,
+        |ui, view| {
             if view.call.chat.is_empty() {
-                if PHONE {
-                    ui.add_space(list_h * 0.4);
-                    ui.vertical_centered(|ui| {
-                        ui.label(RichText::new("No messages yet").size(15.0).color(MUTED))
-                    });
-                } else {
-                    ui.label(RichText::new("No messages yet.").color(MUTED));
-                }
+                ui.add_space(ui.available_height() * 0.4);
+                text::centred(ui, "No messages yet.", Type::Secondary, MUTED);
             }
-            for message in &view.call.chat {
-                if let Some(chosen) = message_row(ui, message) {
-                    react = Some(chosen);
-                }
+            ui.spacing_mut().item_spacing.y = S4;
+            for (index, message) in view.call.chat.iter().enumerate() {
+                react = row(ui, index, message).or(react.take());
             }
-        });
+        },
+        |ui, view| composer::show(view, ui, now),
+    );
     if let Some((id, emoji)) = react {
         view.call.react(id, &emoji);
     }
-    ui.add_space(8.0);
-    ui.horizontal(|ui| {
-        // The phone holds field, emoji and send inside one rounded pill, like iMessage.
-        let input_width = (ui.available_width() - if PHONE { 88.0 } else { 76.0 }).max(1.0);
-        if PHONE {
-            ui.spacing_mut().item_spacing.x = 0.0;
-            let pill = egui::Rect::from_min_size(ui.cursor().min, egui::vec2(ui.available_width(), 48.0));
-            ui.painter().rect_filled(pill, 24.0, theme::SURFACE);
-            // Inset the text inside the pill. The field's own margin is not applied when it
-            // is sized with `add_sized`, so the space is added outside it.
-            ui.add_space(18.0);
-        }
-        let input_width = if PHONE { (input_width - 18.0).max(1.0) } else { input_width };
-        let mut layouter = draft_layouter;
-        let mut edit = TextEdit::singleline(&mut view.draft)
-            .hint_text("Type a message")
-            .font(theme::chat_font(ui))
-            .layouter(&mut layouter)
-            .align(egui::Align2::LEFT_CENTER)
-            .char_limit(veil_call::app_msg::MAX_CHAT_CHARS)
-            .desired_width(input_width);
-        if PHONE {
-            edit = edit
-                .frame(egui::Frame::NONE)
-                .margin(egui::Margin::symmetric(18, 0));
-        }
-        let field = ui.add_sized(
-            [input_width, if cfg!(target_os = "android") { 48.0 } else { 24.0 }],
-            edit,
-        );
-        let entered = field.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter));
-        let emoji = if PHONE {
-            round(ui, Icon::Emoji, "Emoji", None)
-        } else {
-            widgets::icon_button(ui, Icon::Emoji, "Emoji")
-        };
-        if let Some(picked) = picker(&emoji) {
-            if view.draft.chars().count() < veil_call::app_msg::MAX_CHAT_CHARS {
-                view.draft.push_str(picked);
-            }
-            field.request_focus();
-        }
-        let send = if PHONE {
-            // An accent circle once there is something to send, as in iMessage.
-            let ready = !view.draft.trim().is_empty();
-            round(ui, Icon::Send, "Send message", ready.then_some(crate::mobile::widgets::PRIMARY))
-        } else {
-            widgets::icon_button(ui, Icon::Send, "Send message")
-        };
-        if send.clicked() || entered {
-            view.call.send(&view.draft, now);
-            view.draft.clear();
-            field.request_focus();
-        }
-    });
 }
 
-/// A 44-point icon button inside the phone's input pill, on a 36-point circle of `fill`.
-fn round(ui: &mut egui::Ui, icon: Icon, text: &str, fill: Option<egui::Color32>) -> egui::Response {
-    let (rect, response) = ui.allocate_exact_size(egui::vec2(44.0, 48.0), egui::Sense::click());
-    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), text));
-    let centre = rect.center();
-    let ink = match fill {
-        Some(fill) => {
-            ui.painter().circle_filled(centre, 18.0, fill);
-            egui::Color32::WHITE
+/// One message, the `index`th, with its reactions. Returns the reaction you chose, if any.
+fn row(ui: &mut Ui, index: usize, message: &Message) -> Option<(u64, String)> {
+    ui.scope(|ui| {
+        ui.spacing_mut().item_spacing.y = S1;
+        if message.mine {
+            mine(ui, index, message)
+        } else {
+            theirs(ui, index, message)
         }
-        None if response.hovered() => theme::TEXT,
-        None => MUTED,
-    };
-    icon.paint(ui.painter(), centre, 20.0, ink);
-    response.on_hover_text(text)
-}
-
-/// One message with its reactions. Returns the reaction you chose, if any.
-fn message_row(ui: &mut egui::Ui, message: &Message) -> Option<(u64, String)> {
-    let layout = if message.mine {
-        Layout::top_down(Align::Max)
-    } else {
-        Layout::top_down(Align::Min)
-    };
-    ui.with_layout(layout, |ui| {
-        let who = if message.mine { "You" } else { &message.from };
-        ui.label(
-            RichText::new(format!("{who} · {}", clock(message.at)))
-                .small()
-                .color(MUTED),
-        );
-        // The phone uses solid, rounder bubbles in the iMessage manner.
-        let fill = match (message.mine, PHONE) {
-            (true, true) => crate::mobile::widgets::PRIMARY,
-            (true, false) => theme::ACCENT.gamma_multiply(0.35),
-            (false, _) => RAISED,
-        };
-        let max = if PHONE { ui.available_width() * 0.75 } else { 250.0 };
-        let bubble = egui::Frame::new()
-            .fill(fill)
-            .corner_radius(egui::CornerRadius::same(if PHONE { 18 } else { 8 }))
-            .inner_margin(if PHONE {
-                egui::Margin::symmetric(14, 9)
-            } else {
-                egui::Margin::symmetric(10, 6)
-            })
-            .show(ui, |ui| {
-                ui.set_max_width(max);
-                let (size, color) = if PHONE {
-                    (16.0, egui::Color32::WHITE)
-                } else {
-                    (body_size(ui), egui::Color32::PLACEHOLDER)
-                };
-                ui.label(emoji_text::job(&message.text, size, color));
-            })
-            .response;
-        let id = message.id?;
-        let bubble = ui
-            .interact(bubble.rect, bubble.id.with("react"), egui::Sense::click())
-            .on_hover_text("Click to react");
-        let mut chosen = quick_reactions(&bubble).map(|emoji| (id, emoji.to_string()));
-        if !message.reactions.is_empty() {
-            ui.horizontal_wrapped(|ui| {
-                ui.set_max_width(max);
-                ui.spacing_mut().item_spacing.x = 4.0;
-                for reaction in &message.reactions {
-                    if chip(ui, reaction).clicked() {
-                        chosen = Some((id, reaction.emoji.clone()));
-                    }
-                }
-            });
-        }
-        chosen
     })
     .inner
 }
 
-/// The quick reactions, opened by clicking a message.
-fn quick_reactions(bubble: &egui::Response) -> Option<&'static str> {
+/// Someone else's: their picture, their name and the time, and the words beneath.
+fn theirs(ui: &mut Ui, index: usize, message: &Message) -> Option<(u64, String)> {
+    let width = ui.available_width();
+    let indent = PICTURE + S3;
+    let time = clock(message.at);
+    let time_width = text::line(ui, &time, Type::Small, width).size().x;
+    let name = text::wrapped(
+        ui,
+        &message.from,
+        Type::Button,
+        width - indent - time_width - S2,
+    );
+    let size = vec2(width, PICTURE.max(name.size().y));
+    let (rect, head) = ui.allocate_exact_size(size, Sense::hover());
+    let spoken = format!("{} · {time}", message.from);
+    head.widget_info(|| WidgetInfo::labeled(Role::Label, true, &spoken));
+    let mut lane = Lane::new(ui, rect, 0.0);
+    let at = lane.start(PICTURE).center();
+    paint_avatar(ui, at, PICTURE, &message.from, &message.person.to_le_bytes());
+    lane.start(S3);
+    let at = lane.start(name.size().x);
+    text::paint(ui, at, name, Place::Start, TEXT);
+    lane.start(S2);
+    let time = text::line(ui, &time, Type::Small, time_width + 1.0);
+    text::paint(ui, lane.rest(), time, Place::Start, MUTED);
+    block(ui, index, message, indent, width - indent, false)
+}
+
+/// Yours: at the end of the line, on a tint.
+fn mine(ui: &mut Ui, index: usize, message: &Message) -> Option<(u64, String)> {
+    let width = ui.available_width();
+    let meta = format!("{} · {}", "You", clock(message.at));
+    let words = text::line(ui, &meta, Type::Small, width);
+    let (rect, head) = ui.allocate_exact_size(vec2(width, words.size().y), Sense::hover());
+    head.widget_info(|| WidgetInfo::labeled(Role::Label, true, &meta));
+    text::paint(ui, rect, words, Place::End, MUTED);
+    block(ui, index, message, 0.0, width * MINE, true)
+}
+
+/// The words, `indent` in from the start or, for yours, at the end, with the reactions under
+/// them. Pressing the words opens the quick reactions, and dragging
+/// over them selects them.
+fn block(
+    ui: &mut Ui,
+    index: usize,
+    message: &Message,
+    indent: f32,
+    most: f32,
+    mine: bool,
+) -> Option<(u64, String)> {
+    let pad = if mine { S3 } else { 0.0 };
+    let size = text::font(ui, Type::Body).size;
+    let mut job = emoji_text::job(&message.text, size, TEXT);
+    job.wrap.max_width = (most - 2.0 * pad).max(1.0);
+    let words = ui.painter().layout_job(job);
+    let size = words.size() + vec2(2.0 * pad, 2.0 * pad);
+    let (line, _) = ui.allocate_exact_size(vec2(ui.available_width(), size.y), Sense::hover());
+    let mut lane = Lane::new(ui, line, 0.0);
+    let at = if mine {
+        lane.end(size.x)
+    } else {
+        lane.start(indent);
+        lane.start(size.x)
+    };
+    // By place: messages from an older Veil have no id, and two may say the same at one time.
+    let key = Id::unique(("veil-chat", index)).with(&message.text);
+    let mut sense = if message.id.is_some() {
+        Sense::click()
+    } else {
+        Sense::hover()
+    };
+    // A finger's drag scrolls instead, as on egui's own labels.
+    if !ui.input(|i| i.any_touches()) {
+        sense |= Sense::DRAG;
+    }
+    let said = ui.interact(at, key, sense);
+    let role = if message.id.is_some() {
+        Role::Button
+    } else {
+        Role::Label
+    };
+    said.widget_info(|| WidgetInfo::labeled(role, true, &message.text));
+    if mine {
+        ui.painter().rect_filled(at, R_MD, mine_tint());
+    }
+    let corner = at.min + vec2(pad, pad);
+    LabelSelectionState::label_text_selection(ui, &said, corner, words, TEXT, Stroke::NONE);
+    focus_ring(ui, &said, at, R_MD);
+    let id = message.id?;
+    let said = said.on_hover_text("Click to react");
+    let mut chosen = quick_reactions(&said).map(|emoji| (id, emoji.to_string()));
+    if !message.reactions.is_empty() {
+        chosen = reactions(ui, message, indent, mine)
+            .map(|emoji| (id, emoji))
+            .or(chosen);
+    }
+    chosen
+}
+
+/// The reactions under a message. Returns the one you pressed.
+fn reactions(ui: &mut Ui, message: &Message, indent: f32, mine: bool) -> Option<String> {
+    let layout = across(mine != rtl(ui));
     let mut chosen = None;
-    egui::Popup::from_toggle_button_response(bubble)
+    let height = form(ui.ctx()).pick(28.0, 44.0);
+    let size = vec2(ui.available_width(), height);
+    ui.allocate_ui_with_layout(size, layout.with_main_wrap(true), |ui| {
+        ui.spacing_mut().item_spacing = vec2(S1, S1);
+        ui.spacing_mut().interact_size.y = height;
+        if !mine {
+            ui.add_space(indent);
+        }
+        for reaction in &message.reactions {
+            if chip(ui, reaction, height).clicked() {
+                chosen = Some(reaction.emoji.clone());
+            }
+        }
+    });
+    chosen
+}
+
+/// The quick reactions, opened by pressing a message.
+fn quick_reactions(said: &Response) -> Option<&'static str> {
+    let mut chosen = None;
+    egui::Popup::from_toggle_button_response(said)
         .close_behavior(egui::PopupCloseBehavior::CloseOnClick)
         .align(egui::RectAlign::TOP)
-        .gap(4.0)
+        .gap(S1)
         .frame(call_menus::frame())
         .show(|ui| {
             ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing.x = 0.0;
                 for emoji in QUICK_REACTIONS {
-                    if emoji_button(ui, emoji, 20.0).clicked() {
+                    if emoji_button(ui, emoji).clicked() {
                         chosen = Some(emoji);
                     }
                 }
@@ -224,54 +225,20 @@ fn quick_reactions(bubble: &egui::Response) -> Option<&'static str> {
     chosen
 }
 
-/// The emoji picker, opened by the emoji button. Stays open for several picks.
-fn picker(button: &egui::Response) -> Option<&'static str> {
-    let mut chosen = None;
-    egui::Popup::from_toggle_button_response(button)
-        .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
-        .align(egui::RectAlign::TOP_END)
-        .gap(4.0)
-        .frame(call_menus::frame())
-        .show(|ui| {
-            egui::Grid::new("emoji_picker")
-                .spacing([2.0, 2.0])
-                .show(ui, |ui| {
-                    for (i, emoji) in PICKER.iter().enumerate() {
-                        if emoji_button(ui, emoji, 18.0).clicked() {
-                            chosen = Some(*emoji);
-                        }
-                        if (i + 1) % if cfg!(target_os = "android") { 6 } else { PICKER_COLUMNS } == 0 {
-                            ui.end_row();
-                        }
-                    }
-                });
-        });
-    chosen
-}
-
-fn body_size(ui: &egui::Ui) -> f32 {
-    egui::TextStyle::Body.resolve(ui.style()).size
-}
-
-/// Lays out the message box like a sent message, so emoji typed or picked show in colour.
-fn draft_layouter(ui: &egui::Ui, text: &dyn egui::TextBuffer, _wrap: f32) -> Arc<egui::Galley> {
-    let size = if PHONE { 16.0 } else { body_size(ui) };
-    let mut job = emoji_text::job(text.as_str(), size, ui.visuals().text_color());
-    job.keep_trailing_whitespace = true;
-    ui.fonts_mut(|f| f.layout_job(job))
-}
-
-fn emoji_button(ui: &mut egui::Ui, emoji: &str, size: f32) -> egui::Response {
-    let button = Button::new(emoji_text::job(emoji, size, egui::Color32::PLACEHOLDER)).frame(false);
-    if cfg!(target_os = "android") { ui.add_sized([48.0, 48.0], button) } else { ui.add(button) }
+/// One emoji to choose.
+fn emoji_button(ui: &mut Ui, emoji: &str) -> Response {
+    let form = form(ui.ctx());
+    let words = emoji_text::job(emoji, Type::Dialog.size(), Color32::PLACEHOLDER);
+    let side = form.pick(32.0, 44.0);
+    ui.add_sized([side, side], egui::Button::new(words).frame(false))
 }
 
 /// A reaction under a message: the emoji and how many chose it, highlighted if you did,
 /// with who chose it on hover.
-fn chip(ui: &mut egui::Ui, reaction: &Reaction) -> egui::Response {
-    let size = egui::TextStyle::Small.resolve(ui.style()).size;
+fn chip(ui: &mut Ui, reaction: &Reaction, height: f32) -> Response {
+    let font = text::font(ui, Type::Small).size;
     let label = format!("{} {}", reaction.emoji, reaction.by.len());
-    let text = emoji_text::job(&label, size, egui::Color32::PLACEHOLDER);
+    let words = ui.painter().layout_job(emoji_text::job(&label, font, TEXT));
     let names: Vec<&str> = reaction
         .by
         .iter()
@@ -283,11 +250,20 @@ fn chip(ui: &mut egui::Ui, reaction: &Reaction) -> egui::Response {
             }
         })
         .collect();
-    let tip = names.join(", ");
-    ui.add(
-        Button::new(text)
-            .selected(reaction.includes_you())
-            .corner_radius(egui::CornerRadius::same(10)),
-    )
-    .on_hover_text(tip)
+    let size = vec2(words.size().x + 2.0 * S2, height.max(words.size().y));
+    let (rect, response) = ui.allocate_exact_size(size, Sense::click());
+    let yours = reaction.includes_you();
+    response.widget_info(|| WidgetInfo::selected(Role::Button, true, yours, &label));
+    let drawn = vec2(size.x, (words.size().y + S2).max(24.0));
+    let pill = Rect::from_center_size(rect.center(), drawn);
+    let fill = if yours { mine_tint() } else { theme::RAISED };
+    ui.painter().rect_filled(
+        pill,
+        R_MD,
+        fill_for(&response, fill, theme::RAISED_HOVER, fill),
+    );
+    let at = pill.center() - words.size() / 2.0;
+    ui.painter().galley(at, words, TEXT);
+    focus_ring(ui, &response, pill, R_MD);
+    response.on_hover_text(names.join(", "))
 }

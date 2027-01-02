@@ -18,7 +18,7 @@ use crate::app::VeilApp;
 use crate::icons::Icon;
 use crate::screens::call::CallView;
 use crate::screens::share::SharePicker;
-use crate::screens::{bar_menus, effects};
+use crate::screens::bar_menus;
 use crate::shortcuts;
 use crate::widgets::{ControlState, control};
 
@@ -89,7 +89,7 @@ pub fn media(app: &mut VeilApp, ui: &mut egui::Ui) {
     }
     bar_menus::video(app, ui);
 
-    effects::button(app, ui);
+    bar_menus::effects(app, ui);
     bar_menus::more(app, ui);
 }
 

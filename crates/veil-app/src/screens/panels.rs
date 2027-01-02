@@ -1,25 +1,26 @@
-//! The call's side panels: People (with the lobby), Chat (drawn by `chat_panel.rs`), and
-//! Security (drawn by `security_panel.rs`). One is open at a time, on the right.
+//! The call's side panels: People (`panels/people.rs`, with the lobby), Chat (`chat_panel.rs`),
+//! and Security (`security_panel.rs`). One is open at a time. Desktop and phone share them: the
+//! part `page::side_panel` puts the panel beside the stage or in its place.
 //!
 //! Invariants:
-//! - Only the host sees the Lobby switch (`lobby_gate.rs`). The host and moderators see the
-//!   lobby with Admit and Decline, and Remove; a right-click on a person opens their menu
-//!   (`person_menu.rs`).
-//! - A person in the lobby shows their safety number on hover, so the host can compare it
-//!   before letting them in.
-//! - "Verified" is only a label for a device you compared before. The host still admits.
+//! - A panel's main action stays at its foot, in reach of a thumb, while the rest scrolls
+//!   (LAY-04), and comes last in the keyboard order, as it does on screen ([`with_foot`]).
+//! - Closing a panel changes nothing in the call.
 
 use std::time::Instant;
 
-use eframe::egui::{self, Align, Layout, RichText, ScrollArea, Sense, vec2};
+use eframe::egui::{Context, Id, ScrollArea, Ui, UiBuilder};
 
-use crate::icons::Icon;
-use crate::model::{Participant, clock};
+use crate::app::VeilApp;
+use crate::engine::names::key_tail;
+use crate::parts::layout::{Form, column, form, rtl};
+use crate::parts::page;
 use crate::screens::call::CallView;
-use crate::screens::{call_menus, chat_panel, host_status, person_menu, security_panel};
-use crate::theme::{self, MUTED, SURFACE};
-use crate::volume::Playback;
-use crate::widgets::{self, Tone, pill};
+use crate::screens::{chat_panel, security_panel};
+use crate::theme::{S2, S3};
+
+mod people;
+mod phone_invite;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Panel {
@@ -28,264 +29,113 @@ pub enum Panel {
     Security,
 }
 
-pub fn show(
-    view: &mut CallView,
-    playback: &Playback,
-    ui: &mut egui::Ui,
-    panel: Panel,
-    now: Instant,
-) {
-    egui::Panel::right("call_panel")
-        .exact_size(340.0)
-        .frame(
-            egui::Frame::new()
-                .fill(SURFACE)
-                .inner_margin(egui::Margin::same(16)),
-        )
-        .show(ui, |ui| {
-            let title = match panel {
-                Panel::People => "People",
-                Panel::Chat => "Chat",
-                Panel::Security => "Security",
-            };
-            ui.horizontal(|ui| {
-                ui.label(RichText::new(title).font(theme::bold(17.0)));
-                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    if widgets::icon_button(ui, Icon::Close, "Close panel").clicked() {
-                        view.panel = None;
-                    }
-                });
-            });
-            ui.add_space(4.0);
-            match panel {
-                Panel::People => people(view, playback, ui, now),
-                Panel::Chat => chat_panel::show(view, ui, now),
-                Panel::Security => security_panel::show(view, ui),
-            }
-        });
-}
-
-/// On phones the selected panel replaces the stage instead of squeezing it sideways.
-pub fn mobile_content(
-    view: &mut CallView,
-    playback: &Playback,
-    ui: &mut egui::Ui,
-    panel: Panel,
-    now: Instant,
-) {
-    match panel {
-        Panel::People => people(view, playback, ui, now),
+/// Draws the open panel. Draw it before the stage, which takes what is left.
+pub fn show(view: &mut CallView, app: &mut VeilApp, ui: &mut Ui, panel: Panel, now: Instant) {
+    let (id, title) = match panel {
+        Panel::People => ("people", "People"),
+        Panel::Chat => ("chat", "Chat"),
+        Panel::Security => ("security", "Security"),
+    };
+    let close = match form(ui.ctx()) {
+        Form::Desktop => "Close panel",
+        Form::Phone => "Back",
+    };
+    let open = page::side_panel(ui, id, title, close, |ui| match panel {
+        Panel::People => people::show(view, &app.media.playback(), ui, now),
         Panel::Chat => chat_panel::show(view, ui, now),
         Panel::Security => security_panel::show(view, ui),
+    });
+    if !open {
+        view.panel = None;
     }
 }
 
-fn people(view: &mut CallView, playback: &Playback, ui: &mut egui::Ui, now: Instant) {
-    section(ui, Icon::Link, "Invite");
-    let copy = pill(
-        ui,
-        Some(Icon::Copy),
-        "Copy invite link",
-        Tone::Quiet,
-        ui.available_width(),
-    )
-    .on_hover_text("A new link is made after each use.");
-    if copy.clicked() {
-        view.copy_invite(ui.ctx());
-    }
-    if view.call.is_host && !view.call.demo {
-        crate::screens::invite::lifetime(view, ui, call_menus::switch_row);
-    }
-    if view.call.is_host {
-        host_status::host_status(view, ui);
-    }
-    if view.call.is_host && !view.call.demo {
-        call_menus::divider(ui);
-        section(ui, Icon::Lock, "Admission");
-        crate::lobby_gate::row(view, ui);
-        ui.add_enabled_ui(view.call.lobby_on, |ui| {
-            call_menus::switch_row(ui, &mut view.lobby_alerts, "Alerts")
-                .on_hover_text(
-                    "When someone starts waiting, your system shows a notification with their \
-                     name and plays its sound, and Veil's taskbar button flashes.",
-                )
-                .on_disabled_hover_text("Alerts are for the lobby, which is off.");
-        });
-    }
-    crate::handover_ui::row(view, ui);
-    call_menus::divider(ui);
-    let mut admit = None;
-    let mut decline = None;
-    let mut remove = None;
-    let mut pick = None;
-    if view.call.can_moderate() && !view.call.lobby.is_empty() {
-        section(
-            ui,
-            Icon::Hand,
-            &format!("Waiting in the lobby ({})", view.call.lobby.len()),
-        );
-        for waiting in &view.call.lobby {
-            ui.horizontal(|ui| {
-                person_avatar(ui, &waiting.name);
-                ui.vertical(|ui| {
-                    ui.spacing_mut().item_spacing.y = 0.0;
-                    let name = ui.label(&waiting.name);
-                    if !waiting.safety.is_empty() {
-                        name.on_hover_text(format!(
-                            "Safety number: {}
-Compare it with them before letting them in.",
-                            waiting.safety
-                        ));
-                    }
-                    let waited = clock(now.saturating_duration_since(waiting.since));
-                    ui.horizontal(|ui| {
-                        ui.label(
-                            RichText::new(format!("Waiting {waited}"))
-                                .small()
-                                .color(MUTED),
-                        );
-                        if view.call.handover.removed_earlier.contains(&waiting.id) {
-                            crate::handover_ui::removed_tag(ui);
-                        } else if waiting.verified {
-                            verified_tag(ui).on_hover_text(
-                                "You verified this device in an earlier call. You still decide whether to let them in.",
-                            );
-                        } else if !waiting.safety.is_empty() {
-                            ui.label(RichText::new("New device").small().color(theme::WARN))
-                                .on_hover_text(
-                                    "You have not verified this device. Compare the safety number before letting them in.",
-                                );
-                        }
-                    });
-                });
-            });
-            ui.horizontal(|ui| {
-                ui.add_space(40.0);
-                if pill(ui, None, "Admit", Tone::Primary, 96.0).clicked() {
-                    admit = Some(waiting.id);
-                }
-                if pill(ui, None, "Decline", Tone::Quiet, 96.0).clicked() {
-                    decline = Some(waiting.id);
-                }
-            });
-        }
-        ui.add_space(8.0);
-    }
-    section(
-        ui,
-        Icon::People,
-        &format!("In this call ({})", view.call.participants.len()),
-    );
+/// `body` scrolls and `foot` stays under it at the bottom of the panel. `newest` keeps the end
+/// of the body in view, for chat. The foot's height is remembered, so it settles one frame
+/// after it changes.
+pub(super) fn with_foot(
+    ui: &mut Ui,
+    id: &str,
+    newest: bool,
+    view: &mut CallView,
+    body: impl FnOnce(&mut Ui, &mut CallView),
+    foot: impl FnOnce(&mut Ui, &mut CallView),
+) {
+    let key = Id::unique(("veil-panel-foot", id));
+    let last: f32 = ui.data(|d| d.get_temp(key)).unwrap_or(48.0);
+    ui.spacing_mut().item_spacing.y = 0.0;
+    let room = (ui.available_height() - last - S3).max(80.0);
     ScrollArea::vertical()
+        .id_salt(("veil-panel-body", id))
+        .max_height(room)
+        .auto_shrink([false, false])
+        .stick_to_bottom(newest)
+        .show(ui, |ui| {
+            ui.with_layout(column(rtl(ui)), |ui| {
+                ui.spacing_mut().item_spacing.y = S2;
+                body(ui, view);
+            });
+        });
+    ui.add_space(S3);
+    let height = ui
+        .scope(|ui| {
+            ui.spacing_mut().item_spacing.y = S2;
+            foot(ui, view);
+        })
+        .response
+        .rect
+        .height();
+    if (height - last).abs() > 0.5 {
+        ui.data_mut(|d| d.insert_temp(key, height));
+        ui.ctx().request_repaint();
+    }
+}
+
+/// A panel with nothing at its foot, all of which scrolls.
+pub(super) fn scrolled(ui: &mut Ui, id: &str, add: impl FnOnce(&mut Ui)) {
+    ScrollArea::vertical()
+        .id_salt(("veil-panel-body", id))
         .auto_shrink([false, false])
         .show(ui, |ui| {
-            for person in &view.call.participants {
-                let row = ui.horizontal(|ui| {
-                    person_avatar(ui, &person.name);
-                    ui.vertical(|ui| {
-                        ui.spacing_mut().item_spacing.y = 0.0;
-                        let you = if person.is_you { " (You)" } else { "" };
-                        ui.horizontal(|ui| {
-                            ui.label(format!("{}{you}", person.name));
-                            if person.verified {
-                                verified_tag(ui).on_hover_text("You verified this device.");
-                            }
-                        });
-                        if person.is_host {
-                            ui.label(RichText::new("Host").small().color(MUTED));
-                        } else if view.call.is_moderator(person.id) {
-                            ui.label(RichText::new("Moderator").small().color(MUTED));
-                        }
-                    });
-                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                        if view.call.can_moderate()
-                            && !person.is_you
-                            && !person.is_host
-                            && widgets::icon_button(
-                                ui,
-                                Icon::Close,
-                                &format!("Remove {}", person.name),
-                            )
-                            .clicked()
-                        {
-                            remove = Some(person.id);
-                        }
-                        status_icons(ui, person);
-                    });
-                });
-                let row = row.response.interact(Sense::click());
-                if let Some(chosen) = person_menu::attach(&row, &view.call, playback, person) {
-                    pick = Some(chosen);
-                }
-            }
+            ui.with_layout(column(rtl(ui)), |ui| {
+                ui.spacing_mut().item_spacing.y = S2;
+                add(ui);
+            });
         });
-    if let Some(chosen) = pick {
-        person_menu::apply(view, chosen);
-    }
-    if let Some(id) = admit
-        && crate::handover_ui::admit_clicked(view, id)
-    {
-        view.admit(id);
-    }
-    if let Some(id) = decline {
-        view.call.decline(id);
-    }
-    if let Some(id) = remove {
-        view.call.remove(id);
-        view.notify("Removed. A new key epoch started, so they cannot decrypt anything new.");
+}
+
+/// A name short enough for a line of words: the first word, and the key prefix after it where
+/// two people share the name, because that is what tells them apart (`engine/names.rs`).
+pub(super) fn short_name(name: &str) -> String {
+    let Some(first) = name.split_whitespace().next() else {
+        return name.to_owned();
+    };
+    match key_tail(name) {
+        Some(key) => format!("{first} {key}"),
+        None => first.to_owned(),
     }
 }
 
-fn status_icons(ui: &mut egui::Ui, person: &Participant) {
-    let (rect, _) = ui.allocate_exact_size(vec2(20.0, 20.0), Sense::hover());
-    if person.muted {
-        Icon::MicOff.paint(ui.painter(), rect.center(), 14.0, theme::DANGER_TEXT);
-    } else {
-        let colour = if person.speaking {
-            theme::SPEAKING
-        } else {
-            MUTED
-        };
-        Icon::Mic.paint(ui.painter(), rect.center(), 14.0, colour);
+/// A `Ui` to open `parts::overlay` from, where the caller has only the context. It draws
+/// nothing itself.
+pub(crate) fn over(ctx: &Context, id: &str) -> Ui {
+    Ui::new(ctx.clone(), Id::unique(("veil-over", id)), UiBuilder::new())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::short_name;
+
+    #[test]
+    fn short_names_keep_the_key_that_tells_two_people_apart() {
+        assert_eq!(short_name("Amara Okafor"), "Amara");
+        assert_eq!(short_name("Ana Silva (1a2b3c4d)"), "Ana (1a2b3c4d)");
+        assert_eq!(short_name("Guest 1a2b3c4d"), "Guest 1a2b3c4d");
+        assert_eq!(short_name("Ana [1a2b3c4d]"), "Ana [1a2b3c4d]");
+        assert_eq!(short_name("Ana Silva · 1a2b3c4d -"), "Ana 1a2b3c4d");
+        assert_eq!(short_name("1a2b3c4d"), "1a2b3c4d");
+        assert_eq!(short_name("Kenji"), "Kenji");
+        assert_eq!(short_name("   "), "   ");
+        assert_eq!(short_name(""), "");
     }
-    if person.hand_raised {
-        let (rect, _) = ui.allocate_exact_size(vec2(20.0, 20.0), Sense::hover());
-        Icon::Hand.paint(ui.painter(), rect.center(), 14.0, theme::WARN);
-    }
-}
-
-/// A small green "Verified" label with a shield.
-fn verified_tag(ui: &mut egui::Ui) -> egui::Response {
-    ui.horizontal(|ui| {
-        ui.spacing_mut().item_spacing.x = 2.0;
-        let (rect, _) = ui.allocate_exact_size(vec2(12.0, 12.0), Sense::hover());
-        Icon::Shield.paint(ui.painter(), rect.center(), 11.0, theme::SPEAKING);
-        ui.label(RichText::new("Verified").small().color(theme::SPEAKING));
-    })
-    .response
-}
-
-/// A small muted heading with an icon, flush with the panel's left edge like everything
-/// under it.
-fn section(ui: &mut egui::Ui, icon: Icon, text: &str) {
-    let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 24.0), Sense::hover());
-    let painter = ui.painter();
-    icon.paint(
-        painter,
-        egui::pos2(rect.left() + 7.0, rect.center().y),
-        14.0,
-        MUTED,
-    );
-    painter.text(
-        egui::pos2(rect.left() + 21.0, rect.center().y),
-        egui::Align2::LEFT_CENTER,
-        text,
-        theme::bold(12.0),
-        MUTED,
-    );
-}
-
-fn person_avatar(ui: &mut egui::Ui, name: &str) {
-    let (rect, _) = ui.allocate_exact_size(vec2(32.0, 32.0), Sense::hover());
-    widgets::avatar(ui.painter(), rect.center(), 16.0, name);
 }

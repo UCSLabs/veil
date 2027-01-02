@@ -12,11 +12,16 @@
 // the UI-01 stack, and this line goes with the last of them.
 #![allow(dead_code)]
 
+mod chat;
 mod connection;
+mod effects;
 mod home;
 mod leaving;
 mod nearby;
+mod people;
 mod phone_home;
+mod phone_people;
+mod security;
 mod settings;
 mod sharing;
 
@@ -51,6 +56,8 @@ pub struct Page {
     ids: Vec<NodeId>,
     focus: Option<NodeId>,
     painted: Vec<String>,
+    /// Where the last frame drew shapes that are not words.
+    drawn: Vec<egui::Rect>,
     /// The same lines as far as they fit: one that was cut ends in "…".
     visible: Vec<String>,
     commands: Vec<OutputCommand>,
@@ -110,6 +117,7 @@ impl Page {
             ids: Vec::new(),
             focus: None,
             painted: Vec::new(),
+            drawn: Vec::new(),
             visible: Vec::new(),
             commands: Vec::new(),
         };
@@ -138,8 +146,10 @@ impl Page {
         let mut output = self.ctx.run_ui(input, |ui| draw(app, ui));
         output.textures_delta.clear();
         self.painted.clear();
+        self.drawn.clear();
         self.visible.clear();
         for shape in &output.shapes {
+            collect_places(&shape.shape, &mut self.drawn);
             collect_text(&shape.shape, &mut |galley| {
                 self.painted.push(galley.job.text.to_string());
                 let rows = galley.rows.iter().map(|row| row.text());
@@ -247,6 +257,12 @@ impl Page {
         places
     }
 
+    /// Whether an icon or other shape is drawn inside `rect`.
+    pub fn draws_in(&self, rect: egui::Rect) -> bool {
+        let inside = |drawn: &egui::Rect| drawn.is_positive() && rect.contains_rect(*drawn);
+        self.drawn.iter().any(inside)
+    }
+
     /// Whether a switch, tick or choice is on.
     #[track_caller]
     pub fn is_on(&self, name: &str) -> bool {
@@ -283,6 +299,21 @@ impl Page {
             self.frame(vec![Event::PointerButton {
                 pos: at,
                 button,
+                pressed,
+                modifiers: Modifiers::NONE,
+            }]);
+        }
+        self.settle();
+    }
+
+    /// Presses at `from` and lets go at `to`.
+    pub fn drag(&mut self, from: Pos2, to: Pos2) {
+        self.frame(vec![Event::PointerMoved(from)]);
+        for (pos, pressed) in [(from, true), (to, false)] {
+            self.frame(vec![Event::PointerMoved(pos)]);
+            self.frame(vec![Event::PointerButton {
+                pos,
+                button: PointerButton::Primary,
                 pressed,
                 modifiers: Modifiers::NONE,
             }]);
@@ -423,6 +454,19 @@ fn name_of(node: &Node) -> Option<&str> {
         .into_iter()
         .flatten()
         .find(|name| !name.is_empty())
+}
+
+/// Where `shape` is, unless it is words. Icons are text too, in a font of their own.
+fn collect_places(shape: &egui::Shape, into: &mut Vec<egui::Rect>) {
+    match shape {
+        egui::Shape::Text(text) if text.galley.text().contains(char::is_alphanumeric) => {}
+        egui::Shape::Vec(shapes) => {
+            for shape in shapes {
+                collect_places(shape, into);
+            }
+        }
+        other => into.push(other.visual_bounding_rect()),
+    }
 }
 
 fn collect_text(shape: &egui::Shape, into: &mut impl FnMut(&egui::Galley)) {

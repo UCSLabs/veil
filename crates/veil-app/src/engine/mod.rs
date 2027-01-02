@@ -338,7 +338,7 @@ impl Engine {
                 .cloned()
                 .unwrap_or_else(|| format!("Guest {}", short(&from)));
             match said {
-                Said::Chat { id, text } => call.receive(name, id, text, now),
+                Said::Chat { person, id, text } => call.receive(person, name, id, text, now),
                 Said::React { id, emoji, on } => call.reacted(from, name, id, &emoji, on),
                 Said::MuteYou => call.mute_asked = Some(name),
                 Said::Verify { step, same } => {
