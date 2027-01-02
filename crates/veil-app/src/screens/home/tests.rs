@@ -102,8 +102,7 @@ fn a_chip_at_the_end_of_the_line_keeps_its_dot_before_its_words() {
             let mut place = Rect::NOTHING;
             let output = bench.frame(|ui| {
                 place = Rect::from_min_size(ui.max_rect().min, vec2(300.0, 44.0));
-                let mirrored = rtl(ui);
-                let chip = update::chip(&mut at_end(ui, place), mirrored, &update).rect;
+                let chip = update::chip(&mut at_end(ui, place), &update).rect;
                 let (edge, end) = if mirrored {
                     (chip.left(), place.left())
                 } else {
