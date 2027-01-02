@@ -73,7 +73,9 @@ so one screen can serve both. In a test, `set_form(ctx, Form::Phone)` draws the 
 | `danger_link(ui, label)` | A destructive choice under a pair, such as End call for everyone. Ask again before it acts |
 | `IconButton::new(Icon, name)` | An icon with its name as the tooltip |
 | `IconButton::device(Icon, name, on)` | Microphone and camera. Off is crossed on the danger tint (VEIL-01) |
-| `.place(Place)` `.selected(bool)` `.dot(Option<(Meaning, words)>)` `.hint(&str)` `.show(ui)` | `Place` is `Bar` 46, `Corner` 40 or `Inline` 32 (phone 48, 44, 44). The words of a dot are spoken with the name (VEIL-02) |
+| `.place(Place)` `.selected(bool)` `.dot(Option<(Meaning, words)>)` `.hint(&str)` `.joined(bool)` `.show(ui)` | `Place` is `Bar` 46, `Corner` 40 or `Inline` 32 (phone 48, 44, 44). The words of a dot are spoken with the name (VEIL-02) |
+| `icon_button::side(ctx, Place)`, `icon_button::joined_corners(ui, leading)` | For a control that is drawn by hand beside an `IconButton`: its size, and the corners of each half of a joined pair |
+| `hint::on(response, text)` | The tooltip of anything drawn by hand. Use it in place of egui's `on_hover_text`, which the keyboard cannot open |
 
 ### Choices: `parts::switch`, `parts::slider`, `parts::field`
 

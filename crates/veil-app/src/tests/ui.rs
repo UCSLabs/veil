@@ -184,6 +184,19 @@ impl Page {
             .expect("just found")
     }
 
+    /// The whole of the heading called `name`, which a row on the page behind may share.
+    #[track_caller]
+    pub fn heading(&self, name: &str) -> egui::Rect {
+        let node = self
+            .nodes
+            .iter()
+            .find(|node| node.role() == Role::Heading && name_of(node) == Some(name));
+        let bounds = node.and_then(Node::bounds);
+        let b = bounds.unwrap_or_else(|| panic!("no heading named {name:?}"));
+        let corner = |x: f64, y: f64| egui::pos2(x as f32, y as f32);
+        egui::Rect::from_min_max(corner(b.x0, b.y0), corner(b.x1, b.y1))
+    }
+
     /// The middle of everything called `name`, never empty.
     #[track_caller]
     fn places(&self, name: &str) -> Vec<Pos2> {
@@ -353,7 +366,11 @@ fn draw_phone(app: &mut VeilApp, ui: &mut egui::Ui) {
             app.screen = ended;
             crate::screens::ended::show(app, ui);
         }
-        other @ Screen::Connection(_) => app.screen = other,
+        Screen::Connection(mut form) => {
+            if crate::screens::connection::show(app, ui, &mut form) {
+                app.screen = Screen::Connection(form);
+            }
+        }
     }
     app.diagnostics.ui(&ui.ctx().clone());
 }
