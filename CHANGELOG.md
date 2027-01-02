@@ -13,6 +13,9 @@ All notable changes to Veil. Dates are dd/mm/yyyy.
 
 ### Fixed
 
+- **Resizing a window you share no longer counts as a failed picture.** The last picture stays until
+  the next one is ready. On Windows, a resize during capture gave an error, and a second of errors
+  ends a share.
 - **A guest who stops waiting, or whom a moderator declines, leaves the lobby.** The row used
   to stay on the host's screen. Their name is forgotten too.
 - **A member whose address changed is still reached directly.** A helper kept telling others

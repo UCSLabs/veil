@@ -198,6 +198,14 @@ fn is_out_of_sight(_window: &xcap::Window) -> bool {
     false
 }
 
+/// Whether xcap refused a picture because the window's size changed while it was read. The
+/// window is still there, so this is not a failure: the next read gets the new size.
+/// shortcut: xcap has no error of its own for this, so this matches its words; use the error
+/// if it gains one.
+fn is_mid_resize(error: &str) -> bool {
+    error.contains("Window bounds changed during capture")
+}
+
 /// Keeps this app's window called `title` out of screen captures. True once done.
 #[cfg(windows)]
 pub fn hide_window_from_capture(title: &str) -> bool {
@@ -401,8 +409,8 @@ impl ScreenCapture {
         }
     }
 
-    /// The source's picture now. `None` means there is no new one: a minimised window, or on
-    /// a live stream a source that has not changed.
+    /// The source's picture now. `None` means there is no new one: a minimised window, one
+    /// resized while it was read, or on a live stream a source that has not changed.
     pub fn grab(&self) -> Result<Option<Grabbed>, MediaError> {
         let image = match &self.target {
             #[cfg(windows)]
@@ -433,7 +441,10 @@ impl ScreenCapture {
             {
                 return Ok(None);
             }
-            Target::Window(window) => window.capture_image(),
+            Target::Window(window) => match window.capture_image() {
+                Err(e) if is_mid_resize(&e.to_string()) => return Ok(None),
+                image => image,
+            },
         }
         .map_err(|_| UNAVAILABLE)?;
         Ok(Some(Grabbed {
@@ -538,6 +549,14 @@ mod tests {
             width,
             height,
         }
+    }
+
+    #[test]
+    fn only_a_resize_during_capture_means_no_new_picture() {
+        let words = "Window bounds changed during capture";
+        assert!(is_mid_resize(&xcap::XCapError::new(words).to_string()));
+        assert!(!is_mid_resize("BitBlt failed"));
+        assert!(!is_mid_resize(""));
     }
 
     /// Reads this computer's real screen into memory; nothing is kept or sent.
