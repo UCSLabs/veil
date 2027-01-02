@@ -57,18 +57,24 @@ in place of quinn, and learning from iroh's relay for NET-01.
   and a relay that never finishes closing
   ([GHSA-9cgq-f6jg-g7w6](https://github.com/n0-computer/iroh/security/advisories/GHSA-9cgq-f6jg-g7w6)).
   Test the client against a hostile relay as well as the relay against a hostile client.
-- **CC-01:** include noq's BBR3 in the prototype beside quinn's BBR and a custom media controller.
-- **PQ-01:** noq offers X25519MLKEM768 on the ring backend, with ML-KEM in pure Rust. This covers
-  transport only; MLS still needs its own hybrid suite. Two checks for any hybrid change:
+- **CC-01:** compare quinn's BBR with a custom media controller. Add noq's BBR3 if a noq test is
+  approved (see below).
+- **PQ-01:** noq offers X25519MLKEM768 on the ring backend, with ML-KEM in pure Rust. The
+  `ml-kem` crate it uses says it has had no independent audit; weigh that in the PQ-01 ADR. This
+  covers transport only; MLS still needs its own hybrid suite. Two checks for any hybrid change:
   - iroh accepts older classical-only peers by default. PQ-01 forbids a silent fallback, so do not
     copy that default.
   - The port knock refuses a repeated ClientHello. A HelloRetryRequest repeats it when the listener
-    picks a group the dialler sent no key share for, for example if the new group list drops P-384,
-    which older versions offer first. Choose the list so no retry is sent, and test new and old
-    versions together, dialling both ways.
+    picks a group the dialler sent no key share for. Which share an older copy sends depends on
+    its rustls version: every release up to v0.1.20 sends X25519 only, and `main` since 14/12/2026
+    sends P-384 only. A listener that offers both picks P-384, whatever the order of its list. So
+    keeping P-384 refuses the released versions, and dropping it refuses copies built from `main`.
+    Settle the classical groups before the next release, so that only one kind of older copy
+    exists. Then choose a list that sends that kind no retry, and test it with each released
+    version, dialling both ways.
 
-Testing noq is a candidate task, not approved work. It has not been compiled against Veil, and its
-multipath support is described by its authors as young.
+Testing noq is a candidate task, not approved work, so no planned work depends on it. It has not
+been compiled against Veil, and its multipath support is described by its authors as young.
 
 ## When to look at iroh again
 
