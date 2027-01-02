@@ -94,6 +94,25 @@ mod tests {
         assert_eq!(session.name_for(&BO), "Bo");
     }
 
+    /// A moderating guest's choice takes the row off at once. When it was not sent, the row
+    /// comes back with the time the person has really waited.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn a_row_put_back_keeps_how_long_the_person_has_waited() {
+        let mut call = Call::start().await;
+        let session = &mut call.session;
+        let me = session.me();
+        session.set_host(BO);
+        session.on_moderation(BO, &AppMessage::Moderators(vec![me.0]));
+        session.on_moderation(BO, &AppMessage::Waiting(vec![ANA.0]));
+        let since = |session: &Session| lock(&session.evidence().view).lobby[0].since;
+        let first = since(session);
+
+        session.evidence().update(|view| view.lobby.clear());
+        session.show_lobby_again();
+        assert_eq!(rows(session), [ANA]);
+        assert_eq!(since(session), first);
+    }
+
     #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
     async fn letting_someone_in_clears_the_row_and_keeps_the_name() {
         let mut call = Call::start().await;

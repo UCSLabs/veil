@@ -486,8 +486,10 @@ Local only), Veil also asks the router by PCP for an IPv6 pinhole to let the cal
 through its firewall, and a second for the rendezvous's port when no rendezvous is set in
 Settings. Each pinhole lasts as long as the call and is removed when it ends. Without port
 opening on, the router's own firewall decides whether IPv6 guests get through. To find the default gateway,
-Veil reads `/proc/net/route` on Linux and runs `route print` on Windows or `route get` on
-macOS. For the IPv6 router it reads `/proc/net/ipv6_route` on Linux, runs `route print -6` on
+Veil reads `/proc/net/route` on Linux, with `/sys/class/net` to tell whether that route is a
+VPN's, and runs `route print` on Windows or, on macOS,
+`/sbin/route -n get 192.0.2.1`. That is a documentation address: only the route to it is looked
+up, and nothing is sent. For the IPv6 router it reads `/proc/net/ipv6_route` on Linux, runs `route print -6` on
 Windows, and on macOS runs `/sbin/route -n get -inet6 default` and `/sbin/ifconfig` for that
 interface's index. The code is `crates/veil-portmap` and `crates/veil-app/src/engine/router.rs`.
 

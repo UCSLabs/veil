@@ -17,9 +17,10 @@
 //!   provider's carrier-grade NAT). Its mapping opens nothing, so it is removed and reported
 //!   as [`Failure::DoubleNat`].
 //!
-//! shortcut: a second NAT is spotted only when the router's own external address is private
-//! or shared. A router given a public address that is still not the one the internet sees
-//! goes unnoticed. Compare with a rendezvous's reflected address once `veil-call` exposes it.
+//! shortcut: here a second NAT is spotted only when the router's own external address is
+//! private or shared. A public one that is still not the address the internet sees is caught
+//! by the outside check (`veil-app`, `engine/reach.rs`), which compares it with the address a
+//! public node sees. Without a public node nothing outside can tell, so it goes unnoticed.
 //!
 //! IPv6 has no NAT, only the router's firewall: [`Pinhole`] asks the router with PCP to let
 //! the call's port through to this machine's public IPv6 address (`pinhole.rs`).
@@ -211,6 +212,10 @@ impl Lease {
             external = SocketAddrV4::new(*external_ip, external.port());
         }
         self.external = external;
+        // The next renewal and the delete must name the port the router holds now.
+        if let Way::Pcp { request, .. } = &mut self.way {
+            request.external_port = external.port();
+        }
         if self.lifetime.is_some() {
             self.lifetime = Some(lifetime);
         }
@@ -410,7 +415,10 @@ fn spare_port() -> u16 {
 }
 
 #[cfg(test)]
+#[allow(clippy::unwrap_used, clippy::panic)]
 mod tests {
+    mod router;
+
     use super::*;
 
     #[test]

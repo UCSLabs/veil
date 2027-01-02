@@ -6,6 +6,11 @@ All notable changes to Veil. Dates are dd/mm/yyyy.
 
 ### Added
 
+- **Release builds are set up to be repeatable.** The Linux packages and the unsigned Windows
+  packages no longer hold build times, random ids or the builder's folder and computer names,
+  so the same source should give the same bytes. CI builds every release tag twice and compares
+  the files. [Releasing](docs/RELEASING.md#repeatable-builds) lists which files are covered and
+  how to check a Linux release yourself.
 - **The lobby shows the name a guest chose.** The row and the lobby alert say "Ana (3fa9c1ab)",
   with the start of the guest's device key, so two people with one name can be told apart. The
   name is sent when the guest asks to join. Nobody checks it, so compare the safety number.
@@ -13,6 +18,17 @@ All notable changes to Veil. Dates are dd/mm/yyyy.
 
 ### Fixed
 
+- **A port the router moved is closed when the call ends.** With PCP, Veil renewed and removed the
+  first port it was given, so a moved one stayed open for up to 20 minutes. This covers ports on
+  IPv4 and openings in the router's IPv6 firewall.
+- **A guest's clicks are no longer lost while links are being made.** While Veil was still
+  connecting to other people, a moderator's mute or remove, an ask to verify and Available to
+  host did nothing. Available to host even showed as on, but the host never heard of it. They
+  now wait until the links are made. An admit or decline is not sent late, because the person
+  may have been answered and knocked again: Veil says so and shows them in the lobby again.
+- **The phone asks before your relay changes.** When the host changes and your address is hidden,
+  the phone now shows the same question as the desktop. Only Stay and Leave answer it, so a tap
+  beside it does not end the call. Before, it showed nothing and left the call after 20 seconds.
 - **A guest who stops waiting, or whom a moderator declines, leaves the lobby.** The row used
   to stay on the host's screen. Their name is forgotten too.
 - **A member whose address changed is still reached directly.** A helper kept telling others
@@ -23,6 +39,10 @@ All notable changes to Veil. Dates are dd/mm/yyyy.
   by a handshake, never one a connection merely moved to. Older helpers and older copies of
   Veil keep working and use the registered address, as before. Not yet tried on a real
   network change.
+- **More VPNs are spotted when you host on Linux or macOS** (#186). Veil now also notices a VPN
+  that adds its own default route on Linux, or two half routes on macOS, and says to turn it
+  off instead of blaming the router. With two networks on Linux, Veil asks the router on the
+  one the call uses. Not yet tried on a real Linux machine or Mac.
 
 ### Security
 

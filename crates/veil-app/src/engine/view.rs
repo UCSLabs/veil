@@ -180,6 +180,28 @@ pub struct Shared {
     /// The newest call stats, for the debug overlay (`stats.rs`).
     stats: Mutex<Stats>,
     ctx: egui::Context,
+    /// Lets a whole-call test hold a guest in a link-up.
+    #[cfg(test)]
+    pub link_gate: LinkGate,
+}
+
+/// A guest's link-up waits here while a test holds `closed`.
+#[cfg(test)]
+#[derive(Default)]
+pub struct LinkGate {
+    pub closed: tokio::sync::Mutex<()>,
+    /// A link-up has reached the closed gate.
+    pub waiting: std::sync::atomic::AtomicBool,
+}
+
+#[cfg(test)]
+impl LinkGate {
+    pub async fn pass(&self) {
+        if self.closed.try_lock().is_err() {
+            self.waiting.store(true, std::sync::atomic::Ordering::SeqCst);
+            drop(self.closed.lock().await);
+        }
+    }
 }
 
 impl Shared {
@@ -216,6 +238,8 @@ impl Shared {
             tiles: Mutex::default(),
             stats: Mutex::default(),
             ctx,
+            #[cfg(test)]
+            link_gate: LinkGate::default(),
         }
     }
 

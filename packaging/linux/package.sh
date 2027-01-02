@@ -11,9 +11,10 @@
 # Build on an old distribution (CI: Ubuntu 24.04, glibc 2.39) so the programs run on newer
 # ones. The approach follows ArtCraft's packaging/linux/package.sh.
 #
-# Needs: cargo, nfpm (deb, rpm, Arch), appimagetool and the AppImage runtime. In CI these are
-# downloaded at pinned versions and checked by SHA-256; locally set NFPM, APPIMAGETOOL and
-# APPIMAGE_RUNTIME, or have nfpm and appimagetool on PATH (the runtime is then fetched).
+# Needs: cargo, python3, nfpm (deb, rpm, Arch), appimagetool and the AppImage runtime. In CI
+# install-build-deps.sh fetches these at pinned versions, checked by SHA-256; locally set NFPM,
+# APPIMAGETOOL and APPIMAGE_RUNTIME, or have nfpm and appimagetool on PATH (the runtime is then
+# fetched).
 #
 # Usage: packaging/linux/package.sh [--skip-build]
 set -euo pipefail
@@ -35,6 +36,11 @@ DIST="${DIST:-$ROOT/dist}"
 CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$ROOT/target}"
 mkdir -p "$DIST"
 DIST="$(cd "$DIST" && pwd)"
+# shellcheck source=packaging/repeatable-env.sh
+. "$HERE/../repeatable-env.sh"
+# The linker drops the symbols, not only `strip` below: its build ID is a hash that would
+# otherwise cover them, and nasm puts the source folder in its symbols.
+export CARGO_PROFILE_RELEASE_STRIP=symbols
 BASENAME="veil-$VERSION-linux-x64"
 echo "==> Veil $VERSION for Linux x64"
 
@@ -63,6 +69,9 @@ install -Dm644 "$ASSETS/veil-logo.svg" "$STAGE/usr/share/icons/hicolor/scalable/
 for f in LICENSE-MIT LICENSE-APACHE README.md docs/DEPENDENCIES.md crates/veil-node/veil-node.example.toml; do
   install -Dm644 "$ROOT/$f" "$STAGE/usr/share/doc/veil/$(basename "$f")"
 done
+# One time for every file, which nfpm and mksquashfs copy into the packages.
+same_times() { find "$1" -exec touch -h -d "@$SOURCE_DATE_EPOCH" {} +; }
+same_times "$STAGE"
 if command -v desktop-file-validate >/dev/null; then
   desktop-file-validate "$STAGE/usr/share/applications/$APP_ID.desktop"
 fi
@@ -80,7 +89,7 @@ done
 TAR_DIR="$WORK/$BASENAME"
 mkdir -p "$TAR_DIR"
 cp "$STAGE/usr/bin/"* "$STAGE/usr/share/doc/veil/"* "$TAR_DIR/"
-tar -czf "$DIST/$BASENAME.tar.gz" -C "$WORK" "$BASENAME"
+python3 "$ROOT/tools/repeatable.py" targz "$DIST/$BASENAME.tar.gz" "$TAR_DIR"
 
 # ---- AppImage ----------------------------------------------------------------------------------
 APPDIR="$WORK/Veil.AppDir"
@@ -88,6 +97,7 @@ cp -a "$STAGE" "$APPDIR"
 install -m755 "$HERE/AppRun" "$APPDIR/AppRun"
 cp "$HERE/$APP_ID.desktop" "$APPDIR/$APP_ID.desktop"
 cp "$(icon_png 256)" "$APPDIR/$APP_ID.png"
+same_times "$APPDIR"
 TOOL="${APPIMAGETOOL:-appimagetool}"
 runtime=()
 [ -n "${APPIMAGE_RUNTIME:-}" ] && runtime=(--runtime-file "$APPIMAGE_RUNTIME")

@@ -1,0 +1,104 @@
+//! The Chat panel: sending, receiving, reactions and the emoji picker.
+
+use std::time::Instant;
+
+use eframe::egui::{Key, Modifiers};
+
+use super::{Page, live};
+use crate::model::Action;
+use crate::screens::panels::Panel;
+
+fn chatting() -> Page {
+    let mut page = Page::desktop();
+    let mut call = live(false, &["Ana"]);
+    call.receive("Ana".into(), Some(7), "Good morning".into(), Instant::now());
+    page.show_call(call);
+    page.click("Chat");
+    page
+}
+
+#[test]
+fn opening_chat_shows_the_message_and_clears_unread() {
+    let mut page = Page::desktop();
+    let mut call = live(false, &["Ana"]);
+    call.receive("Ana".into(), Some(7), "Good morning".into(), Instant::now());
+    page.show_call(call);
+    assert_eq!(page.view().call.unread, 1);
+    page.click("Chat");
+    assert_eq!(page.view().panel, Some(Panel::Chat));
+    page.expect("Good morning");
+    page.expect("Ana · 00:00");
+    assert_eq!(page.view().call.unread, 0);
+}
+
+#[test]
+fn an_empty_chat_says_so() {
+    let mut page = Page::desktop();
+    page.show_call(live(false, &["Ana"]));
+    page.click("Chat");
+    page.expect("No messages yet.");
+    page.expect("Encrypted");
+}
+
+#[test]
+fn typing_and_enter_send_the_message_and_empty_the_box() {
+    let mut page = chatting();
+    page.click("Type a message");
+    page.type_text("Hello Ana");
+    assert_eq!(page.view().draft, "Hello Ana");
+    page.press(Modifiers::NONE, Key::Enter);
+    let id = page.view().call.chat[1].id.expect("id");
+    assert_eq!(page.asked(), [Action::Chat(id, "Hello Ana".into())]);
+    assert!(page.view().draft.is_empty());
+    page.expect("You · 00:00");
+    // The box keeps the cursor, so the next message needs no click.
+    page.type_text("again");
+    assert_eq!(page.view().draft, "again");
+}
+
+#[test]
+fn send_ignores_an_empty_box() {
+    let mut page = chatting();
+    page.click("Send message");
+    assert!(page.asked().is_empty());
+    assert_eq!(page.view().call.chat.len(), 1);
+}
+
+#[test]
+fn a_quick_reaction_is_sent_and_a_second_click_takes_it_back() {
+    let mut page = chatting();
+    page.click("Good morning");
+    page.click("🎉");
+    assert_eq!(page.asked(), [Action::React(7, "🎉".into(), true)]);
+    let reactions = &page.view().call.chat[0].reactions;
+    assert_eq!(reactions.len(), 1);
+    assert!(reactions[0].includes_you());
+    page.click("🎉 1");
+    assert_eq!(page.asked(), [Action::React(7, "🎉".into(), false)]);
+    assert!(page.view().call.chat[0].reactions.is_empty());
+}
+
+#[test]
+fn the_picker_stays_open_for_several_emoji() {
+    let mut page = chatting();
+    page.click("Emoji");
+    page.click("😎");
+    page.click("🔥");
+    assert_eq!(page.view().draft, "😎🔥");
+}
+
+#[test]
+fn a_demo_chat_says_nothing_is_sent() {
+    let mut page = Page::desktop();
+    page.show_call(crate::demo::call("Jo", true, Instant::now()));
+    page.click("Chat");
+    page.expect("Demo: messages stay here.");
+}
+
+#[test]
+fn close_shuts_the_panel() {
+    let mut page = chatting();
+    page.click("Close panel");
+    assert_eq!(page.view().panel, None);
+    page.expect_none("Good morning");
+}

@@ -42,6 +42,10 @@ impl Pinhole {
         let router = gateway6::find(SERVER_PORT)
             .await
             .ok_or_else(|| String::from("no default IPv6 router found"))?;
+        Self::open_at(router, local, port).await
+    }
+
+    async fn open_at(router: SocketAddrV6, local: Ipv6Addr, port: u16) -> Result<Self, String> {
         let mut nonce = [0u8; 12];
         getrandom::fill(&mut nonce).map_err(|e| format!("no randomness: {e}"))?;
         let request = pcp::Request {
@@ -53,7 +57,11 @@ impl Pinhole {
         let (external, lifetime) = ask(local, router, request, LIFETIME).await?;
         Ok(Self {
             router,
-            request,
+            // Renewals and the delete name the port the router gave, as `Lease` does.
+            request: pcp::Request {
+                external_port: external.port(),
+                ..request
+            },
             local,
             external,
             lifetime,
@@ -76,6 +84,7 @@ impl Pinhole {
         let (external, lifetime) = ask(self.local, self.router, self.request, LIFETIME).await?;
         let changed = external != self.external;
         self.external = external;
+        self.request.external_port = external.port();
         self.lifetime = lifetime;
         self.granted = Instant::now();
         Ok(changed)
@@ -112,23 +121,39 @@ async fn ask(
 }
 
 #[cfg(test)]
+#[allow(clippy::unwrap_used)]
 mod tests {
+    use std::sync::{Arc, Mutex};
+
     use super::*;
 
-    /// A router on this machine's loopback that opens every pinhole asked for.
-    #[tokio::test]
-    async fn a_pinhole_is_asked_for_from_the_public_address() -> Result<(), String> {
+    type Asked = Arc<Mutex<Vec<Vec<u8>>>>;
+
+    /// A router on this machine's loopback that opens every pinhole asked for, at the port
+    /// `given` returns for the request's number (from 1) and port. Nothing without IPv6 loopback.
+    async fn router(
+        given: impl Fn(usize, u16) -> u16 + Send + 'static,
+    ) -> Option<(SocketAddrV6, Asked)> {
         let Ok(router) = tokio::net::UdpSocket::bind((Ipv6Addr::LOCALHOST, 0)).await else {
             eprintln!("no IPv6 loopback; skipped");
-            return Ok(());
+            return None;
         };
-        let std::net::SocketAddr::V6(at) = router.local_addr().map_err(|e| e.to_string())? else {
-            return Err("not IPv6".into());
+        let Ok(std::net::SocketAddr::V6(at)) = router.local_addr() else {
+            return None;
         };
+        let log = Asked::default();
+        let seen = log.clone();
         tokio::spawn(async move {
             let mut buf = [0u8; 1100];
             while let Ok((n, from)) = router.recv_from(&mut buf).await {
+                let count = {
+                    let mut seen = seen.lock().unwrap();
+                    seen.push(buf[..n].to_vec());
+                    seen.len()
+                };
                 let mut answer = buf[..n].to_vec();
+                let port = given(count, asked_port(&answer));
+                answer[42..44].copy_from_slice(&port.to_be_bytes());
                 answer[1] |= 0x80;
                 answer[8..24].fill(0);
                 // Firewall only: the external address is the client's own.
@@ -137,6 +162,18 @@ mod tests {
                 let _ = router.send_to(&answer, from).await;
             }
         });
+        Some((at, log))
+    }
+
+    fn asked_port(request: &[u8]) -> u16 {
+        u16::from_be_bytes([request[42], request[43]])
+    }
+
+    #[tokio::test]
+    async fn a_pinhole_is_asked_for_from_the_public_address() -> Result<(), String> {
+        let Some((at, _)) = router(|_, port| port).await else {
+            return Ok(());
+        };
         let request = pcp::Request {
             client: Ipv6Addr::LOCALHOST.into(),
             nonce: [5; 12],
@@ -146,6 +183,25 @@ mod tests {
         let (external, lifetime) = ask(Ipv6Addr::LOCALHOST, at, request, LIFETIME).await?;
         assert_eq!(external, SocketAddrV6::new(Ipv6Addr::LOCALHOST, 7710, 0, 0));
         assert_eq!(lifetime, LIFETIME);
+        Ok(())
+    }
+
+    #[tokio::test]
+    async fn a_pinhole_is_renewed_and_deleted_at_the_port_given() -> Result<(), String> {
+        let given = |count, _| if count < 3 { 50_001 } else { 50_002 };
+        let Some((at, log)) = router(given).await else {
+            return Ok(());
+        };
+        let mut pinhole = Pinhole::open_at(at, Ipv6Addr::LOCALHOST, 7710).await?;
+        assert_eq!(pinhole.external().port(), 50_001);
+        assert!(!pinhole.renew().await?);
+        assert!(pinhole.renew().await?, "the router moved it");
+        pinhole.close().await;
+
+        let log = log.lock().unwrap();
+        let ports: Vec<u16> = log.iter().map(|r| asked_port(r)).collect();
+        assert_eq!(ports, [7710, 50_001, 50_001, 50_002]);
+        assert_eq!(log[3][4..8], [0; 4], "a lifetime of zero deletes it");
         Ok(())
     }
 }

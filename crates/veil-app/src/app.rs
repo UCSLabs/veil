@@ -11,6 +11,7 @@
 //!   while that view exists.
 
 use std::collections::HashMap;
+use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -39,6 +40,8 @@ pub enum Screen {
 
 pub struct VeilApp {
     pub screen: Screen,
+    /// Whether to draw the phone layout. Android sets it; the headless tests can too.
+    pub phone: bool,
     pub name: String,
     pub invite: String,
     pub home_error: Option<String>,
@@ -98,19 +101,31 @@ pub struct VeilApp {
 
 impl VeilApp {
     pub fn new(ctx: &egui::Context) -> Self {
-        let connection = crate::connection::Store::open(keystore::default_dir());
+        let online = !cfg!(target_os = "android");
+        Self::open(ctx, keystore::default_dir(), keystore::key_dir(), online)
+    }
+
+    /// The app with its settings in `dir` and your keys in `key_dir`, or nothing saved for
+    /// `None`. `online` lets it look for updates; the headless tests (`tests/ui.rs`) do not.
+    pub(crate) fn open(
+        ctx: &egui::Context,
+        dir: Option<PathBuf>,
+        key_dir: Option<PathBuf>,
+        online: bool,
+    ) -> Self {
+        let connection = crate::connection::Store::open(dir.clone());
         let updates = crate::update::Updates::start_with_network(
-            keystore::default_dir(),
+            dir.clone(),
             ctx,
-            !connection.saved.local_only && !cfg!(target_os = "android"),
+            !connection.saved.local_only && online,
         );
         let data_use = Arc::new(crate::data_use::DataUseCell::new(connection.saved.data_use));
-        let prefs = crate::preferences::Store::open(keystore::default_dir());
+        let prefs = crate::preferences::Store::open(dir.clone());
         let lobby_alerts = prefs.saved.lobby_alerts.unwrap_or(true);
         let mut framing = crate::framing::Framing::new(ctx.clone());
         framing.set_enabled(prefs.saved.face_framing.unwrap_or(true));
         let media = LocalMedia::new(ctx.clone());
-        let luts = crate::luts::Library::open(keystore::default_dir());
+        let luts = crate::luts::Library::open(dir);
         prefs.saved.apply(&media, &luts);
         #[cfg(target_os = "android")]
         let name = prefs.saved.display_name.clone();
@@ -123,6 +138,7 @@ impl VeilApp {
             .unwrap_or_default();
         Self {
             screen: Screen::Home,
+            phone: cfg!(target_os = "android"),
             name,
             invite: String::new(),
             home_error: None,
@@ -143,7 +159,7 @@ impl VeilApp {
             remote: HashMap::new(),
             framing,
             firewall: crate::firewall::Firewall::new(),
-            keys: Arc::new(Mutex::new(KeyStore::open(keystore::key_dir()))),
+            keys: Arc::new(Mutex::new(KeyStore::open(key_dir))),
             confirm_new_key: false,
             updates,
             connection,
@@ -528,7 +544,7 @@ impl eframe::App for VeilApp {
         match std::mem::replace(&mut self.screen, Screen::Home) {
             Screen::Home => {
                 self.screen = Screen::Home;
-                if cfg!(target_os = "android") {
+                if self.phone {
                     crate::mobile::home(self, ui);
                 } else {
                     crate::screens::home::show(self, ui);
@@ -536,7 +552,7 @@ impl eframe::App for VeilApp {
             }
             Screen::PreJoin { host } => {
                 self.screen = Screen::PreJoin { host };
-                if cfg!(target_os = "android") {
+                if self.phone {
                     crate::mobile::prejoin(self, ui, host);
                 } else {
                     crate::screens::prejoin::show(self, ui, host);
@@ -564,7 +580,7 @@ impl eframe::App for VeilApp {
                     lasted,
                     reason,
                 };
-                if cfg!(target_os = "android") {
+                if self.phone {
                     crate::mobile::ended(self, ui);
                 } else {
                     crate::screens::home::ended(self, ui);

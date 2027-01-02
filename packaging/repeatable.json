@@ -1,0 +1,13 @@
+[
+  {"file": "veil-*-linux-x64.AppImage", "repeatable": true},
+  {"file": "veil-*-linux-x64.deb", "repeatable": true},
+  {"file": "veil-*-linux-x64.rpm", "repeatable": true},
+  {"file": "veil-*-linux-x64.pkg.tar.zst", "repeatable": true},
+  {"file": "veil-*-linux-x64.tar.gz", "repeatable": true},
+  {"file": "veil-*-windows-x64.msi", "repeatable": true},
+  {"file": "veil-*-windows-x64-portable.zip", "repeatable": true},
+  {"file": "veil-*-macos-universal.dmg", "repeatable": false},
+  {"file": "veil-*-macos-universal.tar.gz", "repeatable": false},
+  {"file": "veil-app-macos-universal", "repeatable": false},
+  {"file": "app-release-unsigned.apk", "repeatable": false}
+]

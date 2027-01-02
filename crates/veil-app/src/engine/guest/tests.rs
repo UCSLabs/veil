@@ -6,6 +6,7 @@ use std::time::Duration;
 
 use tokio::sync::mpsc::{Sender, UnboundedSender, channel, unbounded_channel};
 
+use super::super::view::Knocker;
 use super::*;
 
 type Channels = (
@@ -103,6 +104,131 @@ async fn other_arrivals_wait_in_order_until_the_link_up_ends() {
             Action::Chat(1, "second".into())
         ]
     );
+}
+
+#[tokio::test]
+async fn clicks_wait_for_the_link_up_and_only_the_newest_switch_counts() {
+    let (_event_tx, mut events, command_tx, mut commands) = channels();
+    for action in [
+        Action::AvailableToHost(false),
+        Action::Hand(true),
+        Action::AvailableToHost(true),
+        Action::Mute(2),
+        Action::Hand(false),
+    ] {
+        let sent = command_tx.send(Command::Act(action));
+        sent.map_err(|_| "closed").unwrap();
+    }
+    let mut held = Held::default();
+    // Commands keep their order, so leaving last means every choice above was taken in.
+    let left = command_tx.send(Command::Leave);
+    left.map_err(|_| "closed").unwrap();
+    let result = link_up(pending(), &mut events, &mut commands, &mut held, None).await;
+    assert_eq!(result, Ok(Flow::Leave));
+    assert_eq!((held.available, held.hand), (Some(true), Some(false)));
+    assert_eq!(held.asks, [Action::Mute(2)]);
+}
+
+#[test]
+fn everything_kept_is_handed_over_once_and_in_order() {
+    let mut held = Held {
+        events: [MemberEvent::Reconnecting, MemberEvent::Reconnected].into(),
+        chat: [Action::Chat(1, "hi".into())].into(),
+        hand: Some(true),
+        asks: [Action::Mute(2), Action::Remove(3)].into(),
+        undecided: true,
+        available: Some(false),
+        stay: true,
+    };
+    assert!(matches!(held.next(), Some(Due::LobbyAgain)));
+    assert!(matches!(held.next(), Some(Due::StayWithRelay)), "before a later host change");
+    assert!(matches!(held.next(), Some(Due::Event(MemberEvent::Reconnecting))));
+    assert!(matches!(held.next(), Some(Due::Event(MemberEvent::Reconnected))));
+    assert!(matches!(held.next(), Some(Due::Say(Action::Chat(1, _)))));
+    assert!(matches!(held.next(), Some(Due::Hand(true))));
+    assert!(matches!(held.next(), Some(Due::Ask(Action::Mute(2)))));
+    assert!(matches!(held.next(), Some(Due::Ask(Action::Remove(3)))));
+    assert!(matches!(held.next(), Some(Due::Available(false))));
+    assert!(held.next().is_none());
+}
+
+/// What a guest still sends after a link-up in which the person chose `actions`.
+async fn sent_after_link_up(actions: Vec<Action>) -> Vec<Action> {
+    link_up_with(actions, None).await.asks.into()
+}
+
+/// Link-up state once each of `actions` was taken in.
+async fn link_up_with(actions: Vec<Action>, shared: Option<&Shared>) -> Held {
+    let (_event_tx, mut events, command_tx, mut commands) = channels();
+    let actions = actions.into_iter().map(Command::Act);
+    for command in actions.chain([Command::Leave]) {
+        command_tx.send(command).map_err(|_| "closed").unwrap();
+    }
+    let mut held = Held::default();
+    let result = link_up(pending(), &mut events, &mut commands, &mut held, shared).await;
+    assert_eq!(result, Ok(Flow::Leave));
+    held
+}
+
+#[tokio::test]
+async fn a_lobby_choice_is_never_sent_late_and_says_nothing_before_the_row_is_back() {
+    for choice in [Action::Admit(4), Action::Decline(4)] {
+        let shared = Shared::new(eframe::egui::Context::default());
+        let held = link_up_with(vec![choice, Action::Mute(2)], Some(&shared)).await;
+        assert_eq!(held.asks, [Action::Mute(2)]);
+        assert!(held.undecided);
+        assert!(crate::media::lock(&shared.view).handover.notice.is_none());
+    }
+}
+
+#[test]
+fn choose_again_is_said_only_with_someone_to_choose() {
+    let shared = Shared::new(eframe::egui::Context::default());
+    let notice = || crate::media::lock(&shared.view).handover.notice.clone();
+    shared.update(say_undecided);
+    assert_eq!(notice(), None);
+    shared.update(|view| {
+        view.lobby.push(Knocker {
+            id: 4,
+            device: veil_security::PublicId([4; 32]),
+            name: "Bo".into(),
+            safety: String::new(),
+            since: std::time::Instant::now(),
+        });
+    });
+    shared.update(say_undecided);
+    assert_eq!(notice().as_deref(), Some(UNDECIDED));
+}
+
+#[tokio::test]
+async fn staying_with_the_new_relay_is_kept_and_the_question_closes() {
+    let shared = Shared::new(eframe::egui::Context::default());
+    shared.update(|view| view.handover.relay_ask = Some("Ana".into()));
+    let held = link_up_with(vec![Action::RelayChange(true)], Some(&shared)).await;
+    assert!(held.stay);
+    assert_eq!(crate::media::lock(&shared.view).handover.relay_ask, None);
+}
+
+#[tokio::test]
+async fn refusing_the_new_relay_leaves_during_a_link_up() {
+    let (_event_tx, mut events, command_tx, mut commands) = channels();
+    let sent = command_tx.send(Command::Act(Action::RelayChange(false)));
+    sent.map_err(|_| "closed").unwrap();
+    let mut held = Held::default();
+    let linking = link_up(pending(), &mut events, &mut commands, &mut held, None);
+    let result = tokio::time::timeout(Duration::from_secs(5), linking).await;
+    assert_eq!(result.unwrap(), Ok(Flow::Leave));
+}
+
+#[tokio::test]
+async fn withdrawing_a_waiting_verify_ask_works_with_no_place_left() {
+    let mut actions = vec![Action::Mute(2); HELD_CHAT - 1];
+    actions.extend([Action::AskVerify(3), Action::AnswerVerify(3, false)]);
+    let asks = sent_after_link_up(actions).await;
+    assert_eq!(asks, vec![Action::Mute(2); HELD_CHAT - 1]);
+    // One that left before the link-up still has to be withdrawn at the other side.
+    let sent = sent_after_link_up(vec![Action::AnswerVerify(3, false)]).await;
+    assert_eq!(sent, [Action::AnswerVerify(3, false)]);
 }
 
 #[tokio::test]

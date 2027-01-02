@@ -95,5 +95,9 @@ contents:
     dst: /usr/share/
     type: tree
 
+# Otherwise the package records the name of the computer that built it.
+rpm:
+  buildhost: veil-release
+
 archlinux:
   packager: Veil maintainers <noreply@github.com>

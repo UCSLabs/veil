@@ -36,7 +36,7 @@ use super::helper_evidence::HelperWatch;
 use super::host::successor;
 use super::plan::{NetConfig, resolve};
 use super::session::{Pipes, Session};
-use super::view::Shared;
+use super::view::{Shared, View};
 use super::{Command, invites};
 use crate::diagnostics::{Problem, State, Step};
 use crate::model::{Action, CallStatus};
@@ -238,14 +238,35 @@ pub async fn run(
     let mut helper_tick = tokio::time::interval(std::time::Duration::from_secs(2));
     loop {
         // What arrived during a link-up comes first, so nothing overtakes it.
-        let next = if let Some(event) = held.events.pop_front() {
-            Next::Event(event)
-        } else if let Some(said) = held.chat.pop_front() {
-            session.say(&said).await;
-            Next::Flow(Flow::Stay)
-        } else if let Some(raised) = held.hand.take() {
-            session.set_hand(raised).await;
-            Next::Flow(Flow::Stay)
+        let next = if let Some(due) = held.next() {
+            match due {
+                Due::Event(event) => Next::Event(event),
+                Due::LobbyAgain => {
+                    session.show_lobby_again();
+                    shared.update(say_undecided);
+                    Next::Flow(Flow::Stay)
+                }
+                Due::StayWithRelay => {
+                    handover.relay_answer(true, &call, &member, &mut session, &shared).await;
+                    Next::Flow(Flow::Stay)
+                }
+                Due::Say(said) => {
+                    session.say(&said).await;
+                    Next::Flow(Flow::Stay)
+                }
+                Due::Hand(raised) => {
+                    session.set_hand(raised).await;
+                    Next::Flow(Flow::Stay)
+                }
+                Due::Ask(action) => {
+                    ask(&mut session, &action).await;
+                    Next::Flow(Flow::Stay)
+                }
+                Due::Available(on) => {
+                    handover.set_available(on, &member, &shared).await;
+                    Next::Flow(Flow::Stay)
+                }
+            }
         } else {
             tokio::select! {
                 command = commands.recv() => Next::Flow(match command {
@@ -258,23 +279,8 @@ pub async fn run(
                         session.set_hand(raised).await;
                         Flow::Stay
                     }
-                    // A moderator asks the host; the session drops it unless the host named you.
-                    Some(Command::Act(Action::Mute(id))) => {
-                        session.ask_mute(id).await;
-                        Flow::Stay
-                    }
-                    Some(Command::Act(Action::AskVerify(id))) => {
-                        session.verify_step(id, None).await;
-                        Flow::Stay
-                    }
-                    Some(Command::Act(Action::AnswerVerify(id, accept))) => {
-                        session.verify_step(id, Some(accept)).await;
-                        Flow::Stay
-                    }
-                    Some(Command::Act(
-                        action @ (Action::Admit(_) | Action::Decline(_) | Action::Remove(_)),
-                    )) => {
-                        session.request(&action).await;
+                    Some(Command::Act(action)) if is_ask(&action) => {
+                        ask(&mut session, &action).await;
                         Flow::Stay
                     }
                     Some(Command::Act(Action::AvailableToHost(on))) => {
@@ -363,10 +369,37 @@ enum Flow {
     Leave,
 }
 
+/// Requests to one other person, or to the host as a moderator.
+fn is_ask(action: &Action) -> bool {
+    matches!(
+        action,
+        Action::Mute(_)
+            | Action::AskVerify(_)
+            | Action::AnswerVerify(..)
+            | Action::Admit(_)
+            | Action::Decline(_)
+            | Action::Remove(_)
+    )
+}
+
+/// Carries out what [`is_ask`] accepts. The session drops a moderator's request unless the
+/// host named you.
+async fn ask(session: &mut Session, action: &Action) {
+    match *action {
+        Action::Mute(id) => session.ask_mute(id).await,
+        Action::AskVerify(id) => session.verify_step(id, None).await,
+        Action::AnswerVerify(id, accept) => session.verify_step(id, Some(accept)).await,
+        _ => session.request(action).await,
+    }
+}
+
 /// Link-up buffering has an independent limit: draining a bounded input must not move an
 /// unlimited stream of events into this deque. Overflow ends the call without skipping keys.
 const HELD_EVENTS: usize = veil_call::EVENT_BACKLOG;
 const HELD_CHAT: usize = 64;
+/// Said when the row is back, never before: until then there is nobody to choose.
+const UNDECIDED: &str =
+    "Your lobby choice was not sent, because Veil was still connecting to others. Choose again.";
 const LINK_UP_OVERLOAD: &str =
     "The call became too busy while connecting. Join again with a new invite.";
 
@@ -378,9 +411,50 @@ struct Held {
     chat: VecDeque<Action>,
     /// Only the newest hand state matters.
     hand: Option<bool>,
+    /// What [`is_ask`] accepts, oldest first, but no lobby decision (see `undecided`).
+    asks: VecDeque<Action>,
+    /// A moderator's Admit or Decline was dropped, so the lobby must show who still waits.
+    /// It is never sent later: a request names only the device, and by then the host may have
+    /// answered that knock and the same device knocked again. The same can happen to a Remove,
+    /// which is sent late: that is accepted, because removing someone twice is the safe way to
+    /// be wrong, and letting in someone who was refused is not.
+    undecided: bool,
+    /// Only the newest Available to host choice matters.
+    available: Option<bool>,
+    /// Stay was the answer to the relay question. Leave ends the call at once instead.
+    stay: bool,
+}
+
+/// One thing [`Held`] kept, for the guest loop to carry out. The loop matches every kind, so
+/// none can be kept and then forgotten.
+#[derive(Debug)]
+enum Due {
+    LobbyAgain,
+    StayWithRelay,
+    Event(MemberEvent),
+    Say(Action),
+    Hand(bool),
+    Ask(Action),
+    Available(bool),
 }
 
 impl Held {
+    /// Takes what is due next. A Stay goes before even the events: it answers a question asked
+    /// before them, and a later host change among them asks its own.
+    fn next(&mut self) -> Option<Due> {
+        if std::mem::take(&mut self.undecided) {
+            return Some(Due::LobbyAgain);
+        }
+        if std::mem::take(&mut self.stay) {
+            return Some(Due::StayWithRelay);
+        }
+        (self.events.pop_front().map(Due::Event))
+            .or_else(|| self.chat.pop_front().map(Due::Say))
+            .or_else(|| self.hand.take().map(Due::Hand))
+            .or_else(|| self.asks.pop_front().map(Due::Ask))
+            .or_else(|| self.available.take().map(Due::Available))
+    }
+
     fn event(&mut self, event: MemberEvent) -> Result<(), String> {
         // Terminal events always interrupt, even if the holding queue is already full.
         if let Some(reason) = ending(&event) {
@@ -406,6 +480,27 @@ impl Held {
         }
         self.chat.push_back(said);
         Ok(())
+    }
+
+    /// Keeps what [`is_ask`] accepts. A lobby decision is dropped (see `undecided`).
+    fn ask(&mut self, action: Action) {
+        match action {
+            Action::Admit(_) | Action::Decline(_) => self.undecided = true,
+            // Withdrawing an ask that has not left yet needs no message, and no free place.
+            Action::AnswerVerify(id, false) if self.asks.contains(&Action::AskVerify(id)) => {
+                self.asks.retain(|a| *a != Action::AskVerify(id));
+            }
+            // A person clicks far fewer; past the limit a click is dropped, not the call.
+            _ if self.asks.len() < HELD_CHAT => self.asks.push_back(action),
+            _ => {}
+        }
+    }
+}
+
+/// Asks a moderator to choose again, if someone is back in the lobby to choose.
+fn say_undecided(view: &mut View) {
+    if !view.lobby.is_empty() {
+        view.handover.notice = Some(UNDECIDED.into());
     }
 }
 
@@ -449,8 +544,13 @@ async fn on_event(
         MemberEvent::Keys(keys) => session.on_keys(keys),
         MemberEvent::Routes(routes) => {
             let evidence = session.evidence();
+            let linking = async {
+                #[cfg(test)]
+                evidence.link_gate.pass().await;
+                session.on_routes(routes).await;
+            };
             let result = link_up(
-                session.on_routes(routes),
+                linking,
                 events,
                 commands,
                 held,
@@ -509,6 +609,17 @@ async fn link_up(
                     held.said(said)?;
                 }
                 Some(Command::Act(Action::Hand(raised))) => held.hand = Some(raised),
+                Some(Command::Act(Action::AvailableToHost(on))) => held.available = Some(on),
+                Some(Command::Act(Action::RelayChange(false))) => return Ok(Flow::Leave),
+                Some(Command::Act(Action::RelayChange(true))) => {
+                    held.stay = true;
+                    // Answered, so the question must not come back while the links are made.
+                    if let Some(shared) = evidence {
+                        shared.update(|view| view.handover.relay_ask = None);
+                    }
+                }
+                Some(Command::Act(action)) if is_ask(&action) => held.ask(action),
+                // Only the host decides the rest.
                 Some(Command::Act(_)) => {}
             },
         }

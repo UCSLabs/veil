@@ -167,6 +167,9 @@ pub struct Session {
     roles: crate::engine::moderation::Roles,
     /// Host: moderators' checked requests, until `host.rs` carries them out.
     requests: Vec<veil_call::Moderation>,
+    /// Moderating guest: who the host last said waits, for [`Session::show_lobby_again`].
+    /// Each with when it was first listed, so a row put back keeps its time.
+    waiting: Vec<(PublicId, Instant)>,
 }
 
 impl Session {
@@ -211,7 +214,13 @@ impl Session {
             pipes,
             roles: Self::roles(host, identity.public()),
             requests: Vec::new(),
+            waiting: Vec::new(),
         }
+    }
+
+    #[cfg(test)]
+    pub fn me(&self) -> PublicId {
+        self.me
     }
 
     /// After a handover: `host` is the host from now on. Moderators are cleared (the new
@@ -220,6 +229,7 @@ impl Session {
     pub fn set_host(&mut self, host: PublicId) {
         self.host = host;
         self.roles = Self::roles(host, self.me);
+        self.waiting.clear();
         self.shared.update(|view| {
             view.moderators.clear();
             view.you_moderate = false;

@@ -12,12 +12,15 @@
   - A newer MSI replaces an older one (MajorUpgrade); an older one refuses to install over a
     newer one.
   - No custom actions.
+  - package.ps1 makes ProductCode from the contents, so the same contents give the same MSI
+    (docs/RELEASING.md, "Repeatable builds"). It changes with every release, as MajorUpgrade needs.
 -->
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
      xmlns:fw="http://wixtoolset.org/schemas/v4/wxs/firewall">
   <Package Name="Veil"
            Manufacturer="Veil"
            Version="$(Version)"
+           ProductCode="$(ProductCode)"
            UpgradeCode="80c19aff-2472-43d7-a556-801959c866a8"
            Scope="perMachine"
            Compressed="yes"

@@ -97,10 +97,13 @@ impl Session {
         }
     }
 
-    fn show_roles(&self) {
+    fn show_roles(&mut self) {
         let moderators = self.roles.moderators().to_vec();
         let guest = self.me != self.host;
         let you = guest && self.roles.you_moderate();
+        if !you {
+            self.waiting.clear();
+        }
         self.shared.update(|view| {
             view.moderators = moderators;
             view.you_moderate = you;
@@ -111,29 +114,33 @@ impl Session {
         });
     }
 
+    /// Puts back rows a choice took off the screen but that never went to the host.
+    pub fn show_lobby_again(&mut self) {
+        if !self.roles.you_moderate() {
+            return;
+        }
+        let mut lobby = Vec::with_capacity(self.waiting.len());
+        for (device, since) in &self.waiting {
+            lobby.push(Knocker {
+                id: self.ids.id(*device),
+                device: *device,
+                name: self.name_for(device),
+                safety: self.safety_with(device),
+                since: *since,
+            });
+        }
+        self.shared.update(|view| view.lobby = lobby);
+    }
+
     /// A moderating guest shows the host's lobby, keeping how long each has waited.
     fn show_waiting(&mut self, devices: &[PublicId]) {
         if !self.roles.you_moderate() {
             return;
         }
         let now = Instant::now();
-        let known: Vec<(PublicId, Instant)> = {
-            let view = crate::media::lock(&self.shared.view);
-            view.lobby.iter().map(|k| (k.device, k.since)).collect()
-        };
-        let lobby: Vec<Knocker> = devices
-            .iter()
-            .map(|device| Knocker {
-                id: self.ids.id(*device),
-                device: *device,
-                name: self.name_for(device),
-                safety: self.safety_with(device),
-                since: known
-                    .iter()
-                    .find(|(d, _)| d == device)
-                    .map_or(now, |(_, since)| *since),
-            })
-            .collect();
-        self.shared.update(|view| view.lobby = lobby);
+        let known = std::mem::take(&mut self.waiting);
+        let since = |device| known.iter().find(|(d, _)| d == device).map_or(now, |(_, at)| *at);
+        self.waiting = devices.iter().map(|d| (*d, since(d))).collect();
+        self.show_lobby_again();
     }
 }

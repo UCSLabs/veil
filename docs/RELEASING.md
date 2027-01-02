@@ -82,6 +82,82 @@ are separate: an updater signature does not remove SmartScreen or Gatekeeper war
 State the actual signing status; missing optional OS credentials produce unsigned/ad-hoc
 packages. Never describe them as OS-signed just because the checksum signature is valid.
 
+## Repeatable builds
+
+Anyone who builds the same commit should get the same bytes, so a release cannot hold code that
+is not in the repository. `.github/workflows/repeatable.yml` checks this. On every version tag,
+and when started by hand, it builds each platform twice, in different folders on different
+computers, and compares the files. It uses no secrets and publishes nothing. It does not hold up
+the release workflow, so read its result before you publish the draft.
+
+**A green run says nothing about the draft itself.** The workflow compares its own two builds with
+each other. It never opens the draft release, which comes from a third build. To show that the
+draft's Linux packages match the source, rebuild them and compare the hashes with the draft's
+`SHA256SUMS.txt`, as in [Check a Linux release](#check-a-linux-release). Do that before you publish.
+
+**No comparison has run yet (27/12/2026).** "Yes" below means the build is set up to be repeatable
+and the workflow fails if it is not. It is not a measured result until a run passes. Start the
+workflow by hand once before the next tag. If a "Yes" file cannot be fixed, change it to "No" here
+and in `packaging/repeatable.json`, with the reason.
+
+| File | Repeatable | Why |
+|---|---|---|
+| `veil-X.Y.Z-linux-x64.AppImage` | Yes | |
+| `veil-X.Y.Z-linux-x64.deb` | Yes | |
+| `veil-X.Y.Z-linux-x64.rpm` | Yes | `packaging/linux/nfpm.yaml` records the build computer's name as `veil-release`, so yours does not matter |
+| `veil-X.Y.Z-linux-x64.pkg.tar.zst` | Yes | |
+| `veil-X.Y.Z-linux-x64.tar.gz` | Yes | |
+| `veil-X.Y.Z-windows-x64.msi` | Yes | Unsigned only |
+| `veil-X.Y.Z-windows-x64-portable.zip` | Yes | Unsigned only |
+| `veil-X.Y.Z-macos-universal.dmg` | No | `hdiutil` writes a new disk id and the current time, and has no option to set them |
+| `veil-X.Y.Z-macos-universal.tar.gz` | No | Packed the same way every time, but Apple's linker and ad-hoc signature are not proven to be repeatable |
+| `veil-app-macos-universal` | No | The program inside the disk image, compared by itself. Same reason |
+| `app-release-unsigned.apk` | No | The Android app before signing. The settings are in place, but the Gradle and NDK output is not proven to be repeatable |
+
+The workflow also compares the "No" files and shows what differs, without failing. Change a file
+to "Yes" once its runs match.
+
+A signature always differs: Authenticode, Apple and notarisation signatures hold a time, and only
+the key holder can make them. A signed release file therefore cannot match a rebuild. If Windows
+signing is on, compare the unsigned files from two builds instead. The updater's
+`SHA256SUMS.txt.sig` is separate and is not changed by any of this.
+
+### How it works
+
+- `rust-toolchain.toml` pins the Rust version. CI checks that every other copy of it agrees.
+- `SOURCE_DATE_EPOCH` is the time of the tagged commit. Packages use it for every time they record.
+- `packaging/repeatable-env.sh` and `.ps1` replace the source, Cargo and Rust folders in the
+  programs with `/veil`, `/cargo` and `/rust`. On Windows, `/Brepro` replaces the link time
+  with a hash of the contents.
+- `tools/repeatable.py` packs the `.tar.gz` and `.zip` files. It also makes the MSI's product and
+  package codes from the contents, where WiX uses random ones.
+
+### Check a Linux release
+
+Use Ubuntu 24.04 with Rust from [rustup](https://rustup.rs), and a folder without spaces in its
+name. Check out the tag, then:
+
+```bash
+export RUSTFLAGS="-D warnings"   # as release.yml has it: a build script can act on this flag
+packaging/linux/install-build-deps.sh ~/veil-tools   # prints two settings: export them
+packaging/linux/package.sh
+(cd dist && sha256sum *)
+```
+
+Compare the result with the `SHA256SUMS.txt` of the release, or of the draft before you publish
+it. To see where two Linux builds differ, run
+`python3 tools/compare_builds.py --platform linux folder-a folder-b`. Without `--platform`, it expects
+the files of every platform.
+
+Known limits, any of which can make an honest rebuild differ:
+
+- The C compiler, linker and system libraries come from the runner image and are not pinned. Use
+  the same versions as the release run; its log names the image.
+- The `openh264-sys2` crate compiles its C++ files in the order the disk lists them. Another disk
+  can list them in another order, which moves code inside the program.
+- For Windows, set the computer's time zone to UTC and Git's `core.autocrlf` to `true`, as on
+  GitHub's runners. The MSI and the text files depend on them.
+
 ## Publish and check
 
 Any maintainer may publish ([GOVERNANCE.md](../GOVERNANCE.md#how-decisions-are-made)); a
