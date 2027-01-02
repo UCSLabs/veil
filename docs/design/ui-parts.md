@@ -86,7 +86,7 @@ so one screen can serve both. In a test, `set_form(ctx, Form::Phone)` draws the 
 | `level(ui, name, &mut f32, max) -> Response` | A volume or a strength, as wide as its place. 1 is normal |
 | `slider(ui, &mut f32, max, width, label) -> Response`, `slider_sized(.., size, label)` | The same where a row sets its own width, or a height too. New screens use `level` |
 | `percent(f32) -> u16` | The whole percent to write beside a level. It is what a screen reader says |
-| `Field::new(&mut String, name)` `.hint` `.error(Option<&str>)` `.submit(label, enabled)` `.secret(bool)` `.limit(usize)` `.show(ui) -> Entered { response, submitted }` | A line of input, with its button inside and its error below |
+| `Field::new(&mut String, name)` `.hint` `.error(Option<&str>)` `.submit(label, enabled)` `.submit_hint(&str)` `.secret(bool)` `.limit(usize)` `.show(ui) -> Entered { response, submitted }` | A line of input, with its button inside and its error below |
 
 ### Lists and menus: `parts::row`, `parts::menu`
 

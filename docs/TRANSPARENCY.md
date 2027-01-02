@@ -323,11 +323,11 @@ on Linux):
   item is deleted, the old files never open again: they are kept as `*.unreadable` and a new
   key is made. Changing to a desktop with a different keyring has the same effect.
   Sealing code: `crates/veil-app/src/keyseal.rs`.
-- The name you chose, Connection fields, Data use, device and effect preferences, LUTs, logs
-  and the update-check opt-out are saved in the same folder on every desktop system. They are not
-  sealed.
+- The name you chose, Connection fields, Data use, device and effect preferences, LUTs and the
+  update-check opt-out are saved in the same folder on every desktop system. They are not
+  sealed. Logs have a folder of their own on macOS and Linux, given below.
 - The first time, Veil fills in your computer's user name as a suggestion. It is not saved, and
-  no call can start with it, until you press Continue or start the demo.
+  no call can start with it, until you press Continue or Enter, or start the demo.
 - Veil never writes over a saved file it could not open. One that does not open for your
   user (or with your keychain's key) is kept as `*.unreadable` (then `.unreadable.2` and on); one that cannot be read at
   all, for example while it is locked, is left as it is, and that run's key or list is not

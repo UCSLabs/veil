@@ -413,7 +413,8 @@ impl VeilApp {
             face_framing: Some(self.framing.enabled()),
             ..crate::preferences::Prefs::current(&self.media, &self.prefs.saved, &self.devices)
         };
-        if self.named {
+        // While you retype it the field can be empty, and an empty name was never confirmed.
+        if self.named && !self.name.trim().is_empty() {
             now.display_name = self.name.clone();
         }
         if self.prefs.observe(now, Instant::now()) {

@@ -113,6 +113,12 @@ fn the_link_of_the_last_call_does_not_block_a_new_one() {
     page.click("Paste another link");
     assert!(page.app.joining.is_none(), "it pastes and does not join");
     assert!(matches!(page.app.screen, Screen::Home));
+    // Only Android has a clipboard to paste from, so the new link is put there by hand.
+    page.app.invite = invite_link();
+    page.settle();
+    page.click("Join");
+    assert!(page.app.joining.is_some());
+    assert!(matches!(page.app.screen, Screen::PreJoin { host: false }));
 }
 
 #[test]
@@ -135,7 +141,11 @@ fn nothing_scrolls_under_the_corners() {
         page.size.y = 420.0;
         page.settle();
         let corner = page.rect("Settings");
+        let name = |page: &Page| page.node("Edit name").and_then(|node| node.bounds());
+        let before = name(&page).expect("the pencil").y0;
         page.scroll_at(pos2(page.size.x / 2.0, corner.bottom() + 20.0));
+        let after = name(&page).expect("the pencil").y0;
+        assert!(after < before, "the page scrolls: {before} to {after}");
         assert_eq!(page.rect("Settings"), corner);
         page.click("Settings");
         assert!(matches!(page.app.screen, Screen::Settings));
@@ -150,7 +160,9 @@ fn a_long_setup_name_does_not_hide_that_something_is_wrong() {
         assert!(store.save_setup(None, name, Settings::default()).is_ok());
         store.problem = Some("Nothing was saved.".into());
         page.settle();
-        let chip = page.painted.iter().find(|line| line.contains(name));
-        assert!(chip.is_some_and(|line| line.starts_with("Check settings")));
+        // What is left of the chip's line once it is cut to its room.
+        let chip = |line: &&String| line.starts_with("Check settings");
+        let chip = page.visible.iter().find(chip);
+        assert!(chip.is_some_and(|line| line.ends_with('…')), "{chip:?}");
     }
 }

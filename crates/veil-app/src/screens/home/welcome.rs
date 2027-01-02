@@ -1,5 +1,9 @@
-//! The first run: a name is all Veil needs. Shown until Continue, once: on the desktop it starts
-//! with the computer's name for you, and the name you confirm is saved.
+//! The first run: a name is all Veil needs. Shown once, until you confirm the name with Continue
+//! or Enter, or start the demo. On the desktop it starts with the computer's name for you, if it
+//! has one, and the name you confirm is saved.
+//!
+//! Nothing is in the corners, as in the concept ("01 First run"): Settings, the connection setup
+//! and a newer Veil come with Home, one press later.
 
 use eframe::egui::{Rect, Sense, Ui, UiBuilder, vec2};
 
