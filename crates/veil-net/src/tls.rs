@@ -11,6 +11,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use quinn::crypto::rustls::{QuicClientConfig, QuicServerConfig};
 use rustls::client::danger::{HandshakeSignatureValid, ServerCertVerified, ServerCertVerifier};
+use rustls::crypto::CryptoProvider;
 use rustls::pki_types::{CertificateDer, PrivatePkcs8KeyDer, ServerName, UnixTime};
 use rustls::server::danger::{ClientCertVerified, ClientCertVerifier};
 use rustls::server::{ClientHello, ResolvesServerCert};
@@ -59,12 +60,21 @@ pub fn certified_key(identity: &Identity) -> Result<Arc<CertifiedKey>, NetError>
 
 /// The one rustls crypto provider Veil uses: ring, for QUIC here and for the update check's
 /// HTTPS (`veil-app`), so no other provider (such as aws-lc-rs, which is C) is built in.
+///
+/// Key exchange is X25519, then P-256. P-384 is left out on purpose: from rustls 0.23.49 a
+/// listener picks it over X25519 whenever both sides offer it, whatever the order here. Veil
+/// 0.1.13 to 0.1.20 offer all three but send an X25519 share, so picking P-384 means a
+/// HelloRetryRequest, which resends the knock, and the knock is then refused (`knock.rs`).
 // shortcut: rustls 0.23.48 deprecated ring's provider because it has no post-quantum key
-// exchange. Allowed here only, so behaviour is unchanged; replace when PQ-01 picks the
-// post-quantum provider and records it in its ADR.
+// exchange. Allowed here only; replace when PQ-01 picks the post-quantum
+// provider and records it in its ADR.
 #[allow(deprecated)]
-pub fn provider() -> Arc<rustls::crypto::CryptoProvider> {
-    Arc::new(rustls::crypto::ring::default_provider())
+pub fn provider() -> Arc<CryptoProvider> {
+    use rustls::crypto::ring::{default_provider, kx_group};
+    Arc::new(CryptoProvider {
+        kx_groups: vec![kx_group::X25519, kx_group::SECP256R1],
+        ..default_provider()
+    })
 }
 
 fn verify_signature(
@@ -291,16 +301,17 @@ pub(crate) fn server_config(
     id: PublicId,
     open: Arc<AtomicBool>,
 ) -> Result<QuicServerConfig, NetError> {
-    QuicServerConfig::try_from(server_tls(key, id, open)?)
+    QuicServerConfig::try_from(server_tls(provider(), key, id, open)?)
         .map_err(|e| NetError::Config(e.to_string()))
 }
 
 fn server_tls(
+    provider: Arc<CryptoProvider>,
     key: Arc<CertifiedKey>,
     id: PublicId,
     open: Arc<AtomicBool>,
 ) -> Result<rustls::ServerConfig, NetError> {
-    let mut config = rustls::ServerConfig::builder_with_provider(provider())
+    let mut config = rustls::ServerConfig::builder_with_provider(provider)
         .with_protocol_versions(&[&rustls::version::TLS13])
         .map_err(|e| NetError::Config(e.to_string()))?
         .with_client_cert_verifier(Arc::new(AnyDeviceKey))
@@ -337,16 +348,17 @@ fn client_with(
     verifier: Arc<dyn ServerCertVerifier>,
     knock: Option<Vec<u8>>,
 ) -> Result<QuicClientConfig, NetError> {
-    QuicClientConfig::try_from(client_tls(key, verifier, knock)?)
+    QuicClientConfig::try_from(client_tls(provider(), key, verifier, knock)?)
         .map_err(|e| NetError::Config(e.to_string()))
 }
 
 fn client_tls(
+    provider: Arc<CryptoProvider>,
     key: Arc<CertifiedKey>,
     verifier: Arc<dyn ServerCertVerifier>,
     knock: Option<Vec<u8>>,
 ) -> Result<rustls::ClientConfig, NetError> {
-    let mut config = rustls::ClientConfig::builder_with_provider(provider())
+    let mut config = rustls::ClientConfig::builder_with_provider(provider)
         .with_protocol_versions(&[&rustls::version::TLS13])
         .map_err(|e| NetError::Config(e.to_string()))?
         .dangerous()
@@ -431,7 +443,8 @@ mod tests {
     fn knocked_handshake_completes_and_its_copy_is_refused() {
         let (host, guest) = (Identity::generate(), Identity::generate());
         let host_key = certified_key(&host).unwrap();
-        let server = || server_tls(host_key.clone(), host.public(), Arc::default()).unwrap();
+        let server =
+            || server_tls(provider(), host_key.clone(), host.public(), Arc::default()).unwrap();
         let knock = knock::make(&host.public()).unwrap();
         let client = || {
             let pinned = PinnedPeer {
@@ -439,6 +452,7 @@ mod tests {
                 rejected: Arc::default(),
             };
             client_tls(
+                provider(),
                 certified_key(&guest).unwrap(),
                 Arc::new(pinned),
                 Some(knock.clone()),
@@ -450,6 +464,57 @@ mod tests {
             handshake(client(), server()).is_err(),
             "a copied knock opened the door"
         );
+    }
+
+    /// The provider in Veil 0.1.13 to 0.1.20: rustls 0.23.46's ring groups, in its order. A
+    /// dialler sends a key share for the first group only.
+    ///
+    /// Only the groups are old; the handshake code is today's. A real released listener takes
+    /// the dialler's first group, while today's ranks P-384 first, so two of these do not join
+    /// each other here although released builds do.
+    #[allow(deprecated)]
+    fn released_provider() -> Arc<CryptoProvider> {
+        use rustls::crypto::ring::{default_provider, kx_group};
+        Arc::new(CryptoProvider {
+            kx_groups: vec![kx_group::X25519, kx_group::SECP256R1, kx_group::SECP384R1],
+            ..default_provider()
+        })
+    }
+
+    /// One knocked dial between two builds, each with its own provider.
+    #[allow(clippy::unwrap_used)]
+    fn knocked_dial(
+        dialler: Arc<CryptoProvider>,
+        listener: Arc<CryptoProvider>,
+    ) -> Result<(), Error> {
+        let (host, guest) = (Identity::generate(), Identity::generate());
+        let pinned = PinnedPeer {
+            expected: host.public(),
+            rejected: Arc::default(),
+        };
+        let client = client_tls(
+            dialler,
+            certified_key(&guest).unwrap(),
+            Arc::new(pinned),
+            Some(knock::make(&host.public()).unwrap()),
+        );
+        let server = server_tls(
+            listener,
+            certified_key(&host).unwrap(),
+            host.public(),
+            Arc::default(),
+        );
+        handshake(client.unwrap(), server.unwrap())
+    }
+
+    #[test]
+    fn a_released_dialler_joins_this_listener() {
+        assert_eq!(knocked_dial(released_provider(), provider()), Ok(()));
+    }
+
+    #[test]
+    fn this_dialler_joins_a_released_listener() {
+        assert_eq!(knocked_dial(provider(), released_provider()), Ok(()));
     }
 
     #[test]

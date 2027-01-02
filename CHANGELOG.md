@@ -13,6 +13,10 @@ All notable changes to Veil. Dates are dd/mm/yyyy.
 
 ### Fixed
 
+- **Guests on 0.1.13 to 0.1.20 can join a call hosted by this version.** A newer TLS library
+  made the host ask those guests to start the handshake again, and Veil then refused the
+  repeat. No release had this fault. Veil now offers X25519 and P-256 key exchange and no
+  longer P-384, in calls and in the update check.
 - **A guest who stops waiting, or whom a moderator declines, leaves the lobby.** The row used
   to stay on the host's screen. Their name is forgotten too.
 - **A member whose address changed is still reached directly.** A helper kept telling others
