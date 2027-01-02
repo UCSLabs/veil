@@ -60,8 +60,10 @@ pub struct Page {
     ids: Vec<NodeId>,
     focus: Option<NodeId>,
     painted: Vec<String>,
-    /// Where the last frame drew shapes that are not text, and the fill of each box.
+    /// Where the last frame drew shapes that are not words, and the fill of each box.
     drawn: Vec<(egui::Rect, egui::Color32)>,
+    /// The same lines as far as they fit: one that was cut ends in "…".
+    visible: Vec<String>,
     commands: Vec<OutputCommand>,
 }
 
@@ -77,6 +79,12 @@ impl Page {
         Self::open(vec2(1280.0, 1000.0), draw_desktop, Some(&folder.0))
     }
 
+    /// The desktop app as it starts for the first time, its settings kept in `folder`.
+    pub fn first_start_in(folder: &Folder) -> Self {
+        let size = vec2(1280.0, 1000.0);
+        Self::start(size, draw_desktop, Some(&folder.0), |_| {})
+    }
+
     /// The phone layout, which only Android picks by itself.
     pub fn phone() -> Self {
         let mut page = Self::open(vec2(412.0, 1100.0), draw_phone, None);
@@ -85,14 +93,22 @@ impl Page {
         page
     }
 
+    /// The app once its first run is over.
     fn open(size: Vec2, draw: Draw, folder: Option<&Path>) -> Self {
+        Self::start(size, draw, folder, |app| {
+            app.name = String::from("Jo");
+            app.named = true;
+        })
+    }
+
+    /// Opens the app, readies it with `ready` and draws its first frames.
+    fn start(size: Vec2, draw: Draw, folder: Option<&Path>, ready: fn(&mut VeilApp)) -> Self {
         let ctx = egui::Context::default();
         crate::theme::load_fonts(&ctx).expect("system fonts");
         crate::theme::apply(&ctx);
         ctx.enable_accesskit();
         let mut app = VeilApp::open(&ctx, folder.map(Path::to_path_buf), None, false);
-        app.name = String::from("Jo");
-        app.named = true;
+        ready(&mut app);
         app.want_camera = false;
         app.want_mic = false;
         let mut page = Self {
@@ -106,6 +122,7 @@ impl Page {
             focus: None,
             painted: Vec::new(),
             drawn: Vec::new(),
+            visible: Vec::new(),
             commands: Vec::new(),
         };
         page.settle();
@@ -134,13 +151,14 @@ impl Page {
         output.textures_delta.clear();
         self.painted.clear();
         self.drawn.clear();
+        self.visible.clear();
         for shape in &output.shapes {
-            let fill = match &shape.shape {
-                egui::Shape::Rect(rect) => rect.fill,
-                _ => egui::Color32::TRANSPARENT,
-            };
-            self.drawn.push((shape.shape.visual_bounding_rect(), fill));
-            collect_text(&shape.shape, &mut self.painted);
+            collect_places(&shape.shape, &mut self.drawn);
+            collect_text(&shape.shape, &mut |galley| {
+                self.painted.push(galley.job.text.to_string());
+                let rows = galley.rows.iter().map(|row| row.text());
+                self.visible.push(rows.collect::<Vec<_>>().join(" "));
+            });
         }
         self.commands.append(&mut output.platform_output.commands);
         let update = output.platform_output.accesskit_update;
@@ -206,6 +224,19 @@ impl Page {
             .filter(|rect| rect.center().distance(middle) < 0.1)
             .min_by(|a, b| a.area().total_cmp(&b.area()))
             .expect("just found")
+    }
+
+    /// The whole of the heading called `name`, which a row on the page behind may share.
+    #[track_caller]
+    pub fn heading(&self, name: &str) -> egui::Rect {
+        let node = self
+            .nodes
+            .iter()
+            .find(|node| node.role() == Role::Heading && name_of(node) == Some(name));
+        let bounds = node.and_then(Node::bounds);
+        let b = bounds.unwrap_or_else(|| panic!("no heading named {name:?}"));
+        let corner = |x: f64, y: f64| egui::pos2(x as f32, y as f32);
+        egui::Rect::from_min_max(corner(b.x0, b.y0), corner(b.x1, b.y1))
     }
 
     /// The middle of everything called `name`, never empty.
@@ -404,7 +435,11 @@ fn draw_phone(app: &mut VeilApp, ui: &mut egui::Ui) {
             app.screen = ended;
             crate::screens::ended::show(app, ui);
         }
-        other @ Screen::Connection(_) => app.screen = other,
+        Screen::Connection(mut form) => {
+            if crate::screens::connection::show(app, ui, &mut form) {
+                app.screen = Screen::Connection(form);
+            }
+        }
     }
     app.diagnostics.ui(&ui.ctx().clone());
 }
@@ -431,9 +466,23 @@ fn name_of(node: &Node) -> Option<&str> {
         .find(|name| !name.is_empty())
 }
 
-fn collect_text(shape: &egui::Shape, into: &mut Vec<String>) {
+/// Where `shape` is, unless it is words. Icons are text too, in a font of their own.
+fn collect_places(shape: &egui::Shape, into: &mut Vec<(egui::Rect, egui::Color32)>) {
     match shape {
-        egui::Shape::Text(text) => into.push(text.galley.job.text.to_string()),
+        egui::Shape::Text(text) if text.galley.text().contains(char::is_alphanumeric) => {}
+        egui::Shape::Vec(shapes) => {
+            for shape in shapes {
+                collect_places(shape, into);
+            }
+        }
+        egui::Shape::Rect(rect) => into.push((shape.visual_bounding_rect(), rect.fill)),
+        _ => into.push((shape.visual_bounding_rect(), egui::Color32::TRANSPARENT)),
+    }
+}
+
+fn collect_text(shape: &egui::Shape, into: &mut impl FnMut(&egui::Galley)) {
+    match shape {
+        egui::Shape::Text(text) => into(&text.galley),
         egui::Shape::Vec(shapes) => {
             for shape in shapes {
                 collect_text(shape, into);

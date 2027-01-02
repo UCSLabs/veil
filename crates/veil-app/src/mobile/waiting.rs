@@ -4,6 +4,7 @@
 
 use crate::app::VeilApp;
 use crate::icons::Icon;
+use crate::model::CallStatus;
 use crate::parts::button::{Button, pair};
 use crate::parts::text;
 use crate::screens::call::CallView;
@@ -12,7 +13,7 @@ use crate::theme::{S2, TEXT, Type};
 use eframe::egui::{self, Rect};
 
 pub(super) fn show(view: &mut CallView, app: &VeilApp, ui: &mut egui::Ui, area: Rect) {
-    if !view.call.is_host {
+    if !view.call.is_host || view.call.status == CallStatus::Connecting {
         joining::stage(view, app, ui, area);
         return;
     }
@@ -50,6 +51,10 @@ fn host(view: &mut CallView, ui: &mut egui::Ui) {
 /// Puts the invite link on the clipboard and says so. It is the short one when there is one, as
 /// on the desktop; the QR code always holds the full invitation.
 pub(super) fn copy(view: &mut CallView, ctx: &egui::Context) {
+    if view.call.invite.is_empty() {
+        view.notify("The invite link is not ready yet.");
+        return;
+    }
     super::copy(ctx, &view.call.invite);
     view.notify("Invite copied");
 }

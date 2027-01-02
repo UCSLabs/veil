@@ -6,9 +6,9 @@ use eframe::egui::{Key, TextStyle};
 use std::time::Instant;
 use veil_media::screen::ScreenSource;
 
-const SOUND: Sound = Sound {
+const SOUND: ShareLevel = ShareLevel {
     muted: false,
-    level: 1.0,
+    volume: 1.0,
 };
 
 fn sheet(bench: &mut Bench, why: Option<&str>) -> Vec<Node> {
@@ -18,7 +18,7 @@ fn sheet(bench: &mut Bench, why: Option<&str>) -> Vec<Node> {
     })
 }
 
-fn strip_nodes(bench: &mut Bench, sound: Option<Sound>) -> Vec<Node> {
+fn strip_nodes(bench: &mut Bench, sound: Option<ShareLevel>) -> Vec<Node> {
     bench.nodes(|ui| {
         sharing(ui, sound);
     })
@@ -41,6 +41,22 @@ fn the_sheet_starts_or_closes_and_sound_starts_off() {
     sheet(&mut bench, None);
     bench.press(Key::Escape);
     bench.frame(|ui| assert_eq!(asking(ui, &mut false, None), Asked::Cancel));
+}
+
+#[test]
+fn the_sheet_reads_the_way_the_call_does() {
+    for mirrored in [false, true] {
+        let mut bench = Bench::new(Form::Phone, mirrored);
+        let mut app = VeilApp::open(&bench.ctx, None, None, false);
+        let call = Call::live("Team call".into(), "Jo", false, Instant::now());
+        let mut view = CallView::new(call, None);
+        let found = bench.nodes(|ui| {
+            step(Sheet::Asking { with_sound: false }, &mut view, &mut app, ui);
+        });
+        let close = named(&found, "Cancel").rect.center().x;
+        let title = named(&found, "Share your screen").rect.center().x;
+        assert_eq!(close < title, mirrored, "{close} {title}");
+    }
 }
 
 #[test]
@@ -128,10 +144,12 @@ fn asked_android(answer: Result<Option<ScreenSource>, ()>) -> (Option<Sheet>, Ca
     let call = Call::live("Team call".into(), "Jo", false, Instant::now());
     let mut view = CallView::new(call, None);
     let waiting = Sheet::Waiting { with_sound: false };
-    assert_eq!(step(waiting, &mut view, &mut app, &ctx), Some(waiting));
+    // Nothing is drawn on it: the prompt is Android's.
+    let ui = Ui::new(ctx.clone(), egui::Id::unique("under"), UiBuilder::new());
+    assert_eq!(step(waiting, &mut view, &mut app, &ui), Some(waiting));
     assert!(!app.share.is_sharing(), "nothing before Android answers");
     app.share.answer_chooser(answer);
-    let next = step(waiting, &mut view, &mut app, &ctx);
+    let next = step(waiting, &mut view, &mut app, &ui);
     (next, view, app)
 }
 

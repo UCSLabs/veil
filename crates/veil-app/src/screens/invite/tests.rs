@@ -83,6 +83,22 @@ fn the_box_shows_only_the_start_of_a_short_link() {
     assert!(shown.iter().all(|n| n.name == format!("{start}…")), "{shown:?}");
 }
 
+#[cfg(windows)]
+#[test]
+fn the_two_links_stack_when_they_do_not_fit_side_by_side() {
+    use crate::parts::testing::{Bench, named};
+    for (width, stacked) in [(400.0, false), (110.0, true)] {
+        let mut bench = Bench::new(Form::Desktop, false);
+        bench.size = vec2(width, 300.0);
+        let found = bench.nodes(|ui| {
+            links(ui, Extras::Both);
+        });
+        let (qr, full) = (named(&found, "QR code").rect, named(&found, "Full link").rect);
+        assert_eq!(qr.bottom() <= full.top(), stacked, "{qr:?} {full:?}");
+        assert!(full.right() <= width, "{full:?}");
+    }
+}
+
 #[allow(clippy::expect_used)]
 fn short_link() -> String {
     let server = ["203.0.113.7:7700".parse().expect("address")];

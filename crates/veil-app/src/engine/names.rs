@@ -132,18 +132,32 @@ pub fn labels<'a>(
 /// "· aabbccdd"), and without the separators left in front of them. A name with no such word
 /// keeps its punctuation: "Ana-" stays "Ana-".
 pub(crate) fn without_key_tail(name: &str) -> &str {
-    let separator = |c: char| c.is_whitespace() || "·-|,:".contains(c);
     let mut name = name.trim();
     loop {
-        let rest = name.trim_end_matches(separator);
+        let rest = name.trim_end_matches(is_separator);
         let (head, last) = rest.rsplit_once(char::is_whitespace).unwrap_or(("", rest));
-        let word = last.trim_matches(|c| c == '(' || c == ')' || c == '[' || c == ']');
-        if word.len() == 8 && word.bytes().all(|b| b.is_ascii_hexdigit()) {
-            name = head.trim_end_matches(separator);
+        if looks_like_a_key(last) {
+            name = head.trim_end_matches(is_separator);
         } else {
             return name;
         }
     }
+}
+
+/// The word [`without_key_tail`] takes off the end of `name` first, if words stand before it.
+pub(crate) fn key_tail(name: &str) -> Option<&str> {
+    let rest = name.trim().trim_end_matches(is_separator);
+    let (_, last) = rest.rsplit_once(char::is_whitespace)?;
+    looks_like_a_key(last).then_some(last)
+}
+
+fn is_separator(c: char) -> bool {
+    c.is_whitespace() || "·-|,:".contains(c)
+}
+
+fn looks_like_a_key(word: &str) -> bool {
+    let word = word.trim_matches(['(', ')', '[', ']']);
+    word.len() == 8 && word.bytes().all(|b| b.is_ascii_hexdigit())
 }
 
 /// A name as compared: lower case, single spaces, without a trailing "(8 hex digits)".

@@ -23,14 +23,14 @@ All notable changes to Veil. Dates are dd/mm/yyyy.
   another: under the column on desktop, in the corner on the phone. A newer Veil shows in the
   corner on desktop, and above your name on the phone.
 - **An invite that has expired or is broken says so where you pasted it.**
-- **People, Chat and Security are redrawn.** Each has its main button at the foot, in reach of a
-  thumb on the phone. Invite, the lobby and everyone in the call are short lists.
+- **People, Chat and Security are redrawn.** People and Chat have their main button at the foot,
+  in reach of a thumb on the phone. Invite, the lobby and everyone in the call are short lists.
 - **Click anywhere on a LUT to use it.** Its star and remove buttons show once it is in use.
 - **The sharing bar says what you share** and whether your computer's sound goes with it.
-- **The call has a quiet header and calmer tiles.** With no camera on, the tiles are equal; a camera's
-  tile keeps the shape of its picture. Veil says over the stage who is waiting or when the call is
-  reconnecting. The control bar holds only what you use in a call. Data use, the layout, call
-  stats and the connection report are in More.
+- **The call has a quiet header and calmer tiles.** In Group with no camera on, the tiles are
+  equal; with a camera on, each tile keeps the shape of its picture, for up to nine people. Veil says
+  over the stage who is waiting or when the call is reconnecting. The control bar holds only what
+  you use in a call. Data use, the layout, call stats and the connection report are in More.
 - **While you wait to get in, your own picture is the stage**, with one line that says where joining
   stands. The QR code shows its Copy button without scrolling.
 - **Copy link on the phone copies the short link**, as on desktop. The QR code still holds the full

@@ -206,7 +206,17 @@ fn the_phones_stats_fit_a_narrow_screen() {
     };
     page.settle();
     let name = crate::screens::stats::short_name(LONG);
-    page.expect_apart(&[&name, "Punched, IPv6", "1234 ms", "12.5%"]);
+    let cells = [&*name, "Punched, IPv6", "1234 ms", "12.5%"];
+    page.expect_apart(&cells);
+    // Inside the sheet's own margins, because the name gave way.
+    for cell in cells {
+        let at = page.place(cell);
+        let inside = at.left() >= 20.0 - 0.5 && at.right() <= 340.0 + 0.5;
+        assert!(inside, "{cell} at {at:?}");
+    }
+    let start = name.trim_end_matches('…');
+    let cut = |line: &String| line.ends_with('…') && start.starts_with(line.trim_end_matches('…'));
+    assert!(page.visible.iter().any(|line| *line != name && cut(line)));
 }
 
 #[cfg(windows)]

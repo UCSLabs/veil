@@ -27,7 +27,7 @@ const NEWS: Duration = Duration::from_secs(3);
 /// The line that says where the call stands, if there is something to wait for.
 pub fn standing(call: &Call) -> Option<&'static str> {
     match call.status {
-        CallStatus::Reconnecting => Some("Reconnecting to the host…"),
+        CallStatus::Reconnecting => Some(joining::RECONNECTING),
         _ => joining::line(call),
     }
 }

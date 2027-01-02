@@ -7,10 +7,10 @@
 //!
 //! Invariants:
 //! - Nothing here opens a pop-up (see `call_menus.rs`).
-//! - Each thumbnail reports its full name and whether it is chosen to screen readers. A LUT's
-//!   favourite star (top, at the start) and remove button (top, at the end) are labelled
-//!   buttons, reachable by keyboard; they show while the pointer is over the cell or one of
-//!   them has focus, and a favourite's star always shows.
+//! - Each thumbnail reports its full name and whether it is chosen to screen readers. The
+//!   LUT in use, or one that no longer loads, has a favourite star (top, at the start) and a
+//!   remove button (top, at the end): labelled buttons, reachable by keyboard. Any other
+//!   favourite only shows its star.
 //! - Long names are cut to one line with an ellipsis; the full name is in the tooltip.
 //! - The colours in here are pictures of a look, not the interface's, so they are not tokens.
 

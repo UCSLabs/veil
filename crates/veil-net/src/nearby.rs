@@ -401,14 +401,10 @@ pub async fn fetch(found: &Found, code: Code, now_unix: u64) -> Result<Invite, N
         let node = Node::bind_local(&Identity::generate(), 0)?;
         let link = node.connect(&[found.addr], found.key).await?;
         let full = ask(&link, code).await.map_err(|error| {
-            let closed = link.quic().close_reason();
-            match closed {
-                Some(quinn::ConnectionError::ApplicationClosed(close))
-                    if close.reason.as_ref() == BUSY.as_bytes() =>
-                {
-                    NetError::Protocol(BUSY)
-                }
-                _ => error,
+            if link.peer_closed_with(BUSY) {
+                NetError::Protocol(BUSY)
+            } else {
+                error
             }
         })?;
         let invite = Invite::from_link(&full, now_unix)

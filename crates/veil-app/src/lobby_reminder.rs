@@ -131,7 +131,7 @@ pub fn show(view: &mut CallView, ui: &egui::Ui, now: Instant) {
         Some(false) => view.call.decline(id),
         None if !open => {
             // The next Admit for them is a first one again.
-            view.confirm_admit = None;
+            view.confirm_admit = view.confirm_admit.filter(|asked| *asked != id);
             view.reminder.dismiss();
         }
         None => {}
