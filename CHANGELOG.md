@@ -27,6 +27,9 @@ All notable changes to Veil. Dates are dd/mm/yyyy.
   in reach of a thumb on the phone. Invite, the lobby and everyone in the call are short lists.
 - **Click anywhere on a LUT to use it.** Its star and remove buttons show once it is in use.
 - **The sharing bar says what you share** and whether your computer's sound goes with it.
+- **Before a call, the picture is large with nothing over it.** The devices and settings are beside
+  it, and the effects under it. A narrow or low window has one column that scrolls. The switch for
+  a persistent call is now called "Keep going if I leave".
 - **"End call for everyone" asks again first**, and the reasons a call ended are shorter. On the
   phone, the question before you leave tells a host what happens to everyone else.
 - **Nearby calls are a short list on Home.** The host's code has six boxes, and Veil asks a clear

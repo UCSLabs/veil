@@ -1,40 +1,34 @@
-//! The call bar's menus: Audio and Video (each opened by the arrow beside its button) and
-//! Data use. The buttons themselves are in `controls.rs`, the menus' pieces in `call_menus.rs`
-//! and Effects in `effects.rs`.
+//! The call bar's menus: Audio and Video (each opened by the arrow beside its button), Effects and
+//! Data use. What they hold is in `device_settings.rs` and `effects.rs`, and the buttons are in
+//! `controls.rs`. Pre-join uses the pieces here, on the desktop and the phone.
 //!
 //! Invariants:
-//! - Picking a device while it is off only remembers it; nothing opens (`media.rs`).
-//! - The device lists are read again each time a menu button is clicked, so a headset
-//!   plugged in during the call shows up.
-//! - A menu never opens a pop-up of its own (see `call_menus`).
+//! - The device lists are read again each time an arrow is clicked, so a headset plugged in
+//!   during the call shows up.
+//! - A menu never opens a pop-up of its own (see `parts::menu`).
+//! - While Auto is saving data, every data use control says so in words.
+//! - Escape closes the menu, and gives the keyboard back to its button.
 
-use eframe::egui::{self, CornerRadius, Sense, Stroke, Ui, pos2, vec2};
+use eframe::egui::{
+    self, CornerRadius, Frame, Key, Margin, Popup, Response, Sense, Stroke, Ui, pos2, vec2,
+};
 
 use crate::app::VeilApp;
+use crate::data_use::DataUse;
 use crate::icons::Icon;
+use crate::parts::layout::{Lane, bar};
 use crate::parts::row::Row;
-use crate::screens::{call_menus, effects};
-use crate::theme::{self, RAISED, RAISED_HOVER};
-use crate::volume::{MIC_MAX, SPEAKER_MAX};
-use crate::widgets::{ControlState, chevron, control, device_error, level_meter};
+use crate::parts::switch::{level, segmented};
+use crate::parts::{menu, text};
+use crate::screens::{call_menus, device_settings, effects};
+use crate::theme::{self, MUTED, RAISED, RAISED_HOVER, S1, S3, Type};
+use crate::widgets::{ControlState, chevron, control};
 
 /// Width of the arrow beside Mute and Stop video. It joins its button with no gap.
 pub const MENU_W: f32 = 22.0;
-const MENU_INNER: f32 = 280.0;
-
-/// Tooltips for the switches in the audio menu.
-const NOISE_HINT: &str = "Removes fans, typing, traffic and other background sound from your \
-     microphone. It runs on this computer, so your sound goes nowhere else.";
-
-const ECHO_HINT: &str = "Stops others hearing themselves through your speakers.";
-
-const AUTO_GAIN_HINT: &str = "Turns your voice up or down to a steady level, so a quiet \
-     microphone is easy to hear. Learns only from speech.";
-
-const CLEAN_OTHERS_HINT: &str = "Removes background sound from everyone else, on this computer. \
-     Uses a little more processor for each person in the call.";
-
-/// The Auto row while Auto is saving data because the connection is slow.
+/// As wide as the same controls in a side panel.
+const PANEL_W: f32 = 320.0;
+/// Shown under the data use choice while Auto saves data because the connection is slow.
 const AUTO_SAVING: &str = "Auto: saving data";
 
 const AUTO_SAVING_HINT: &str = "Your connection is slow, so Veil sends and asks for a smaller \
@@ -42,160 +36,178 @@ const AUTO_SAVING_HINT: &str = "Your connection is slow, so Veil sends and asks 
      connection has been steady for a while.";
 
 /// The arrow beside Mute, and the Audio menu it opens.
-pub fn audio(app: &mut VeilApp, ui: &mut egui::Ui) {
-    let audio = menu_button(ui, "Audio settings", "Microphone, speaker and volume");
-    reload_on_open(app, &audio);
-    menu(&audio, |ui| audio_menu(app, ui));
+pub fn audio(app: &mut VeilApp, ui: &mut Ui) {
+    let button = menu_button(ui, "Audio settings", "Microphone, speaker and volume");
+    reload_on_open(app, &button);
+    open(ui, &button, "Audio settings", PANEL_W, |ui| {
+        device_settings::audio_panel(app, ui);
+    });
 }
 
 /// The arrow beside Stop video, and the Video menu it opens.
-pub fn video(app: &mut VeilApp, ui: &mut egui::Ui) {
-    let video = menu_button(ui, "Video settings", "Choose a camera");
-    reload_on_open(app, &video);
-    menu(&video, |ui| video_menu(app, ui));
+pub fn video(app: &mut VeilApp, ui: &mut Ui) {
+    let button = menu_button(ui, "Video settings", "Choose a camera");
+    reload_on_open(app, &button);
+    open(ui, &button, "Video settings", PANEL_W, |ui| {
+        device_settings::video_panel(app, ui);
+    });
 }
 
 /// The Effects button, and what the Effects panel holds in a menu.
-pub fn effects(app: &mut VeilApp, ui: &mut egui::Ui) {
-    let button = control(
-        ui,
-        Icon::Effects,
-        "Effects",
-        "Filters, background blur and mirror",
-        ControlState::default(),
-    );
-    menu(&button, |ui| effects::panel(app, ui));
+pub fn effects(app: &mut VeilApp, ui: &mut Ui) {
+    let hint = "Filters, background blur and mirror";
+    let button = control(ui, Icon::Effects, "Effects", hint, ControlState::default());
+    open(ui, &button, "Effects", PANEL_W, |ui| effects::panel(app, ui));
 }
 
 /// The bar's last menu button: Data use today.
-pub fn more(app: &mut VeilApp, ui: &mut egui::Ui) {
-    let data = control(
-        ui,
-        Icon::Signal,
-        "Data use",
-        "How much picture and sound Veil sends and asks for",
-        ControlState::default(),
-    );
-    menu(&data, |ui| data_menu(app, ui));
+pub fn more(app: &mut VeilApp, ui: &mut Ui) {
+    let hint = "How much picture and sound Veil sends and asks for";
+    let button = control(ui, Icon::Signal, "Data use", hint, ControlState::default());
+    open(ui, &button, "Data use", menu::WIDTH, |ui| {
+        menu::heading(ui, "Data use");
+        data_use(app, ui);
+    });
 }
 
-/// A pop-up above the bar, opened and closed by `button`. Its contents must not open a
-/// pop-up of their own (see `call_menus`).
-pub(super) fn menu(button: &egui::Response, add: impl FnOnce(&mut egui::Ui)) {
-    egui::Popup::from_toggle_button_response(button)
-        .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
-        .align(egui::RectAlign::TOP)
-        .gap(8.0)
-        .frame(call_menus::frame())
-        .show(|ui| {
-            ui.set_width(MENU_INNER);
-            ui.spacing_mut().item_spacing.y = 2.0;
-            add(ui);
-        });
+/// Shows the menu of `button`. Escape closes it and puts the keyboard back on `button`.
+pub(crate) fn open<R>(
+    ui: &Ui,
+    button: &Response,
+    name: &str,
+    width: f32,
+    add: impl FnOnce(&mut Ui) -> R,
+) -> Option<R> {
+    let was_open = Popup::is_id_open(ui.ctx(), Popup::default_response_id(button));
+    let shown = menu::menu(ui, button, name, width, |ui| {
+        let shown = add(ui);
+        follow_keyboard(ui);
+        shown
+    });
+    if was_open && ui.input(|input| input.key_pressed(Key::Escape)) {
+        button.request_focus();
+    }
+    shown
 }
 
-/// Reads the device lists again when a menu button is clicked.
+/// Scrolls the menu, sheet or panel to what the keyboard has just moved to. Call it after the
+/// content.
+pub(crate) fn follow_keyboard(ui: &Ui) {
+    // A click is not the keyboard, and `read_response` would take the focus it gave to a field.
+    if ui.input(|input| input.pointer.any_pressed() || input.pointer.any_click()) {
+        return;
+    }
+    let focused = ui.ctx().memory(|memory| memory.focused());
+    if let Some(response) = focused.and_then(|id| ui.ctx().read_response(id))
+        && response.layer_id == ui.layer_id()
+        && response.gained_focus()
+    {
+        // A panel shares its layer with the rest of the window: what can be seen outside the
+        // panel is not in it.
+        let seen = response.interact_rect;
+        if seen.is_positive() && !ui.clip_rect().intersects(seen) {
+            return;
+        }
+        ui.scroll_to_rect(response.rect, None);
+    }
+}
+
+/// Reads the device lists again when the button that shows them is clicked.
 /// shortcut: listing runs on the interface thread (as the pre-join screen does when it
 /// opens) and can take a moment; move it to a worker if a slow driver makes clicks stutter.
-fn reload_on_open(app: &mut VeilApp, button: &egui::Response) {
+pub(crate) fn reload_on_open(app: &mut VeilApp, button: &Response) {
     if button.clicked() {
         app.devices = crate::devices::DeviceLists::load();
     }
 }
 
-fn audio_menu(app: &mut VeilApp, ui: &mut egui::Ui) {
-    let choice = app.media.choice().clone();
-    call_menus::section(ui, Icon::Mic, "Microphone");
-    let mics = &app.devices.mics;
-    if let Some(id) =
-        call_menus::device_list(ui, "mics", mics, choice.mic.as_deref(), "System default")
-    {
-        app.media.choose_mic(id);
-    }
-    device_error(ui, app.media.mic_error());
-    let mut mic = app.media.mic_volume();
-    let hint = "Microphone volume, on top of Auto volume. Above 100% boosts a quiet microphone.";
-    if call_menus::volume(ui, "Mic volume", &mut mic, MIC_MAX, hint) {
-        app.media.set_mic_volume(mic);
-    }
-    if app.media.mic_on() {
-        ui.add_space(2.0);
-        level_meter(ui, app.level, ui.available_width());
-    }
-    ui.add_space(4.0);
-    let auto = app.media.auto_gain();
-    let button = call_menus::toggle_button(ui, Icon::Volume, "Auto volume", auto);
-    if button.on_hover_text(AUTO_GAIN_HINT).clicked() {
-        app.media.set_auto_gain(!auto);
-    }
-    ui.add_space(4.0);
-    let suppress = app.media.noise_suppression();
-    let button = call_menus::toggle_button(ui, Icon::Mic, "Noise suppression", suppress);
-    if button.on_hover_text(NOISE_HINT).clicked() {
-        app.media.set_noise_suppression(!suppress);
-    }
-    ui.add_space(4.0);
-    let echo = app.media.cancel_echo();
-    let button = call_menus::toggle_button(ui, Icon::Mic, "Cancel echo", echo);
-    if button.on_hover_text(ECHO_HINT).clicked() {
-        app.media.set_cancel_echo(!echo);
-    }
-    call_menus::divider(ui);
-    call_menus::section(ui, Icon::Volume, "Speaker");
-    let speakers = &app.devices.speakers;
-    if let Some(id) = call_menus::device_list(
-        ui,
-        "speakers",
-        speakers,
-        choice.speaker.as_deref(),
-        "System default",
-    ) {
-        app.media.choose_speaker(id);
-    }
-    let mut speaker = app.media.speaker_volume();
-    let hint = "How loud the call plays. Your system volume still applies.";
-    if call_menus::volume(ui, "Speaker volume", &mut speaker, SPEAKER_MAX, hint) {
-        app.media.set_speaker_volume(speaker);
-    }
-    ui.add_space(4.0);
-    let playback = app.media.playback();
-    let clean = playback
-        .clean_others
-        .load(std::sync::atomic::Ordering::Relaxed);
-    let button = call_menus::toggle_button(ui, Icon::Volume, "Remove noise from others", clean);
-    if button.on_hover_text(CLEAN_OTHERS_HINT).clicked() {
-        playback
-            .clean_others
-            .store(!clean, std::sync::atomic::Ordering::Relaxed);
+/// The switch that mirrors your camera, in the Video panel and the phone's More sheet.
+pub(crate) fn mirror(app: &mut VeilApp, ui: &mut Ui) {
+    let mut mirrored = app.media.mirror();
+    let row = Row::new("Mirror my camera").hint(effects::MIRROR_HINT);
+    if row.switch(ui, &mut mirrored).changed() {
+        app.media.set_mirror(mirrored);
     }
 }
 
-fn video_menu(app: &mut VeilApp, ui: &mut egui::Ui) {
-    let chosen = app.media.choice().camera.clone();
-    call_menus::section(ui, Icon::Video, "Camera");
-    let cameras = &app.devices.cameras;
-    if let Some(id) =
-        call_menus::device_list(ui, "cameras", cameras, chosen.as_deref(), "Default camera")
-    {
-        app.media.choose_camera(id);
+/// Says that Auto is saving data, while it is.
+pub(crate) fn saving_line(app: &VeilApp, ui: &mut Ui) {
+    if app.data_use.auto_saving() {
+        padded(ui, S1, |ui| {
+            let line = text::muted(ui, AUTO_SAVING, Type::Small);
+            line.on_hover_text(AUTO_SAVING_HINT);
+        });
     }
-    device_error(ui, app.media.camera_error());
 }
 
-fn data_menu(app: &mut VeilApp, ui: &mut egui::Ui) {
-    call_menus::section(ui, Icon::Signal, "Data use");
+/// Auto, Saver or Audio, and a line that says so while Auto is saving data. True when the
+/// choice changed.
+pub(crate) fn data_use(app: &mut VeilApp, ui: &mut Ui) -> bool {
+    let changed = padded(ui, S1, |ui| data_use_choices(app, ui));
+    saving_line(app, ui);
+    changed
+}
+
+/// The three choices alone, for a row that puts [`saving_line`] under itself.
+pub(crate) fn data_use_choices(app: &mut VeilApp, ui: &mut Ui) -> bool {
     let current = app.data_use.get();
-    let saving = app.data_use.auto_saving();
-    for choice in crate::data_use::DataUse::ALL {
-        let (label, help) = match choice {
-            crate::data_use::DataUse::Auto if saving => (AUTO_SAVING, AUTO_SAVING_HINT),
-            _ => (choice.label(), choice.help()),
-        };
-        let row = call_menus::choice(ui, label, choice == current);
-        if row.on_hover_text(help).clicked() && choice != current {
-            app.set_data_use(choice);
-        }
+    let mut index = DataUse::ALL
+        .iter()
+        .position(|choice| *choice == current)
+        .unwrap_or(0);
+    let shown = ui.scope(|ui| {
+        // In the order of `DataUse::ALL`.
+        segmented(ui, "Data use", &["Auto", "Saver", "Audio"], &mut index)
+    });
+    let mut lane = Lane::new(ui, shown.response.rect, S1);
+    let each = lane.rest().width() / DataUse::ALL.len() as f32;
+    for choice in DataUse::ALL {
+        // Over the option but not in the way of a press: it only adds the tooltip.
+        let id = ui.scope_id().with(("data-use-help", choice.label()));
+        let over = ui.interact(lane.start(each), id, Sense::hover());
+        over.on_hover_text(choice.help());
     }
+    if shown.inner {
+        app.set_data_use(DataUse::ALL[index]);
+    }
+    shown.inner
+}
+
+/// A volume: a level, after `icon` where nothing beside it says what it is of, with the
+/// percentage in the tooltip. True when it moved.
+pub(crate) fn volume(
+    ui: &mut Ui,
+    icon: Option<Icon>,
+    name: &str,
+    gain: &mut f32,
+    max: f32,
+    hint: &str,
+) -> bool {
+    padded(ui, 0.0, |ui| {
+        let height = ui.spacing().interact_size.y;
+        bar(ui, height, |ui| {
+            ui.spacing_mut().item_spacing.x = S3;
+            if let Some(icon) = icon {
+                let (at, _) = ui.allocate_exact_size(vec2(18.0, 18.0), Sense::hover());
+                icon.paint(ui.painter(), at.center(), 18.0, MUTED);
+            }
+            let moved = level(ui, name, gain, max);
+            let percent = call_menus::percent(*gain);
+            let tip = format!("{percent}%\n{}", hint);
+            moved.on_hover_text(&tip).changed()
+        })
+    })
+}
+
+/// Content that is not a row: in line with the words of the rows in a menu, and as wide as
+/// the groups in a sheet.
+pub(crate) fn padded<R>(ui: &mut Ui, above: f32, add: impl FnOnce(&mut Ui) -> R) -> R {
+    let in_menu = ui.stack().contained_in(egui::UiKind::Menu);
+    let side = if in_menu { S3 } else { 0.0 };
+    Frame::new()
+        .inner_margin(Margin::symmetric(side as i8, above as i8))
+        .show(ui, add)
+        .inner
 }
 
 /// The arrow beside a control that opens its device menu: the right half of a split
@@ -233,13 +245,4 @@ fn menu_button(ui: &mut egui::Ui, label: &str, hint: &str) -> egui::Response {
         chevron(painter, rect.center(), true, theme::MUTED);
     }
     response
-}
-
-/// The switch that mirrors your camera, in the Video panel and the phone's More sheet.
-pub(crate) fn mirror(app: &mut VeilApp, ui: &mut Ui) {
-    let mut mirrored = app.media.mirror();
-    let row = Row::new("Mirror my camera").hint(effects::MIRROR_HINT);
-    if row.switch(ui, &mut mirrored).changed() {
-        app.media.set_mirror(mirrored);
-    }
 }

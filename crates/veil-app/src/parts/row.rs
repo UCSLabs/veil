@@ -42,6 +42,38 @@ fn last_row() -> Id {
     Id::unique("veil-group-last-row")
 }
 
+/// Records a row at `rect`. True when it touches the row above it.
+fn follows(ui: &Ui, rect: Rect) -> bool {
+    let above: Option<f32> = ui.data_mut(|d| {
+        let above = d.get_temp(last_row());
+        d.insert_temp(last_row(), rect.bottom());
+        above
+    });
+    above.is_some_and(|bottom| (bottom - rect.top()).abs() < 0.5)
+}
+
+fn hairline(ui: &Ui, rect: Rect, pad: f32) {
+    let mut line = Lane::new(ui, rect, 0.0);
+    line.start(pad);
+    let along = line.rest().x_range();
+    ui.painter()
+        .hline(along, rect.top(), Stroke::new(1.0, theme::LINE));
+}
+
+/// For a row of a group that is painted by hand: the hairlines above it and under it, as
+/// [`Row`] has them.
+pub fn join_rows(ui: &Ui, rect: Rect) {
+    if follows(ui, rect) {
+        hairline(ui, rect, S5);
+    }
+}
+
+/// For a line under a row that belongs to it: no hairline above the line, and the next row's
+/// goes under it.
+pub fn extend_row(ui: &Ui, rect: Rect) {
+    follows(ui, rect);
+}
+
 /// A hairline goes only between two rows that touch. So the first row has none, whether it is at
 /// the top of the block or under a heading.
 fn block<R>(ui: &mut Ui, fill: Color32, add: impl FnOnce(&mut Ui) -> R) -> R {
@@ -229,14 +261,7 @@ impl<'a> Row<'a> {
             Sense::hover()
         };
         let (rect, response) = ui.allocate_exact_size(vec2(width, height), sense);
-        let follows = grouped && {
-            let above: Option<f32> = ui.data_mut(|d| {
-                let above = d.get_temp(last_row());
-                d.insert_temp(last_row(), rect.bottom());
-                above
-            });
-            above.is_some_and(|bottom| (bottom - rect.top()).abs() < 0.5)
-        };
+        let follows = grouped && follows(ui, rect);
         // `switch` flips the setting after this. Say and paint the new state at once, or a screen
         // reader would announce the old one.
         let end = match end {
@@ -253,11 +278,7 @@ impl<'a> Row<'a> {
                 ui.painter().rect_filled(rect, radius, fill);
             }
             if follows {
-                let mut line = Lane::new(ui, rect, 0.0);
-                line.start(pad);
-                let line = line.rest();
-                ui.painter()
-                    .hline(line.x_range(), rect.top(), Stroke::new(1.0, theme::LINE));
+                hairline(ui, rect, pad);
             }
             let (ink, quiet) = match (enabled, self.danger) {
                 (false, _) => (MUTED, MUTED),

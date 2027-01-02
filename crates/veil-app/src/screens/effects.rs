@@ -22,13 +22,13 @@ use crate::app::VeilApp;
 use crate::luts::Library;
 use crate::media::LocalMedia;
 use crate::parts::button::link;
-use crate::parts::layout::{Lane, across, form, rtl};
+use crate::parts::layout::{Lane, across, column, form, rtl};
 use crate::parts::row::{Row, inset_group};
 use crate::parts::text::{self, Place};
 use crate::parts::{notice as notices, switch};
 use crate::screens::bar_menus;
 use crate::screens::swatches::{self, Action, Paint, Swatch};
-use crate::theme::{MUTED, S2, S3, Type};
+use crate::theme::{MUTED, S2, S3, S6, Type};
 
 /// Tooltip for the look's strength.
 pub const LOOK_STRENGTH_HINT: &str =
@@ -36,6 +36,8 @@ pub const LOOK_STRENGTH_HINT: &str =
 /// Tooltip for blur's strength.
 pub const BLUR_STRENGTH_HINT: &str =
     "How much of the blurred background replaces the real one. 0% is no blur.";
+/// The most width three blur pictures need in the strip.
+const BLUR_MOST: f32 = 400.0;
 const IMPORT_HINT: &str =
     "Add a colour look from a .cube LUT file. Veil keeps its own copy on this device.";
 
@@ -64,6 +66,31 @@ pub fn looks(app: &VeilApp, ui: &mut Ui) {
     blur_menu(app, ui);
     ui.add_space(S2);
     look_section(app, ui);
+}
+
+/// Blur and the look side by side, for the wide space under the pre-join picture.
+pub fn strip(app: &VeilApp, ui: &mut Ui) {
+    let whole = ui.available_rect_before_wrap();
+    let mut lane = Lane::new(ui, whole, 0.0);
+    let blur = lane.start(((whole.width() - S6) * 0.36).min(BLUR_MOST));
+    lane.start(S6);
+    let look = lane.rest();
+    let mut half = |rect, id, add: &dyn Fn(&mut Ui)| {
+        let build = UiBuilder::new()
+            .id_salt(id)
+            .max_rect(rect)
+            .layout(column(rtl(ui)));
+        let mut ui = ui.new_child(build);
+        ui.spacing_mut().item_spacing.y = S2;
+        add(&mut ui);
+        ui.min_rect().height()
+    };
+    let left = half(blur, "strip-blur", &|ui| {
+        text::section(ui, "Background blur");
+        blur_menu(app, ui);
+    });
+    let right = half(look, "strip-look", &|ui| look_section(app, ui));
+    ui.allocate_space(vec2(whole.width(), left.max(right)));
 }
 
 /// The switch that keeps faces in view.

@@ -21,6 +21,8 @@ mod nearby;
 mod people;
 mod phone_home;
 mod phone_people;
+mod phone_prejoin;
+mod prejoin;
 mod security;
 mod settings;
 mod sharing;

@@ -28,7 +28,7 @@ Drawings: [`../ui-concept/`](../ui-concept/) and its [slide show](../ui-concept/
 | Screen | Pattern | Primary action |
 |---|---|---|
 | Home | Start (LAY-01) | New call |
-| Pre-join | Start, with the preview as the content | Join now |
+| Pre-join | Two columns: the preview with the effects under it, and the devices, settings and main button beside it. One scrolling column in a narrow or low window | Join now |
 | Call | Workspace (LAY-03) | none: Leave is the danger action |
 | People, Chat, Security | Side panel (LAY-04) | Admit, Send, none |
 | Effects, audio, video, More | Menus (MEN-01) | none |

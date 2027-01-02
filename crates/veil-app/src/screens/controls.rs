@@ -4,7 +4,7 @@
 //! Purpose: during a call you can pick another microphone, speaker or camera and set the
 //! microphone and speaker volume without leaving, from the small arrow beside Mute and beside
 //! Stop video, as in Zoom or Teams. The menus are in `bar_menus.rs`, and the choice goes through
-//! `LocalMedia`, so the call follows. The pre-join dock uses the same buttons (`media`):
+//! `LocalMedia`, so the call follows. Pre-join offers the same choices:
 //! a new microphone or camera reopens its capture thread (the engine's taps stay), and a new
 //! speaker or speaker volume reaches the playback thread through `volume::Playback`.
 //!
@@ -22,9 +22,6 @@ use crate::screens::bar_menus;
 use crate::shortcuts;
 use crate::widgets::{ControlState, control};
 
-/// The width of [`media`] with 6 between buttons: four buttons and two arrows, the arrows
-/// joined to their buttons with no gap.
-pub const MEDIA_W: f32 = 4.0 * 68.0 + 2.0 * bar_menus::MENU_W + 3.0 * 6.0;
 /// The bar's buttons drawn here: Mute, Stop video, Effects, Data use, Share, Raise.
 pub const CONTROLS: usize = 6;
 /// The arrows drawn here.
@@ -60,9 +57,9 @@ pub fn show(view: &mut CallView, app: &mut VeilApp, ui: &mut egui::Ui) {
     }
 }
 
-/// Mute and Stop video, each with its device menu, then Effects and Data use. Shared by the call bar and
-/// the pre-join dock, so both look and work the same.
-pub fn media(app: &mut VeilApp, ui: &mut egui::Ui) {
+/// Mute and Stop video, each with its device menu, then Effects and Data use. Only the call bar has
+/// them: pre-join draws its own (`prejoin/preview.rs`).
+fn media(app: &mut VeilApp, ui: &mut egui::Ui) {
     let mic_on = app.media.mic_on();
     let state = ControlState {
         off: !mic_on,

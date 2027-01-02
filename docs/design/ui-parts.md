@@ -170,11 +170,11 @@ Paths are under `crates/veil-app/src/`. Frames are the files under `ui-concept/`
 | #173 Settings and Connection | `6 Connection`, start 06 to 08, F11 | M08 to M11, Fm10 | `screens/connection.rs`, `screens/connection/`, `screens/home_tools.rs`, `diagnostics/review.rs`, `diagnostics/review/`, `screens/settings.rs` |
 | #174 Nearby | start 09 to 12 | M12 to M15 | `nearby.rs`, `nearby/` |
 | #175 Calendar | calendar 3 to 6 | M16 to M19, M21 | The files #160 adds. None on `main` yet |
-| #176 Pre-join | `2 Pre-join`, start 13 to 16 | M20, M22 to M24 | `screens/prejoin.rs`, `screens/firewall_note.rs`, `mobile/prejoin.rs` |
+| #176 Pre-join | `2 Pre-join`, start 13 to 16 | M20, M22 to M24 | `screens/prejoin.rs`, `screens/prejoin/`, `screens/firewall_note.rs`, `mobile/prejoin.rs`, `mobile/prejoin/` |
 | #177 Joining and invites | start 17 to 20, F08 to F10 | M25 to M28, Fm07 to Fm09 | `screens/joining.rs`, `screens/invite.rs`, `screens/host_status.rs`, `invite_qr.rs`, `mobile/waiting.rs`, `mobile/invite.rs` |
 | #178 The call | `3 Call`, calendar 7, incall 04 and 10 to 12, F06, F07 | M29 to M31, M41, M46, M47, Fm06 | `screens/call.rs`, `screens/call_top.rs`, `screens/controls.rs`, `screens/bento.rs`, `screens/cover.rs`, `screens/speaker.rs`, `screens/stats.rs`, `widgets/tile.rs`, `layout.rs`, `layout/`, `lobby_reminder.rs`, `mobile/call.rs`, `mobile/call_bar.rs`, `mobile/focus.rs` |
 | #179 Side panels | `4 People`, panels 1 to 4, incall 05 and 06, F01 to F05 | M32 to M36, M42, Fm01 to Fm05 | `screens/panels.rs`, `screens/panels/`, `screens/chat_panel.rs`, `screens/chat_panel/`, `screens/security_panel.rs`, `screens/security_panel/`, `screens/group_check.rs`, `screens/verify_ask.rs`, `screens/effects.rs`, `screens/swatches.rs`, `lobby_gate.rs`, `mobile/panel.rs`, `mobile/people.rs`, `mobile/effects.rs` |
-| #180 Bar menus | panels 5, incall 01 to 03 | M37 to M40 | `screens/bar_menus.rs`, `screens/person_menu.rs`, `mobile/more.rs` |
+| #180 Bar menus | panels 5, incall 01 to 03 | M37 to M40 | `screens/bar_menus.rs`, `screens/device_settings.rs`, `screens/person_menu.rs`, `mobile/more.rs` |
 | #181 Sharing | incall 07 to 09 | M43 to M45 | `screens/share.rs`, `screens/share/`, `screens/share_bar.rs`, `screens/share_bar/`, `screens/share_sound.rs`, `screens/share_sound/`, `mobile/share.rs`, `mobile/share/` |
 | #182 Leaving | `7 Call ended`, incall 13 to 17 | M48 to M53 | `screens/ended.rs`, `screens/ended/`, `handover_ui.rs`, `handover_ui/`, `mobile/leave.rs`, `mobile/leave/` |
 
@@ -202,13 +202,15 @@ Keep the signature of a function another flow calls. These are the meeting point
 |---|---|---|
 | `bar_menus::audio`, `video`, `more`, `effects::button` | #180, #179 | `controls.rs` (#178) |
 | `person_menu` | #180 | tiles (#178), People (#179) |
-| `more::button`, `more::data_menu` | #180 | `mobile/call.rs` (#178), `mobile/prejoin.rs` (#176) |
+| `more::button`, `more::data_menu` | #180 | `mobile/call.rs` (#178) |
+| `bar_menus::mirror`, `data_use`, `data_use_choices`, `saving_line` | #180 | `screens/prejoin/options.rs`, `mobile/prejoin.rs` (#176) |
+| `device_settings::*` | #180 | `screens/prejoin/devices.rs` (#176) |
 | `call::flip` | #178 | `mobile/prejoin.rs` (#176) |
 | `effects::MIRROR_HINT`, `effects::FRAMING_HINT` | #179 | `mobile/prejoin.rs` (#176), `mobile/more.rs` (#180) |
 | `share::current`, `remember`, `strip` in `mobile/share.rs` | #181 | `mobile/call_bar.rs` (#178) |
 | `joining::line` | #177 | `call.rs` (#178) |
 | `host_status::host_status`, `invite::lifetime` | #177 | `panels.rs`, `mobile/people.rs` (#179) |
-| `firewall_note::show` | #176 | `host_status.rs` (#177) |
+| `firewall_note::show`, with the state, the profile and a `Place` | #176 | `host_status.rs` (#177) |
 | `handover_ui::*` | #182 | `call.rs` (#178), `panels.rs` (#179) |
 | `lobby_gate::show` | #179 | `call.rs` (#178) |
 | `settings::gear`, `settings::open` | #173 | `home.rs`, `mobile/home.rs` (#172) |
