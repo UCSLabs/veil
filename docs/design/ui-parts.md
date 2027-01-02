@@ -72,7 +72,9 @@ so one screen can serve both. In a test, `set_form(ctx, Form::Phone)` draws the 
 | `danger_link(ui, label)` | A destructive choice under a pair, such as End call for everyone. Ask again before it acts |
 | `IconButton::new(Icon, name)` | An icon with its name as the tooltip |
 | `IconButton::device(Icon, name, on)` | Microphone and camera. Off is crossed on the danger tint (VEIL-01) |
-| `.place(Place)` `.selected(bool)` `.dot(Option<(Meaning, words)>)` `.hint(&str)` `.show(ui)` | `Place` is `Bar` 46, `Corner` 40 or `Inline` 32 (phone 48, 44, 44). The words of a dot are spoken with the name (VEIL-02) |
+| `.place(Place)` `.selected(bool)` `.dot(Option<(Meaning, words)>)` `.hint(&str)` `.joined(bool)` `.show(ui)` | `Place` is `Bar` 46, `Corner` 40 or `Inline` 32 (phone 48, 44, 44). The words of a dot are spoken with the name (VEIL-02) |
+| `icon_button::side(ctx, Place)`, `icon_button::joined_corners(ui, leading)` | For a control that is drawn by hand beside an `IconButton`: its size, and the corners of each half of a joined pair |
+| `hint::on(response, text)` | The tooltip of anything drawn by hand. Use it in place of egui's `on_hover_text`, which the keyboard cannot open |
 
 ### Choices: `parts::switch`, `parts::slider`, `parts::field`
 
@@ -82,7 +84,7 @@ so one screen can serve both. In a test, `set_form(ctx, Form::Phone)` draws the 
 | `segmented(ui, name, &[&str], &mut usize) -> bool` | Two to four short options. True when it changed |
 | `level(ui, name, &mut f32, max) -> Response` | A volume or a strength, as wide as its place. 1 is normal |
 | `percent(f32) -> u16` | The whole percent to write beside a level. It is what a screen reader says |
-| `Field::new(&mut String, name)` `.hint` `.error(Option<&str>)` `.submit(label, enabled)` `.limit(usize)` `.show(ui) -> Entered { response, submitted }` | A line of input, with its button inside and its error below |
+| `Field::new(&mut String, name)` `.hint` `.error(Option<&str>)` `.submit(label, enabled)` `.submit_hint(&str)` `.secret(bool)` `.limit(usize)` `.show(ui) -> Entered { response, submitted }` | A line of input, with its button inside and its error below |
 
 ### Lists and menus: `parts::row`, `parts::menu`
 
@@ -92,6 +94,7 @@ so one screen can serve both. In a test, `set_form(ctx, Form::Phone)` draws the 
 | `inset_group(ui, add) -> R` | Rows in a panel, dialog or sheet |
 | `menu::menu(&ui, &anchor, name, width, add) -> Option<R>` | The pop-up of a button. Width is `menu::WIDTH` 280 |
 | `menu::heading(ui, label)`, `menu::separator(ui)` | Parts of a menu |
+| `menu::frame() -> Frame` | The box of a pop-up that holds something other than rows, such as emoji |
 | `Row::new(label)` `.icon(Icon)` `.value(&str)` `.detail(&str)` `.hint(&str)` `.enabled(bool)` | A row, in a group or a menu. Finish it with one of the next six |
 | `.nav(ui)` | Opens more. An arrow at the end |
 | `.action(ui)`, `.danger(ui)` | Acts at once |
@@ -229,13 +232,13 @@ Keep the signature of a function another flow calls. These are the meeting point
 | `effects::panel`, `strip`, `looks` | #179 | `panels.rs` (#179), `prejoin.rs` (#176) |
 | `person_menu` | #180 | tiles (#178), People (#179) |
 | `more::button` | #180 | `mobile/call_bar.rs` (#178) |
-| `bar_menus::mirror`, `data_use` | #180 | `screens/prejoin/options.rs`, `mobile/prejoin.rs` (#176) |
+| `bar_menus::mirror`, `data_use`, `data_use_choices`, `saving_line` | #180 | `screens/prejoin/options.rs`, `mobile/prejoin.rs` (#176) |
 | `call::flip` | #178 | `mobile/prejoin.rs` (#176) |
 | `effects::MIRROR_HINT`, `effects::framing` | #179 | `screens/prejoin/options.rs` (#176), `screens/bar_menus.rs`, `mobile/more.rs` (#180) |
 | `share::current`, `remember`, `strip` in `mobile/share.rs` | #181 | `mobile/call_bar.rs` (#178) |
 | `joining::line` | #177 | `call.rs` (#178) |
 | `host_status::host_status`, `invite::lifetime` | #177 | `panels.rs`, `mobile/people.rs` (#179) |
-| `firewall_note::show` | #176 | `host_status.rs` (#177) |
+| `firewall_note::show`, with the state, the profile and a `Place` | #176 | `host_status.rs` (#177) |
 | `handover_ui::*` | #182 | `call.rs` (#178), `panels.rs` (#179) |
 | `lobby_gate::show` | #179 | `call.rs` (#178) |
 | `settings::gear`, `settings::open` | #173 | `home.rs`, `mobile/home.rs` (#172) |

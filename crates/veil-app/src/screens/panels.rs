@@ -16,6 +16,7 @@ use std::time::Instant;
 use eframe::egui::{Context, Id, PointerButton, Response, ScrollArea, Ui, UiBuilder};
 
 use crate::app::VeilApp;
+use crate::engine::names::key_tail;
 use crate::parts::layout::{Form, column, form, rtl};
 use crate::parts::page;
 use crate::screens::call::{CallView, toggle};
@@ -158,11 +159,7 @@ pub(super) fn short_name(name: &str) -> String {
     let Some(first) = name.split_whitespace().next() else {
         return name.to_owned();
     };
-    let is_key = |word: &&str| {
-        let word = word.trim_matches(['(', ')']);
-        word.len() == 8 && word.bytes().all(|b| b.is_ascii_hexdigit())
-    };
-    match name.split_whitespace().skip(1).last().filter(is_key) {
+    match key_tail(name) {
         Some(key) => format!("{first} {key}"),
         None => first.to_owned(),
     }
@@ -183,6 +180,9 @@ mod tests {
         assert_eq!(short_name("Amara Okafor"), "Amara");
         assert_eq!(short_name("Ana Silva (1a2b3c4d)"), "Ana (1a2b3c4d)");
         assert_eq!(short_name("Guest 1a2b3c4d"), "Guest 1a2b3c4d");
+        assert_eq!(short_name("Ana [1a2b3c4d]"), "Ana [1a2b3c4d]");
+        assert_eq!(short_name("Ana Silva · 1a2b3c4d -"), "Ana 1a2b3c4d");
+        assert_eq!(short_name("1a2b3c4d"), "1a2b3c4d");
         assert_eq!(short_name("Kenji"), "Kenji");
         assert_eq!(short_name("   "), "   ");
         assert_eq!(short_name(""), "");

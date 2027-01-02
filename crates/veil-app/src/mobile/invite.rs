@@ -2,11 +2,11 @@
 //! reach, how long links work, whether guests can reach the call, and Copy link in reach of a
 //! thumb.
 //!
-//! Invariant: Copy link never scrolls away. On a small screen what is above it scrolls.
+//! Invariant: Copy link, and the warning that guests may not reach the call, never scroll away. On
+//! a small screen what is above them scrolls.
 
 use super::waiting;
-use crate::icons::Icon;
-use crate::parts::button::{Button, centred_link};
+use crate::parts::button::centred_link;
 use crate::parts::layout::{column, rtl};
 use crate::parts::row::inset_group;
 use crate::parts::{overlay, text};
@@ -17,8 +17,8 @@ use eframe::egui::{self, ScrollArea};
 
 /// The QR code's widest side.
 const SIDE: f32 = 280.0;
-/// Copy link and the gap above it, under the part that scrolls.
-const FOOT: f32 = 52.0 + S3;
+/// The foot's height before it has been measured once.
+const FOOT_GUESS: f32 = 52.0;
 
 pub fn invitation(view: &mut CallView, ui: &mut egui::Ui) {
     let screen = ui.ctx().content_rect().height();
@@ -29,9 +29,12 @@ pub fn invitation(view: &mut CallView, ui: &mut egui::Ui) {
             joining::working(ui, "Preparing invite…", "");
             return;
         }
+        // The foot is as tall as its words and its button, which follow the text size.
+        let foot_id = ui.scope_id().with("invite-foot");
+        let foot: f32 = ui.data(|d| d.get_temp(foot_id)).unwrap_or(FOOT_GUESS);
         ScrollArea::vertical()
             .id_salt("invite-sheet")
-            .max_height(overlay::room(ui.ctx()) - FOOT)
+            .max_height((overlay::room(ui.ctx()) - foot - S3).max(80.0))
             .auto_shrink([false, true])
             .show(ui, |ui| {
                 ui.with_layout(layout, |ui| {
@@ -47,16 +50,18 @@ pub fn invitation(view: &mut CallView, ui: &mut egui::Ui) {
                     let life = invite::lifetime_text(&view.call, invite::now_unix());
                     text::centred(ui, &life, Type::Small, MUTED);
                     waiting::code(view, ui);
-                    invite::way_in(ui, &view.call.way_in);
                 });
             });
-        let copy = Button::primary("Copy link")
-            .icon(Icon::Copy)
-            .hint(invite::COPY_HINT)
-            .wide()
-            .show(ui);
+        let top = ui.next_widget_position().y;
+        invite::way_in(ui, &view.call.way_in);
+        let copy = invite::copy_button(&view.call, "Copy link").wide().show(ui);
         if copy.clicked() {
             waiting::copy(view, ui.ctx());
+        }
+        let measured = copy.rect.bottom() - top;
+        if (measured - foot).abs() > 0.5 {
+            ui.data_mut(|d| d.insert_temp(foot_id, measured));
+            ui.ctx().request_repaint();
         }
     });
 }

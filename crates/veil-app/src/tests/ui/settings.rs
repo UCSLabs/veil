@@ -78,14 +78,71 @@ fn the_reports_actions_stay_in_view_with_both_sources() {
     page.click("Connection report");
     let copy = page.rect("Copy report");
     assert!(copy.bottom() <= 600.0 - 24.0 - 24.0, "{copy:?}");
-    let title = page.rect("Connection report");
-    assert!(title.top() >= 0.0);
+    let title = page.heading("Connection report");
+    assert!(title.top() >= 0.0 && title.bottom() < copy.top(), "{title:?}");
     // Not cut off by the dialog's own scrolling: a press near its lower edge works.
     page.click_at(
         copy.center_bottom() - vec2(0.0, 2.0),
         PointerButton::Primary,
     );
     assert!(page.copied().is_some());
+}
+
+#[test]
+fn the_reports_text_is_open_again_when_its_source_changes() {
+    let mut page = settings();
+    page.app.diagnostics.call = Some(crate::diagnostics::tests::example());
+    page.app.diagnostics.check = Some(crate::diagnostics::tests::example());
+    page.size.y = 2_400.0;
+    page.settle();
+    page.click("Connection report");
+    // The row, and the text under it while it is open.
+    let parts = |page: &Page| page.places("Report text").len();
+    assert_eq!(parts(&page), 2);
+    page.click("Report text");
+    assert_eq!(parts(&page), 1);
+    page.click("Connection report, Check");
+    assert_eq!(parts(&page), 2);
+}
+
+#[test]
+fn homes_error_waits_there_while_settings_are_open() {
+    let mut page = Page::desktop();
+    page.app.home_error = Some(String::from("This invite link does not work."));
+    page.settle();
+    page.click("Settings");
+    page.expect_none("This invite link does not work.");
+    page.click("Home");
+    page.expect("This invite link does not work.");
+}
+
+#[test]
+fn the_pointers_explanation_goes_before_the_keyboards() {
+    let mut page = settings();
+    let (noise, echo) = ("from your microphone", "hearing themselves");
+    for _ in 0..60 {
+        if page.focused().as_deref() == Some("Noise suppression") {
+            break;
+        }
+        page.press(Modifiers::NONE, Key::Tab);
+    }
+    page.expect(noise);
+    page.hover("Cancel echo");
+    page.expect(echo);
+    page.expect_none(noise);
+    page.frame(vec![eframe::egui::Event::PointerGone]);
+    page.settle();
+    page.expect(noise);
+    page.expect_none(echo);
+}
+
+#[test]
+fn the_phones_settings_lead_to_connection_and_back() {
+    let mut page = opened(Page::phone());
+    page.click("Connection, Default");
+    page.expect("Connection check");
+    page.click("Settings");
+    page.expect("Copy device key");
 }
 
 #[test]

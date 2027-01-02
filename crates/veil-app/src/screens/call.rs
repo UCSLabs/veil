@@ -179,7 +179,7 @@ impl CallView {
         if self.call.invite.is_empty() {
             self.notify("The invite link is not ready yet.");
         } else {
-            ctx.copy_text(self.call.invite.clone());
+            crate::mobile::copy(ctx, &self.call.invite);
             self.notify("Invite link copied. It lets one person in.");
         }
     }

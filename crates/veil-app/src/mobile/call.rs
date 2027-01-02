@@ -20,6 +20,8 @@ use std::time::Instant;
 
 /// The header's row: a phone target with a little air.
 const HEADER: f32 = 52.0;
+/// The button or message box at the foot of a panel, with the space round it.
+const PANEL_FOOT: f32 = 52.0 + 2.0 * S3;
 
 pub fn show(view: &mut CallView, app: &mut VeilApp, ui: &mut egui::Ui) -> bool {
     let now = Instant::now();
@@ -51,6 +53,7 @@ pub fn show(view: &mut CallView, app: &mut VeilApp, ui: &mut egui::Ui) -> bool {
 /// The open panel, or the stage with the Invite sheet over it.
 fn middle(view: &mut CallView, app: &mut VeilApp, ui: &mut egui::Ui, now: Instant) {
     if let Some(panel) = view.panel {
+        let floor = ui.max_rect().bottom();
         ui.spacing_mut().item_spacing.y = S2;
         Frame::new()
             .inner_margin(Margin::symmetric(S3 as i8, S2 as i8))
@@ -58,6 +61,9 @@ fn middle(view: &mut CallView, app: &mut VeilApp, ui: &mut egui::Ui, now: Instan
                 standing(view, ui);
                 super::panel::show(view, app, ui, panel);
             });
+        // Admitting and removing are done from a panel, so it says what came of them, above the
+        // button at its foot.
+        notes::news(view, ui, floor - PANEL_FOOT, now);
         return;
     }
     if view.mobile_invite && view.call.is_host {

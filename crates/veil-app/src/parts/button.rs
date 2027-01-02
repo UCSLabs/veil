@@ -123,7 +123,8 @@ impl<'a> Button<'a> {
     }
 
     /// The height this needs at `width`.
-    fn height(&self, ui: &Ui, width: f32) -> f32 {
+    /// How tall it is when `width` wide: a long label takes more lines.
+    pub(crate) fn height(&self, ui: &Ui, width: f32) -> f32 {
         let form = form(ui.ctx());
         let least = match self.size {
             Size::Screen => form.pick(52.0, 52.0),

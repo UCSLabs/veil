@@ -51,13 +51,7 @@ pub fn menu<R>(
         ])
         .gap(S2)
         .layout(column(mirrored))
-        .frame(
-            Frame::new()
-                .fill(SURFACE)
-                .stroke(Stroke::new(1.0, LINE))
-                .corner_radius(R_MD)
-                .inner_margin(Margin::same(6)),
-        )
+        .frame(frame())
         .show(|ui| {
             // A pop-up otherwise stops at 400 points and scrolls with room to spare.
             ui.set_max_height(screen.y);
@@ -73,6 +67,15 @@ pub fn menu<R>(
                 .inner
         })
         .map(|shown| shown.inner)
+}
+
+/// The box every pop-up is drawn in, for one that holds something other than rows.
+pub fn frame() -> Frame {
+    Frame::new()
+        .fill(SURFACE)
+        .stroke(Stroke::new(1.0, LINE))
+        .corner_radius(R_MD)
+        .inner_margin(Margin::same(6))
 }
 
 /// A small heading over the rows that follow.

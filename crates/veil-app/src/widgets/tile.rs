@@ -35,8 +35,8 @@ pub const CARD_RADIUS: u8 = R_MD;
 /// The card rule, shared by every video on every screen: the picture is the card, with
 /// [`CARD_RADIUS`] corners and the name on the picture. Here the whole picture shows and the
 /// card hugs it inside `rect`; tiles that crop to fill use `screens::cover`. With no video, the
-/// card fills `rect` around an avatar. Returns the card rect, for controls laid over it.
-pub fn tile_card(ui: &Ui, rect: Rect, tile: &Tile<'_>) -> Rect {
+/// card fills `rect` around an avatar in the colour of `id`. Returns the card rect, for controls laid over it.
+pub fn tile_card(ui: &Ui, rect: Rect, tile: &Tile<'_>, id: &[u8]) -> Rect {
     let radius = CornerRadius::same(CARD_RADIUS);
     let card = match tile.video {
         Some((texture, size)) => {
@@ -49,7 +49,7 @@ pub fn tile_card(ui: &Ui, rect: Rect, tile: &Tile<'_>) -> Rect {
         }
         None => {
             ui.painter().rect_filled(rect, radius, theme::TILE);
-            tile.paint_avatar(ui, rect, tile.name.as_bytes());
+            tile.paint_avatar(ui, rect, id);
             rect
         }
     };
@@ -84,8 +84,21 @@ pub fn card_marks(ui: &Ui, card: Rect, tile: &Tile<'_>, ring: bool, name: Option
         painter.rect_stroke(card, CARD_RADIUS, ring, StrokeKind::Inside);
     }
     let inset = inset(card);
-    if let Some(at) = name {
-        name_label(ui, card, tile, at, inset);
+    // Small enough on a tiny card to leave the face or initials in view.
+    let (hand_inset, hand, glyph) = if card.width() < 120.0 {
+        (S1, vec2(22.0, 20.0), 12.0)
+    } else {
+        (inset, vec2(30.0, 26.0), 16.0)
+    };
+    // A name at the top shares its line with the raised hand.
+    let taken = match name {
+        Some(Align::Min) if tile.hand_raised => hand_inset + hand.x + S2 - inset,
+        _ => 0.0,
+    };
+    let mark = if tile.muted { MUTED_MARK } else { 0.0 };
+    let room = card.width() - 2.0 * inset - 2.0 * S2 - mark - taken;
+    if let Some(at) = name.filter(|_| room >= S2) {
+        name_label(ui, card, tile, at, inset, room);
     } else if tile.muted {
         let row = Rect::from_min_max(pos2(card.left(), card.bottom() - S1 - 20.0), card.max);
         let mark = Lane::new(ui, row, S1).start(20.0);
@@ -94,18 +107,18 @@ pub fn card_marks(ui: &Ui, card: Rect, tile: &Tile<'_>, ring: bool, name: Option
         Icon::MicOff.paint(painter, mark.center(), 13.0, ON_FILL);
     }
     if tile.hand_raised {
-        // Small enough on a tiny card to leave the face or initials in view.
-        let (inset, size, glyph) = if card.width() < 120.0 {
-            (S1, vec2(22.0, 20.0), 12.0)
-        } else {
-            (inset, vec2(30.0, 26.0), 16.0)
-        };
-        let row = Rect::from_min_size(card.min + vec2(0.0, inset), vec2(card.width(), size.y));
-        let mark = Lane::new(ui, row, inset).end(size.x);
+        let row = Rect::from_min_size(
+            card.min + vec2(0.0, hand_inset),
+            vec2(card.width(), hand.y),
+        );
+        let mark = Lane::new(ui, row, hand_inset).end(hand.x);
         painter.rect_filled(mark, R_XS, theme::WARN);
         Icon::Hand.paint(painter, mark.center(), glyph, theme::PAGE);
     }
 }
+
+/// What the crossed microphone takes of the name label.
+const MUTED_MARK: f32 = 20.0;
 
 /// How far marks stand from a card's edge: closer on a small card.
 fn inset(card: Rect) -> f32 {
@@ -113,14 +126,10 @@ fn inset(card: Rect) -> f32 {
 }
 
 /// The name in a corner of the card, at the reading edge, with a crossed microphone when muted.
-/// A long name is cut to the card.
-fn name_label(ui: &Ui, card: Rect, tile: &Tile<'_>, at: Align, inset: f32) {
+/// A long name is cut to `room`.
+fn name_label(ui: &Ui, card: Rect, tile: &Tile<'_>, at: Align, inset: f32, room: f32) {
     let painter = ui.painter();
-    let mark = if tile.muted { 20.0 } else { 0.0 };
-    let room = card.width() - 2.0 * inset - 2.0 * S2 - mark;
-    if room < S2 {
-        return;
-    }
+    let mark = if tile.muted { MUTED_MARK } else { 0.0 };
     let label = if tile.is_you {
         Cow::Owned(format!("{name} (You)", name = tile.name))
     } else {
@@ -156,5 +165,52 @@ mod tests {
         assert_eq!(size(174.0, 208.0), 64.0);
         assert_eq!(size(75.0, 75.0), 36.0);
         assert!(size(30.0, 30.0) < 20.0);
+    }
+
+    /// The boxes a card of this width draws in `fill`, for someone muted with their hand up.
+    #[cfg(windows)]
+    fn boxes(width: f32, at: Option<Align>, mirrored: bool, fill: Color32) -> Vec<Rect> {
+        use crate::parts::layout::Form;
+        let mut bench = crate::parts::testing::Bench::new(Form::Phone, mirrored);
+        let tile = Tile {
+            name: "Someone with a very long name that keeps going",
+            video: None,
+            muted: true,
+            speaking: false,
+            hand_raised: true,
+            is_you: false,
+        };
+        let card = Rect::from_min_size(pos2(0.0, 0.0), vec2(width, 200.0));
+        let output = bench.frame(|ui| card_marks(ui, card, &tile, false, at));
+        let shapes = output.shapes.iter();
+        shapes
+            .filter_map(|shape| match &shape.shape {
+                eframe::egui::Shape::Rect(rect) if rect.fill == fill => Some(rect.rect),
+                _ => None,
+            })
+            .collect()
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn a_card_of_any_width_shows_who_is_muted() {
+        for width in [30.0, 45.0, 59.0, 70.0, 100.0, 400.0] {
+            for at in [None, Some(Align::Min), Some(Align::Max)] {
+                let marks = boxes(width, at, false, OVERLAY_LABEL);
+                assert_eq!(marks.len(), 1, "{width} {at:?}");
+            }
+        }
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn a_name_at_the_top_stops_short_of_the_raised_hand() {
+        for mirrored in [false, true] {
+            for width in [110.0, 150.0, 360.0] {
+                let name = boxes(width, Some(Align::Min), mirrored, OVERLAY_LABEL);
+                let hand = boxes(width, Some(Align::Min), mirrored, theme::WARN);
+                assert!(!name[0].intersects(hand[0]), "{width}: {name:?} {hand:?}");
+            }
+        }
     }
 }

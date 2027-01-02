@@ -14,7 +14,7 @@ use veil_media::{Blur, Filter};
 
 use crate::app::VeilApp;
 use crate::parts::button::{Button, Size};
-use crate::parts::layout::{Lane, across, form, rtl};
+use crate::parts::layout::{Lane, across, rtl};
 use crate::parts::menu;
 use crate::parts::row::Row;
 use crate::parts::text::{self, Place};
@@ -26,16 +26,14 @@ fn menu_row(ui: &mut Ui, title: &str, value: &str, draw: impl FnOnce(&mut Ui)) {
     let width = ui.available_width();
     let each = (width - S3) / 2.0;
     let words = text::wrapped(ui, title, Type::Body, each);
-    let height = form(ui.ctx()).target().max(words.size().y);
+    let button = Button::secondary(value).size(Size::Compact).width(each);
+    let height = button.height(ui, each).max(words.size().y);
     let (rect, _) = ui.allocate_exact_size(vec2(width, height), Sense::hover());
     let mut lane = Lane::new(ui, rect, 0.0);
     text::paint(ui, lane.start(each), words, Place::Start, TEXT);
     let layout = across(rtl(ui));
     let mut end = ui.new_child(UiBuilder::new().max_rect(lane.end(each)).layout(layout));
-    let button = Button::secondary(value)
-        .size(Size::Compact)
-        .width(each)
-        .show(&mut end);
+    let button = button.show(&mut end);
     menu::menu(ui, &button, title, menu::WIDTH, draw);
 }
 

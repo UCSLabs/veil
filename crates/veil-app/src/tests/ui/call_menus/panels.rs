@@ -5,7 +5,7 @@ use std::time::{Duration, Instant};
 
 use eframe::egui::{Event, Key, Modifiers, PointerButton};
 
-use super::super::{Page, draw_desktop, live, waiting};
+use super::super::{Page, draw_desktop, draw_phone, live, on_phone, waiting};
 use super::reach::{has_keyboard, key, tab_to};
 use super::{device, in_call};
 use crate::devices::DeviceLists;
@@ -141,4 +141,26 @@ fn a_tiles_menu_opens_in_the_reading_direction() {
     };
     let (plain, mirrored) = (side(false), side(true));
     assert!(plain > 0.0 && mirrored < 0.0, "{plain} and {mirrored}");
+}
+
+#[test]
+fn the_phones_tiles_and_a_persons_sheet_read_in_the_reading_direction() {
+    let places = |mirrored: bool| {
+        let mut page = on_phone(live(true, &["Ana", "Bo", "Cy", "Di", "Ed"]));
+        if mirrored {
+            page.draw = |app, ui| {
+                set_rtl(ui.ctx(), true);
+                draw_phone(app, ui);
+            };
+            page.settle();
+        }
+        let tile = page.centre("Bo");
+        page.click_at(tile, PointerButton::Secondary);
+        page.expect("Mute for me");
+        let middle = page.size.x / 2.0;
+        (tile.x - middle, page.centre("Done").x - middle)
+    };
+    let (plain, mirrored) = (places(false), places(true));
+    let turned = plain.0 * mirrored.0 < 0.0 && plain.1 * mirrored.1 < 0.0;
+    assert!(turned, "{plain:?} and {mirrored:?}");
 }

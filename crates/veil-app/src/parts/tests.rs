@@ -10,7 +10,7 @@ use super::chip::{self, Meaning};
 use super::field::Field;
 use super::icon_button::{IconButton, Place};
 use super::layout::Form;
-use super::row::{Row, group, join_rows};
+use super::row::{Row, extend_row, group, join_rows};
 use super::switch::{level, segmented, switch};
 use super::testing::{Bench, Node, named, nodes, painted};
 use super::{menu, notice, overlay, page, person, text};
@@ -569,6 +569,7 @@ fn a_hairline_goes_only_between_two_rows() {
     let mut bench = Bench::new(Form::Desktop, false);
     let mut second = egui::Rect::NOTHING;
     let (mut by_hand, mut last) = (second, second);
+    let mut after_line = second;
     let output = bench.frame(|ui| {
         group(ui, |ui| {
             text::section(ui, "Sound");
@@ -578,6 +579,14 @@ fn a_hairline_goes_only_between_two_rows() {
             by_hand = ui.allocate_exact_size(size, Sense::hover()).0;
             join_rows(ui, by_hand);
             last = Row::new("Camera").nav(ui).rect;
+            // A line under a row belongs to it: no hairline between them, but one under it.
+            let line = ui.allocate_exact_size(vec2(size.x, 20.0), Sense::hover()).0;
+            extend_row(ui, line);
+            after_line = Row::new("Preview").nav(ui).rect;
+            // Not after a gap.
+            ui.add_space(8.0);
+            let apart = ui.allocate_exact_size(size, Sense::hover()).0;
+            join_rows(ui, apart);
         });
         group(ui, |ui| Row::new("Language").nav(ui));
     });
@@ -591,7 +600,8 @@ fn a_hairline_goes_only_between_two_rows() {
             _ => None,
         })
         .collect();
-    assert_eq!(lines, [second.top(), by_hand.top(), last.top()]);
+    let tops = [second, by_hand, last, after_line].map(|row| row.top());
+    assert_eq!(lines, tops);
 }
 
 #[test]

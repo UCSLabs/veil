@@ -20,8 +20,8 @@ use crate::screens::call::CallView;
 use crate::theme::{LINK, MUTED, S1, S2, S6, S8, Type};
 use crate::widgets::{self, Tile};
 
-/// The line that says where joining stands, or `None` once there is nothing to wait for. The
-/// stage shows the same words.
+/// The line that says where joining stands, or `None` once you are in. A call that
+/// reconnects keeps its stage, so its line is [`RECONNECTING`] instead.
 pub fn line(call: &Call) -> Option<&'static str> {
     let alone = call.participants.len() < 2;
     match &call.status {
@@ -32,6 +32,9 @@ pub fn line(call: &Call) -> Option<&'static str> {
         CallStatus::Live | CallStatus::Reconnecting | CallStatus::Ended(_) => None,
     }
 }
+
+/// Said while a call that had started finds its host again.
+pub(crate) const RECONNECTING: &str = "Reconnecting to the host…";
 
 /// Direct, then hole punching, then the relay: up to about 30 s over the internet.
 const CONNECTING_HINT: &str = "This can take up to 30 seconds.";
@@ -60,7 +63,7 @@ fn draw(ui: &mut Ui, area: Rect, call: &Call, video: Video) {
     let you = call.participants.iter().find(|person| person.is_you);
     with_picture(ui, area, you, video, |ui| {
         let words = line(call).unwrap_or(match &call.status {
-            CallStatus::Reconnecting => "Reconnecting to the host…",
+            CallStatus::Reconnecting => RECONNECTING,
             _ => "Connecting to the others…",
         });
         match &call.status {
@@ -152,7 +155,7 @@ fn own_picture(ui: &Ui, rect: Rect, you: &Participant, video: Video) {
         hand_raised: you.hand_raised,
         is_you: true,
     };
-    widgets::tile_card(ui, rect, &tile);
+    widgets::tile_card(ui, rect, &tile, &you.id.to_le_bytes());
 }
 
 /// A spinner and what is being waited for, in the middle of the column. `hint` may be empty.

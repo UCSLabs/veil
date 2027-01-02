@@ -53,6 +53,12 @@ pub(super) const UNKNOWN: &str = "The call stopped";
 pub(super) const DURING: &[Known] = &[
     ("You left the call", Badge::Logo, "You left the call", ""),
     (
+        "You ended the call for everyone.",
+        Badge::Logo,
+        "You ended the call",
+        "",
+    ),
+    (
         "The host ended the call.",
         Badge::Logo,
         "The host ended the call",

@@ -17,6 +17,7 @@ use crate::emoji_text;
 use crate::icons::Icon;
 use crate::parts::icon_button::IconButton;
 use crate::parts::layout::{Form, Lane, across, fill_for, focus_ring, form, rtl};
+use crate::parts::menu;
 use crate::parts::text;
 use crate::screens::call::CallView;
 use crate::theme::{self, LINE, MUTED, ON_FILL, R_SM, RAISED, S1, S2, S3, TEXT, Type};
@@ -41,11 +42,16 @@ pub fn show(view: &mut CallView, ui: &mut Ui, now: Instant) {
     let emoji_at = lane.end(form(ui.ctx()).target());
     lane.end(S1);
     lane.start(S3 - S1);
-    let field = draft(view, ui, lane.rest(), line);
-    // Pressing the box around the words is pressing the field.
+    // Pressing the box around the words is pressing the field. The box comes before the field, so
+    // the field is on top and keeps its own clicks. `Sense::CLICK` takes no keyboard focus.
     let mut before_emoji = Lane::new(ui, around, 0.0);
     before_emoji.end(emoji_at.width() + S2);
-    let edge = ui.interact(before_emoji.rest(), field.id.with("around"), Sense::CLICK);
+    let edge = ui.interact(
+        before_emoji.rest(),
+        ui.scope_id().with("around"),
+        Sense::CLICK,
+    );
+    let field = draft(view, ui, lane.rest(), line);
     if edge.clicked() {
         field.request_focus();
     }
@@ -133,7 +139,7 @@ fn picker(button: &Response) -> Option<&'static str> {
         .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
         .align(egui::RectAlign::TOP_END)
         .gap(S1)
-        .frame(super::popup_frame())
+        .frame(menu::frame())
         .show(|ui| {
             let columns = match form(ui.ctx()) {
                 Form::Desktop => 8,

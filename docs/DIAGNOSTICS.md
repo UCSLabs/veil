@@ -1,7 +1,7 @@
 # Local connection reports
 
 Open **Connection report** in Settings, after a call ends, or from **More** in a call. Desktop also supports **Ctrl+Shift+E**. In Connection settings,
-run **Test these settings**, then **Connection report**. A check uses a temporary
+open **Connection check**, run **Test these settings**, then **Connection report**. A check uses a temporary
 identity; it does not start a call, register a room or change hosting permission.
 
 Opening a report reads recorded local evidence. It does not test the network or upload

@@ -143,7 +143,12 @@ fn the_bar_keeps_its_place_when_what_it_says_changes() {
     };
     assert_eq!(open(400.0), pos2(300.0, TOP));
     assert_eq!(open(500.0), pos2(300.0, TOP), "not moved by its width");
-    ctx.data_mut(|data| data.remove::<Pos2>(place_id()));
+    what::remember(&ctx, What::Area);
+    // Nothing is shared, so the bar's place and what it said go.
+    let app = VeilApp::open(&ctx, None, None, false);
+    let mut output = ctx.run_ui(egui::RawInput::default(), |ui| show(&app, ui.ctx()));
+    output.textures_delta.clear();
+    assert_eq!(what::current(&ctx), What::Unknown);
     assert_eq!(open(500.0), pos2(250.0, TOP), "the next share starts afresh");
 }
 

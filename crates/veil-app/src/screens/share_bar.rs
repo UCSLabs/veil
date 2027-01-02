@@ -37,7 +37,7 @@ use crate::parts::switch;
 use crate::parts::text::{self, Place};
 use crate::screens::share::dock::{button_width, divider, slot, sound_switch, sound_width};
 use crate::screens::share::what::{self, What};
-use crate::screens::share_sound::why_silent;
+use crate::screens::share_sound::{SOUND_OFF, why_silent};
 use crate::share::{ShareBar, SoundState};
 use crate::theme::{self, MUTED, S1, S2, S3, S5, TEXT, Type};
 use crate::volume::SPEAKER_MAX;
@@ -75,9 +75,9 @@ struct Sound {
 impl Sound {
     /// `None` where the share does not include sound.
     fn of(state: &SoundState) -> Option<Self> {
-        state.is_on().then(|| Self {
-            muted: state.muted(),
-            level: state.level(),
+        state.sent().map(|sent| Self {
+            muted: sent.muted,
+            level: sent.volume,
             meter: state.meter(),
         })
     }
@@ -108,7 +108,7 @@ impl Widths {
             let switch = sound_width(ui, "Sound");
             switch + S2 + LEVEL_W + S2 + METER_W
         } else {
-            let off = text::line(ui, "Sound off", Type::Secondary, f32::INFINITY);
+            let off = text::line(ui, SOUND_OFF, Type::Secondary, f32::INFINITY);
             off.size().x.ceil()
         };
         let buttons = ["Change", "Hide", "Stop"].map(|b| button_width(ui, b));
@@ -147,9 +147,10 @@ fn place_id() -> Id {
 pub fn show(app: &VeilApp, ctx: &egui::Context) {
     if !app.share.is_sharing() {
         ctx.data_mut(|data| data.remove::<Pos2>(place_id()));
+        what::forget(ctx);
         return;
     }
-    if !app.share.is_sharing() || app.share.bar_hidden() || ctx.embed_viewports() {
+    if app.share.bar_hidden() || ctx.embed_viewports() {
         return;
     }
     let what = what::current(ctx);
@@ -308,7 +309,7 @@ pub(crate) fn live(ui: &Ui, rect: Rect, words: &str) {
 /// Says that your computer's sound is not going out.
 fn no_sound(ui: &mut Ui, widths: &Widths, hint: &str) {
     let size = vec2(widths.sound, widths.height);
-    quiet(ui, size, "Sound off", Type::Secondary, hint);
+    quiet(ui, size, SOUND_OFF, Type::Secondary, hint);
 }
 
 /// A quiet fact in a row, `size` large, with its detail as a tooltip.

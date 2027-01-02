@@ -19,6 +19,7 @@ use crate::chat::{Message, QUICK_REACTIONS, Reaction, Reactor};
 use crate::emoji_text;
 use crate::model::clock;
 use crate::parts::layout::{Lane, across, fill_for, focus_ring, form, rtl};
+use crate::parts::menu;
 use crate::parts::person::paint_avatar;
 use crate::parts::text::{self, Place};
 use crate::screens::call::CallView;
@@ -59,8 +60,8 @@ pub fn show(view: &mut CallView, ui: &mut Ui, now: Instant) {
                 text::centred(ui, "No messages yet.", Type::Secondary, MUTED);
             }
             ui.spacing_mut().item_spacing.y = S4;
-            for message in &view.call.chat {
-                react = row(ui, message).or(react.take());
+            for (index, message) in view.call.chat.iter().enumerate() {
+                react = row(ui, index, message).or(react.take());
             }
         },
         |ui, view| composer::show(view, ui, now),
@@ -70,21 +71,21 @@ pub fn show(view: &mut CallView, ui: &mut Ui, now: Instant) {
     }
 }
 
-/// One message with its reactions. Returns the reaction you chose, if any.
-fn row(ui: &mut Ui, message: &Message) -> Option<(u64, String)> {
+/// One message, the `index`th, with its reactions. Returns the reaction you chose, if any.
+fn row(ui: &mut Ui, index: usize, message: &Message) -> Option<(u64, String)> {
     ui.scope(|ui| {
         ui.spacing_mut().item_spacing.y = S1;
         if message.mine {
-            mine(ui, message)
+            mine(ui, index, message)
         } else {
-            theirs(ui, message)
+            theirs(ui, index, message)
         }
     })
     .inner
 }
 
 /// Someone else's: their picture, their name and the time, and the words beneath.
-fn theirs(ui: &mut Ui, message: &Message) -> Option<(u64, String)> {
+fn theirs(ui: &mut Ui, index: usize, message: &Message) -> Option<(u64, String)> {
     let width = ui.available_width();
     let indent = PICTURE + S3;
     let time = clock(message.at);
@@ -108,18 +109,18 @@ fn theirs(ui: &mut Ui, message: &Message) -> Option<(u64, String)> {
     lane.start(S2);
     let time = text::line(ui, &time, Type::Small, time_width + 1.0);
     text::paint(ui, lane.rest(), time, Place::Start, MUTED);
-    block(ui, message, indent, width - indent, false)
+    block(ui, index, message, indent, width - indent, false)
 }
 
 /// Yours: at the end of the line, on a tint.
-fn mine(ui: &mut Ui, message: &Message) -> Option<(u64, String)> {
+fn mine(ui: &mut Ui, index: usize, message: &Message) -> Option<(u64, String)> {
     let width = ui.available_width();
     let meta = format!("{} · {}", "You", clock(message.at));
     let words = text::line(ui, &meta, Type::Small, width);
     let (rect, head) = ui.allocate_exact_size(vec2(width, words.size().y), Sense::hover());
     head.widget_info(|| WidgetInfo::labeled(Role::Label, true, &meta));
     text::paint(ui, rect, words, Place::End, MUTED);
-    block(ui, message, 0.0, width * MINE, true)
+    block(ui, index, message, 0.0, width * MINE, true)
 }
 
 /// The words, `indent` in from the start or, for yours, at the end, with the reactions under
@@ -127,6 +128,7 @@ fn mine(ui: &mut Ui, message: &Message) -> Option<(u64, String)> {
 /// over them selects them.
 fn block(
     ui: &mut Ui,
+    index: usize,
     message: &Message,
     indent: f32,
     most: f32,
@@ -146,7 +148,8 @@ fn block(
         lane.start(indent);
         lane.start(size.x)
     };
-    let key = Id::unique(("veil-chat", message.id, message.at, message.mine)).with(&message.text);
+    // By place: messages from an older Veil have no id, and two may say the same at one time.
+    let key = Id::unique(("veil-chat", index)).with(&message.text);
     let mut sense = if message.id.is_some() {
         Sense::click()
     } else {
@@ -208,7 +211,7 @@ fn quick_reactions(said: &Response) -> Option<&'static str> {
         .close_behavior(egui::PopupCloseBehavior::CloseOnClick)
         .align(egui::RectAlign::TOP)
         .gap(S1)
-        .frame(popup_frame())
+        .frame(menu::frame())
         .show(|ui| {
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing.x = 0.0;
@@ -263,19 +266,4 @@ fn chip(ui: &mut Ui, reaction: &Reaction, height: f32) -> Response {
     ui.painter().galley(at, words, TEXT);
     focus_ring(ui, &response, pill, R_MD);
     response.on_hover_text(names.join(", "))
-}
-
-/// The frame around chat's own pop-ups: the quick reactions and the emoji.
-fn popup_frame() -> egui::Frame {
-    egui::Frame::new()
-        .fill(theme::SURFACE)
-        .stroke(Stroke::new(1.0, theme::LINE))
-        .corner_radius(R_MD)
-        .inner_margin(egui::Margin::same(8))
-        .shadow(egui::Shadow {
-            offset: [0, 8],
-            blur: 24,
-            spread: 0,
-            color: Color32::from_black_alpha(110),
-        })
 }

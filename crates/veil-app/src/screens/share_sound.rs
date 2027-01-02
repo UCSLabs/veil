@@ -29,6 +29,9 @@ const LEVEL_W: f32 = 100.0;
 const AGAIN: &str =
     "Your computer's sound is not shared. To include it, stop and share again.";
 
+/// Said wherever your share goes out without sound.
+pub(crate) const SOUND_OFF: &str = "Sound off";
+
 /// Whose share a stage shows.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Owner {
@@ -86,21 +89,14 @@ pub(crate) fn why_silent(
 }
 
 fn yours(state: &SoundState, silent: &'static str) -> Shown {
-    if state.is_on() {
-        Shown::Yours(ShareLevel {
-            volume: state.level(),
-            muted: state.muted(),
-        })
-    } else {
-        Shown::Silent(silent)
-    }
+    state.sent().map_or(Shown::Silent(silent), Shown::Yours)
 }
 
 /// The strip in the top corner of `rect`, at the end of the line. Returns a changed level.
 fn strip(ui: &mut Ui, rect: Rect, shown: Shown) -> Option<ShareLevel> {
     let target = form(ui.ctx()).target();
     let says = match shown {
-        Shown::Silent(_) => "Sound off",
+        Shown::Silent(_) => SOUND_OFF,
         Shown::Yours(level) if level.muted => "Sound muted",
         Shown::Yours(_) => "Sending sound",
         Shown::Theirs(_) => "",
@@ -206,7 +202,9 @@ fn controls(ui: &mut Ui, level: ShareLevel, yours: bool, with_level: bool) -> Op
         format!("How loud this share plays for you: {pct}%")
     };
     if slider.on_hover_text(&hint).changed() {
-        changed = Some(ShareLevel { volume, ..level });
+        // Mute may have been pressed in this same frame.
+        let now = changed.unwrap_or(level);
+        changed = Some(ShareLevel { volume, ..now });
     }
     changed
 }

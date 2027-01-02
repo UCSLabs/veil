@@ -36,8 +36,8 @@ pub(super) fn this_device(app: &mut VeilApp, ui: &mut Ui) {
         let logs = Row::new("Logs").value("Open folder").hint(LOGS_HINT);
         if logs.action(ui).clicked() {
             match app.log_opener.start(ui.ctx()) {
-                Ok(()) => app.home_error = None,
-                Err(problem) => app.home_error = Some(problem.clone()),
+                Ok(()) => app.settings_error = None,
+                Err(problem) => app.settings_error = Some(problem.clone()),
             }
         }
         if Row::new("Demo call").hint(DEMO_HINT).nav(ui).clicked() {

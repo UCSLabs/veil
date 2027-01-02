@@ -21,7 +21,7 @@ const BUTTONS: f32 = 6.0;
 /// Draws the control bar and the share sheet. False once Leave is pressed.
 pub fn show(view: &mut CallView, app: &mut VeilApp, ui: &mut egui::Ui) -> bool {
     let ctx = ui.ctx().clone();
-    let mut sheet = share::current(view, app, &ctx);
+    let mut sheet = share::current(view, app, ui);
     let mut stay = true;
     egui::Panel::bottom("mobile-call-controls")
         .show_separator_line(false)
@@ -76,7 +76,7 @@ pub fn share_button(view: &mut CallView, app: &mut VeilApp, ui: &mut egui::Ui) {
         .selected(sharing);
     if button.show(ui).clicked() {
         let ctx = ui.ctx().clone();
-        let sheet = share::current(view, app, &ctx);
+        let sheet = share::current(view, app, ui);
         let sheet = toggle_share(view, app, sheet);
         share::remember(&ctx, sheet);
     }
