@@ -198,6 +198,14 @@ fn is_out_of_sight(_window: &xcap::Window) -> bool {
     false
 }
 
+/// Whether xcap refused a picture because the window's size changed while it was read. The
+/// window is still there, so this is not a failure: the next read gets the new size.
+/// shortcut: xcap has no error of its own for this, so this matches its words; use the error
+/// if it gains one.
+fn is_mid_resize(error: &str) -> bool {
+    error.contains("Window bounds changed during capture")
+}
+
 /// Keeps this app's window called `title` out of screen captures. True once done.
 #[cfg(windows)]
 pub fn hide_window_from_capture(title: &str) -> bool {
@@ -445,14 +453,6 @@ impl ScreenCapture {
             rgba: image.into_raw(),
         }))
     }
-}
-
-/// Whether xcap refused a picture because the window's size changed while it was read. The
-/// window is still there, so this is not a failure: the next read gets the new size.
-/// shortcut: xcap has no error of its own for this, so this matches its words; use the error
-/// if it gains one.
-fn is_mid_resize(error: &str) -> bool {
-    error.contains("Window bounds changed during capture")
 }
 
 /// The pixels `crop` covers in a `width` x `height` picture (all of it without a crop), with
