@@ -5,7 +5,7 @@
 
 use eframe::egui::{Rect, Response, Role, Sense, Stroke, StrokeKind, Ui, Vec2, WidgetInfo, pos2, vec2};
 
-use super::layout::{Lane, focus_ring, focus_ring_inside, form, rtl};
+use super::layout::{Lane, chosen_edge, focus_ring, focus_ring_inside, form, rtl};
 use super::slider::slider_sized;
 use super::text::{self, Place};
 use crate::theme::{self, MUTED, R_SM, R_XS, RAISED, S1, TEXT, TILE, Type};
@@ -97,6 +97,7 @@ pub fn segmented(ui: &mut Ui, name: &str, options: &[&str], chosen: &mut usize) 
         let inner = part.shrink2(vec2(0.0, S1));
         if on {
             ui.painter().rect_filled(inner, R_XS, RAISED);
+            chosen_edge(ui.painter(), inner, R_XS);
         }
         focus_ring_inside(ui, &response, inner, R_XS);
         let ink = if on || response.hovered() {

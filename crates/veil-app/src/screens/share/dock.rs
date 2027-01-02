@@ -16,7 +16,7 @@ use veil_media::screen;
 
 use super::{Clicked, SharePicker, Step};
 use crate::icons::Icon;
-use crate::screens::call_menus::chosen_edge;
+use crate::parts::layout::chosen_edge;
 use crate::share::SoundSupport;
 use crate::theme::{self, ACCENT, MUTED, RAISED, RAISED_HOVER, TEXT};
 use crate::widgets::{Tone, pill_sized};

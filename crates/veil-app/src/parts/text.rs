@@ -9,7 +9,7 @@
 use std::sync::Arc;
 
 use eframe::egui::{
-    self, Align, Color32, FontId, Galley, Rect, Response, RichText, Role, Sense, TextStyle, Ui,
+    self, Align, Color32, FontId, Galley, Rect, Response, RichText, Role, Sense, Ui,
     WidgetInfo, pos2,
 };
 
@@ -18,8 +18,7 @@ use crate::theme::{self, MUTED, S1, TEXT, Type};
 
 /// The font for `role` at the person's text scale.
 pub fn font(ui: &Ui, role: Type) -> FontId {
-    let scale = TextStyle::Body.resolve(ui.style()).size / Type::Body.size();
-    let size = role.size() * scale;
+    let size = role.size() * theme::text_scale(ui);
     if role.semibold() {
         theme::bold(size)
     } else {

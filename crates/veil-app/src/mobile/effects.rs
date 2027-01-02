@@ -15,6 +15,7 @@ use veil_media::Filter;
 
 use super::widgets as w;
 use crate::app::VeilApp;
+use crate::parts::layout::chosen_edge;
 use crate::screens::effects as fx;
 use crate::theme;
 use crate::widgets::Tone;
@@ -40,12 +41,13 @@ fn menu_row(ui: &mut egui::Ui, title: &str, value: &str, draw: impl FnOnce(&mut 
 }
 
 fn item(ui: &mut egui::Ui, label: &str, chosen: bool) -> bool {
-    let clicked = ui
-        .add_sized(
-            [ui.available_width(), 48.0],
-            egui::Button::new(label).selected(chosen),
-        )
-        .clicked();
+    let size = [ui.available_width(), 48.0];
+    let response = ui.add_sized(size, egui::Button::new(label).selected(chosen));
+    if chosen {
+        // The corner `mobile::apply_style` gives every button.
+        chosen_edge(ui.painter(), response.rect, 12);
+    }
+    let clicked = response.clicked();
     if clicked {
         ui.close();
     }

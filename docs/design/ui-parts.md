@@ -38,10 +38,11 @@ so one screen can serve both. In a test, `set_form(ctx, Form::Phone)` draws the 
 | Signature | When |
 |---|---|
 | `form(&Context) -> Form`, `Form::pick(desktop, phone) -> f32`, `Form::target() -> f32` | A size that differs between the two. `target` is the least size of anything pressed: 32, or 44 on the phone |
-| `rtl(&Ui) -> bool` | Only when you paint by hand |
+| `rtl(&Ui) -> bool` | Only when you paint by hand. It is the language's direction, the same inside a corner that fills from the end |
 | `column(rtl) -> Layout`, `across(rtl) -> Layout` | A column or row from the reading edge |
 | `bar(ui, height, add) -> R` | A full-width row, such as a header |
 | `Lane::new(&Ui, rect, pad)`, `.start(w)`, `.end(w)`, `.rest()` | Hands out space in a painted row from its two ends |
+| `chosen_edge(&Painter, rect, radius)` | The edge round the chosen one of several, painted by hand (A11Y-03) |
 | `focus_ring(&Ui, &Response, rect, radius)`, `focus_ring_inside(..)` | The keyboard ring on something painted by hand (FOC-01) |
 
 ### Words: `parts::text`
@@ -74,13 +75,15 @@ so one screen can serve both. In a test, `set_form(ctx, Form::Phone)` draws the 
 | `IconButton::device(Icon, name, on)` | Microphone and camera. Off is crossed on the danger tint (VEIL-01) |
 | `.place(Place)` `.selected(bool)` `.dot(Option<(Meaning, words)>)` `.hint(&str)` `.show(ui)` | `Place` is `Bar` 46, `Corner` 40 or `Inline` 32 (phone 48, 44, 44). The words of a dot are spoken with the name (VEIL-02) |
 
-### Choices: `parts::switch`, `parts::field`
+### Choices: `parts::switch`, `parts::slider`, `parts::field`
 
 | Signature | When |
 |---|---|
 | `switch(ui, &mut bool, name) -> Response` | A switch on its own. In a list use `Row::switch` |
 | `segmented(ui, name, &[&str], &mut usize) -> bool` | Two to four short options. True when it changed |
-| `level(ui, name, &mut f32, max) -> Response` | A volume or a strength. 1 is normal |
+| `level(ui, name, &mut f32, max) -> Response` | A volume or a strength, as wide as its place. 1 is normal |
+| `slider(ui, &mut f32, max, width, label) -> Response`, `slider_sized(.., size, label)` | The same where a row sets its own width, or a height too. New screens use `level` |
+| `percent(f32) -> u16` | The whole percent to write beside a level. It is what a screen reader says |
 | `Field::new(&mut String, name)` `.hint` `.error(Option<&str>)` `.submit(label, enabled)` `.secret(bool)` `.limit(usize)` `.show(ui) -> Entered { response, submitted }` | A line of input, with its button inside and its error below |
 
 ### Lists and menus: `parts::row`, `parts::menu`
