@@ -68,6 +68,12 @@ pub fn join_rows(ui: &Ui, rect: Rect) {
     }
 }
 
+/// For a line under a row that belongs to it: no hairline above the line, and the next row's
+/// goes under it.
+pub fn extend_row(ui: &Ui, rect: Rect) {
+    follows(ui, rect);
+}
+
 /// A hairline goes only between two rows that touch. So the first row has none, whether it is at
 /// the top of the block or under a heading.
 fn block<R>(ui: &mut Ui, fill: Color32, add: impl FnOnce(&mut Ui) -> R) -> R {

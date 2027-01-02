@@ -203,14 +203,14 @@ Keep the signature of a function another flow calls. These are the meeting point
 | `bar_menus::audio`, `video`, `more`, `effects::button` | #180, #179 | `controls.rs` (#178) |
 | `person_menu` | #180 | tiles (#178), People (#179) |
 | `more::button`, `more::data_menu` | #180 | `mobile/call.rs` (#178) |
-| `bar_menus::mirror`, `data_use` | #180 | `screens/prejoin/options.rs`, `mobile/prejoin.rs` (#176) |
+| `bar_menus::mirror`, `data_use`, `data_use_choices`, `saving_line` | #180 | `screens/prejoin/options.rs`, `mobile/prejoin.rs` (#176) |
 | `device_settings::*` | #180 | `screens/prejoin/devices.rs` (#176) |
 | `call::flip` | #178 | `mobile/prejoin.rs` (#176) |
 | `effects::MIRROR_HINT`, `effects::FRAMING_HINT` | #179 | `mobile/prejoin.rs` (#176), `mobile/more.rs` (#180) |
 | `share::current`, `remember`, `strip` in `mobile/share.rs` | #181 | `mobile/call_bar.rs` (#178) |
 | `joining::line` | #177 | `call.rs` (#178) |
 | `host_status::host_status`, `invite::lifetime` | #177 | `panels.rs`, `mobile/people.rs` (#179) |
-| `firewall_note::show` | #176 | `host_status.rs` (#177) |
+| `firewall_note::show`, with the state, the profile and a `Place` | #176 | `host_status.rs` (#177) |
 | `handover_ui::*` | #182 | `call.rs` (#178), `panels.rs` (#179) |
 | `lobby_gate::show` | #179 | `call.rs` (#178) |
 | `settings::gear`, `settings::open` | #173 | `home.rs`, `mobile/home.rs` (#172) |
