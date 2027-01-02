@@ -325,17 +325,8 @@ pub fn blur_switch(ui: &mut Ui, media: &LocalMedia) {
 mod tests {
     use super::*;
     use crate::parts::layout::Form;
-    use crate::parts::testing::{Bench, painted};
+    use crate::parts::testing::{Bench, chosen_edges, painted};
     use crate::screens::share::dock::sound_switch;
-
-    /// The edges in the mark colour, which show what is chosen without relying on the fill.
-    fn edges(output: &egui::FullOutput) -> Vec<Rect> {
-        let edge = |shape: &egui::epaint::ClippedShape| match &shape.shape {
-            egui::Shape::Rect(rect) if rect.stroke.color == theme::LINK => Some(rect.rect),
-            _ => None,
-        };
-        output.shapes.iter().filter_map(edge).collect()
-    }
 
     #[test]
     fn only_what_is_chosen_has_an_edge() {
@@ -344,7 +335,7 @@ mod tests {
         media.set_blur(Blur::Strong);
         let output = bench.frame(|ui| blur_switch(ui, &media));
         let words = painted(&output, blur_label(Blur::Strong));
-        let found = edges(&output);
+        let found = chosen_edges(&output);
         assert_eq!(found.len(), 1, "{found:?}");
         assert!(words.is_some_and(|words| found[0].contains_rect(words)));
         for on in [false, true] {
@@ -352,7 +343,7 @@ mod tests {
                 call_menus::toggle_button(ui, Icon::Mirror, "Mirror my camera", on);
                 sound_switch(ui, on, vec2(124.0, 40.0));
             });
-            assert_eq!(edges(&output).len(), if on { 2 } else { 0 });
+            assert_eq!(chosen_edges(&output).len(), if on { 2 } else { 0 });
         }
     }
 }
