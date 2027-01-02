@@ -189,6 +189,22 @@ pub fn bold(size: f32) -> FontId {
     FontId::new(size, FontFamily::Name("bold".into()))
 }
 
+fn base_id() -> egui::Id {
+    egui::Id::unique("veil-body-base")
+}
+
+/// Says what size Body is before the person's own text scale, where it is not [`Type::Body`].
+#[cfg(any(all(test, windows), target_os = "android"))]
+pub fn set_body_base(ctx: &egui::Context, size: f32) {
+    ctx.data_mut(|data| data.insert_temp(base_id(), size));
+}
+
+/// The person's own text scale. Every size is its role's times this.
+pub fn text_scale(ui: &egui::Ui) -> f32 {
+    let base = ui.data(|data| data.get_temp(base_id()));
+    TextStyle::Body.resolve(ui.style()).size / base.unwrap_or(Type::Body.size())
+}
+
 /// Dark visuals and Veil's spacing.
 pub fn apply(ctx: &egui::Context) {
     let mut visuals = Visuals::dark();
