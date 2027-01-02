@@ -79,6 +79,8 @@ fn dir_for(os: &str, var: impl Fn(&str) -> Option<PathBuf>) -> Option<PathBuf> {
     }
 }
 
+const NOT_LOCKED: &str = "The device key could not be locked in RAM, so it may reach swap";
+
 pub struct KeyStore {
     dir: Option<PathBuf>,
     identity: Identity,
@@ -130,9 +132,7 @@ impl KeyStore {
         if is_new {
             store.save_identity();
         }
-        if !store.identity.is_locked() {
-            crate::log::note("The device key could not be locked in RAM, so it may reach swap");
-        }
+        store.note_if_not_locked();
         store
     }
 
@@ -149,7 +149,15 @@ impl KeyStore {
     /// While an unreadable key file is in place the new key is kept for this run only.
     pub fn renew(&mut self) {
         self.identity = Identity::generate();
+        self.note_if_not_locked();
         self.save_identity();
+    }
+
+    /// Call for every new `identity`: locking is best effort, so the log must say if it failed.
+    fn note_if_not_locked(&self) {
+        if !self.identity.is_locked() {
+            crate::log::note(NOT_LOCKED);
+        }
     }
 
     fn save_identity(&mut self) {
@@ -308,6 +316,38 @@ mod memory_tests {
         let signature = call.sign(b"hello");
         drop(store);
         assert_eq!(call.public().verify(b"hello", &signature), Ok(()));
+    }
+
+    /// Runs itself again with no locked memory allowed, and reads what that run logged.
+    #[cfg(target_os = "linux")]
+    #[test]
+    #[allow(clippy::unwrap_used)]
+    fn the_first_and_a_new_device_key_both_log_a_failed_lock() {
+        const CHILD: &str = "VEIL_TEST_NO_LOCKED_MEMORY";
+        const LOCKED: &str = "locked despite the limit";
+        if std::env::var_os(CHILD).is_some() {
+            let mut store = KeyStore::open(None);
+            if store.identity.is_locked() {
+                eprintln!("{LOCKED}");
+            }
+            store.renew();
+            return;
+        }
+        let name = std::thread::current().name().unwrap().to_owned();
+        let run = std::process::Command::new("sh")
+            .args(["-c", "ulimit -l 0 && exec \"$0\" \"$@\""])
+            .arg(std::env::current_exe().unwrap())
+            .args(["--exact", &name, "--nocapture"])
+            .env(CHILD, "1")
+            .output()
+            .unwrap();
+        let log = String::from_utf8_lossy(&run.stderr);
+        assert!(run.status.success(), "{log}");
+        if log.contains(LOCKED) {
+            eprintln!("skipped: this user may lock memory without a limit");
+            return;
+        }
+        assert_eq!(log.matches(NOT_LOCKED).count(), 2, "{log}");
     }
 }
 
