@@ -56,6 +56,28 @@ pub fn set_form(ctx: &egui::Context, form: Form) {
     ctx.data_mut(|data| data.insert_temp(form_id(), form));
 }
 
+fn covered_id() -> egui::Id {
+    egui::Id::unique("veil-parts-covered")
+}
+
+/// Says how much of each edge of the window the system covers: Android's bars and its keyboard.
+/// `app.rs` keeps the page clear of them, and [`clear_rect`] does it for what is over the page.
+#[cfg(any(test, target_os = "android"))]
+pub fn set_covered(ctx: &egui::Context, covered: egui::epaint::MarginF32) {
+    ctx.data_mut(|data| data.insert_temp(covered_id(), covered));
+}
+
+/// How much of each edge of the window the system covers. Nothing on the desktop.
+pub fn covered(ctx: &egui::Context) -> egui::epaint::MarginF32 {
+    ctx.data(|data| data.get_temp(covered_id()))
+        .unwrap_or_default()
+}
+
+/// The part of the window that nothing covers.
+pub fn clear_rect(ctx: &egui::Context) -> Rect {
+    ctx.content_rect() - covered(ctx)
+}
+
 fn rtl_id() -> egui::Id {
     egui::Id::unique("veil-parts-rtl")
 }

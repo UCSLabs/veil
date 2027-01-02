@@ -9,6 +9,8 @@
 //! - It takes every press and all keyboard focus while it is open, so nothing behind it can be
 //!   pressed by mistake.
 //! - It never grows past the window: the content scrolls.
+//! - Android's keyboard and bars cover part of the window. The sheet's surface goes on behind them,
+//!   and everything in it stays above them.
 
 use eframe::egui::{
     self, Align2, CornerRadius, Frame, Id, Margin, Modal, Rect, ScrollArea, Sense, Stroke, Ui, vec2,
@@ -16,7 +18,7 @@ use eframe::egui::{
 
 use super::button;
 use super::icon_button::IconButton;
-use super::layout::{Form, across, column, form, rtl};
+use super::layout::{Form, across, clear_rect, column, covered, form, rtl};
 use super::text;
 use crate::icons::Icon;
 use crate::theme::{self, LINE, R_MD, R_XL, S2, S3, S5, S6, SCRIM, SURFACE, TEXT, Type};
@@ -120,7 +122,8 @@ pub fn overlay(
     let ctx = ui.ctx();
     let form = form(ctx);
     let mirrored = rtl(ui);
-    let screen = ctx.content_rect();
+    let screen = clear_rect(ctx);
+    let covered = covered(ctx);
     let id = Id::unique(("veil-overlay", id));
     let (inner, frame) = match form {
         Form::Desktop => (
@@ -140,8 +143,8 @@ pub fn overlay(
                     se: 0,
                 })
                 .inner_margin(Margin {
-                    left: S5 as i8,
-                    right: S5 as i8,
+                    left: (S5 + covered.left) as i8,
+                    right: (S5 + covered.right) as i8,
                     top: S2 as i8,
                     bottom: theme::S8 as i8,
                 }),
@@ -157,7 +160,7 @@ pub fn overlay(
         .frame(frame.fill(SURFACE))
         .show(ctx, |ui| {
             // A pop-up remembers its last height; without this the content could never grow.
-            ui.set_max_height(screen.height());
+            ui.set_max_height(screen.height() + covered.bottom);
             // The same for the width: a mirrored column would fill the room and sit off-centre.
             ui.set_max_width(inner.max(1.0));
             ui.with_layout(column(mirrored), |ui| {
@@ -170,6 +173,10 @@ pub fn overlay(
                     .show(ui, |ui| {
                         ui.with_layout(column(mirrored), add);
                     });
+                if form == Form::Phone {
+                    // The sheet's own margin is enough for a thin bar.
+                    ui.add_space((covered.bottom + S3 - theme::S8).max(0.0));
+                }
                 closed
             })
             .inner
