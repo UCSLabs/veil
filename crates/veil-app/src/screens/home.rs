@@ -97,9 +97,6 @@ pub(super) fn track_help(response: &egui::Response, help: HomeHelp, state: &mut 
 }
 
 pub fn show(app: &mut VeilApp, ui: &mut egui::Ui) {
-    if let Some(Err(problem)) = app.log_opener.poll() {
-        app.home_error = Some(problem);
-    }
     let mut help_state = HomeHelpState::default();
     egui::CentralPanel::default()
         .frame(egui::Frame::new().fill(theme::PAGE).inner_margin(32))

@@ -14,6 +14,7 @@ use crate::connection::{DEFAULT_SETUP, Field as Setting, MAX_FIELD, MAX_SETUPS, 
 use crate::icons::Icon;
 use crate::parts::button::Button;
 use crate::parts::field::Field;
+use crate::parts::hint;
 use crate::parts::layout::{Form, form as shape};
 use crate::parts::row::{Row, group};
 use crate::parts::text;
@@ -131,7 +132,8 @@ fn under(ui: &mut Ui, add: impl FnOnce(&mut Ui)) {
 fn replaced(ui: &mut Ui, setting: Setting) {
     under(ui, |ui| {
         let line = format!("Replaced by {env} for now", env = setting.env());
-        text::coloured(ui, &line, Type::Small, WARN).on_hover_text(
+        hint::on(
+            text::coloured(ui, &line, Type::Small, WARN),
             "An environment variable is set, so calls use its value instead of \
                  this one. Remove the variable to use this setting.",
         );
