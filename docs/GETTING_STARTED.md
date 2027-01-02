@@ -34,8 +34,8 @@ Android phones install `veil-<version>-android-arm64.apk` from the same page.
    your lobby. Each invite is single use: copy a fresh link for the next guest.
 
 The host decides who joins, even when a device is already marked verified. Leaving as the
-host ends the call for everyone. **Demo call** in Settings shows simulated people without a
-network call; it does not verify that another device can reach you.
+host ends the call for everyone. On a computer, **Demo call** in Settings shows simulated
+people without a network call; it does not verify that another device can reach you.
 
 ## Save and check connection setups
 

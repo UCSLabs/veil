@@ -63,9 +63,11 @@ impl Nearby {
         self.stop = Some(Arc::new(AtomicBool::new(false)));
     }
 
-    #[cfg(test)]
+    /// Whether a search is running now, not one that has ended by itself.
     pub(crate) fn listening(&self) -> bool {
-        self.stop.is_some()
+        self.stop
+            .as_ref()
+            .is_some_and(|stop| !stop.load(Ordering::Relaxed))
     }
 
     fn search(&mut self, ctx: egui::Context) {
@@ -191,10 +193,7 @@ impl Nearby {
                 }
             }
         }
-        let searching = self
-            .stop
-            .as_ref()
-            .is_some_and(|s| !s.load(Ordering::Relaxed));
+        let searching = self.listening();
         ui.add_space(8.0);
         if searching {
             if search_control(ui).clicked() {

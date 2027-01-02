@@ -44,6 +44,8 @@ pub struct VeilApp {
     pub named: bool,
     pub invite: String,
     pub home_error: Option<String>,
+    /// What went wrong with a tool on Settings.
+    pub settings_error: Option<String>,
     pub log_opener: crate::log::FolderOpener,
     pub diagnostics: crate::diagnostics::review::Review,
     pub media: LocalMedia,
@@ -139,6 +141,7 @@ impl VeilApp {
             named,
             invite: String::new(),
             home_error: None,
+            settings_error: None,
             log_opener: crate::log::FolderOpener::default(),
             diagnostics: crate::diagnostics::review::Review::default(),
             media,
