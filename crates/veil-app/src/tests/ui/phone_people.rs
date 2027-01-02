@@ -30,6 +30,18 @@ fn people_waiting_are_one_tap_from_admit() {
 }
 
 #[test]
+fn a_notice_stands_above_the_open_panel() {
+    let mut page = on_phone(live(true, &["Ana"]));
+    page.click("People and lobby");
+    let before = page.heading("People").top();
+    page.view().notify("Admitted");
+    page.settle();
+    let (notice, title) = (page.rect("Admitted"), page.heading("People"));
+    assert!(notice.bottom() <= title.top(), "{notice:?} {title:?}");
+    assert!(title.top() > before, "the panel makes room for it");
+}
+
+#[test]
 fn someone_removed_earlier_takes_two_taps_to_admit() {
     let mut call = live(true, &["Ana"]);
     call.lobby.push(waiting(8, "Priya"));
