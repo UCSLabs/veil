@@ -166,7 +166,7 @@ through an explicit user action; the platform reports OS permission and a grant 
 scope, session/source, device generation and lifetime. A boolean passed to `join` is not a
 capture grant. Grant/revoke callbacks are asynchronous and cancellation-safe; late grants
 cannot restart a muted/ended session. Changing devices or screen sources needs an authorised
-replacement. Share sound (planned, [ADR 0007](0007-share-sound-is-a-separate-opt-in-stream.md))
+replacement. Share sound ([ADR 0007](0007-share-sound-is-a-separate-opt-in-stream.md))
 is its own capture source with its own grant; a screen grant does not include it. Permission
 denial permits receive-only joining; it must not auto-enable another source. Background policy can stop video while leaving permitted audio independently active.
 A native trusted host can implement a dishonest broker; this design does not sandbox it.

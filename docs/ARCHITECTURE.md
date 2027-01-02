@@ -49,7 +49,7 @@ identities, strict admission and chosen replaceable infrastructure.
 
 **Current implementation:** desktop participants, peer-hosted or self-hosted rendezvous,
 relay and one forwarder per room, local device keys and safety codes, and local policy.
-Unreleased: opt-in nearby discovery uses a bounded IPv4 multicast protocol with temporary
+Since 0.1.13, opt-in nearby discovery uses a bounded IPv4 multicast protocol with temporary
 service keys; selecting a beacon fetches the signed full invite over local-only QUIC.
 Standard LAN mDNS, enterprise directories, identity attestations, signed organisation policy,
 recording and forwarder clusters/cascades are **planned**.
@@ -128,7 +128,7 @@ choice, and why the design lets anyone supply one.
 8. **Congestion control (partial).** QUIC uses quinn's loss-based default. Auto reacts to bad
    links; delay-based transport control and measured recovery probes remain planned. Lost
    video recovers through keyframes; audio uses FEC and concealment.
-9. **Locality.** Unreleased interface enumeration includes IPv4, ULA and scoped IPv6 LAN
+9. **Locality.** Interface enumeration includes IPv4, ULA and scoped IPv6 LAN
    candidates without requiring an internet default route. Authenticated members report
    updated addresses to the host. Nearby IPv4 multicast discovery is opt-in; mDNS remains
    planned. Local only applies an on-link subnet policy to actual UDP sends and receives,
@@ -179,11 +179,12 @@ own chooser picks the source, and its PipeWire stream feeds both the area previe
 (`veil-media/src/screen/wayland.rs`). ADR 0005 has the reasons. `xcap` is not used there, because it would write each
 picture to a file.
 
-Shares carry no sound today, and Android cannot share. [ADR 0007](adr/0007-share-sound-is-a-separate-opt-in-stream.md)
-records the planned design for both (SHARE-01, SHARE-02): an opt-in share-sound stream of its
-own, which excludes Veil's call playback, and Android MediaProjection on the same path.
-[ADR 0008](adr/0008-lut-effects-and-effect-strength.md) records planned LUT effects and a
-strength for every effect (FX-01).
+A share can carry the computer's sound (SHARE-01) or the phone's (SHARE-02), through
+`veil-media/src/system_sound.rs`.
+It is an opt-in Opus stream of its own, beside the microphone, and it excludes Veil's call
+playback. [ADR 0007](adr/0007-share-sound-is-a-separate-opt-in-stream.md) has the design of this
+and of Android sharing. [ADR 0008](adr/0008-lut-effects-and-effect-strength.md) has the design
+of LUT effects and the strength of each effect (FX-01).
 
 ## 4. Enterprise integration (planned)
 
@@ -257,8 +258,9 @@ device signatures; screen pictures are signed too, though media replay disruptio
 applies. See [TRANSPARENCY.md](TRANSPARENCY.md#2-what-other-parties-can-see).
 
 In an ordinary call the host is the only MLS committer, so the call ends when the host
-leaves. In a persistent call (unreleased, ADR 0010) a host who leaves through Veil hands the
-call to a member who switched on **Available to host**. The host commits a group context
+leaves. In a persistent call (0.1.17, ADR 0010) a host who leaves through Veil hands the
+call to a member who switched on **Available to host**. If nobody has, leaving ends the call
+for everyone. The host commits a group context
 change naming the successor (epoch E+1). Members check the commit came from the current host
 and names a current member, then dial the new host at an address set it signed with its own
 key. The new host commits the old host's removal (E+2), so the old host cannot read new
@@ -308,7 +310,7 @@ of 1, 2, 4, 8 and then 16 seconds after failures. A result is adopted only while
 and ticket still match the plan and the session still wants the peer. A returned link
 refreshes subscriptions, keyframes and name/hand announcements.
 
-Unreleased: an unexpected host-control interruption has a 20-second recovery window.
+Since 0.1.13, an unexpected host-control interruption has a 20-second recovery window.
 The same transport identity can resume only while still in the current MLS roster; the
 host replays at most 64 retained commits and the latest plan. Deliberate departures and
 removal are immediate. Lost state, host restart, an expired recovery window or unavailable

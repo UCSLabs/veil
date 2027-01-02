@@ -26,6 +26,10 @@ Python's standard library. Regenerate an offline snapshot with:
 python tools/roadmap.py render
 ```
 
+The page reads its date and current release from `docs/ROADMAP.md`: the line that starts
+"Updated <date>." and "v<version> published" in the BASE-01 row. Without them, commands that
+record progress stop before they change the state.
+
 ## What live means
 
 The live page reads shared `docs/roadmap-state.json` every two seconds while visible. Updates

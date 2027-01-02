@@ -1,6 +1,7 @@
 """Transactional local work-state for Veil's roadmap. No network or code inspection."""
 from contextlib import contextmanager
 from datetime import datetime, timezone
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -12,11 +13,28 @@ ROOT = Path(__file__).resolve().parents[1]
 STATE = ROOT / 'docs/roadmap-state.json'
 STATUSES = ('planned', 'in_progress', 'blocked', 'done')
 PRIORITY = ['AND-02', 'SDK-01', 'TRUST-02', 'DIAG-01', 'SHARE-01', 'FX-01',
-            'SHARE-02', 'LOCAL-01', 'TEST-01', 'HARD-01', 'SUPPLY-01',
+            'SHARE-02', 'UI-01', 'LOCAL-01', 'TEST-01', 'HARD-01', 'SUPPLY-01',
             'MOB-01', 'MOB-02', 'INVITE-01', 'DIST-01', 'TRUST-01', 'SDK-02',
             'DATA-01', 'CC-01', 'NET-01', 'NET-02', 'NET-03', 'OPS-01', 'DESK-01',
             'ID-01', 'BIND-01', 'EMBED-01', 'PQ-01', 'MEDIA-01', 'GROUP-01', 'SPEAK-01',
             'REPRO-01', 'READY-01']
+# The workstream of each capability, by the prefix of its ID.
+STREAMS = {
+    'SDK': 'Engine and integrations', 'BIND': 'Engine and integrations', 'EMBED': 'Engine and integrations',
+    'LOCAL': 'Local and invitations', 'INVITE': 'Local and invitations', 'NEAR': 'Local and invitations',
+    'TRUST': 'Identity and security', 'ID': 'Identity and security', 'PQ': 'Identity and security',
+    'HARD': 'Identity and security', 'META': 'Identity and security',
+    'CC': 'Media and groups', 'SPEAK': 'Media and groups',
+    'SUPPLY': 'Evidence and release', 'REPRO': 'Evidence and release',
+    'NET': 'Networks and helpers', 'OPS': 'Networks and helpers',
+    'DATA': 'Media and groups', 'GROUP': 'Media and groups', 'MEDIA': 'Media and groups',
+    'SCALE': 'Media and groups', 'PERF': 'Media and groups', 'HOST': 'Media and groups',
+    'SHARE': 'Media and groups', 'FX': 'Media and groups',
+    'AND': 'Platforms and experience', 'MOB': 'Platforms and experience', 'DIST': 'Platforms and experience',
+    'IOS': 'Platforms and experience', 'DESK': 'Platforms and experience', 'UI': 'Platforms and experience',
+    'DIAG': 'Evidence and release', 'TEST': 'Evidence and release', 'READY': 'Evidence and release',
+    'MSG': 'Future messaging', 'ORG': 'Engine and integrations',
+}
 
 
 def now():
@@ -35,6 +53,24 @@ def definitions(root=ROOT):
     # READY-01 names the mandatory milestone set in prose rather than repeating its IDs.
     result['READY-01']['dependencies'] = [k for k in PRIORITY if k != 'READY-01']
     return result
+
+
+def release_facts(source):
+    """The date the roadmap was updated and the current release, as ROADMAP.md states them."""
+    updated = re.search(r'^Updated (\d{1,2} \w+ \d{4})\.', source, re.M)
+    released = re.search(r'^\| BASE-01 \|.*?\bv(\d+\.\d+\.\d+) published', source, re.M)
+    if not updated or not released:
+        raise ValueError('ROADMAP.md needs an "Updated <date>." line and a BASE-01 row with "v<version> published"')
+    return updated[1], released[1]
+
+
+def document_revision(root=ROOT):
+    """A hash of every source of the page except the state, which has its own revision.
+
+    Line endings are normalised, so Windows and Linux checkouts agree."""
+    sources = ('docs/ROADMAP.md', 'tools/render-roadmap.py', 'tools/roadmap_state.py')
+    text = ''.join((root / name).read_text(encoding='utf-8') for name in sources)
+    return hashlib.sha256(text.encode()).hexdigest()
 
 
 def scaffold():

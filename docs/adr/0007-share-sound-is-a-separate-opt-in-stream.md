@@ -1,6 +1,7 @@
 # Share sound is a separate, opt-in stream
 
-Status: proposed (2026-11-25). Covers roadmap SHARE-01 and SHARE-02. Not implemented yet.
+Status: implemented (proposed 2026-11-25). Covers roadmap SHARE-01 (PR #92) and SHARE-02 (PR #95),
+both released in 0.1.14; real-device evidence pending. The text below was written before the code.
 
 Screen sharing sends pictures only today ([ARCHITECTURE 3.5](../ARCHITECTURE.md#35-screen-sharing-today)).
 People want to share a video or a demo with its sound, and to share from a phone. This

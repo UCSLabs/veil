@@ -1,14 +1,15 @@
 {
   "schema_version": 1,
-  "revision": 43,
-  "updated_at": "2026-11-27T14:44:54+00:00",
+  "revision": 57,
+  "updated_at": "2027-01-02T12:05:18+00:00",
   "next_step": {
     "capability": "SHARE-01",
-    "title": "Share computer sound with a screen",
-    "why": "Jeremy prioritised screen-share sound, LUT effects and Android sharing ahead of LOCAL-01 on 25/11/2026",
+    "title": "Check computer sound on real devices",
+    "why": "The code is merged (PR #92) and released in 0.1.14. Only real-device results keep the SHARE-01 gate open.",
     "checks": [
-      "Include computer sound choice, sender level and mute, receiver volume, on Windows, macOS and Linux",
-      "Call audio is not echoed back; hardware listening results recorded"
+      "A share with sound plays clearly for a remote receiver from Windows, macOS and Linux",
+      "Call audio is not echoed back",
+      "Results recorded with device, system and build"
     ]
   },
   "capabilities": {
@@ -175,9 +176,11 @@
     },
     "HOST-01": {
       "status": "in_progress",
-      "note": "First pass built on claude/host-01-handover (5f2f1d8..59ef855, unpushed). Loopback handover test and unit tests pass. Needs real-device LAN and internet evidence.",
-      "evidence": [],
-      "updated_at": "2026-11-27T14:44:53+00:00"
+      "note": "First pass merged in PR #105 and released in 0.1.17. Open: handover between real devices on a LAN and over the internet.",
+      "evidence": [
+        "https://github.com/UCSLabs/veil/pull/105"
+      ],
+      "updated_at": "2027-01-01T11:46:02+00:00"
     },
     "NEAR-01": {
       "status": "planned",
@@ -210,22 +213,28 @@
       "updated_at": "2026-11-23T12:57:42+00:00"
     },
     "SHARE-01": {
-      "status": "planned",
-      "note": "Requested 25 November 2026; full acceptance gate open.",
-      "evidence": [],
-      "updated_at": "2026-11-25T11:36:35+00:00"
+      "status": "in_progress",
+      "note": "Merged in PR #92 and released in 0.1.14. Open: recorded listening results on Windows, macOS and Linux, and an echo check.",
+      "evidence": [
+        "https://github.com/UCSLabs/veil/pull/92"
+      ],
+      "updated_at": "2027-01-01T11:46:01+00:00"
     },
     "SHARE-02": {
       "status": "in_progress",
-      "note": "Code complete on branch claude/hungry-bhaskara-a660c7: MediaProjection consent per share, mediaProjection service with Stop, phone sound via AudioPlaybackCapture on the shared share path. Verified: veil-media and veil-app targeted tests, desktop Clippy, Android build -Check (Android Clippy, APK checks). Needs Jeremy's phone test (SM-S9260, Android 17): start, stop (bar, notification, system indicator), denial, revoked consent, screen lock, leaving the call, picture and sound reaching a desktop receiver.",
-      "evidence": [],
-      "updated_at": "2026-11-25T17:12:37+00:00"
+      "note": "Merged in PR #95 and released in 0.1.14. Open: recorded results on a real Android phone.",
+      "evidence": [
+        "https://github.com/UCSLabs/veil/pull/95"
+      ],
+      "updated_at": "2027-01-01T11:46:01+00:00"
     },
     "FX-01": {
-      "status": "planned",
-      "note": "Requested 25 November 2026; full acceptance gate open.",
-      "evidence": [],
-      "updated_at": "2026-11-25T11:36:35+00:00"
+      "status": "in_progress",
+      "note": "Merged in PR #93 and released in 0.1.14. Open: LUT checks on Windows, macOS, Linux and a phone, and frame cost on a phone.",
+      "evidence": [
+        "https://github.com/UCSLabs/veil/pull/93"
+      ],
+      "updated_at": "2027-01-02T12:05:17+00:00"
     },
     "CC-01": {
       "status": "planned",
@@ -234,10 +243,12 @@
       "updated_at": "2026-11-27T16:29:26+00:00"
     },
     "HARD-01": {
-      "status": "planned",
-      "note": "Added 27/11/2026 from the Signal comparison; full acceptance gate open.",
-      "evidence": [],
-      "updated_at": "2026-11-27T16:29:26+00:00"
+      "status": "in_progress",
+      "note": "Three fuzz targets run in CI since PR #125, and Clippy denies unwrap and expect. Open: the other targets, the worker-panic boundary, and the log rule with its test.",
+      "evidence": [
+        "https://github.com/UCSLabs/veil/pull/125"
+      ],
+      "updated_at": "2027-01-02T12:05:18+00:00"
     },
     "META-01": {
       "status": "planned",
@@ -264,10 +275,20 @@
       "updated_at": "2026-11-27T16:29:26+00:00"
     },
     "SUPPLY-01": {
-      "status": "planned",
-      "note": "Added 27/11/2026 from the Signal comparison; full acceptance gate open.",
-      "evidence": [],
-      "updated_at": "2026-11-27T16:29:26+00:00"
+      "status": "in_progress",
+      "note": "cargo-deny runs in CI since PR #123. Open: an SBOM with each release and the Android Gradle check.",
+      "evidence": [
+        "https://github.com/UCSLabs/veil/pull/123"
+      ],
+      "updated_at": "2027-01-01T11:46:03+00:00"
+    },
+    "UI-01": {
+      "status": "in_progress",
+      "note": "Shared parts and the Call ended screen are in PR #218, with changes requested. The other flows follow it, tracked in #183.",
+      "evidence": [
+        "https://github.com/UCSLabs/veil/pull/218"
+      ],
+      "updated_at": "2027-01-01T11:46:04+00:00"
     }
   },
   "sessions": {
@@ -305,9 +326,86 @@
       "started_at": "2026-11-27T14:16:50+00:00",
       "updated_at": "2026-11-27T14:44:54+00:00",
       "note": "HOST-01 steps 1-5 committed locally; next: Jeremy's real-device test, then push/PR on his yes"
+    },
+    "ucs-roadmap-2027-01-01": {
+      "title": "Bring roadmap statuses up to date",
+      "status": "idle",
+      "started_at": "2027-01-01T11:46:00+00:00",
+      "updated_at": "2027-01-02T12:05:18+00:00",
+      "note": "Documents now match the merged work. Next: real-device checks for SHARE-01"
     }
   },
   "activity": [
+    {
+      "at": "2027-01-02T12:05:18+00:00",
+      "session": "ucs-roadmap-2027-01-01",
+      "note": "HARD-01: in_progress — Three fuzz targets run in CI since PR #125, and Clippy denies unwrap and expect. Open: the other targets, the worker-panic boundary, and the log rule with its test."
+    },
+    {
+      "at": "2027-01-02T12:05:17+00:00",
+      "session": "ucs-roadmap-2027-01-01",
+      "note": "FX-01: in_progress — Merged in PR #93 and released in 0.1.14. Open: LUT checks on Windows, macOS, Linux and a phone, and frame cost on a phone."
+    },
+    {
+      "at": "2027-01-01T12:54:10+00:00",
+      "session": "ucs-roadmap-2027-01-01",
+      "note": "Documents now match the merged work. Next: real-device checks for SHARE-01"
+    },
+    {
+      "at": "2027-01-01T12:54:09+00:00",
+      "session": "ucs-roadmap-2027-01-01",
+      "note": "Next step: SHARE-01 — Check computer sound on real devices"
+    },
+    {
+      "at": "2027-01-01T11:46:04+00:00",
+      "session": "ucs-roadmap-2027-01-01",
+      "note": "Statuses match merged work. Next: real-device checks for SHARE-01"
+    },
+    {
+      "at": "2027-01-01T11:46:04+00:00",
+      "session": "ucs-roadmap-2027-01-01",
+      "note": "UI-01: in_progress — Shared parts and the Call ended screen are in PR #218, with changes requested. The other flows follow it, tracked in #183."
+    },
+    {
+      "at": "2027-01-01T11:46:03+00:00",
+      "session": "ucs-roadmap-2027-01-01",
+      "note": "HARD-01: in_progress — Three fuzz targets run in CI since PR #125. Open: the other targets, and the lint and log rules."
+    },
+    {
+      "at": "2027-01-01T11:46:03+00:00",
+      "session": "ucs-roadmap-2027-01-01",
+      "note": "SUPPLY-01: in_progress — cargo-deny runs in CI since PR #123. Open: an SBOM with each release and the Android Gradle check."
+    },
+    {
+      "at": "2027-01-01T11:46:02+00:00",
+      "session": "ucs-roadmap-2027-01-01",
+      "note": "HOST-01: in_progress — First pass merged in PR #105 and released in 0.1.17. Open: handover between real devices on a LAN and over the internet."
+    },
+    {
+      "at": "2027-01-01T11:46:02+00:00",
+      "session": "ucs-roadmap-2027-01-01",
+      "note": "FX-01: in_progress — Merged in PR #93 and released in 0.1.14. Open: LUT checks on macOS, Linux and a phone, and frame cost on a phone."
+    },
+    {
+      "at": "2027-01-01T11:46:01+00:00",
+      "session": "ucs-roadmap-2027-01-01",
+      "note": "SHARE-02: in_progress — Merged in PR #95 and released in 0.1.14. Open: recorded results on a real Android phone."
+    },
+    {
+      "at": "2027-01-01T11:46:01+00:00",
+      "session": "ucs-roadmap-2027-01-01",
+      "note": "SHARE-01: in_progress — Merged in PR #92 and released in 0.1.14. Open: recorded listening results on Windows, macOS and Linux, and an echo check."
+    },
+    {
+      "at": "2027-01-01T11:46:00+00:00",
+      "session": "ucs-roadmap-2027-01-01",
+      "note": "Session opened: Bring roadmap statuses up to date"
+    },
+    {
+      "at": "2026-12-07T10:23:21+00:00",
+      "session": null,
+      "note": "Added UI-01: bring the whole app to the new design"
+    },
     {
       "at": "2026-11-27T14:44:54+00:00",
       "session": "host-01-handover-s2",

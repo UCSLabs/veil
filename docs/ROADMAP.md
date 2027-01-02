@@ -1,6 +1,6 @@
 # Veil roadmap
 
-Updated 23 November 2026. Proposed milestones for maintainer review; versions are planning
+Updated 2 January 2027. Proposed milestones for maintainer review; versions are planning
 targets, not release dates or changes to the current package version.
 
 **Modular. Agnostic. Shared.** Veil is a video and audio calling app and a reusable call
@@ -153,7 +153,7 @@ mobile/recovery performance before migration is considered.
 | Route change | Current permitted route → replacement validated → active route updated | Honour Local only and Hide my address throughout; do not silently expose a real address |
 | Poor network | Video quality reduced → explicit receive limits/audio option → measured recovery | Prioritise audio/control, explain the change and respect user consent before disabling video automatically |
 | Node unavailable | Detect → try another configured eligible helper → recover or explain | Another IP for the same key is not proof of an independent helper |
-| Host leaves | Everyone is told the current call ended | Until handover is implemented, do not imply a group survives coordinator loss |
+| Host leaves | Persistent call: leave → a member who is Available to host takes over → the call goes on. If nobody is Available to host, or in any other call: the call ends and everyone is told | Only a host who leaves through Veil hands over, and only to a member who is Available to host. Do not imply that a call survives a host crash or network loss |
 
 Never label a call simply "connected" when a participant has no usable media path. Distinguish
 transport reachability, lobby/admission, cryptographic membership and media delivery in the
@@ -260,7 +260,7 @@ capacity and continuity**. Security review, test evidence and diagnostics accomp
 
 | Priority | Work | Reason |
 |---|---|---|
-| Now | SHARE-01, FX-01, SHARE-02, then LOCAL-01 and immediate TRUST-01 design (AND-02, SDK-01, TRUST-02 and DIAG-01 are done) | Jeremy asked on 25 November 2026 for the sharing and camera features first; then prove the offline premise |
+| Now | SHARE-01, FX-01, SHARE-02, UI-01, then LOCAL-01 and immediate TRUST-01 design (AND-02, SDK-01, TRUST-02 and DIAG-01 are done) | Jeremy asked on 25 November 2026 for the sharing and camera features first, and on 7 December 2026 for the new design across the app; then prove the offline premise |
 | Next | MOB-01, MOB-02, INVITE-01, DIST-01, HARD-01, SUPPLY-01 | Turn a successful connection into a usable repeatable phone/local experience, and harden the inputs that experience exposes |
 | Then | SDK-02, NET-01, NET-02, NET-03, DATA-01, CC-01, OPS-01 | Expose the shared engine, widen permitted reach and match WebRTC-class call quality on poor links |
 | Alongside platform work | DESK-01, ID-01, TEST-01, BIND-01, EMBED-01 | Stable identities, a cross-language boundary and a reference host prove shared use |
@@ -294,7 +294,7 @@ its own reviewable increment; no milestone requires a single enormous implementa
 
 | ID | Capability or test | State and evidence | Scope still open |
 |---|---|---|---|
-| BASE-01 | Desktop calling and self-hosted nodes | v0.1.13 published on 22 November 2026; [release](https://github.com/Jeremy8776/veil/releases/tag/v0.1.13) | Broad real-device and network coverage |
+| BASE-01 | Desktop calling and self-hosted nodes | v0.1.20 published on 8 December 2026; [release](https://github.com/UCSLabs/veil/releases/tag/v0.1.20) | Broad real-device and network coverage |
 | AND-01 | Shared Android app and native integration | Committed preview `0.1.13-mobile.4`; shared bento layouts, full portrait camera, audio, Keystore and foreground call service; [mobile notes](../mobile/README.md) | Final candidate CI/integration; sustained mobile validation remains separate |
 | TEST-LAN-01 | Phone and desktop exchange encrypted media | Hardware test on 22 November: phone video decoded, phone Opus received, desktop synthetic video and silence sent | Subjective audio quality and sustained calls |
 | TEST-5G-01 | A phone on 5G connects to a desktop host | Successful test reported by Jeremy on 23 November 2026 | Test date, builds, route, duration and detailed media checks were not recorded in the report |
@@ -341,14 +341,14 @@ authentication in group calls (TRUST-01) and traffic padding (META-01).
 
 ## Version milestones
 
-The patch immediately after 0.1.13 consolidates the existing preview. From 0.2 onward, each
-minor milestone represents a user outcome. These are proposed allocations and may be split
+0.1.14 consolidated the preview and is released, and later 0.1 patches build on it. From 0.2
+onward, each minor milestone represents a user outcome. These are proposed allocations and may be split
 or reordered when testing exposes a dependency.
 
 | Target | User outcome | Required capabilities | Exit evidence |
 |---|---|---|---|
 | 0.1.14 | The preview is reproducible and the provider boundary is designed | AND-02, SDK-01 | Reviewed Android integration, clean-checkout build, green desktop CI and an agreed headless engine/provider design |
-| 0.2.0 | I can make a safe everyday call, including without internet | LOCAL-01, TRUST-02, MOB-01, MOB-02, INVITE-01, DIAG-01, DIST-01, TEST-01, SHARE-01, SHARE-02, FX-01, HARD-01, SUPPLY-01 | WAN/DNS-off hardware call, admission/revocation checks, sustained mobile calls, usable audio, signed upgradeable preview, screen sharing with sound from desktop and Android, LUT effects with strength, fuzzed parsers and dependency checks in CI |
+| 0.2.0 | I can make a safe everyday call, including without internet | LOCAL-01, TRUST-02, MOB-01, MOB-02, INVITE-01, DIAG-01, DIST-01, TEST-01, SHARE-01, SHARE-02, FX-01, UI-01, HARD-01, SUPPLY-01 | WAN/DNS-off hardware call, admission/revocation checks, sustained mobile calls, usable audio, signed upgradeable preview, screen sharing with sound from desktop and Android, LUT effects with strength, every screen UI-01 covers in the new design on each platform, fuzzed parsers and dependency checks in CI |
 | 0.3.0 | Apps share a headless engine and calls find more permitted paths | SDK-02, NET-01, NET-02, NET-03, DATA-01, CC-01, OPS-01 | Non-GUI SDK sample, full joining over TCP fallback, independent-helper failure tests, measured receive/data controls and delay-based adaptation beating the current Auto |
 | 0.4.0 | Other apps can provide Veil calls while identity stays locally controlled | DESK-01, ID-01, BIND-01, EMBED-01 | Stable desktop identity/settings, scoped host storage, local IPC contract and standalone/reference-host interoperability |
 | 0.5.0 | Group calls preserve attribution, reachability and usable media | GROUP-01, TRUST-01, MEDIA-01, PQ-01, SPEAK-01 | Adversarial sender tests, measured five-person calls, visible partial failures, safe forwarding/recovery, hybrid post-quantum keys and private speaker promotion |
@@ -821,8 +821,10 @@ rates from a handful of manual calls.
 
 **Outcome:** Hostile bytes from a network peer, helper, invite or file cannot crash, hang or
 corrupt a Veil device.
-**Status:** Planned; added 27/11/2026 after the Signal comparison. Bounded parsers and negative
-tests exist; no fuzz targets exist. **Target:** 0.2.0. **Depends on:** TRUST-02.
+**Status:** Added 27/11/2026 after the Signal comparison. Three fuzz targets (frames, app
+messages, UPnP answers) run in CI since PR #125. Clippy already denies `unwrap` and `expect`
+in CI. The other targets, the worker-panic boundary, and the log rule with its test are still
+open. **Target:** 0.2.0. **Depends on:** TRUST-02.
 
 - Add `cargo-fuzz` targets for each parser that reads untrusted input: `veil-net` control
   framing, full and short invites, rendezvous messages, roster tickets and forwarder
@@ -843,8 +845,8 @@ Record the run time and corpus size per target. Fuzzing does not replace the TRU
 ### SUPPLY-01 Check dependencies and licences in CI
 
 **Outcome:** A risky, duplicated or wrongly licensed dependency cannot reach a release unnoticed.
-**Status:** Planned; added 27/11/2026. Licences are recorded by `tools/licences.py`; no
-advisory, duplicate-version or source check runs in CI. **Target:** 0.2.0. **Depends on:** BASE-01.
+**Status:** Added 27/11/2026. `cargo-deny` checks advisories, bans and sources in CI since
+PR #123, and `tools/licences.py` checks licences. The other deliverables are still open. **Target:** 0.2.0. **Depends on:** BASE-01.
 
 - Add `cargo-deny` to CI: RustSec advisories, the licence allow-list (matching
   [DEPENDENCIES.md](DEPENDENCIES.md)), banned crates, crates.io-only sources and duplicate
@@ -861,7 +863,8 @@ release.
 
 **Outcome:** A person sharing a screen can choose to include their computer's sound, and set
 or mute its level during the share.
-**Status:** Requested 25 November 2026. Screen sharing sends video only today. Design:
+**Status:** Requested 25 November 2026. Merged in PR #92 and released in 0.1.14. Listening
+results on real hardware are still open, so the gate is not met. Design:
 [ADR 0007](adr/0007-share-sound-is-a-separate-opt-in-stream.md). **Target:** 0.2.0.
 **Depends on:** BASE-01.
 
@@ -885,8 +888,8 @@ in the picker rather than failing silently.
 
 **Outcome:** A person on Android can share their screen into a call, with the same controls
 as desktop.
-**Status:** Requested 25 November 2026. The Android preview can receive shared screens but
-cannot send one. Design: [ADR 0007](adr/0007-share-sound-is-a-separate-opt-in-stream.md).
+**Status:** Requested 25 November 2026. Merged in PR #95 and released in 0.1.14. Recorded
+results on a real Android phone are still open, so the gate is not met. Design: [ADR 0007](adr/0007-share-sound-is-a-separate-opt-in-stream.md).
 **Target:** 0.2.0. **Depends on:** AND-02.
 
 - Use Android MediaProjection, with the system consent prompt for every share and a
@@ -907,8 +910,8 @@ Android version. iPhone sharing remains IOS-01 scope.
 
 **Outcome:** A person can load a colour look-up table (LUT) as a camera effect, and set how
 strongly any effect is applied.
-**Status:** Requested 25 November 2026. Four built-in colour filters and background blur
-exist, with no strength control and no loadable LUTs. Design:
+**Status:** Requested 25 November 2026. Merged in PR #93 and released in 0.1.14. Checks on
+Windows, macOS, Linux and a phone are still open, so the gate is not met. Design:
 [ADR 0008](adr/0008-lut-effects-and-effect-strength.md). **Target:** 0.2.0. **Depends on:** BASE-01.
 
 - Import standard `.cube` 3D LUT files on desktop and Android. Copy each into app-private
@@ -926,6 +929,39 @@ exist, with no strength control and no loadable LUTs. Design:
 Invalid and oversized files are rejected with tests. Strength 0% leaves the picture unchanged
 and 100% equals the full effect, with tests for each effect type. Measured frame cost stays
 within the camera's frame budget on the tested devices.
+
+### UI-01 Bring the whole app to the new design
+
+**Outcome:** Every Veil screen, on desktop and phone, looks and reads like the redesign: quiet,
+one primary action per screen, short labels, and no permanent rails, badges or banners.
+**Status:** Requested 07/12/2026. The redesign is drawn for every screen, desktop beside phone,
+in [docs/design/ui-concept/](https://github.com/UCSLabs/veil/tree/main/docs/design/ui-concept) with a slide show at
+`docs/design/ui-concept/slideshow/index.html`. The shared parts and the Call ended screen are in
+review in PR #218; the app on `main` still uses the previous look. Tracked in
+epic [#183](https://github.com/UCSLabs/veil/issues/183), one issue per flow. **Target:** 0.2.0. **Depends on:** AND-02.
+
+- Build one shared set of parts first: colours, type sizes, corner radii, buttons, switches,
+  menus, notices and panels. Desktop and Android use the same parts, so each flow changes once.
+- Then move each flow of the slide show to the new design, one reviewable PR per flow: Start
+  and Home, Settings and Connection, Nearby calls, Pre-join, Joining and invite
+  links, the call, the side panels, the bar menus, Sharing, and Leaving.
+- The Calendar screens come with the calendar itself, which is separate work, in review
+  in PR #160. UI-01 does not build a calendar and does not wait for one.
+- Change how screens look and read, not what they do. A flow that needs new behaviour (such as
+  sound with a share) gets it from its own capability; this work only draws it.
+- Keep every security state visible: the lobby, removal, verification, relay changes and
+  "not verified" nearby calls must never be hidden to make a screen quieter.
+- Keyboard focus, screen reader names, text contrast and touch target sizes are part of each
+  flow's PR, not a later pass.
+- The concept is a guide, not a pixel contract. When building shows a better choice, update
+  the concept script so the drawings and the app agree.
+
+**Complete when:** Each screen in the slide show that applies to the platform exists in the app on
+Windows, macOS, Linux and Android, apart from the calendar and meeting screens and the superseded
+Security sheet. A Windows-only notice, such as Firewall, stays Windows-only. Each is recorded
+with a screenshot beside its concept frame. Existing UI and engine tests still pass, and the new parts have their own tests. Keyboard-only use works on desktop and
+TalkBack reads every control on Android. No security state from the list above is missing or
+weaker than today. User-reported checks are recorded separately from automated ones.
 
 ### NET-02 Fail over between genuinely independent chosen helpers
 
@@ -1030,7 +1066,7 @@ copies/scaling/encoding only against a measured bottleneck and preserve safety c
 **Outcome:** A "Persistent call" continues when its host leaves on purpose. The leaving host
 can pick an available member to take over; otherwise Veil picks the one with the best connection.
 **Status:** Design in [ADR 0010](adr/0010-persistent-call-planned-host-handover.md), approved
-by Jeremy on 27/11/2026. Implemented on branch `claude/host-01-handover` (not merged): group
+by Jeremy on 27/11/2026. Merged in PR #105 and released in 0.1.17: group
 authority, host and member actors, the successor's take-over, the desktop switches and leave
 dialog. Tested over loopback links (`crates/veil-call/tests/handover.rs`) and in unit tests.
 Real-device evidence on a LAN and over the internet is still open, so the gate is not met.
@@ -1040,7 +1076,7 @@ The first pass is planned handover only. Unexpected host failure and partitions 
 authority/election design (HOST-02, not yet scheduled). No implementation may copy the host's
 private identity key or restore a removed participant.
 
-**Design gate (answered in ADR 0010, pending Jeremy's review):**
+**Design gate (answered in ADR 0010):**
 - Committer: exactly one per epoch, named by a signed MLS group context extension
   (`CallAuthority`), not by leaf 0. The handover is one commit; the new host then removes the old one.
 - Fencing: the epoch. Members refuse commits, plans, tickets, moderation and `Ended` from any key
@@ -1180,7 +1216,7 @@ evidence; it does not silently close storage, revocation, lifecycle or integrati
 | Target | Required deliverables | Explicit release blocker |
 |---|---|---|
 | 0.1.14 | Android integration reviews, pinned build instructions/CI, existing desktop checks, engine/provider ADR and API inventory | Unexplained native lifetime ownership, unreproducible build or accidental desktop regression |
-| 0.2.0 | Offline hardware report, integrated convenience-path review, mobile/audio scenarios, QR/manual join checks, redacted diagnostics, signed preview/upgrade record, fuzz run record and `cargo-deny` in CI | Removed-member recovery, weakened pinning/privacy, capture left running after leave, core offline call depending on WAN, an open fuzz crash or a known vulnerable shipped dependency |
+| 0.2.0 | Offline hardware report, integrated convenience-path review, mobile/audio scenarios, QR/manual join checks, redacted diagnostics, signed preview/upgrade record, fuzz run record, `cargo-deny` in CI and a screenshot of each redesigned screen per platform | Removed-member recovery, weakened pinning/privacy, capture left running after leave, core offline call depending on WAN, an open fuzz crash, a known vulnerable shipped dependency or a redesigned screen that hides a security state |
 | 0.3.0 | Consumable headless Rust sample, desktop/Android engine migration, full TCP joining path, independent helper tests, measured receive controls, node load limits and a congestion-control comparison | GUI dependency in the SDK, UDP-only joining on the TCP path, unbounded retry/queue behaviour, privacy-leaking route upgrade or adaptation that starves audio |
 | 0.4.0 | Native persistence matrix, host-scoped identity design, versioned authorised local bridge, reference embedded app and standalone interop report | Silent identity regeneration, unauthorised local IPC, plugin unload leaving capture alive or required central host data upload |
 | 0.5.0 | Sender-attribution/replay review, measured group media, forwarding partial-failure decision, active-node outage results, hybrid post-quantum capture and speaker-detection capture | Another member accepted as a different media sender, hidden participants without media, unbounded group resource use, silent classical-only fallback or a speech signal visible to the forwarder |
@@ -1220,15 +1256,15 @@ reports to the scenarios that apply to their supported scope.
 | Remove during outage | Interrupt a member, remove it, restore network and replay old state | No resumed membership or new content access | Existing checks need integrated adversarial evidence |
 | Mobile background/audio | Screen lock, background/foreground, Bluetooth disconnect, denied permissions | Speech/route/capture/service states match the user-visible outcome | Local media exchange passed; sustained listening/lifecycle open |
 | Low-bandwidth media | Sustained throttling/loss with mesh, forwarder and TCP | Audio/control remain usable; camera receive limits reduce actual wire payload | Data modes exist; complete receive controls missing |
-| Host/forwarder loss | Stop host; separately stop active forwarder; add unreachable guest | Honest terminal/recovery state, no hidden media exclusion | Host handover absent; forwarder recovery incomplete |
+| Host/forwarder loss | Stop host; separately stop active forwarder; add unreachable guest | Honest terminal/recovery state, no hidden media exclusion | Planned handover merged (0.1.17) and tested over loopback; real-device evidence open. An unplanned host loss still ends the call; forwarder recovery incomplete |
 | Malicious forwarded sender | Forge attribution/counters, replay previous room/epoch and send invalid frames | Authentication before replay/decoder mutation; legitimate sender continues | TRUST-01 protection gap remains |
-| Identity restart/failure | Restart each OS; lock/corrupt store; compare before/after | Stable identity or explicit safe failure; no silent replacement | Windows and Android storage foundations exist; Linux/macOS incomplete |
+| Identity restart/failure | Restart each OS; lock/corrupt store; compare before/after | Stable identity or explicit safe failure; no silent replacement | Storage is in place on all four systems (Linux and macOS since 0.1.17); the restart, locked and corrupt store checks are not recorded |
 | SDK lifecycle | Non-GUI sample, cancel startup, slow event consumer, repeat create/leave | Complete interop, bounded events, no orphan resources or copied secrets | SDK product surface not yet built |
 | Embedded host and standalone | Start in reference host, join from Veil; unload plugin mid-call | Same trust/permission flows; capture/tasks end correctly | EMBED-01 not built |
 | Local bridge hostile client | Wrong caller, malformed/oversized data, stale handles, version mismatch | Rejected/bounded requests; no cross-app session or capture authority | BIND-01 not built |
 | Upgrade/installation | Signed same-package upgrade; standalone and embedded compatible versions | Keys/contacts retained; incompatible API/wire versions fail clearly | Desktop packaging exists; Android signed upgrade/SDK matrix open |
 | Congested link | Scripted bandwidth drops and added delay, mesh and forwarder | Speech stays clear; video steps down before freezing; no oscillation | CC-01 not built |
-| Hostile input | Fuzzed framing, invites, tickets, headers, MLS and LUT files | No panic, hang or unbounded memory | HARD-01 not built |
+| Hostile input | Fuzzed framing, invites, tickets, headers, MLS and LUT files | No panic, hang or unbounded memory | HARD-01 in progress: sealed frames (with their header), app messages and UPnP replies are fuzzed in CI; control framing, invites, rendezvous messages, tickets, subscriptions, MLS, LUT files and QR payloads are not yet |
 | Quantum downgrade | Strip the hybrid suite or TLS group from a handshake | Refused with a clear error | PQ-01 not built |
 | Rebuild a release | Two machines rebuild a tagged Android and Linux release | Same bytes apart from signatures | REPRO-01 not built |
 
@@ -1328,6 +1364,10 @@ Follow [the session workflow](../AGENTS.md) and [tracking guide](ROADMAP_TRACKIN
 meaningful work transitions in `roadmap-state.json` with `tools/roadmap.py`; the live preview
 polls that recorded state and refreshes document changes. A file-based HTML copy is a saved
 snapshot, clearly distinguished from the live local view.
+
+The page takes its date and current release from this file: the "Updated <date>." line at the
+top and "v<version> published" in the BASE-01 row. Keep that wording, and update both at each
+release ([RELEASING.md](RELEASING.md)).
 
 Use the capability ID in an issue or PR and link it here when work starts. Mark a capability
 complete only when its exit evidence is recorded, with the build/commit, platform, network,
