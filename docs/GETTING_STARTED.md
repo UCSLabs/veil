@@ -69,7 +69,7 @@ until a different setup or mode is saved; internet tests stay disabled until the
 - Choose **Share**, pick a screen or application, optionally select an area, then press
   **Share**. A preview and a small sharing bar show what is being sent. Stop sharing from
   that bar or the call controls. Background blur applies to your camera, not your screen.
-- To send sound with a share, tick **Include computer sound** in the picker. It is off for each
+- To send sound with a share, turn on **Sound** in the picker. It is off for each
   new share, and it sends whatever your computer plays except Veil's own call sound. Your share
   has a level and a mute for it. If your computer cannot do this, the picker says why.
 - KDE Plasma Wayland uses Veil's picker where KWin permits it. Other Wayland desktops use

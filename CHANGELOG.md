@@ -296,6 +296,9 @@ All notable changes to Veil. Dates are dd/mm/yyyy.
 - **Share your phone screen** (SHARE-02): share the whole screen or one app into a call, with
   optional phone sound, using Android's own consent prompt. Stop from the call bar, the
   notification or Android's indicator.
+- **Share computer sound with a screen** (SHARE-01) on Windows, macOS and Linux. It is off for
+  each new share and leaves out Veil's own call sound. You have a level and a mute for it, and
+  each person watching has their own volume and mute.
 - **Group and Focus views** on desktop and phone. Group shows everyone; Focus puts the person
   speaking on stage and follows the conversation, holding each speaker for 2 seconds so the
   stage does not flicker. Your own picture takes the stage only when you are alone.

@@ -6,7 +6,7 @@ import re
 import tempfile
 import unittest
 
-from roadmap_state import (PRIORITY, ROOT, STREAMS, definitions, mutate, read_state, release_facts,
+from roadmap_state import (PRIORITY, ROOT, STREAMS, definitions, document_revision, mutate, read_state, release_facts,
                            scaffold, set_capability)
 
 
@@ -76,8 +76,20 @@ class RoadmapDocumentTests(unittest.TestCase):
         self.assertIn(f'Desktop {released} released', page)
 
     def test_a_roadmap_without_a_date_or_release_is_refused(self):
-        with self.assertRaises(ValueError):
-            release_facts('# Veil roadmap\n')
+        date = 'Updated 1 January 2027.\n'
+        release = '| BASE-01 | x | v0.1.20 published on 8 December 2026 | y |\n'
+        self.assertEqual(release_facts(date + release), ('1 January 2027', '0.1.20'))
+        for source in ('# Veil roadmap\n', date, release):
+            with self.subTest(source=source), self.assertRaises(ValueError):
+                release_facts(source)
+
+    def test_the_page_was_rendered_from_the_current_sources(self):
+        page = (ROOT / 'docs/roadmap.html').read_text(encoding='utf-8')
+        hint = 'run python tools/roadmap.py render'
+        revision = re.search(r'name="roadmap-document-revision" content="(\w+)"', page)
+        self.assertEqual(revision[1], document_revision(), hint)
+        state = re.search(r'id="roadmap-state">(.*?)</script>', page, re.S)
+        self.assertEqual(json.loads(state[1]), read_state(), hint)
 
 
 if __name__ == '__main__':

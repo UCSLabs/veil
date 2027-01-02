@@ -13,17 +13,13 @@ import time
 from urllib.request import urlopen
 from urllib.parse import urlsplit, unquote
 
-from roadmap_state import ROOT, STATE, STATUSES, atomic_write, definitions, mutate, now, read_state, set_capability
+from roadmap_state import (ROOT, STATE, STATUSES, atomic_write, definitions, document_revision, mutate, now,
+                           read_state, release_facts, set_capability)
 
 RUNTIME = ROOT / '.roadmap-runtime.json'
 WORKSPACE = hashlib.sha256(str(ROOT).encode()).hexdigest()[:20]
 RENDER_LOCK = threading.Lock()
 rendered_revision = None
-
-
-def document_revision():
-    return hashlib.sha256(b''.join(p.read_bytes() for p in (
-        ROOT / 'docs/ROADMAP.md', ROOT / 'tools/render-roadmap.py'))).hexdigest()
 
 
 def render():
@@ -65,6 +61,7 @@ class Handler(BaseHTTPRequestHandler):
         if route == '/AGENTS.md':
             candidate = (ROOT / 'AGENTS.md').resolve()
         allowed = {p.resolve() for p in (ROOT / 'docs').glob('*.md')}
+        allowed.update(p.resolve() for p in (ROOT / 'docs/adr').glob('*.md'))
         allowed.add((ROOT / 'mobile/README.md').resolve())
         allowed.add((ROOT / 'AGENTS.md').resolve())
         if candidate in allowed:
@@ -175,6 +172,9 @@ def main():
         render()
         print(ROOT / 'docs/roadmap.html')
         return
+    # The commands below change the state and then render. Refuse a roadmap that cannot be rendered
+    # before the change, not after it.
+    release_facts((ROOT / 'docs/ROADMAP.md').read_text(encoding='utf-8'))
     if args.command == 'start':
         def apply(state):
             previous = state['sessions'].get(args.session, {})

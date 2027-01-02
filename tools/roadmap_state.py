@@ -1,6 +1,7 @@
 """Transactional local work-state for Veil's roadmap. No network or code inspection."""
 from contextlib import contextmanager
 from datetime import datetime, timezone
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -61,6 +62,15 @@ def release_facts(source):
     if not updated or not released:
         raise ValueError('ROADMAP.md needs an "Updated <date>." line and a BASE-01 row with "v<version> published"')
     return updated[1], released[1]
+
+
+def document_revision(root=ROOT):
+    """A hash of every source of the page except the state, which has its own revision.
+
+    Line endings are normalised, so Windows and Linux checkouts agree."""
+    sources = ('docs/ROADMAP.md', 'tools/render-roadmap.py', 'tools/roadmap_state.py')
+    text = ''.join((root / name).read_text(encoding='utf-8') for name in sources)
+    return hashlib.sha256(text.encode()).hexdigest()
 
 
 def scaffold():

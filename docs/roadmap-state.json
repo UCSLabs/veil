@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "revision": 55,
-  "updated_at": "2027-01-01T12:54:10+00:00",
+  "revision": 57,
+  "updated_at": "2027-01-02T12:05:18+00:00",
   "next_step": {
     "capability": "SHARE-01",
     "title": "Check computer sound on real devices",
@@ -230,11 +230,11 @@
     },
     "FX-01": {
       "status": "in_progress",
-      "note": "Merged in PR #93 and released in 0.1.14. Open: LUT checks on macOS, Linux and a phone, and frame cost on a phone.",
+      "note": "Merged in PR #93 and released in 0.1.14. Open: LUT checks on Windows, macOS, Linux and a phone, and frame cost on a phone.",
       "evidence": [
         "https://github.com/UCSLabs/veil/pull/93"
       ],
-      "updated_at": "2027-01-01T11:46:02+00:00"
+      "updated_at": "2027-01-02T12:05:17+00:00"
     },
     "CC-01": {
       "status": "planned",
@@ -244,11 +244,11 @@
     },
     "HARD-01": {
       "status": "in_progress",
-      "note": "Three fuzz targets run in CI since PR #125. Open: the other targets, and the lint and log rules.",
+      "note": "Three fuzz targets run in CI since PR #125, and Clippy denies unwrap and expect. Open: the other targets, the worker-panic boundary, and the log rule with its test.",
       "evidence": [
         "https://github.com/UCSLabs/veil/pull/125"
       ],
-      "updated_at": "2027-01-01T11:46:03+00:00"
+      "updated_at": "2027-01-02T12:05:18+00:00"
     },
     "META-01": {
       "status": "planned",
@@ -331,11 +331,21 @@
       "title": "Bring roadmap statuses up to date",
       "status": "idle",
       "started_at": "2027-01-01T11:46:00+00:00",
-      "updated_at": "2027-01-01T12:54:10+00:00",
+      "updated_at": "2027-01-02T12:05:18+00:00",
       "note": "Documents now match the merged work. Next: real-device checks for SHARE-01"
     }
   },
   "activity": [
+    {
+      "at": "2027-01-02T12:05:18+00:00",
+      "session": "ucs-roadmap-2027-01-01",
+      "note": "HARD-01: in_progress — Three fuzz targets run in CI since PR #125, and Clippy denies unwrap and expect. Open: the other targets, the worker-panic boundary, and the log rule with its test."
+    },
+    {
+      "at": "2027-01-02T12:05:17+00:00",
+      "session": "ucs-roadmap-2027-01-01",
+      "note": "FX-01: in_progress — Merged in PR #93 and released in 0.1.14. Open: LUT checks on Windows, macOS, Linux and a phone, and frame cost on a phone."
+    },
     {
       "at": "2027-01-01T12:54:10+00:00",
       "session": "ucs-roadmap-2027-01-01",

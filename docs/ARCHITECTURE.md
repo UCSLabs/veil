@@ -179,7 +179,8 @@ own chooser picks the source, and its PipeWire stream feeds both the area previe
 (`veil-media/src/screen/wayland.rs`). ADR 0005 has the reasons. `xcap` is not used there, because it would write each
 picture to a file.
 
-A share can carry the computer's or phone's sound (SHARE-01, `veil-media/src/system_sound.rs`).
+A share can carry the computer's sound (SHARE-01) or the phone's (SHARE-02), through
+`veil-media/src/system_sound.rs`.
 It is an opt-in Opus stream of its own, beside the microphone, and it excludes Veil's call
 playback. [ADR 0007](adr/0007-share-sound-is-a-separate-opt-in-stream.md) has the design of this
 and of Android sharing. [ADR 0008](adr/0008-lut-effects-and-effect-strength.md) has the design
@@ -258,7 +259,8 @@ applies. See [TRANSPARENCY.md](TRANSPARENCY.md#2-what-other-parties-can-see).
 
 In an ordinary call the host is the only MLS committer, so the call ends when the host
 leaves. In a persistent call (0.1.17, ADR 0010) a host who leaves through Veil hands the
-call to a member who switched on **Available to host**. The host commits a group context
+call to a member who switched on **Available to host**. If nobody has, leaving ends the call
+for everyone. The host commits a group context
 change naming the successor (epoch E+1). Members check the commit came from the current host
 and names a current member, then dial the new host at an address set it signed with its own
 key. The new host commits the old host's removal (E+2), so the old host cannot read new

@@ -1,7 +1,7 @@
 # LUT effects and a strength for every effect
 
 Status: implemented (proposed 2026-11-25). Covers roadmap FX-01 (PR #93), released in 0.1.14; checks
-on macOS, Linux and a phone pending. The text below was written before the code.
+on Windows, macOS, Linux and a phone pending. The text below was written before the code.
 
 Veil has four built-in Filters (Warm, Cool, Black & white, Bright) and Background blur. Each
 is on or off, with no strength (`veil-media/src/effects.rs`, `veil-media/src/blur/`). People

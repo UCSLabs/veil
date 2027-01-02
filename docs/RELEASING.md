@@ -95,3 +95,7 @@ installed copy should then offer the update; installation remains a separate use
 
 Keep release verification results and any untested platform/device behaviour in the release
 notes or handoff. The latest release and main are the supported security-fix lines.
+
+Then bring `docs/ROADMAP.md` up to date: the "Updated <date>." line at the top, and the version,
+date and link in the BASE-01 row. The roadmap page takes its header and milestone badges from
+them. Run `python tools/roadmap.py render` and commit the page with it.

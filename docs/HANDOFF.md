@@ -19,10 +19,13 @@ capability; read it with `python tools/roadmap.py status`.
 
 1. SHARE-01 on real devices: listen to a share with sound on Windows, macOS and Linux, and
    check that call audio is not echoed back. Record the device, system and result.
-2. The same kind of check for SHARE-02 on an Android phone, for FX-01 on macOS, Linux and a
-   phone, and for HOST-01 between real devices.
+2. The same kind of check for SHARE-02 on an Android phone, for FX-01 on Windows, macOS,
+   Linux and a phone, and for HOST-01 between real devices.
 3. UI-01, the new design: the shared parts are in review in PR #218. Epic #183 has one issue
    per flow.
+
+Session `codex-continue-20261123-a` still shows as active in the roadmap state, but it has not
+updated since 23/11/2026. Its work is merged; nobody has confirmed that the session is over.
 
 `docs/roadmap-state.json` and `docs/roadmap.html` may show uncommitted live session updates.
 These come from `tools/roadmap.py` and are not product changes.

@@ -10,7 +10,7 @@ Veil is early and unaudited. Do not trust it with anything that matters yet.
 
 | Implemented (test coverage varies; see section 7) | Planned, not built |
 |---|---|
-| Device keys, pair and group safety codes, signed invites | Persistent device keys and verified contacts on Linux and macOS |
+| Device keys, pair and group safety codes, signed invites; since 0.1.17 device keys and verified contacts are saved on Linux and macOS too | |
 | Windows, Linux and macOS camera, H.264 and Opus audio; local noise suppression and echo cancellation | |
 | MLS group keys, the host's lobby, raised hands sent between members | |
 | Per-frame encryption with a layer marker | Signed organisation policy, OIDC or SAML identity |
