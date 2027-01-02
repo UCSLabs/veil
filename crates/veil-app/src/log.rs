@@ -174,7 +174,7 @@ struct FolderRequest {
 
 impl FolderOpener {
     /// As if the system's opener had just failed.
-    #[cfg(all(test, windows))]
+    #[cfg(test)]
     pub fn pretend_failed(&mut self, problem: &str) {
         let (send, result) = std::sync::mpsc::channel();
         let _ = send.send(Err(problem.to_owned()));
