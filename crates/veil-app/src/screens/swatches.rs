@@ -6,7 +6,7 @@
 //! toning, lifted blacks and black and white each look different.
 //!
 //! Invariants:
-//! - Nothing here opens a pop-up (see `call_menus.rs`).
+//! - Nothing here opens a pop-up (see `parts/menu.rs`).
 //! - Each thumbnail reports its full name and whether it is chosen to screen readers. The
 //!   LUT in use, or one that no longer loads, has a favourite star (top, at the start) and a
 //!   remove button (top, at the end): labelled buttons, reachable by keyboard. Any other

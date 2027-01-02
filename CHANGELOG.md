@@ -46,6 +46,8 @@ All notable changes to Veil. Dates are dd/mm/yyyy.
   phone, the question before you leave tells a host what happens to everyone else.
 - **Nearby calls are a short list on Home.** The host's code has six boxes, and Veil asks a clear
   question before you join a host you have not verified.
+- **Text on the phone is slightly smaller**, about 6%, so it has the sizes in the design. It still
+  follows the phone's text size setting.
 - **Settings has its own page.** The gear in the corner of Home opens it, on desktop and phone.
   The tools that were under the form on Home are there now, with the sound switches and the lobby
   alert. Settings and Connection use two columns in a wide window and one in a narrow window.

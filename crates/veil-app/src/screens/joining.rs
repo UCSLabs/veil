@@ -155,7 +155,7 @@ fn own_picture(ui: &Ui, rect: Rect, you: &Participant, video: Video) {
         hand_raised: you.hand_raised,
         is_you: true,
     };
-    widgets::tile_card(ui, rect, &tile);
+    widgets::tile_card(ui, rect, &tile, &you.id.to_le_bytes());
 }
 
 /// A spinner and what is being waited for, in the middle of the column. `hint` may be empty.

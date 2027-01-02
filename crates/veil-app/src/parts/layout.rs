@@ -52,6 +52,7 @@ pub fn form(ctx: &egui::Context) -> Form {
 }
 
 /// Draws with `form` instead of the device's own, to test a phone screen on a desktop.
+#[cfg(test)]
 pub fn set_form(ctx: &egui::Context, form: Form) {
     ctx.data_mut(|data| data.insert_temp(form_id(), form));
 }
@@ -88,7 +89,9 @@ pub fn rtl(ui: &Ui) -> bool {
     ui.data(|data| data.get_temp(rtl_id())).unwrap_or(false)
 }
 
-/// Sets the reading direction of every screen, for a right-to-left language.
+/// Sets the reading direction of every screen. Veil has no right-to-left language yet, so only
+/// tests call it.
+#[cfg(test)]
 pub fn set_rtl(ctx: &egui::Context, rtl: bool) {
     ctx.data_mut(|data| data.insert_temp(rtl_id(), rtl));
 }

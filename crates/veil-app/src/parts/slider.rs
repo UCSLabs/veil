@@ -1,13 +1,12 @@
-//! The slider behind `switch::level` and the volume rows of the older menus: its drawing, its
-//! keys and its whole percents.
+//! The slider behind `switch::level`: its drawing, its keys and its whole percents.
 //!
 //! Invariant: with room above 100%, the normal level holds the knob, so it is easy to find again.
 
 use eframe::egui::{
-    self, CornerRadius, Key, Rect, Response, Sense, Stroke, Ui, Vec2, WidgetInfo, pos2, vec2,
+    self, CornerRadius, Key, Rect, Response, Sense, Stroke, Ui, Vec2, WidgetInfo, pos2,
 };
 
-use super::layout::{form, rtl};
+use super::layout::rtl;
 use crate::theme::{self, ACCENT, LINE, MUTED, TEXT};
 
 const KNOB: f32 = 7.0;
@@ -28,16 +27,7 @@ fn gain_at(t: f32, max: f32) -> f32 {
     }
 }
 
-/// A slim slider: a track filled in the accent colour up to a round knob, with a mark at 100%
-/// when the slider goes past it. Drag, click, or use the arrow keys when focused.
-///
-/// It fills from the reading edge, so in a right-to-left `ui` it runs the other way.
-pub fn slider(ui: &mut Ui, gain: &mut f32, max: f32, width: f32, label: &str) -> Response {
-    let height = form(ui.ctx()).pick(24.0, 44.0);
-    slider_sized(ui, gain, max, vec2(width, height), label)
-}
-
-/// [`slider`] with its own height, for the phone's larger touch target.
+/// A slider from 0 to `max`, `size` in all, which the phone makes taller to touch.
 pub fn slider_sized(ui: &mut Ui, gain: &mut f32, max: f32, size: Vec2, label: &str) -> Response {
     let mirrored = rtl(ui);
     let enabled = ui.is_enabled();

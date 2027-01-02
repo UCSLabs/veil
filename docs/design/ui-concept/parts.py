@@ -1,7 +1,7 @@
 """Desktop parts shared by start_ui.py and incall_ui.py: dialogs, menus, settings groups.
 
 Every part returns layers for a 1280x800 frame, in the house rules of kit.py (soft corners,
-one accent action, short labels). `dialog` follows screens/dialog.rs: a card over the dimmed
+one accent action, short labels). `dialog` follows parts/overlay.rs: a card over the dimmed
 page, close at the top left beside a centred title, the main action on the right.
 """
 import random
@@ -65,7 +65,7 @@ def group(x, y, w, rows, rh=52, fill=SURFACE):
 
 
 def menu(x, y, w, items, name="Menu"):
-    """A pop-up menu built like call_menus.rs: headings, tick rows, sliders, switches, red rows.
+    """A pop-up menu built like parts/menu.rs: headings, tick rows, sliders, switches, red rows.
 
     Items: ("name", s) | ("head", s) | ("tick", s, on) | ("row", s, value) | ("slider", s, frac) |
     ("switch", s, on) | ("seg", [labels], i) | ("danger", s) | ("sep",). Returns (layers, height).

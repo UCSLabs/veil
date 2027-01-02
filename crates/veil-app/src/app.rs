@@ -554,7 +554,6 @@ impl eframe::App for VeilApp {
                 self.diagnostics.open = false;
             } else {
                 match &mut self.screen {
-                    Screen::Call(view) if view.mobile_invite => view.mobile_invite = false,
                     Screen::Call(view) if view.panel.is_some() => view.panel = None,
                     Screen::Call(_) => crate::mobile::leave::ask(&ctx),
                     Screen::Home => veil_media::ffi::android::background(),

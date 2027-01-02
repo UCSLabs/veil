@@ -56,6 +56,7 @@ fn back_key() -> Id {
 
 /// Gives a press of Android's back to the open overlay, which closes when it is next drawn in
 /// this frame. Returns false when none is open, so the press is still the caller's.
+#[cfg_attr(not(target_os = "android"), allow(dead_code))] // Only Android has a back gesture.
 pub fn take_back(ctx: &egui::Context) -> bool {
     let frame = ctx.cumulative_frame_nr();
     let taken = ctx.data_mut(|data| {
@@ -159,6 +160,11 @@ pub fn question(
     shown(ui, id, title, close, width, false, add)
 }
 
+/// How much of an overlay's content shows without scrolling, in this window.
+pub fn room(ctx: &egui::Context) -> f32 {
+    (clear_rect(ctx).height() - 2.0 * S6 - 120.0).max(120.0)
+}
+
 /// `outside` is whether a press on the dimmed page closes it.
 fn shown(
     ui: &Ui,
@@ -218,7 +224,7 @@ fn shown(
                 ui.spacing_mut().item_spacing.y = S3;
                 let closed = head(ui, form, title, close);
                 ScrollArea::vertical()
-                    .max_height((screen.height() - 2.0 * S6 - 120.0).max(120.0))
+                    .max_height(room(ui.ctx()))
                     .auto_shrink([false, true])
                     .show(ui, |ui| {
                         ui.with_layout(column(mirrored), add);

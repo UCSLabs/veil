@@ -110,15 +110,9 @@ BAR-02. Share is in the phone's header (VEIL-04). Reactions and effects are not 
 
 Where `veil-app` does not yet match the core and this profile:
 
-- Only the Call ended screen uses the shared parts. Every other screen has the new colours but
-  still the older shapes: `RADIUS` for every corner, focus rings of their own, and no pressed state.
-- `interact_size.y` is 34 (core: inputs 44 to 52, rows 52) and `FORM_WIDTH` is 512 (core start
-  column: 320) on the screens not yet redrawn.
 - Motion timings are not in the code.
-- Avatars use the core's five colours, picked by the person's ID on tiles, People and Security. The
-  lobby, chat, pre-join and asks to verify still pick by the display name.
-- The phone's `PRIMARY`, `SELECTED`, `ON_SELECTED` and `LINK` in `mobile/widgets.rs` are now other
-  names for core tokens. They go when the last phone screen moves to the parts.
+- Avatars use the core's five colours, picked by the person's ID. Pre-join picks yours by your
+  name, as you have no ID before the call.
 - Dark only. `theme/tokens.rs` has no light values and there is no System · Light · Dark
   setting (COL-06). The logo is fixed white (`LOGO`), so it would vanish in light (COL-07).
 - Connection still has Save changes (PRI-06). Its fields are checked together before they are

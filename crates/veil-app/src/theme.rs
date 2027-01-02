@@ -29,18 +29,7 @@ pub use tokens::*;
 /// The logo's colour: plain white, as in `tools/make-icons.py`.
 pub const LOGO: Color32 = Color32::WHITE;
 
-/// The corner of buttons and inputs, for the older widgets. New code names the token.
-pub const RADIUS: u8 = R_SM;
 pub const GAP: f32 = S2;
-/// Shared proportions for the Home and Connection forms.
-#[allow(dead_code)] // shortcut: for screens not redrawn yet (UI-01), removed by its clean-up.
-pub const FORM_WIDTH: f32 = 512.0;
-#[allow(dead_code)] // shortcut: for screens not redrawn yet (UI-01), removed by its clean-up.
-pub const HELP_WIDTH: f32 = 320.0;
-#[allow(dead_code)] // shortcut: for screens not redrawn yet (UI-01), removed by its clean-up.
-pub const PAGE_COLUMN_GAP: f32 = 32.0;
-#[allow(dead_code)] // shortcut: for screens not redrawn yet (UI-01), removed by its clean-up.
-pub const FORM_CONTROL_WIDTH: f32 = 240.0;
 
 /// The icon font family name.
 pub const ICON_FAMILY: &str = "icons";
@@ -189,20 +178,9 @@ pub fn bold(size: f32) -> FontId {
     FontId::new(size, FontFamily::Name("bold".into()))
 }
 
-fn base_id() -> egui::Id {
-    egui::Id::unique("veil-body-base")
-}
-
-/// Says what size Body is before the person's own text scale, where it is not [`Type::Body`].
-#[cfg(any(all(test, windows), target_os = "android"))]
-pub fn set_body_base(ctx: &egui::Context, size: f32) {
-    ctx.data_mut(|data| data.insert_temp(base_id(), size));
-}
-
 /// The person's own text scale. Every size is its role's times this.
 pub fn text_scale(ui: &egui::Ui) -> f32 {
-    let base = ui.data(|data| data.get_temp(base_id()));
-    TextStyle::Body.resolve(ui.style()).size / base.unwrap_or(Type::Body.size())
+    TextStyle::Body.resolve(ui.style()).size / Type::Body.size()
 }
 
 /// Dark visuals and Veil's spacing.
@@ -216,7 +194,7 @@ pub fn apply(ctx: &egui::Context) {
     visuals.hyperlink_color = LINK;
     visuals.selection.bg_fill = ACCENT;
     visuals.selection.stroke = Stroke::new(1.0, TEXT);
-    let radius = CornerRadius::same(RADIUS);
+    let radius = CornerRadius::same(R_SM);
     for (widget, fill) in [
         (&mut visuals.widgets.noninteractive, SURFACE),
         (&mut visuals.widgets.inactive, RAISED),
@@ -259,13 +237,6 @@ pub fn apply(ctx: &egui::Context) {
     });
 }
 
-/// A stable colour for someone's avatar, from their name. Prefer [`person_colour`] with the
-/// person's ID where there is one, so two people of one name differ.
-#[allow(dead_code)] // shortcut: for screens not redrawn yet (UI-01), removed by its clean-up.
-pub fn avatar_colour(name: &str) -> Color32 {
-    person_colour(name.as_bytes())
-}
-
 /// Up to two initials: first letters of the first and last words. A key after the name, which
 /// tells two people of one name apart, is not a word of it.
 pub fn initials(name: &str) -> String {
@@ -294,10 +265,5 @@ mod tests {
         assert_eq!(initials("Priya (ab12cd34)"), "P");
         assert_eq!(initials("Amara Okafor (ab12cd34)"), "AO");
         assert_eq!(initials("deadbeef"), "D", "a name that is only a key");
-    }
-
-    #[test]
-    fn avatar_colours_are_stable() {
-        assert_eq!(avatar_colour("Kenji"), avatar_colour("Kenji"));
     }
 }

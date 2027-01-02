@@ -35,8 +35,8 @@ pub const CARD_RADIUS: u8 = R_MD;
 /// The card rule, shared by every video on every screen: the picture is the card, with
 /// [`CARD_RADIUS`] corners and the name on the picture. Here the whole picture shows and the
 /// card hugs it inside `rect`; tiles that crop to fill use `screens::cover`. With no video, the
-/// card fills `rect` around an avatar. Returns the card rect, for controls laid over it.
-pub fn tile_card(ui: &Ui, rect: Rect, tile: &Tile<'_>) -> Rect {
+/// card fills `rect` around an avatar in the colour of `id`. Returns the card rect, for controls laid over it.
+pub fn tile_card(ui: &Ui, rect: Rect, tile: &Tile<'_>, id: &[u8]) -> Rect {
     let radius = CornerRadius::same(CARD_RADIUS);
     let card = match tile.video {
         Some((texture, size)) => {
@@ -49,7 +49,7 @@ pub fn tile_card(ui: &Ui, rect: Rect, tile: &Tile<'_>) -> Rect {
         }
         None => {
             ui.painter().rect_filled(rect, radius, theme::TILE);
-            tile.paint_avatar(ui, rect, tile.name.as_bytes());
+            tile.paint_avatar(ui, rect, id);
             rect
         }
     };

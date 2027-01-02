@@ -21,7 +21,6 @@ pub struct Field<'a> {
     error: Option<&'a str>,
     submit: Option<(&'a str, bool)>,
     submit_hint: &'a str,
-    secret: bool,
     limit: usize,
 }
 
@@ -43,7 +42,6 @@ impl<'a> Field<'a> {
             error: None,
             submit: None,
             submit_hint: "",
-            secret: false,
             limit: usize::MAX,
         }
     }
@@ -69,12 +67,6 @@ impl<'a> Field<'a> {
     /// The tooltip of the button at the end.
     pub fn submit_hint(mut self, hint: &'a str) -> Self {
         self.submit_hint = hint;
-        self
-    }
-
-    /// Draws dots in place of the text.
-    pub fn secret(mut self, secret: bool) -> Self {
-        self.secret = secret;
         self
     }
 
@@ -133,7 +125,6 @@ impl<'a> Field<'a> {
                     .font(text::font(ui, Type::Body))
                     .color(MUTED),
             )
-            .password(self.secret)
             .char_limit(self.limit)
             .align(align)
             .frame(Frame::NONE)

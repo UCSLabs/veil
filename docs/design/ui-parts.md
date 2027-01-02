@@ -13,9 +13,8 @@ guidelines and that profile.
 1. **Own your files, and only those.** The [table](#who-owns-which-file) gives each file one owner.
    If you need a change in a file you do not own, report it to the coordinator. Do not make it.
 2. **The shared files are frozen**: `parts/`, `theme.rs`, `theme/`, `widgets.rs`, `icons.rs`,
-   `logo.rs`, `mobile.rs`, `mobile/widgets.rs`, `mobile/sheet.rs`, `screens/dialog.rs`,
-   `screens/call_menus.rs`, `screens/mod.rs`, `lib.rs`, `app.rs`. The old widgets stay until UI-01
-   closes, even when nothing calls them.
+   `logo.rs`, `mobile.rs`, `screens/mod.rs`, `lib.rs`, `app.rs`, `tests/ui.rs`. The old widgets
+   are gone: a screen that needs a control takes it from `parts/`.
 3. **A new file goes under a file you own**, as its submodule (`screens/share.rs` owns
    `screens/share/`). Then no list of modules changes.
 4. **Never write a colour, a corner or a text size.** Name a token or a `Type`.
@@ -84,7 +83,6 @@ so one screen can serve both. In a test, `set_form(ctx, Form::Phone)` draws the 
 | `switch(ui, &mut bool, name) -> Response` | A switch on its own. In a list use `Row::switch` |
 | `segmented(ui, name, &[&str], &mut usize) -> bool` | Two to four short options. True when it changed |
 | `level(ui, name, &mut f32, max) -> Response` | A volume or a strength, as wide as its place. 1 is normal |
-| `slider(ui, &mut f32, max, width, label) -> Response`, `slider_sized(.., size, label)` | The same where a row sets its own width, or a height too. `slider` is 24 high on the desktop, for the older menus, and 44 on the phone. New screens use `level` |
 | `percent(f32) -> u16` | The whole percent to write beside a level. It is what a screen reader says |
 | `Field::new(&mut String, name)` `.hint` `.error(Option<&str>)` `.submit(label, enabled)` `.submit_hint(&str)` `.secret(bool)` `.limit(usize)` `.show(ui) -> Entered { response, submitted }` | A line of input, with its button inside and its error below |
 
@@ -96,7 +94,7 @@ so one screen can serve both. In a test, `set_form(ctx, Form::Phone)` draws the 
 | `inset_group(ui, add) -> R` | Rows in a panel, dialog or sheet |
 | `menu::menu(&ui, &anchor, name, width, add) -> Option<R>` | The pop-up of a button. Width is `menu::WIDTH` 280 |
 | `menu::heading(ui, label)`, `menu::separator(ui)` | Parts of a menu |
-| `menu::back(ui, title, hint) -> Response` | The top of a menu's second page |
+| `menu::frame() -> Frame` | The box of a pop-up that holds something other than rows, such as emoji |
 | `Row::new(label)` `.icon(Icon)` `.value(&str)` `.detail(&str)` `.hint(&str)` `.enabled(bool)` | A row, in a group or a menu. Finish it with one of the next six |
 | `.nav(ui)` | Opens more. An arrow at the end |
 | `.action(ui)`, `.danger(ui)` | Acts at once |
@@ -152,7 +150,7 @@ New icons: `Settings`, `More`, `Calendar`, `Plus`, `Edit`, `Search`, `Clock`, `W
 | People | `PEOPLE`, through `person_colour(id)`. `person::avatar` does this for you |
 | States | `SPEAKING`, `WARN` |
 | Corners | `R_XS` 6, `R_SM` 10, `R_MD` 12, `R_LG` 14, `R_XL` 16 |
-| Gaps | `S1` 4, `S2` 8, `S3` 12, `S4` 16, `S5` 20, `S6` 24, `S8` 32, `S12` 48, `S16` 64 |
+| Gaps | `S1` 4, `S2` 8, `S3` 12, `S4` 16, `S5` 20, `S6` 24, `S8` 32, `S12` 48 |
 
 `ACCENT` and `DANGER` are fills only. As words or thin marks they are too dim: use `LINK` and
 `DANGER_TEXT`. A test holds the pairs that may be used, at 4.5:1 for words and 3:1 for marks. The
@@ -180,12 +178,41 @@ Paths are under `crates/veil-app/src/`. Frames are the files under `ui-concept/`
 
 `5 Security` is superseded by the panel (#179): skip it.
 
+### Who owns which screen test
+
+The tests in `tests/ui/` drive the real screens with no window: they find a control by its name, then
+click or type. Each file has one owner, who changes it when a label or a place on the screen changes.
+
+| Issue | Files in `tests/ui/` |
+|---|---|
+| #172 | `home.rs`, `phone_home.rs` |
+| #173 | `settings.rs`, `connection.rs` |
+| #174 | `nearby.rs` |
+| #176 | `prejoin.rs`, `phone_prejoin.rs` |
+| #177 | `invite.rs` (the waits, the invite and how guests reach a host, on both forms) |
+| #178 | `call.rs` |
+| #179 | `people.rs`, `phone_people.rs`, `chat.rs`, `security.rs`, `effects.rs` |
+| #180 | `call_menus.rs`, `phone_menus.rs` |
+| #181 | `sharing.rs` |
+| #182 | `leaving.rs` (leaving, handing over and the screen after a call, on both forms) |
+
+`tests/ui.rs` holds the page they all draw on and is frozen. A new test goes in your file, or in a
+submodule of it, so `tests/ui.rs` does not change.
+
+- Update the name or the way to a control, and keep what the test proves. Do not loosen a check to
+  make it pass.
+- A test may pass through another flow's screen: the tests of Connection start at Home's gear. If your
+  change breaks a file you do not own, report it to the coordinator.
+- Open the app with `Page::desktop()` or `Page::phone()`. They keep nothing. `Page::desktop_in(&Folder)`
+  keeps its settings in a temporary folder. Never use the person's own folder.
+
 ### What was split to make this true
 
-One commit moved code between files and changed no screen:
+The first branch (#171) moved code between files and changed no screen:
 
-- `screens/controls.rs`: the menus went to `screens/bar_menus.rs` (#180), and the Effects menu and its
-  blur switch to `screens/effects.rs` (#179). The bar's buttons stayed (#178).
+- `screens/controls.rs`: the menus went to `screens/bar_menus.rs` (#180), and the effects to
+  `screens/effects.rs` (#179). The bar's buttons stayed (#178). Audio, Video and Effects are now side
+  panels, and what they hold for a device is in `screens/device_settings.rs`, which pre-join shares.
 - `screens/call.rs`: the lines said on the way in went to `screens/joining.rs` (#177).
 - `screens/panels.rs`: how guests reach the host went to `screens/host_status.rs` (#177).
 - `screens/home.rs`: the end screen went to `screens/ended.rs` (#182).
@@ -200,11 +227,12 @@ Keep the signature of a function another flow calls. These are the meeting point
 
 | Seam | Owner of the function | Caller |
 |---|---|---|
-| `bar_menus::audio`, `video`, `more`, `effects::button` | #180, #179 | `controls.rs` (#178) |
+| `bar_menus::audio`, `video`, `effects`, `more_in_call` | #180 | `controls.rs` (#178) |
+| `device_settings::*` | #180 | `panels.rs` (#179), `prejoin.rs` (#176) |
+| `effects::panel`, `strip`, `looks` | #179 | `panels.rs` (#179), `prejoin.rs` (#176) |
 | `person_menu` | #180 | tiles (#178), People (#179) |
 | `more::button` | #180 | `mobile/call_bar.rs` (#178) |
 | `bar_menus::mirror`, `data_use`, `data_use_choices`, `saving_line` | #180 | `screens/prejoin/options.rs`, `mobile/prejoin.rs` (#176) |
-| `device_settings::*` | #180 | `screens/prejoin/devices.rs` (#176) |
 | `call::flip` | #178 | `mobile/prejoin.rs` (#176) |
 | `effects::MIRROR_HINT`, `effects::framing` | #179 | `screens/prejoin/options.rs` (#176), `screens/bar_menus.rs`, `mobile/more.rs` (#180) |
 | `share::current`, `remember`, `strip` in `mobile/share.rs` | #181 | `mobile/call_bar.rs` (#178) |

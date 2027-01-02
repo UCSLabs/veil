@@ -392,7 +392,6 @@ fn a_menu_opens_with_menu_roles_and_escape_closes_it() {
         let mut draw = |ui: &mut Ui| {
             let more = IconButton::new(Icon::More, "More").show(ui);
             menu::menu(ui, &more, "More options", menu::WIDTH, |ui| {
-                menu::back(ui, "Data use", "Back");
                 menu::heading(ui, "Picture");
                 for (index, name) in ["Auto", "Saver"].into_iter().enumerate() {
                     if Row::new(name).tick(ui, chosen == index).clicked() {
@@ -412,7 +411,6 @@ fn a_menu_opens_with_menu_roles_and_escape_closes_it() {
         check(named(&open, "Auto"), Role::MenuItemRadio, Some(true));
         check(named(&open, "Saver"), Role::MenuItemRadio, Some(false));
         check(named(&open, "Remove"), Role::MenuItem, None);
-        check(named(&open, "Back, Data use"), Role::MenuItem, None);
         bench.click(named(&open, "Saver").rect.center());
         bench.frame(&mut draw);
         let picked = bench.nodes(&mut draw);

@@ -312,6 +312,20 @@ fn the_host_opens_the_invite_sheet_from_the_menu() {
 }
 
 #[test]
+fn back_closes_the_invite_sheet_and_copy_stays_in_reach() {
+    let mut page = on_phone(live(true, &[]));
+    page.size = vec2(360.0, 420.0);
+    page.settle();
+    page.click("QR code");
+    let copy = page.rect("Copy link");
+    assert!(copy.bottom() <= 420.0 && copy.height() >= 44.0, "{copy:?}");
+    page.expect("Until the call ends");
+    assert!(crate::parts::overlay::take_back(&page.ctx));
+    page.settle();
+    assert!(!page.view().mobile_invite);
+}
+
+#[test]
 fn the_phones_sheet_has_the_code_the_switch_the_warning_and_copy() {
     for height in [1100.0, 640.0] {
         let mut call = live(true, &[]);

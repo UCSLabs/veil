@@ -32,9 +32,9 @@ use eframe::egui::{
 use crate::app::VeilApp;
 use crate::parts::button::{Button, Size};
 use crate::parts::layout::{Lane, across, form, rtl};
+use crate::parts::slider::percent;
 use crate::parts::switch;
 use crate::parts::text::{self, Place};
-use crate::screens::call_menus::percent;
 use crate::screens::share::dock::{button_width, divider, slot, sound_switch, sound_width};
 use crate::screens::share::what::{self, What};
 use crate::screens::share_sound::{SOUND_OFF, why_silent};

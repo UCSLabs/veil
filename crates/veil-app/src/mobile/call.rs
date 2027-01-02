@@ -6,12 +6,12 @@
 //! - The header says the same as the desktop's (VEIL-04), with Share and Flip at its end.
 //! - Trouble with the connection shows above an open panel too, which covers the stage.
 
-use super::{call_bar, focus, invite, sheet, waiting};
+use super::{call_bar, focus, invite, waiting};
 use crate::app::VeilApp;
 use crate::icons::Icon;
 use crate::parts::icon_button::{IconButton, Place};
-use crate::parts::layout::{across, bar, rtl};
-use crate::parts::text;
+use crate::parts::layout::{across, bar, column, rtl};
+use crate::parts::{overlay, text};
 use crate::screens::call::{CallView, View, notes};
 use crate::screens::{bento, call_top, panels::Panel};
 use crate::theme::{LINK, PAGE, S1, S2, S3, S4, S12, Type};
@@ -37,35 +37,41 @@ pub fn show(view: &mut CallView, app: &mut VeilApp, ui: &mut egui::Ui) -> bool {
     if !call_bar::show(view, app, ui) {
         stay = false;
     }
+    // The middle's panel would forget the reading direction.
+    let mirrored = rtl(ui);
     egui::CentralPanel::default()
         .frame(Frame::new().fill(PAGE))
         .show(ui, |ui| {
-            if let Some(panel) = view.panel {
-                let floor = ui.max_rect().bottom();
-                ui.spacing_mut().item_spacing.y = S2;
-                Frame::new()
-                    .inner_margin(Margin::symmetric(S3 as i8, S2 as i8))
-                    .show(ui, |ui| {
-                        standing(view, ui);
-                        super::panel::show(view, app, ui, panel);
-                    });
-                // Admitting and removing are done from a panel, so it says what came of them,
-                // above the button at its foot.
-                notes::news(view, ui, floor - PANEL_FOOT, now);
-                return;
-            }
-            if view.mobile_invite && view.call.is_host {
-                let ctx = ui.ctx().clone();
-                view.mobile_invite = sheet::show(&ctx, "invite-sheet", "Invite", |ui| {
-                    invite::invitation(view, ui);
-                });
-            }
-            stage(view, app, ui, now);
+            ui.with_layout(column(mirrored), |ui| middle(view, app, ui, now));
         });
     if view.panel == Some(Panel::Chat) {
         view.call.unread = 0;
     }
     stay
+}
+
+/// The open panel, or the stage with the Invite sheet over it.
+fn middle(view: &mut CallView, app: &mut VeilApp, ui: &mut egui::Ui, now: Instant) {
+    if let Some(panel) = view.panel {
+        let floor = ui.max_rect().bottom();
+        ui.spacing_mut().item_spacing.y = S2;
+        Frame::new()
+            .inner_margin(Margin::symmetric(S3 as i8, S2 as i8))
+            .show(ui, |ui| {
+                standing(view, ui);
+                super::panel::show(view, app, ui, panel);
+            });
+        // Admitting and removing are done from a panel, so it says what came of them, above the
+        // button at its foot.
+        notes::news(view, ui, floor - PANEL_FOOT, now);
+        return;
+    }
+    if view.mobile_invite && view.call.is_host {
+        let sheet = |ui: &mut egui::Ui| invite::invitation(view, ui);
+        view.mobile_invite =
+            overlay::overlay(ui, "invite", "Invite", "Done", overlay::DIALOG, sheet);
+    }
+    stage(view, app, ui, now);
 }
 
 fn header(view: &mut CallView, app: &mut VeilApp, ui: &mut egui::Ui, now: Instant) {

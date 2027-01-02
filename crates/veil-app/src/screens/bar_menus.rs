@@ -21,11 +21,12 @@ use crate::icons::Icon;
 use crate::parts::icon_button::{self, IconButton, Place};
 use crate::parts::layout::{Lane, bar, fill_for, focus_ring, paint_chevron, rtl};
 use crate::parts::row::Row;
+use crate::parts::slider::percent;
 use crate::parts::switch::{level, segmented};
 use crate::parts::{menu, text};
 use crate::screens::call::{CallView, View};
+use crate::screens::effects;
 use crate::screens::panels::{Panel, toggled_by};
-use crate::screens::{call_menus, effects};
 use crate::shortcuts;
 use crate::theme::{self, MUTED, RAISED, RAISED_HOVER, S1, S3, Type};
 
@@ -231,7 +232,7 @@ pub(crate) fn volume(
                 icon.paint(ui.painter(), at.center(), 18.0, MUTED);
             }
             let moved = level(ui, name, gain, max);
-            let percent = call_menus::percent(*gain);
+            let percent = percent(*gain);
             let tip = format!("{percent}%\n{}", hint);
             moved.on_hover_text(&tip).changed()
         })

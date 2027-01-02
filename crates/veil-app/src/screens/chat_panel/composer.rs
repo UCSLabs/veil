@@ -17,9 +17,9 @@ use crate::emoji_text;
 use crate::icons::Icon;
 use crate::parts::icon_button::IconButton;
 use crate::parts::layout::{Form, Lane, across, fill_for, focus_ring, form, rtl};
+use crate::parts::menu;
 use crate::parts::text;
 use crate::screens::call::CallView;
-use crate::screens::call_menus;
 use crate::theme::{self, LINE, MUTED, ON_FILL, R_SM, RAISED, S1, S2, S3, TEXT, Type};
 use veil_call::app_msg::MAX_CHAT_CHARS;
 
@@ -139,7 +139,7 @@ fn picker(button: &Response) -> Option<&'static str> {
         .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
         .align(egui::RectAlign::TOP_END)
         .gap(S1)
-        .frame(call_menus::frame())
+        .frame(menu::frame())
         .show(|ui| {
             let columns = match form(ui.ctx()) {
                 Form::Desktop => 8,

@@ -37,8 +37,6 @@ fn words_are_their_own_size_times_the_persons_scale() {
                 let wanted = role.size() * scale;
                 assert!((size - wanted).abs() < 0.01, "{role:?} {size} {wanted}");
             }
-            let size = crate::mobile::widgets::font(ui, 16.0, false).size;
-            assert!((size - 16.0 * scale).abs() < 0.01, "{size}");
         });
     }
 }

@@ -15,9 +15,6 @@
 //! shortcut: dark values only, add light ones when the light drawings exist (see the gaps in
 //! `docs/design/profiles/veil.md`).
 
-// Some values have no user until their screen is redesigned (UI-01).
-#![allow(dead_code)]
-
 use eframe::egui::Color32;
 
 const fn rgb(hex: u32) -> Color32 {
@@ -118,7 +115,6 @@ pub const S5: f32 = 20.0;
 pub const S6: f32 = 24.0;
 pub const S8: f32 = 32.0;
 pub const S12: f32 = 48.0;
-pub const S16: f32 = 64.0;
 
 /// What a piece of text is for. The size and weight follow from it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -148,6 +144,7 @@ pub enum Type {
 }
 
 impl Type {
+    #[cfg(test)]
     pub const ALL: [Self; 11] = [
         Self::Page,
         Self::Screen,

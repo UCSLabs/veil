@@ -9,7 +9,7 @@ use super::waiting;
 use crate::parts::button::centred_link;
 use crate::parts::layout::{column, rtl};
 use crate::parts::row::inset_group;
-use crate::parts::text;
+use crate::parts::{overlay, text};
 use crate::screens::call::CallView;
 use crate::screens::{invite, joining};
 use crate::theme::{MUTED, S3, Type};
@@ -17,16 +17,12 @@ use eframe::egui::{self, ScrollArea};
 
 /// The QR code's widest side.
 const SIDE: f32 = 280.0;
-/// What the sheet needs besides the part that scrolls and its foot: its head and its margins.
-const AROUND: f32 = 168.0;
 /// The foot's height before it has been measured once.
 const FOOT_GUESS: f32 = 52.0;
 
 pub fn invitation(view: &mut CallView, ui: &mut egui::Ui) {
     let screen = ui.ctx().content_rect().height();
     let layout = column(rtl(ui));
-    // The sheet remembers its last height; without this it could never grow.
-    ui.set_max_height(screen);
     ui.with_layout(layout, |ui| {
         ui.spacing_mut().item_spacing.y = S3;
         if view.call.invite_full.is_empty() {
@@ -38,7 +34,7 @@ pub fn invitation(view: &mut CallView, ui: &mut egui::Ui) {
         let foot: f32 = ui.data(|d| d.get_temp(foot_id)).unwrap_or(FOOT_GUESS);
         ScrollArea::vertical()
             .id_salt("invite-sheet")
-            .max_height((screen - AROUND - foot).max(80.0))
+            .max_height((overlay::room(ui.ctx()) - foot - S3).max(80.0))
             .auto_shrink([false, true])
             .show(ui, |ui| {
                 ui.with_layout(layout, |ui| {

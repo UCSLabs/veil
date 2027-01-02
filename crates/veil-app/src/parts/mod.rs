@@ -12,10 +12,6 @@
 //!   mirrors with the `ui`'s own direction. All text goes through `text.rs`.
 //! - A state shown by a colour or a dot is also in the part's spoken name.
 //! - Sizes are the least height; a part grows when the person makes text larger.
-//!
-//! shortcut: some parts have no caller until their screen is redesigned, so unused code is
-//! allowed here; remove the allow when UI-01 closes.
-#![allow(dead_code)]
 
 pub mod button;
 pub mod chip;

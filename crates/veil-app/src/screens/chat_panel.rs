@@ -7,7 +7,7 @@
 //! - Only messages with an id (from 0.1.12 on) offer reactions; clicking one opens the quick
 //!   reactions, and clicking a reaction under it adds or takes back yours.
 //! - Every message can be selected with the mouse and copied. A drag selects, a click reacts.
-//! - Pop-ups here open nothing of their own (see `call_menus`).
+//! - Pop-ups here open nothing of their own (see `parts::menu`).
 //! - Emoji buttons are egui's own, because only `emoji_text` draws emoji in colour.
 
 use std::time::Instant;
@@ -19,10 +19,10 @@ use crate::chat::{Message, QUICK_REACTIONS, Reaction, Reactor};
 use crate::emoji_text;
 use crate::model::clock;
 use crate::parts::layout::{Lane, across, fill_for, focus_ring, form, rtl};
+use crate::parts::menu;
 use crate::parts::person::paint_avatar;
 use crate::parts::text::{self, Place};
 use crate::screens::call::CallView;
-use crate::screens::call_menus;
 use crate::screens::panels::with_foot;
 use crate::theme::{self, MUTED, R_MD, S1, S2, S3, S4, TEXT, Type};
 
@@ -211,7 +211,7 @@ fn quick_reactions(said: &Response) -> Option<&'static str> {
         .close_behavior(egui::PopupCloseBehavior::CloseOnClick)
         .align(egui::RectAlign::TOP)
         .gap(S1)
-        .frame(call_menus::frame())
+        .frame(menu::frame())
         .show(|ui| {
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing.x = 0.0;
