@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "revision": 47,
-  "updated_at": "2027-01-02T01:00:35+00:00",
+  "revision": 48,
+  "updated_at": "2027-01-02T13:53:38+00:00",
   "next_step": {
     "capability": "SHARE-01",
     "title": "Share computer sound with a screen",
@@ -310,11 +310,16 @@
       "title": "Hold keys in memory with UCSLabs/asr",
       "status": "idle",
       "started_at": "2027-01-01T21:01:16+00:00",
-      "updated_at": "2027-01-02T01:00:35+00:00",
-      "note": "Long-lived keys moved into asr-memory buffers (ADR 0011); Linux workspace tests pass. Committed for a pull request; remaining: review, and CI on Windows, macOS and Android. SHARE-01 unchanged."
+      "updated_at": "2027-01-02T13:53:38+00:00",
+      "note": "Long-lived keys held by ucslabs-asr-memory 0.5.0 from crates.io (ADR 0011); Linux workspace tests pass. In UCSLabs/veil PR 236; remaining: a person's review, and CI on the 0.5.0 commit. SHARE-01 unchanged."
     }
   },
   "activity": [
+    {
+      "at": "2027-01-02T13:53:38+00:00",
+      "session": "claude-e67bef-asr",
+      "note": "Long-lived keys held by ucslabs-asr-memory 0.5.0 from crates.io (ADR 0011); Linux workspace tests pass. In UCSLabs/veil PR 236; remaining: a person's review, and CI on the 0.5.0 commit. SHARE-01 unchanged."
+    },
     {
       "at": "2027-01-02T01:00:35+00:00",
       "session": "claude-e67bef-asr",

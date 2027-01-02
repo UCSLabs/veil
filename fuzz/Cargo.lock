@@ -19,23 +19,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3bc62ac97cc33321f50863d514c3bc38a453947a8f9e781137e47c7401020aed"
 
 [[package]]
-name = "asr-core"
-version = "0.4.0"
-source = "git+https://github.com/UCSLabs/asr?rev=3381f9df0fc6a44b049c7073b8b4e70c2971c895#3381f9df0fc6a44b049c7073b8b4e70c2971c895"
-
-[[package]]
-name = "asr-memory"
-version = "0.4.0"
-source = "git+https://github.com/UCSLabs/asr?rev=3381f9df0fc6a44b049c7073b8b4e70c2971c895#3381f9df0fc6a44b049c7073b8b4e70c2971c895"
-dependencies = [
- "asr-core",
- "region",
- "rustix",
- "subtle",
- "zeroize",
-]
-
-[[package]]
 name = "base64"
 version = "0.23.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1081,6 +1064,25 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b6f5e870be6c3b371b77fe0ee0bafb859fa4964b4404c27de1d380043c4dda20"
 
 [[package]]
+name = "ucslabs-asr-core"
+version = "0.5.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c47d5d25aa4265d97f6de1258d20877b8ed2a4b78ce32ec976fa7f1fafe87c80"
+
+[[package]]
+name = "ucslabs-asr-memory"
+version = "0.5.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "22ea34a164fb3eb22a35331f1544a1996a9d9f6c818bdd46777f0e6522b642ca"
+dependencies = [
+ "region",
+ "rustix",
+ "subtle",
+ "ucslabs-asr-core",
+ "zeroize",
+]
+
+[[package]]
 name = "unicode-ident"
 version = "1.0.27"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1242,7 +1244,6 @@ dependencies = [
 name = "veil-security"
 version = "0.1.20"
 dependencies = [
- "asr-memory",
  "base64",
  "chacha20poly1305",
  "ed25519-dalek",
@@ -1252,6 +1253,7 @@ dependencies = [
  "rand_core",
  "serde",
  "sha2",
+ "ucslabs-asr-memory",
  "zeroize",
 ]
 

@@ -7,7 +7,7 @@ write them to swap, and each part of a call had its own copy of the device key. 
 ciphers wiped their keys only because another crate (`hpke`) happened to turn that feature on.
 
 Keys that are kept now live in `veil_security::memory::KeyBuf`, a 32-byte buffer from
-`asr-memory`, part of [ASR](https://github.com/UCSLabs/asr), UCS Labs' Application Security
+`asr-memory` (`ucslabs-asr-memory` on crates.io), part of [ASR](https://github.com/UCSLabs/asr), UCS Labs' Application Security
 Runtime. ASR locks the buffer's page in RAM and wipes it on drop. This covers:
 
 - the device key, in memory once and shared by every part of a call that signs with it;
@@ -33,8 +33,8 @@ Veil now asks for wiping itself, in the cipher and in the SHA-256 used to derive
 
 - The key that seals Veil's files is cached in a static, which Rust never drops. It stays in
   memory until the process ends, and ASR does not wipe it then.
-- ASR is young and has had no independent review. It is not on crates.io, so it is pinned to one
-  commit, and `deny.toml` allows that one Git source. Read the changes before moving the pin.
+- ASR is young and has had no independent review, so Veil asks for one exact version (0.5.0).
+  Read the changes before raising it. ASR is tested with Rust 1.100.1 only; Veil's CI uses 1.98.1.
 - Not covered: the MLS state in `openmls`, the TLS key inside `ring`, invite secrets (the link
   itself is on screen and in the clipboard), and the short-lived copies a cipher or signer makes.
 - It does not stop an administrator, a debugger, code inside Veil, a core dump or a hibernation
