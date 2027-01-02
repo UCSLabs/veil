@@ -515,7 +515,14 @@ impl eframe::App for VeilApp {
             }
         }
         #[cfg(target_os = "android")]
-        if veil_media::ffi::android::back_requested() && !crate::parts::overlay::take_back(&ctx) {
+        let back_is_the_pages = {
+            use crate::parts::overlay::{back_left, take_back};
+            // The last frame's press first: a new one replaces it.
+            let left = back_left(&ctx);
+            (veil_media::ffi::android::back_requested() && !take_back(&ctx)) || left
+        };
+        #[cfg(target_os = "android")]
+        if back_is_the_pages {
             if self.diagnostics.open {
                 self.diagnostics.open = false;
             } else {

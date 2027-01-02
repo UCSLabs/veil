@@ -4,7 +4,8 @@
 //! Invariants:
 //! - Escape, Android's back and a press on the dimmed page all close it. None of them may be
 //!   the way to agree to something: closing always means "nothing happened". Android's back is
-//!   not a key: `app.rs` offers each press to [`take_back`] before it does anything else.
+//!   not a key: `app.rs` offers each press to [`take_back`] before it does anything else, and
+//!   gets back in the next frame, from [`back_left`], one that no overlay was there to take.
 //! - It takes every press and all keyboard focus while it is open, so nothing behind it can be
 //!   pressed by mistake.
 //! - It never grows past the window: the content scrolls.
@@ -37,6 +38,7 @@ struct Open {
 struct Back {
     id: Id,
     frame: u64,
+    taken: bool,
 }
 
 fn open_key() -> Id {
@@ -51,22 +53,43 @@ fn back_key() -> Id {
 /// this frame. Returns false when none is open, so the press is still the caller's.
 pub fn take_back(ctx: &egui::Context) -> bool {
     let frame = ctx.cumulative_frame_nr();
-    ctx.data_mut(|data| {
+    let taken = ctx.data_mut(|data| {
         let open = data.get_temp::<Vec<Open>>(open_key()).unwrap_or_default();
         // Drawn in the last frame, or already in this one.
         let top = open.iter().rev().find(|open| open.frame + 1 >= frame);
         if let Some(Open { id, .. }) = top {
-            data.insert_temp(back_key(), Back { id: *id, frame });
+            let taken = false;
+            data.insert_temp(back_key(), Back { id: *id, frame, taken });
         }
         top.is_some()
-    })
+    });
+    // The next frame is where a press that nothing took goes to the page.
+    if taken {
+        ctx.request_repaint();
+    }
+    taken
 }
 
-/// Whether back was pressed for the overlay `id` in this frame.
-fn went_back(ctx: &egui::Context, id: Id) -> bool {
+/// Whether the last frame's press of back is the page's after all: a button inside the overlay
+/// had already closed it, so it was not drawn again to take the press.
+#[cfg_attr(not(target_os = "android"), allow(dead_code))] // Only Android has a back gesture.
+pub fn back_left(ctx: &egui::Context) -> bool {
     let frame = ctx.cumulative_frame_nr();
     ctx.data(|data| data.get_temp::<Back>(back_key()))
-        .is_some_and(|back| back.id == id && back.frame == frame)
+        .is_some_and(|back| !back.taken && back.frame + 1 == frame)
+}
+
+/// Takes the press of back for the overlay `id`, if there was one in this frame.
+fn went_back(ctx: &egui::Context, id: Id) -> bool {
+    let frame = ctx.cumulative_frame_nr();
+    ctx.data_mut(|data| {
+        let back = data.get_temp::<Back>(back_key());
+        let Some(back) = back.filter(|back| back.id == id && back.frame == frame) else {
+            return false;
+        };
+        data.insert_temp(back_key(), Back { taken: true, ..back });
+        true
+    })
 }
 
 /// Records whether the overlay `id` stays open after this frame. One that closes is forgotten at

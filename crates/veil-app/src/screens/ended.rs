@@ -15,8 +15,8 @@ use crate::parts::page::{self, Part};
 use crate::parts::text;
 use crate::theme::{self, S1, S3, S6, Type};
 
-/// Wide enough for a short reason on one or two lines. The longest, for an invite that reaches no
-/// address, takes more.
+/// Wider than `page::COLUMN`, so that a short reason fits on one or two lines. A longer one wraps
+/// over more of them: `text::centred_heading` never cuts it.
 const COLUMN: f32 = 440.0;
 const LOGO: f32 = 96.0;
 
