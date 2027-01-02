@@ -233,8 +233,9 @@ this repository's release workflow.
 4. **Identity.** Ed25519 device keys and pair/group safety codes compared through a trusted
    external channel. Windows seals saved keys with DPAPI; macOS and Linux seal them under a
    wrapping key in the Keychain or Secret Service keyring (`veil-app/src/keyseal.rs`).
-   In memory, that wrapping key, the device key and the media keys are held by ASR: wiped after
-   use, and locked out of swap where the system allows it (`veil_security::memory`, ADR 0011).
+   In memory, that wrapping key, the device key and the media keys are held by ASR: locked
+   out of swap where the system allows it, and wiped when dropped. The wrapping key is kept until
+   Veil closes, and is not wiped then (`veil_security::memory`, ADR 0011).
    Identity-provider attestation is planned.
 5. **Invites.** Signed by the host, with an expiry and a one-time join token. An invite carries
    no media key. The host still admits each joiner from a lobby. A short link holds the

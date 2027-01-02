@@ -19,8 +19,9 @@ Veil now asks for wiping itself, in the cipher and in the SHA-256 used to derive
 ## Choices
 
 - **Best-effort locking.** Android and some Linux set-ups give a process little locked memory.
-  Refusing to start a call there would cost people more than it protects. If the device key
-  cannot be locked, the log says so.
+  Refusing to start a call there would cost people more than it protects. If the app
+  cannot lock its device key, `veil.log` says so. Nothing reports the other keys, or any key in
+  `veil-node`.
 - **Heap buffers, not guard pages or `memfd_secret`.** Those are Linux only, compile unsafe
   code, take three pages of the locked-memory limit for each key, and fail rather than fall back.
 - **No count limit in ASR.** `frame.rs` already bounds keys. One shared limit would let a member
@@ -30,6 +31,8 @@ Veil now asks for wiping itself, in the cipher and in the SHA-256 used to derive
 
 ## Consequences
 
+- The key that seals Veil's files is cached in a static, which Rust never drops. It stays in
+  memory until the process ends, and ASR does not wipe it then.
 - ASR is young and has had no independent review. It is not on crates.io, so it is pinned to one
   commit, and `deny.toml` allows that one Git source. Read the changes before moving the pin.
 - Not covered: the MLS state in `openmls`, the TLS key inside `ring`, invite secrets (the link

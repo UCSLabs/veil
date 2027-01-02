@@ -97,7 +97,13 @@ mod tests {
             return;
         }
         let address = key.expose().as_ptr().addr();
-        let smaps = std::fs::read_to_string("/proc/self/smaps").unwrap_or_default();
+        let smaps = match std::fs::read_to_string("/proc/self/smaps") {
+            Ok(smaps) => smaps,
+            Err(e) => {
+                eprintln!("skipped: /proc/self/smaps cannot be read ({e})");
+                return;
+            }
+        };
         let mut inside = false;
         let mut flags = None;
         for line in smaps.lines() {
