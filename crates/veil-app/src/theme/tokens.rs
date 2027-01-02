@@ -6,6 +6,8 @@
 //! Invariants:
 //! - Text is at least 4.5:1 on every fill it is drawn on, and marks at least 3:1. The tests
 //!   below hold the list of pairs; add a pair there before using a new one.
+//! - The chosen edge and the focus ring go round a shape, so they are measured against what is
+//!   around it, not against the shape's own fill.
 //! - Fills and text are separate tokens. `ACCENT` and `DANGER` are fills only: as text on a
 //!   dark surface they are too dim, so links use `LINK` and red words use `DANGER_TEXT`.
 //! - Hover and pressed are darker than the fill, so white text never loses contrast.
@@ -269,6 +271,7 @@ mod tests {
 
     #[test]
     fn marks_and_knobs_reach_three_to_one() {
+        // Both go round a shape: `PLAIN` is what can be around it.
         check("focus ring, chosen edge", 3.0, &[LINK], &PLAIN);
         check("knob", 3.0, &[TEXT], &[ACCENT, SWITCH_OFF]);
     }

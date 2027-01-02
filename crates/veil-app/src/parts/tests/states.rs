@@ -5,7 +5,7 @@ use super::*;
 use crate::parts::layout::across;
 use crate::parts::row::inset_group;
 use crate::parts::slider::slider_sized;
-use crate::theme::{LINE, MUTED};
+use crate::theme::{ACCENT, LINE, MUTED};
 
 /// How many edges of `stroke` are painted.
 fn edges(output: &egui::FullOutput, stroke: Stroke) -> usize {
@@ -63,6 +63,38 @@ fn back_closes_one_overlay_at_a_time_and_then_is_the_pages() {
 }
 
 #[test]
+fn back_is_the_pages_when_a_button_inside_has_just_closed_the_overlay() {
+    let mut bench = Bench::new(Form::Phone, false);
+    let mut said = Vec::new();
+    // Its own button closes it in the first frame, so it is not drawn in the second.
+    for (open, back) in [(true, false), (false, true), (false, false), (false, false)] {
+        bench.frame(|ui| {
+            let left = overlay::back_left(ui.ctx());
+            said.push((left, back && overlay::take_back(ui.ctx())));
+            if open {
+                overlay::overlay(ui, "leave", "Leave?", "Close", 440.0, |_| {});
+            }
+        });
+    }
+    let (no, offered, left) = ((false, false), (false, true), (true, false));
+    assert_eq!(said, [no, offered, left, no]);
+}
+
+#[test]
+fn a_press_of_back_that_closed_an_overlay_is_not_the_pages_too() {
+    let mut bench = Bench::new(Form::Phone, false);
+    let mut open = true;
+    for back in [false, true, false] {
+        bench.frame(|ui| {
+            assert!(!overlay::back_left(ui.ctx()));
+            assert_eq!(back && overlay::take_back(ui.ctx()), back);
+            open = open && overlay::overlay(ui, "leave", "Leave?", "Close", 440.0, |_| {});
+        });
+    }
+    assert!(!open);
+}
+
+#[test]
 fn a_mirrored_overlay_is_as_wide_as_it_asks_and_in_the_middle() {
     for mirrored in [false, true] {
         let mut bench = Bench::new(Form::Desktop, mirrored);
@@ -87,6 +119,11 @@ fn a_level_that_is_off_cannot_be_moved() {
                 slider_sized(ui, &mut value, 2.0, vec2(200.0, 32.0), "Volume");
             });
         };
+        let output = bench.frame(&mut draw);
+        let filled = output.shapes.iter().any(|clipped| {
+            matches!(&clipped.shape, Shape::Rect(rect) if [ACCENT, MUTED].contains(&rect.fill))
+        });
+        assert_eq!(filled, enabled, "the knob stands clear of the track");
         let found = bench.nodes(&mut draw);
         let volume = named(&found, "Volume");
         assert_eq!(volume.disabled, !enabled);
@@ -122,11 +159,31 @@ fn a_block_inside_another_leaves_its_hairlines_alone() {
 
 #[test]
 fn the_chosen_segment_has_an_edge() {
-    let mut bench = Bench::new(Form::Desktop, false);
-    let output = bench.frame(|ui| {
-        segmented(ui, "Blur", &["Off", "Light", "Strong"], &mut 1);
-    });
-    assert_eq!(edges(&output, Stroke::new(1.5, LINK)), 1);
+    for enabled in [true, false] {
+        let mut bench = Bench::new(Form::Desktop, false);
+        let output = bench.frame(|ui| {
+            ui.add_enabled_ui(enabled, |ui| {
+                segmented(ui, "Blur", &["Off", "Light", "Strong"], &mut 1);
+            });
+        });
+        assert_eq!(chosen_edges(&output).len(), usize::from(enabled));
+    }
+}
+
+#[test]
+fn a_switch_on_its_own_shows_the_pointer_unless_it_is_off_limits() {
+    for enabled in [true, false] {
+        let mut bench = Bench::new(Form::Desktop, false);
+        let mut draw = |ui: &mut Ui| {
+            ui.add_enabled_ui(enabled, |ui| switch(ui, &mut false, "Mirror"));
+        };
+        let edge = Stroke::new(1.0, MUTED);
+        let at = named(&bench.nodes(&mut draw), "Mirror").rect.center();
+        assert_eq!(edges(&bench.frame(&mut draw), edge), 0, "not under the pointer");
+        bench.point(at);
+        bench.frame(&mut draw);
+        assert_eq!(edges(&bench.frame(&mut draw), edge), usize::from(enabled));
+    }
 }
 
 #[test]
