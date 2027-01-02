@@ -1,5 +1,5 @@
 # Tests, lints and licences on every push and pull request. Known advisories on every push to main,
-# and on pull requests that change dependencies.
+# and on pull requests that change dependencies or target another branch.
 # Tests run on Windows, where veil-media's Media Foundation and WASAPI code lives. Tests marked
 # `#[ignore]` need a camera, microphone or open ports and are not run here. The `build` job
 # lints and builds the release binaries on Linux and macOS, so release.yml cannot be the first
@@ -99,29 +99,33 @@ jobs:
           # The merge commit and its parents, so the next step can compare with the base branch.
           fetch-depth: 2
       # A new advisory hits the lockfile on main, not the pull request that is open that day. So a
-      # pull request runs the dependency policy only when it changes what that policy reads. Pushes
-      # to main always run it, and audit.yml runs it daily.
+      # pull request to main runs the dependency policy only when it changes a file that policy may
+      # read. The match is broad on purpose: fuzz/ starts it too, though only the root workspace is
+      # checked. Pushes to main always run it, and audit.yml runs it daily.
+      # A pull request to any other branch always runs it: retargeting one to main does not run CI
+      # again, and it can bring in lockfile changes from its old base that this step never saw.
       - name: Look for dependency changes
         id: deps
-        if: github.event_name == 'pull_request'
+        if: github.base_ref == 'main'
         run: |
           # Without --no-renames, a renamed deny.toml would show only its new name.
           files=$(git diff --no-renames --name-only HEAD^1 HEAD)
           if grep -qE '(^|/)Cargo\.(lock|toml)$|^deny\.toml$|^\.cargo/|^\.github/workflows/ci\.yml$' <<< "$files"; then
             echo "changed=true" >> "$GITHUB_OUTPUT"
           else
-            echo "No dependency changes: the dependency policy is not run."
+            echo "::notice::No dependency changes: the dependency policy is not run."
           fi
       - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
         with:
           toolchain: stable
-      - if: github.event_name != 'pull_request' || steps.deps.outputs.changed == 'true'
+      - if: github.base_ref != 'main' || steps.deps.outputs.changed == 'true'
         uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
         with:
           tool: cargo-deny@0.20.2
+      # `base_ref` is empty on a push, so pushes always run this.
       # Advisories, yanked crates, bans and sources (deny.toml); licences are the next step's.
       - name: Dependency policy
-        if: github.event_name != 'pull_request' || steps.deps.outputs.changed == 'true'
+        if: github.base_ref != 'main' || steps.deps.outputs.changed == 'true'
         run: cargo deny --locked check advisories bans sources
       - name: Licences
         run: python3 tools/licences.py --check
