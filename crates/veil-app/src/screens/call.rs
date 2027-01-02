@@ -17,13 +17,14 @@
 use crate::screens::speaker::{self, Seat};
 use std::time::{Duration, Instant};
 
-use eframe::egui::{self, Margin, Rect};
+use eframe::egui::{self, Id, Margin, Rect};
 
 use crate::app::VeilApp;
 use crate::engine::Engine;
 use crate::layout;
 use crate::model::{Call, CallStatus};
-use crate::parts::layout::{Form, form};
+use crate::parts::layout::{Form, column, form, rtl};
+use crate::parts::overlay;
 use crate::screens::panels::{self, Panel};
 use crate::screens::security_panel::Verifying;
 use crate::screens::share::SharePicker;
@@ -44,6 +45,10 @@ pub enum View {
 pub struct CallView {
     pub call: Call,
     pub panel: Option<Panel>,
+    /// The bar's or header's button of the open panel, which gets the keyboard back.
+    pub(super) panel_button: Option<(Panel, Id)>,
+    /// The panel was just opened by keyboard, so it takes the keyboard when it is drawn.
+    pub(super) enter_panel: bool,
     pub view: View,
     pub draft: String,
     /// The person being checked in the Security panel.
@@ -85,6 +90,8 @@ impl CallView {
             engine,
             call,
             panel: None,
+            panel_button: None,
+            enter_panel: false,
             view: View::Group,
             draft: String::new(),
             verifying: None,
@@ -268,9 +275,16 @@ impl CallView {
             return crate::mobile::call(self, app, ui) && verify_stay;
         }
         self.shortcuts(app, ui);
+        if overlay::escape(ui, "call") && self.panel.is_some() {
+            panels::close(self, ui.ctx());
+        }
         call_top::show(self, ui, now);
         let stay = controls::bar(self, app, ui) && verify_stay;
         self.lobby_alerts = app.lobby_alerts;
+        let listed = matches!(self.panel, Some(Panel::Audio | Panel::Video));
+        if let Some(devices) = app.device_watch.tick(listed) {
+            app.devices = devices;
+        }
         if let Some(panel) = self.panel {
             panels::show(self, app, ui, panel, now);
         }
@@ -278,12 +292,16 @@ impl CallView {
         crate::lobby_reminder::show(self, ui, now);
         crate::lobby_gate::show(self, ui.ctx());
         crate::handover_ui::show(self, ui);
+        // The stage's panel would forget the reading direction.
+        let mirrored = rtl(ui);
         egui::CentralPanel::default()
             .frame(egui::Frame::new().fill(PAGE).inner_margin(Margin {
                 top: 8,
                 ..Margin::symmetric(S6 as i8, 0)
             }))
-            .show(ui, |ui| self.stage(app, ui, now));
+            .show(ui, |ui| {
+                ui.with_layout(column(mirrored), |ui| self.stage(app, ui, now));
+            });
         app.share.tick();
         if app.share.take_change_asked() && self.picker.is_none() {
             self.picker = Some(SharePicker::open(app));
@@ -300,6 +318,7 @@ impl CallView {
                 self.copy_full_invite(ui.ctx());
             }
         }
+        overlay::page_drawn(ui, "call");
         // The timer and the demo speakers move on their own.
         ui.ctx().request_repaint_after(Duration::from_millis(250));
         if !stay {

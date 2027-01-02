@@ -5,6 +5,7 @@ use veil_media::pick::Picked;
 use veil_media::{Blur, Filter};
 
 use super::{Folder, Page, live};
+use crate::screens::panels::Panel;
 
 fn in_call() -> Page {
     let mut page = Page::desktop();
@@ -26,6 +27,38 @@ fn effects_set_blur_filter_mirror_and_framing() {
     page.click("Face framing");
     assert_eq!(page.app.media.mirror(), !mirror);
     assert_eq!(page.app.framing.enabled(), !framing);
+}
+
+#[test]
+fn effects_stand_beside_the_people_and_never_on_them() {
+    for size in [vec2(1280.0, 800.0), vec2(880.0, 600.0)] {
+        let mut page = in_call();
+        page.size = size;
+        page.settle();
+        let before = page.rect("Ana Silva");
+        for button in ["Effects", "Audio settings", "Video settings"] {
+            page.click(button);
+            let edge = page.rect("Close panel").left() - 300.0;
+            for name in ["Ana Silva", "Bo"] {
+                assert!(page.rect(name).right() < edge, "{name} beside {button}");
+            }
+            page.click(button);
+            page.expect_none("Close panel");
+            assert_eq!(page.rect("Ana Silva"), before, "the stage comes back");
+        }
+    }
+}
+
+#[test]
+fn one_panel_is_open_at_a_time() {
+    let mut page = in_call();
+    page.click("Chat");
+    page.click("Effects");
+    assert_eq!(page.view().panel, Some(Panel::Effects));
+    assert!(page.is_on("Effects") && !page.is_on("Chat"));
+    page.click("Audio settings");
+    page.expect("Noise suppression");
+    page.expect_none("Background blur");
 }
 
 #[test]

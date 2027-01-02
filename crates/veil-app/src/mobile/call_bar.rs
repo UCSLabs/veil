@@ -1,5 +1,5 @@
 //! The phone's floating call bar: microphone, camera, chat, people, more and leave. Share is in
-//! the header. What it opens, and the strip that shows a share's sound, are in `share.rs`.
+//! the header and in More. What it opens, and the strip that shows a share's sound, are in `share.rs`.
 //!
 //! Invariants:
 //! - Six 48-point buttons fit a phone 360 points wide, so the gaps give way first.
@@ -52,7 +52,9 @@ pub fn show(view: &mut CallView, app: &mut VeilApp, ui: &mut egui::Ui) -> bool {
                         controls::camera(app, ui, false);
                         controls::chat(view, "Chat", ui);
                         controls::people(view, "People and lobby", ui);
-                        more::button(view, app, ui);
+                        if more::button(view, app, ui) {
+                            sheet = toggle_share(view, app, sheet);
+                        }
                         stay = !leave(ui);
                     },
                 );

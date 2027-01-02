@@ -27,6 +27,10 @@ All notable changes to Veil. Dates are dd/mm/yyyy.
   in reach of a thumb on the phone. Invite, the lobby and everyone in the call are short lists.
 - **Click anywhere on a LUT to use it.** Its star and remove buttons show once it is in use.
 - **The sharing bar says what you share** and whether your computer's sound goes with it.
+- **Audio, Video and Effects are side panels in a call**, so the video moves over and is not
+  covered. On a computer, Escape closes any side panel. A headset or camera you plug in shows up
+  while the panel is open. More, and the menu on a person, work by keyboard alone. On the phone, More
+  is a sheet and also has Share.
 - **The call has a quiet header and calmer tiles.** In Group with no camera on, the tiles are
   equal; with a camera on, each tile keeps the shape of its picture, for up to nine people. Veil says
   over the stage who is waiting or when the call is reconnecting. The control bar holds only what

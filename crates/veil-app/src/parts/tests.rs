@@ -496,7 +496,7 @@ fn a_side_panel_is_at_the_end_and_closes() {
         let mut bench = Bench::new(Form::Desktop, mirrored);
         let mut open = true;
         let mut draw = |ui: &mut Ui| {
-            open = page::side_panel(ui, "people", "People", "Close", |ui| {
+            open = page::side_panel(ui, "people", "People", "Close", false, |ui| {
                 text::coloured(ui, "Waiting", Type::Small, WARN);
             });
         };

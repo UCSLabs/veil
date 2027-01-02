@@ -237,6 +237,7 @@ pub fn side_panel(
     id: &str,
     title: &str,
     close: &str,
+    enter: bool,
     add: impl FnOnce(&mut Ui),
 ) -> bool {
     let mirrored = rtl(ui);
@@ -247,10 +248,13 @@ pub fn side_panel(
                 let rect = ui.max_rect();
                 text::heading(ui, title, Type::Panel);
                 let mut corner = ui.new_child(UiBuilder::new().max_rect(rect).layout(end));
-                !IconButton::new(Icon::Close, close)
+                let close = IconButton::new(Icon::Close, close)
                     .place(Corner::Inline)
-                    .show(&mut corner)
-                    .clicked()
+                    .show(&mut corner);
+                if enter {
+                    close.request_focus();
+                }
+                !close.clicked()
             });
             ui.add_space(S2);
             add(ui);

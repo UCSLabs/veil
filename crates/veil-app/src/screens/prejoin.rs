@@ -18,8 +18,8 @@ pub mod preview;
 mod router;
 
 use eframe::egui::{
-    self, CentralPanel, Frame, Id, Margin, Rect, Role, ScrollArea, Sense, Ui, UiBuilder, Vec2,
-    pos2, vec2,
+    CentralPanel, Frame, Id, Margin, Rect, Role, ScrollArea, Sense, Ui, UiBuilder, Vec2, pos2,
+    vec2,
 };
 
 use crate::app::VeilApp;
@@ -27,8 +27,7 @@ use crate::firewall::{Profile, State};
 use crate::parts::button::{Button, Size};
 use crate::parts::field::Field;
 use crate::parts::layout::{Lane, column, rtl};
-use crate::parts::page;
-use crate::parts::text;
+use crate::parts::{overlay, page, text};
 use crate::screens::firewall_note::{self, Place};
 use crate::screens::{bar_menus, effects};
 use crate::theme::{self, MUTED, S1, S2, S3, S4, S5, S6, S8, Type};
@@ -97,7 +96,7 @@ pub(crate) fn draw(
         devices,
         firewall,
     };
-    let leaving = escape(ui);
+    let leaving = overlay::escape(ui, "prejoin");
     let margin = Margin::symmetric(S6 as i8, S4 as i8);
     CentralPanel::default()
         .frame(Frame::new().fill(theme::PAGE).inner_margin(margin))
@@ -120,25 +119,7 @@ pub(crate) fn draw(
                 }
             });
         });
-    let typing = ui.ctx().text_edit_focused();
-    ui.data_mut(|d| d.insert_temp(typing_key(), typing));
-}
-
-/// Where the page keeps whether a field had the keyboard when the last frame ended.
-fn typing_key() -> Id {
-    Id::unique("prejoin-typing")
-}
-
-/// Whether Escape asks to go back. A menu, the connection report or the name being typed takes
-/// it first. egui lets go of a field before the page sees the key, so `draw` remembers that as
-/// each frame ends, and this comes before the menu is drawn, so `Context::any_popup_open` would
-/// not know of it yet.
-fn escape(ui: &Ui) -> bool {
-    let ctx = ui.ctx();
-    let was_typing = ctx.data(|d| d.get_temp(typing_key())).unwrap_or(false);
-    let dialog = ctx.memory(|m| m.top_modal_layer()).is_some();
-    ui.input(|i| i.key_pressed(egui::Key::Escape))
-        && !(was_typing || dialog || egui::Popup::is_any_open(ctx))
+    overlay::page_drawn(ui, "prejoin");
 }
 
 /// The last height of a part of the page that is measured as it is drawn. A change is used in

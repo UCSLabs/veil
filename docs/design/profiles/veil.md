@@ -31,7 +31,8 @@ Drawings: [`../ui-concept/`](../ui-concept/) and its [slide show](../ui-concept/
 | Pre-join | Two columns: the preview with the effects under it, and the devices, settings and main button beside it. One scrolling column in a narrow or low window | Join now |
 | Call | Workspace (LAY-03) | none: Leave is the danger action |
 | People, Chat, Security | Side panel (LAY-04) | Admit, Send, none |
-| Effects, audio, video, More | Menus (MEN-01) | none |
+| Effects, Audio, Video | Side panel (LAY-04), so the stage moves over | none |
+| More | Menu (MEN-01) | none |
 | Settings | Page (LAY-02), in two columns. One column in a narrow window | none |
 | Connection | Page (LAY-02), in two columns. One column in a narrow window | Save changes |
 | Connection check | Page (LAY-02) | The button that starts the check |
@@ -54,7 +55,7 @@ BAR-02. Share is in the phone's header (VEIL-04). Reactions and effects are not 
 |---|---|
 | VEIL-01 | Microphone off: `danger-tint` fill with the crossed microphone in `danger-text`. |
 | VEIL-02 | Chat unread: `link` dot. Someone in the lobby: `warn` dot on People. |
-| VEIL-03 | The arrows beside the microphone and the camera, and Effects, each open a menu. On the desktop, Effects is on the bar because people change it during a call, and no menu may open from inside another. Data use is in the Video menu and in More. |
+| VEIL-03 | The arrows beside the microphone and the camera, and Effects, each open a side panel. On the desktop, Effects is on the bar because people change it during a call. One panel is open at a time. Escape closes it on a computer, and Back on the phone. Data use is in the Video panel and in More. |
 | VEIL-09 | Nothing is laid over a picture that can stand beside it. On Pre-join the preview has nothing on it but what is wrong with it; in a call, only a card's marks (the name, the crossed microphone and the raised hand), the notes, the menu on a person and, while it is turned on, the call stats table. |
 
 ## Call view

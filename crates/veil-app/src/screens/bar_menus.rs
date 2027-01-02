@@ -1,14 +1,16 @@
-//! The call bar's menus: Audio and Video (each opened by the arrow beside its button), Effects and
-//! More. What the first three hold is in `device_settings.rs` and `effects.rs`, and the bar's
-//! buttons are in `controls.rs`. Pre-join uses the pieces here, on the desktop
-//! and the phone.
+//! What the call bar's Audio and Video arrows, Effects and More open. More is a small menu. The
+//! others have a panel at the side (`device_settings.rs`, `effects.rs`), so the stage moves over
+//! and nothing covers the people in the call. The bar's buttons are in `controls.rs`. The phone's
+//! More sheet (`mobile/more.rs`) and the menu on a person (`person_menu.rs`) use the pieces here.
 //!
 //! Invariants:
-//! - The device lists are read again each time an arrow is clicked, so a headset plugged in
-//!   during the call shows up.
+//! - The device lists are read again each time an arrow is clicked, and every two seconds while
+//!   the Audio or Video panel is open (`devices::Watch`), so a headset plugged in during the
+//!   call shows up.
 //! - A menu never opens a pop-up of its own (see `parts::menu`).
 //! - While Auto is saving data, every data use control says so in words.
-//! - Escape closes the menu, and gives the keyboard back to its button.
+//! - Escape closes the menu, and gives the keyboard back to its button. The panels do the same
+//!   (`panels.rs`).
 
 use eframe::egui::vec2;
 use eframe::egui::{self, Frame, Key, Margin, Popup, Response, Sense, Stroke, Ui};
@@ -17,20 +19,18 @@ use crate::app::VeilApp;
 use crate::data_use::DataUse;
 use crate::icons::Icon;
 use crate::parts::icon_button::{self, IconButton, Place};
-use crate::parts::layout::{Lane, bar, fill_for, focus_ring, rtl};
+use crate::parts::layout::{Lane, bar, fill_for, focus_ring, paint_chevron, rtl};
 use crate::parts::row::Row;
 use crate::parts::switch::{level, segmented};
 use crate::parts::{menu, text};
 use crate::screens::call::{CallView, View};
-use crate::screens::{call_menus, device_settings, effects};
+use crate::screens::panels::{Panel, toggled_by};
+use crate::screens::{call_menus, effects};
 use crate::shortcuts;
 use crate::theme::{self, MUTED, RAISED, RAISED_HOVER, S1, S3, Type};
-use crate::widgets::chevron;
 
 /// Width of the arrow beside Mute and Stop video. It joins its button with no gap.
 const ARROW_W: f32 = 22.0;
-/// As wide as the same controls in a side panel.
-const PANEL_W: f32 = 320.0;
 /// Shown under the data use choice while Auto saves data because the connection is slow.
 const AUTO_SAVING: &str = "Auto: saving data";
 
@@ -38,33 +38,30 @@ const AUTO_SAVING_HINT: &str = "Your connection is slow, so Veil sends and asks 
      picture, as Data saver does. It goes back to the best picture by itself when the \
      connection has been steady for a while.";
 
-/// The arrow beside Mute, and the Audio menu it opens.
-pub fn audio(app: &mut VeilApp, ui: &mut Ui) {
+/// The arrow beside Mute, which opens the Audio panel.
+pub fn audio(view: &mut CallView, app: &mut VeilApp, ui: &mut Ui) {
     let (label, hint) = ("Audio settings", "Microphone, speaker and volume");
-    let button = arrow(ui, label, hint);
+    let button = arrow(ui, label, hint, view.panel == Some(Panel::Audio));
     reload_on_open(app, &button);
-    open(ui, &button, label, PANEL_W, |ui| {
-        device_settings::audio_panel(app, ui);
-    });
+    toggled_by(view, &button, Panel::Audio);
 }
 
-/// The arrow beside Stop video, and the Video menu it opens.
-pub fn video(app: &mut VeilApp, ui: &mut Ui) {
+/// The arrow beside Stop video, which opens the Video panel.
+pub fn video(view: &mut CallView, app: &mut VeilApp, ui: &mut Ui) {
     let (label, hint) = ("Video settings", "Choose a camera");
-    let button = arrow(ui, label, hint);
+    let button = arrow(ui, label, hint, view.panel == Some(Panel::Video));
     reload_on_open(app, &button);
-    open(ui, &button, label, PANEL_W, |ui| {
-        device_settings::video_panel(app, ui);
-    });
+    toggled_by(view, &button, Panel::Video);
 }
 
-/// The bar's Effects button, and the menu it opens.
-pub fn effects(app: &mut VeilApp, ui: &mut Ui) {
+/// The bar's Effects button, which opens the Effects panel.
+pub fn effects(view: &mut CallView, ui: &mut Ui) {
     let button = IconButton::new(Icon::Effects, "Effects")
         .hint("Filters, background blur and mirror")
         .place(Place::Bar)
+        .selected(view.panel == Some(Panel::Effects))
         .show(ui);
-    open(ui, &button, "Effects", PANEL_W, |ui| effects::panel(app, ui));
+    toggled_by(view, &button, Panel::Effects);
 }
 
 /// The bar's More button in a call, whose menu also changes the layout.
@@ -141,8 +138,9 @@ pub(crate) fn follow_keyboard(ui: &Ui) {
 }
 
 /// Reads the device lists again when the button that shows them is clicked.
-/// shortcut: listing runs on the interface thread (as the pre-join screen does when it
-/// opens) and can take a moment; move it to a worker if a slow driver makes clicks stutter.
+/// shortcut: this first read runs on the interface thread (as the pre-join screen's does when it
+/// opens), so the panel opens with a full list; if a slow driver makes clicks stutter, leave it
+/// to `devices::Watch`, which reads on a worker.
 pub(crate) fn reload_on_open(app: &mut VeilApp, button: &Response) {
     if button.clicked() {
         app.devices = crate::devices::DeviceLists::load();
@@ -251,21 +249,23 @@ pub(crate) fn padded<R>(ui: &mut Ui, above: f32, add: impl FnOnce(&mut Ui) -> R)
         .inner
 }
 
-/// The arrow beside a control, which opens its menu above the bar: the trailing half of a pair, the same
-/// height as the button it joins ([`IconButton::joined`]).
-fn arrow(ui: &mut Ui, label: &str, hint: &str) -> Response {
+/// The arrow beside a control, which opens its panel: the trailing half of a pair, the same
+/// height as the button it joins ([`IconButton::joined`]). It points to the side the panel is on.
+fn arrow(ui: &mut Ui, label: &str, hint: &str, open: bool) -> Response {
     let height = icon_button::side(ui.ctx(), Place::Bar);
     let (rect, response) = ui.allocate_exact_size(vec2(ARROW_W, height), Sense::click());
     let response = response.on_hover_text(hint);
-    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, label));
+    response.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, open, label));
     if ui.is_rect_visible(rect) {
-        let fill = fill_for(&response, RAISED, RAISED_HOVER, theme::RAISED_PRESSED);
+        let rest = if open { RAISED_HOVER } else { RAISED };
+        let fill = fill_for(&response, rest, RAISED_HOVER, theme::RAISED_PRESSED);
         let painter = ui.painter();
         painter.rect_filled(rect, icon_button::joined_corners(ui, false), fill);
         let edge = if rtl(ui) { rect.right() } else { rect.left() };
         let line = rect.shrink2(vec2(0.0, 12.0)).y_range();
         painter.vline(edge, line, Stroke::new(1.0, theme::LINE));
-        chevron(painter, rect.center(), true, MUTED);
+        let ink = if open { theme::LINK } else { MUTED };
+        paint_chevron(ui, rect.center(), false, ink);
         focus_ring(ui, &response, rect, theme::R_SM);
     }
     response

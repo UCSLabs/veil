@@ -66,6 +66,8 @@ pub struct VeilApp {
     pub want_mic: bool,
     /// Devices on this machine, read when the pre-join screen opens.
     pub devices: crate::devices::DeviceLists,
+    /// Keeps `devices` current while a call's panel shows them.
+    pub(crate) device_watch: crate::devices::Watch,
     /// The invite link being joined, checked on the home screen.
     pub joining: Option<veil_security::short_invite::InviteLink>,
     /// The next call is the simulated demo.
@@ -154,6 +156,7 @@ impl VeilApp {
             want_camera: true,
             want_mic: true,
             devices: crate::devices::DeviceLists::default(),
+            device_watch: crate::devices::Watch::default(),
             joining: None,
             demo: false,
             remote: HashMap::new(),

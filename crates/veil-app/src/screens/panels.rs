@@ -1,22 +1,26 @@
 //! The call's side panels: People (`panels/people.rs`, with the lobby), Chat (`chat_panel.rs`),
-//! and Security (`security_panel.rs`). One is open at a time. Desktop and phone share them: the
-//! part `page::side_panel` puts the panel beside the stage or in its place.
+//! Security (`security_panel.rs`), and on the desktop Audio and Video (`device_settings.rs`) and
+//! Effects (`effects.rs`). One is open at a time. Desktop and phone share them: the part
+//! `page::side_panel` puts the panel beside the stage or in its place.
 //!
 //! Invariants:
 //! - A panel's main action stays at its foot, in reach of a thumb, while the rest scrolls
 //!   (LAY-04), and comes last in the keyboard order, as it does on screen ([`with_foot`]).
 //! - Closing a panel changes nothing in the call.
+//! - On the desktop, Escape closes any panel (`CallView::show`).
+//! - A panel opened by keyboard takes the keyboard, and gives it back to its button when the
+//!   keyboard closes it ([`toggled_by`], [`close`]).
 
 use std::time::Instant;
 
-use eframe::egui::{Context, Id, ScrollArea, Ui, UiBuilder};
+use eframe::egui::{Context, Id, PointerButton, Response, ScrollArea, Ui, UiBuilder};
 
 use crate::app::VeilApp;
 use crate::engine::names::key_tail;
 use crate::parts::layout::{Form, column, form, rtl};
 use crate::parts::page;
-use crate::screens::call::CallView;
-use crate::screens::{chat_panel, security_panel};
+use crate::screens::call::{CallView, toggle};
+use crate::screens::{bar_menus, chat_panel, device_settings, effects, security_panel};
 use crate::theme::{S2, S3};
 
 mod people;
@@ -27,6 +31,31 @@ pub enum Panel {
     People,
     Chat,
     Security,
+    Audio,
+    Video,
+    Effects,
+}
+
+/// Lets `button` open and close `panel`. Call it each time the button is drawn.
+pub(crate) fn toggled_by(view: &mut CallView, button: &Response, panel: Panel) {
+    if button.clicked() {
+        view.panel = toggle(view.panel, panel);
+        // Enter, Space or a screen reader.
+        view.enter_panel = view.panel.is_some() && !button.clicked_by(PointerButton::Primary);
+    }
+    if view.panel == Some(panel) {
+        view.panel_button = Some((panel, button.id));
+    }
+}
+
+/// Closes the open panel and puts the keyboard on the button it belongs to.
+pub(crate) fn close(view: &mut CallView, ctx: &Context) {
+    let panel = view.panel.take();
+    if let Some((owner, button)) = view.panel_button.take()
+        && panel == Some(owner)
+    {
+        ctx.memory_mut(|memory| memory.request_focus(button));
+    }
 }
 
 /// Draws the open panel. Draw it before the stage, which takes what is left.
@@ -35,18 +64,30 @@ pub fn show(view: &mut CallView, app: &mut VeilApp, ui: &mut Ui, panel: Panel, n
         Panel::People => ("people", "People"),
         Panel::Chat => ("chat", "Chat"),
         Panel::Security => ("security", "Security"),
+        Panel::Audio => ("audio", "Audio"),
+        Panel::Video => ("video", "Video"),
+        Panel::Effects => ("effects", "Effects"),
     };
-    let close = match form(ui.ctx()) {
+    let label = match form(ui.ctx()) {
         Form::Desktop => "Close panel",
         Form::Phone => "Back",
     };
-    let open = page::side_panel(ui, id, title, close, |ui| match panel {
+    let enter = std::mem::take(&mut view.enter_panel);
+    let open = page::side_panel(ui, id, title, label, enter, |ui| match panel {
         Panel::People => people::show(view, &app.media.playback(), ui, now),
         Panel::Chat => chat_panel::show(view, ui, now),
         Panel::Security => security_panel::show(view, ui),
+        Panel::Audio => settings(ui, id, |ui| device_settings::audio_panel(app, ui)),
+        Panel::Video => settings(ui, id, |ui| device_settings::video_panel(app, ui)),
+        Panel::Effects => settings(ui, id, |ui| effects::panel(app, ui)),
     });
     if !open {
-        view.panel = None;
+        // After a click the keyboard stays where it was.
+        if ui.input(|input| input.pointer.any_click()) {
+            view.panel = None;
+        } else {
+            close(view, ui.ctx());
+        }
     }
 }
 
@@ -102,6 +143,14 @@ pub(super) fn scrolled(ui: &mut Ui, id: &str, add: impl FnOnce(&mut Ui)) {
                 add(ui);
             });
         });
+}
+
+/// A panel of settings, which follows the keyboard down.
+fn settings(ui: &mut Ui, id: &str, add: impl FnOnce(&mut Ui)) {
+    scrolled(ui, id, |ui| {
+        add(ui);
+        bar_menus::follow_keyboard(ui);
+    });
 }
 
 /// A name short enough for a line of words: the first word, and the key prefix after it where

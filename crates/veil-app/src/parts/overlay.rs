@@ -75,6 +75,28 @@ pub fn take_back(ctx: &egui::Context) -> bool {
     taken
 }
 
+/// Whether Escape is for the page itself: to go back, or to close its side panel. A menu, an
+/// overlay or a field being typed in takes it first. Call it before the page is drawn: a menu that the key
+/// closes still counts as open then. Call [`page_drawn`] after the page is drawn.
+pub fn escape(ui: &Ui, page: &str) -> bool {
+    let ctx = ui.ctx();
+    let was_typing = ctx.data(|d| d.get_temp(typing(page))).unwrap_or(false);
+    let dialog = ctx.memory(|m| m.top_modal_layer()).is_some();
+    ui.input(|i| i.key_pressed(egui::Key::Escape))
+        && !(was_typing || dialog || egui::Popup::is_any_open(ctx))
+}
+
+/// Remembers for [`escape`] whether a field of `page` has the keyboard as the frame ends. egui
+/// lets go of a field before the next frame sees the key.
+pub fn page_drawn(ui: &Ui, page: &str) {
+    let now = ui.ctx().text_edit_focused();
+    ui.data_mut(|d| d.insert_temp(typing(page), now));
+}
+
+fn typing(page: &str) -> Id {
+    Id::unique(("veil-typing", page))
+}
+
 /// Whether the last frame's press of back is the page's after all: a button inside the overlay
 /// had already closed it, so it was not drawn again to take the press.
 #[cfg_attr(not(target_os = "android"), allow(dead_code))] // Only Android has a back gesture.
