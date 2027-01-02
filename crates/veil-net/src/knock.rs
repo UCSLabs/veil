@@ -27,9 +27,12 @@
 //! knock only decides whether the listener shows its key at all.
 //!
 //! A HelloRetryRequest resends the ClientHello, and with it the knock, which this check then
-//! refuses. Both sides use the same ring key-exchange groups, so none is sent today. Any
-//! change to the groups (PQ-01) must keep this test passing:
-//! `tls::tests::knocked_handshake_completes_and_its_copy_is_refused`.
+//! refuses. The two sides can be different releases with different key-exchange groups, so the
+//! listener must never pick a group the dialler sent no share for. `tls::provider` chooses the
+//! groups for that reason. Any change to them, or to rustls (PQ-01), must keep these passing:
+//! `tls::tests::knocked_handshake_completes_and_its_copy_is_refused`,
+//! `tls::tests::a_released_dialler_joins_this_listener` and
+//! `tls::tests::this_dialler_joins_a_released_listener`.
 //!
 //! shortcut: the record lives in memory and holds the last `REMEMBERED` knocks, so a knock
 //! copied before a restart, or more than `REMEMBERED` valid dials ago, still works once. Add a
