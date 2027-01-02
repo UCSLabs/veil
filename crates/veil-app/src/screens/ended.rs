@@ -19,7 +19,8 @@ use crate::parts::page::{self, Half, Part};
 use crate::parts::text;
 use crate::theme::{self, R_XL, S1, S3, S4, S5, S6, Type};
 
-/// Wide enough for the longest reason on two lines.
+/// Wide enough for a short reason on one or two lines. The longest, for an invite that reaches no
+/// address, takes more.
 const COLUMN: f32 = 440.0;
 /// Wide enough for the badge beside the words.
 const WIDE: f32 = 760.0;

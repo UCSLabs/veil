@@ -35,7 +35,9 @@ pub fn inset_group<R>(ui: &mut Ui, add: impl FnOnce(&mut Ui) -> R) -> R {
     block(ui, TILE, add)
 }
 
-/// Where the bottom of the block's last row is kept while the block is drawn.
+/// Where the bottom of the block's last row is kept while the block is drawn. Only rows of a
+/// block write it, and a block inside another puts the outer one's value back when it ends. So
+/// neither that nor a menu opened from a row changes what the next row finds.
 fn last_row() -> Id {
     Id::unique("veil-group-last-row")
 }
@@ -44,8 +46,12 @@ fn last_row() -> Id {
 /// the top of the block or under a heading.
 fn block<R>(ui: &mut Ui, fill: Color32, add: impl FnOnce(&mut Ui) -> R) -> R {
     let layout = column(rtl(ui));
-    ui.data_mut(|d| d.remove_temp::<f32>(last_row()));
-    Frame::new()
+    let outer: Option<f32> = ui.data_mut(|d| {
+        let outer = d.get_temp(last_row());
+        d.remove_temp::<f32>(last_row());
+        outer
+    });
+    let shown = Frame::new()
         .fill(fill)
         .corner_radius(CornerRadius::same(R_MD))
         .show(ui, |ui| {
@@ -57,7 +63,15 @@ fn block<R>(ui: &mut Ui, fill: Color32, add: impl FnOnce(&mut Ui) -> R) -> R {
             })
             .inner
         })
-        .inner
+        .inner;
+    ui.data_mut(|d| {
+        if let Some(bottom) = outer {
+            d.insert_temp(last_row(), bottom);
+        } else {
+            d.remove_temp::<f32>(last_row());
+        }
+    });
+    shown
 }
 
 /// What stands at the end of a row.
@@ -215,12 +229,14 @@ impl<'a> Row<'a> {
             Sense::hover()
         };
         let (rect, response) = ui.allocate_exact_size(vec2(width, height), sense);
-        let above: Option<f32> = ui.data_mut(|d| {
-            let above = d.get_temp(last_row());
-            d.insert_temp(last_row(), rect.bottom());
-            above
-        });
-        let follows = above.is_some_and(|bottom| (bottom - rect.top()).abs() < 0.5);
+        let follows = grouped && {
+            let above: Option<f32> = ui.data_mut(|d| {
+                let above = d.get_temp(last_row());
+                d.insert_temp(last_row(), rect.bottom());
+                above
+            });
+            above.is_some_and(|bottom| (bottom - rect.top()).abs() < 0.5)
+        };
         // `switch` flips the setting after this. Say and paint the new state at once, or a screen
         // reader would announce the old one.
         let end = match end {
@@ -236,7 +252,7 @@ impl<'a> Row<'a> {
                 let radius = if grouped { R_MD } else { R_XS };
                 ui.painter().rect_filled(rect, radius, fill);
             }
-            if grouped && follows {
+            if follows {
                 let mut line = Lane::new(ui, rect, 0.0);
                 line.start(pad);
                 let line = line.rest();

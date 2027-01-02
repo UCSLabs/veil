@@ -62,8 +62,8 @@ impl Update {
     }
 }
 
-/// The chip for a newer Veil. `mirrored` is the screen's direction.
-pub(super) fn chip(ui: &mut Ui, mirrored: bool, update: &Update) -> Response {
+/// The chip for a newer Veil.
+pub(super) fn chip(ui: &mut Ui, update: &Update) -> Response {
     let (label, meaning) = match &update.install {
         Install::Working(step) => (step.clone(), Meaning::New),
         Install::Failed(_) => ("Update failed.".to_owned(), Meaning::Warn),
@@ -72,7 +72,7 @@ pub(super) fn chip(ui: &mut Ui, mirrored: bool, update: &Update) -> Response {
             Meaning::New,
         ),
     };
-    chip::status(ui, mirrored, &label, meaning, &update.hint())
+    chip::status(ui, &label, meaning, &update.hint())
 }
 
 pub(super) fn dialog(ui: &Ui, update: &Update) -> Option<Pressed> {
