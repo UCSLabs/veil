@@ -19,7 +19,6 @@ use crate::share::SoundSupport;
 use crate::theme::{self, MUTED, S2, S3, S4, TEXT, Type};
 
 const BUTTON_W: f32 = 140.0;
-const BUTTON_H: f32 = 44.0;
 const DIVIDER_H: f32 = 32.0;
 const SOUND: &str = "Computer sound";
 
@@ -69,7 +68,7 @@ impl SharePicker {
         }
         let room = ui.available_width() - (buttons - 1.0) * S3;
         let each = if one_row { widest } else { room / buttons };
-        let height = labels.iter().fold(BUTTON_H, |height, label| {
+        let height = labels.iter().fold(0.0_f32, |height, label| {
             height.max(button_height(ui, label, each))
         });
         let wide =
@@ -145,7 +144,8 @@ pub(crate) fn sound_width(ui: &Ui, label: &str) -> f32 {
 }
 
 /// A switch for the computer's sound with its `label` before it. A press on either
-/// changes it.
+/// changes it. A screen reader always hears whose sound it is, also where there is only room to
+/// show "Sound".
 pub(crate) fn sound_switch(ui: &mut Ui, label: &str, on: &mut bool) -> Response {
     let words = text::line(ui, label, Type::Secondary, f32::INFINITY);
     let height = form(ui.ctx()).target().max(words.size().y);
@@ -182,7 +182,9 @@ pub(crate) fn slot<R>(ui: &mut Ui, width: f32, height: f32, add: impl FnOnce(&mu
 /// How tall a button is for its `label` at `width`, where the label may wrap.
 fn button_height(ui: &Ui, label: &str, width: f32) -> f32 {
     let words = text::wrapped(ui, label, Type::Button, width - 2.0 * S4);
-    BUTTON_H.max(words.size().y + 2.0 * S2)
+    // The least is `Button`'s own for `Size::Dialog`.
+    let least = form(ui.ctx()).pick(44.0, 52.0);
+    least.max(words.size().y + 2.0 * S2)
 }
 
 /// The thin upright line between two groups.
