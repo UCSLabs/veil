@@ -12,6 +12,7 @@ use eframe::egui::{
     WidgetInfo, vec2,
 };
 
+use super::hint;
 use super::layout::{Lane, column, fill_for, focus_ring_inside, form, paint_chevron, rtl};
 use super::text::{self, Place};
 use crate::theme::{self, LINE, R_MD, R_XS, S1, S2, S3, SURFACE, TEXT, Type};
@@ -111,5 +112,5 @@ pub fn back(ui: &mut Ui, title: &str, hint: &str) -> Response {
     lane.start(S3);
     text::paint(ui, lane.rest(), words, Place::Start, TEXT);
     focus_ring_inside(ui, &response, rect, R_XS);
-    response.on_hover_text(hint)
+    hint::on(response, hint)
 }
