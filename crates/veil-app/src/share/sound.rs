@@ -22,7 +22,7 @@ use tokio::sync::mpsc;
 
 use super::State;
 use crate::media::{Worker, lock};
-use crate::volume::{Gain, SPEAKER_MAX};
+use crate::volume::{Gain, SPEAKER_MAX, ShareLevel};
 
 #[cfg(not(target_os = "android"))]
 const CANNOT_START: &str = "Computer sound could not start. Your screen is still shared.";
@@ -77,6 +77,20 @@ impl SoundState {
     /// True while the share includes computer sound.
     pub fn is_on(&self) -> bool {
         self.on.load(Ordering::Acquire)
+    }
+
+    /// What goes out with the share, or `None` where it does not include sound.
+    pub fn sent(&self) -> Option<ShareLevel> {
+        self.is_on().then(|| ShareLevel {
+            volume: self.level(),
+            muted: self.muted(),
+        })
+    }
+
+    /// As if a share with sound were running. Nothing is captured.
+    #[cfg(test)]
+    pub(crate) fn pretend_on(&self) {
+        self.on.store(true, Ordering::Release);
     }
 
     /// How loud the sound being sent is, 0 to 1.

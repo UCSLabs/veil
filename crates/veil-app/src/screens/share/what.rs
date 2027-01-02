@@ -1,7 +1,7 @@
 //! Says what you are sharing: a screen, an application, or an area of one.
 //!
 //! Purpose: the picker knows what was chosen, and the floating bar has to say it. The choice is
-//! kept in memory for as long as the app runs. A window's title is never part of it.
+//! kept in memory until the share ends. A window's title is never part of it.
 
 use eframe::egui;
 use veil_media::screen::ScreenSource;
@@ -44,6 +44,11 @@ fn id() -> egui::Id {
 
 pub fn remember(ctx: &egui::Context, what: What) {
     ctx.data_mut(|data| data.insert_temp(id(), what));
+}
+
+/// The share is over. The next one may start without saying what it is.
+pub fn forget(ctx: &egui::Context) {
+    ctx.data_mut(|data| data.remove::<What>(id()));
 }
 
 /// What the current share was started with.

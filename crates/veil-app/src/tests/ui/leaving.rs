@@ -85,6 +85,35 @@ fn with_nobody_to_take_over_the_host_ends_the_call_or_stays() {
 }
 
 #[test]
+fn no_two_buttons_of_a_question_on_the_phone_sound_the_same() {
+    let mut call = live(true, &["Ana"]);
+    call.handover.persistent = true;
+    let mut page = Page::phone();
+    page.show_call(call);
+    page.view().leave_dialog = Some(Default::default());
+    page.settle();
+    page.expect("No one can take over.");
+    assert_eq!((page.places("Cancel").len(), page.places("Stay").len()), (1, 1));
+
+    let mut call = live(false, &["Ana"]);
+    call.handover.relay_ask = Some("Ana".into());
+    page.show_call(call);
+    assert_eq!(page.places("Leave call").len(), 1);
+    page.click("Leave call");
+    assert_eq!(page.asked(), [Action::RelayChange(false)]);
+}
+
+#[test]
+fn ending_it_for_everyone_says_so_afterwards() {
+    let mut page = Page::desktop();
+    let mut call = live(true, &["Ana"]);
+    call.status = CallStatus::Ended("You ended the call for everyone.".into());
+    page.show_call(call);
+    page.expect("You ended the call");
+    page.expect_none("You left the call");
+}
+
+#[test]
 fn a_failed_handover_leaves_you_the_host() {
     let mut page = persistent(vec![successor(1, "Ana", Bar::Ok)]);
     page.click("Leave");

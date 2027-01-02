@@ -23,8 +23,8 @@ All notable changes to Veil. Dates are dd/mm/yyyy.
   another: under the column on desktop, in the corner on the phone. A newer Veil shows in the
   corner on desktop, and above your name on the phone.
 - **An invite that has expired or is broken says so where you pasted it.**
-- **People, Chat and Security are redrawn.** Each has its main button at the foot, in reach of a
-  thumb on the phone. Invite, the lobby and everyone in the call are short lists.
+- **People, Chat and Security are redrawn.** People and Chat have their main button at the foot,
+  in reach of a thumb on the phone. Invite, the lobby and everyone in the call are short lists.
 - **Click anywhere on a LUT to use it.** Its star and remove buttons show once it is in use.
 - **The sharing bar says what you share** and whether your computer's sound goes with it.
 - **Before a call, the picture is large with nothing over it.** The devices and settings are beside

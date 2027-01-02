@@ -244,7 +244,7 @@ fn a_failure_is_said_plainly_and_keeps_its_reason() {
     let say = |error| Problem::fetch(&error).say;
     assert!(say(NetError::Protocol(wrong)).starts_with("Wrong code"));
     assert!(say(NetError::Protocol(expired)).contains("not valid or has expired"));
-    assert!(say(NetError::Protocol(nearby::BUSY)).contains("Wait, then try again"));
+    assert!(say(NetError::Protocol(nearby::BUSY)).contains("or ask for the link"));
     assert!(say(NetError::Timeout).contains("Try again"));
     let problem = Problem::fetch(&NetError::Protocol(wrong));
     assert!(problem.why.contains(wrong));
@@ -358,6 +358,33 @@ fn leaving_home_forgets_the_search() {
     nearby.stop();
     assert!(stop.load(Ordering::Relaxed), "the listener is told");
     assert!(nearby.calls().is_empty() && nearby.chosen.is_none() && nearby.code.is_empty());
+}
+
+#[test]
+fn leaving_home_forgets_what_went_wrong() {
+    let mut nearby = Nearby::default();
+    let wrong = Problem::fetch(&NetError::Protocol(nearby::WRONG_CODE));
+    *nearby.error.lock().expect("error") = Some(wrong);
+    nearby.stop();
+    assert_eq!(*nearby.error.lock().expect("error"), None);
+}
+
+#[test]
+fn a_search_that_found_a_call_never_says_it_found_none() {
+    let mut nearby = Nearby::default();
+    let mut bench = Bench::new(Form::Phone, false);
+    let mut draw = |nearby: &mut Nearby| {
+        let nodes = bench.nodes(|ui| {
+            nearby.ui(ui, |_| false);
+        });
+        nodes.iter().any(|node| node.name.starts_with("No nearby calls"))
+    };
+    nearby.pretend_found(&[call(1)]);
+    assert!(!draw(&mut nearby));
+    // The search ends, and then the call has been quiet for too long to stay in the list.
+    nearby.stop.as_ref().expect("searching").store(true, Ordering::Relaxed);
+    nearby.rows.lock().expect("rows").clear();
+    assert!(!draw(&mut nearby));
 }
 
 #[test]

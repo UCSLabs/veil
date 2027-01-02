@@ -19,12 +19,14 @@ fn people_waiting_are_one_tap_from_admit() {
     page.expect("New device");
     page.click("Admit");
     assert_eq!(page.asked(), [Action::Admit(8)]);
+    page.expect("Admitted");
     page.view().call.lobby.push(waiting(9, "Sam"));
     page.settle();
     page.click("Decline");
     assert_eq!(page.asked(), [Action::Decline(9)]);
     page.click("Remove Ana");
     assert_eq!(page.asked(), [Action::Remove(1)]);
+    page.expect("Removed");
 }
 
 #[test]
@@ -68,6 +70,17 @@ fn a_guest_can_only_copy_the_invite() {
     page.expect_none("Remove Bo");
     page.click("Copy invite link");
     assert_eq!(page.copied(), Some("veil:short"));
+}
+
+#[test]
+fn a_guest_can_offer_to_host() {
+    let mut call = live(false, &["Ana", "Bo"]);
+    call.handover.persistent = true;
+    let mut page = on_phone(call);
+    page.click("People and lobby");
+    let before = page.view().call.handover.available;
+    page.click("Available to host");
+    assert_eq!(page.view().call.handover.available, !before);
 }
 
 #[test]

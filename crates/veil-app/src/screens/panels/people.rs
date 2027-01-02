@@ -56,9 +56,7 @@ pub fn show(view: &mut CallView, playback: &Playback, ui: &mut Ui, now: Instant)
             if hosting {
                 settings(view, ui);
             }
-            if form(ui.ctx()) == Form::Desktop {
-                crate::handover_ui::row(view, ui);
-            }
+            crate::handover_ui::row(view, ui);
             if view.call.is_host {
                 host_status::host_status(view, ui);
             }
@@ -112,6 +110,9 @@ fn act(view: &mut CallView, ui: &Ui, asked: Asked) {
                 if phone {
                     view.notify("Admitted");
                 }
+            } else if phone {
+                // Their card says it, so the notice would say it twice.
+                view.notice = None;
             }
         }
         Asked::Decline(id) => view.call.decline(id),
@@ -178,7 +179,7 @@ fn card(
                     });
                 });
             });
-            // The phone hides the notice that says so while a panel is open.
+            // On the phone the card asks, beside the button to press again.
             if removed == Removed::Asking && form(ui.ctx()) == Form::Phone {
                 text::coloured(ui, ADMIT_AGAIN, Type::Small, theme::WARN);
             }
